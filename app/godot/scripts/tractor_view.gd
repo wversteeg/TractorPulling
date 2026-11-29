@@ -4,8 +4,9 @@
 # the exhaust stack, the drawbar at the hitch and the wheelie bar behind.
 # A pulling tractor (one with a roll bar, the Sport classes) is drawn as
 # today's are: a rounded two-tone bonnet sloping to its nose, a black frame
-# out to the front weights, discs over the rear rims, big rounded fenders,
-# a high-backed seat and a silver roll bar.
+# out to the front weights, discs over the rear rims, its model's fenders
+# (big rounded ones, or short ones over the tires' tops), a high-backed
+# seat and a silver roll bar.
 # The weights show where the puller set them: suitcase weights on the
 # front bracket, wheel weights on the rear hubs, in proportion.
 #
@@ -1044,13 +1045,12 @@ func _flat_slope_rad(flat_m: float, end_m: float, end: float) -> float:
 	return minf(FLAT_FENDER_SLOPE_RAD, atan2(maxf(end * end_m, 0.0), clear_m))
 
 
-# Fenders over the rear wheels: an arc of panels from the cab to the front
-# of the wheel.
-# The model's fenders: round (the arc), wide (an arc past the tire's
-# sides, with a lamp at its front), short (a small arc over the tire's
-# top, no wider than it, as on a pulling tractor) or flat (a modern
-# tractor's: a flat top over the wheel and a short slope down at each
-# end).
+# Fenders over the rear wheels, as the model has them: round (an arc of
+# panels from the cab to the front of the wheel), wide (that arc past the
+# tire's sides, with a lamp at its front), short (a small arc over the
+# tire's top, barely wider than it, as on a pulling tractor) or flat (a
+# modern tractor's: a flat top over the wheel and a short slope down at
+# each end).
 func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void:
 	var kind: String = _style["fenders"]
 	var short := kind == "short"

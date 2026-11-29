@@ -29,8 +29,8 @@
 #   the trim); none on a farm tractor;
 # - fenders: "round" (an arc of panels), "flat" (a flat top over the wheel,
 #   a modern tractor's), "wide" (an arc wider than the tire) or "short" (a
-#   pulling tractor's small arc over the top of the tire, no wider than
-#   it); the Standard class's farm tractors keep their full fenders;
+#   pulling tractor's small arc over the top of the tire, barely wider
+#   than it); the Standard class's farm tractors keep their full fenders;
 # - beacon, roof_lamps, grille_lamps, chrome: extras.
 class_name TractorModels
 extends RefCounted

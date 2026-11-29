@@ -604,6 +604,15 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		var style: Dictionary = TractorModels.STYLES[id]
 		_expect(not TractorModels.on_pulling_frame(style) or style["stack"] != "twin",
 				"one stack off the single turbo: %s" % id)
+	# Short fenders on pulling tractors only, some of them; the Standard
+	# class's farm tractors keep their full ones.
+	var short := PackedStringArray()
+	for id: String in TractorModels.STYLES:
+		if TractorModels.STYLES[id]["fenders"] == "short":
+			short.append(id)
+	_expect(short.size() >= 2 and Array(short).all(func(id: String) -> bool:
+			return TractorModels.on_pulling_frame(TractorModels.STYLES[id])),
+			"short fenders on pulling tractors only: %s" % short)
 
 
 # Each class looks its own: every class of the career has a scheme, no two
