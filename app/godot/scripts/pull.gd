@@ -309,6 +309,8 @@ func _ready() -> void:
 		event.set_tuning(ballast_position, bar, hitch_m)
 		setup_screen.show_values(event.get_tuning()))
 	setup_screen.start_changed.connect(func(y_m: float) -> void: event.set_start(y_m))
+	setup_screen.sled_changed.connect(func(total_kg: float) -> void:
+		event.set_practice_sled(total_kg))
 	setup_screen.pull_requested.connect(func() -> void:
 		_save_season()
 		if practice:
@@ -317,7 +319,8 @@ func _ready() -> void:
 			_start_event_pull())
 	setup_screen.track_requested.connect(func(step: int) -> void:
 		_practice_track = posmod(_practice_track + step, practice_tracks().size() + 1)
-		_show_practice_track())
+		_show_practice_track()
+		setup_screen.show_sled(event.get_practice_sled(_practice_track_path())))
 	setup_screen.back_requested.connect(func() -> void:
 		if practice:
 			show_start()
@@ -349,7 +352,13 @@ func _ready() -> void:
 	restart_screen.finish_requested.connect(func() -> void:
 		run.decline_restart()
 		_end_choice())
-	result_screen.again_requested.connect(_start_practice)
+	# Again after a practice pull: the pit board first, to set the tractor
+	# and the sled for the next.
+	result_screen.again_requested.connect(func() -> void:
+		if autoplay:
+			_start_practice()
+		else:
+			_show_setup(true))
 	result_screen.menu_requested.connect(show_start)
 	result_screen.continue_requested.connect(func() -> void: _set_screen(Screen.EVENT))
 	if autoplay:
@@ -560,6 +569,7 @@ func _show_setup(for_practice: bool) -> void:
 			String(info.get("name", "")), event.get_crew_report())
 	if practice:
 		_show_practice_track()
+		setup_screen.show_sled(event.get_practice_sled(_practice_track_path()))
 	_set_screen(Screen.SETUP)
 
 

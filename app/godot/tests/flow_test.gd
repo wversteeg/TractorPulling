@@ -469,10 +469,23 @@ func _play() -> void:
 	await _frames(2)
 	_expect(start.visible and not setup.visible, "back to the start screen")
 
-	# A practice pull, with "again" and "menu", and back to the start.
+	# A practice pull, with "again" and "menu", and back to the start. The
+	# pit board sets the practice sled's weight: slid to its lightest, the
+	# practice pull's sled is that heavy.
 	_tap(start.practice_button)
 	await _frames(2)
 	_expect(setup.visible and setup.ballast_slider.value == 0.0, "the setting kept")
+	var sled := event.get_practice_sled()
+	_expect(setup.sled_slider.is_visible_in_tree() and float(sled["min_kg"]) < float(sled["kg"])
+			and float(sled["kg"]) < float(sled["max_kg"]) and sled["kg"] == sled["set_kg"],
+			"the practice sled as its operator set it: %s" % sled)
+	_slide_to_start(setup.sled_slider)
+	await _frames(2)
+	sled = event.get_practice_sled()
+	_expect(sled["kg"] == sled["min_kg"] and setup.sled_slider.ticks.size() > 2,
+			"the practice sled at its lightest: %s" % sled)
+	event.set_practice_sled(0.0)
+	setup.show_sled(event.get_practice_sled())
 	_tap(setup.pull_button)
 	await _frames(2)
 	_expect(controls.visible and controls.restart_button.visible and controls.menu_button.visible,
@@ -481,6 +494,13 @@ func _play() -> void:
 	await _frames(2)
 	_expect(start.visible and event.get_event().get("index", -1) == 0,
 			"back to the start, the same event")
+	# Again after a practice pull: the pit board, the sled's weight on it.
+	(_pull.get("result_screen") as ResultScreen).again_requested.emit()
+	await _frames(2)
+	_expect(setup.visible and setup.sled_slider.is_visible_in_tree(),
+			"again: the pit board with the sled's weight")
+	_tap(setup.back_button)
+	await _frames(2)
 
 	# The event: the board fills in, the player pulls and decides when due.
 	_tap(start.event_button)

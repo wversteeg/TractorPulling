@@ -94,6 +94,8 @@ package "tp::godot_binding" {
     +get_crew_report() : Dictionary
     +get_track_info(track_path) : Dictionary
     +set_start(y_m)
+    +get_practice_sled(track_path = "") : Dictionary
+    +set_practice_sled(total_kg)
     ..C++ only..
     +player_setup() : optional<session::Setup>
     +practice_setup() : optional<session::Setup>

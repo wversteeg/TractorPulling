@@ -296,6 +296,15 @@ public:
     /// lane's limits for the tractor (run::max_start_offset_m) when a pull
     /// is set up. Back to the middle at each new event.
     void set_start(double y_m);
+    /// The sled of a practice pull (at the event, or with `track_path` on
+    /// that track), its weight as the player asks: {kg (as it will be
+    /// pulled), set_kg (as its operator has it), min_kg (its box empty),
+    /// max_kg (full)} [kg]. {} before an event.
+    [[nodiscard]] godot::Dictionary get_practice_sled(const godot::String& track_path) const;
+    /// How heavy the player wants the practice sled, in all
+    /// (sled::with_total_mass); 0 (the start) as its operator has set it.
+    /// Kept between practice pulls.
+    void set_practice_sled(double total_kg);
 
     /// The player's next pull, for TractorPullRun: nothing unless one is
     /// due.
@@ -306,6 +315,9 @@ public:
     /// (the class's sled as its operator first sets it there).
     [[nodiscard]] std::optional<session::Setup> practice_setup(
         const data::Track* track = nullptr) const;
+    /// As practice_setup(), the sled as its operator has set it.
+    [[nodiscard]] std::optional<session::Setup> practice_setup_as_set(
+        const data::Track* track) const;
     /// The player's pull due now, for setup_event_pull() to remember.
     [[nodiscard]] PullKey pull_key() const;
 
@@ -345,6 +357,8 @@ private:
     std::vector<std::string> names_;
     vehicle::Tuning tuning_;
     double start_y_m_ = 0.0;
+    /// A practice sled's weight as the player asks [kg]; 0 as set.
+    double practice_sled_kg_ = 0.0;
     /// Kept from season to season; set by the first start_season().
     std::optional<garage::Career> career_;
     /// The class career_'s tractor is for ("" outside a career), and the
