@@ -853,7 +853,8 @@ func _check_smoke() -> void:
 			and TractorView.soot(1.0, 0.0, 0.0) > TractorView.soot(1.0, 1.0, 0.0)
 			and TractorView.soot(1.0, 1.0, 1.0) > TractorView.soot(1.0, 1.0, 0.0)
 			and TractorView.soot(1.0, 1.0, 0.0) > TractorView.soot(0.5, 1.0, 0.0)
-			and TractorView.soot(1.0, 0.0, 1.0) <= 1.0,
+			and TractorView.soot(1.0, 0.0, 1.0) <= 1.0
+			and TractorView.soot(1.0, 0.0, 0.0, false) == TractorView.soot(1.0, 1.0, 0.0),
 			"the smoke blacker with the fuel, the turbo lagging and the engine lugging")
 	_expect(TractorView.smoke_size_of(0.0) == 1.0
 			and TractorView.smoke_size_of(68000.0) == 1.0

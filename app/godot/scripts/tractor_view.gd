@@ -13,8 +13,8 @@
 # sides' speeds and the front wheels steer. Smoke rises with the fuel,
 # blacker the less completely it burns (more fuel than the turbo has
 # air for, and the engine pulled down), and more of it the more powerful
-# the engine; the rear tires throw dirt as they slip. Placed from the snapshot each frame; the wheels'
-# angles are only for drawing.
+# the engine; the rear tires throw dirt as they slip. Placed from the
+# snapshot each frame; the wheels' angles are only for drawing.
 class_name TractorView
 extends Node3D
 
@@ -262,6 +262,9 @@ var _rated_rad_s := 230.0
 # How much more smoke than the reference engine's this one makes
 # (smoke_size_of()).
 var smoke_size := 1.0
+# Whether the engine has a turbo (a full boost): only then can it lag
+# behind the fuel.
+var _turbo := true
 # The steering wheel, turned about its own axis, and the gauges' needles.
 var _steering_wheel := Node3D.new()
 var _rev_needle := Node3D.new()
@@ -307,6 +310,7 @@ func build(d: Dictionary) -> void:
 		_build_body(d)
 	_show_weights(d)
 	_size_smoke(TractorView.smoke_size_of(float(d.get("max_net_power_w", 0.0))))
+	_turbo = float(d.get("full_boost_bar", 1.0)) > 0.0
 
 
 # The look and the sizes the tractor is drawn from; the weights are not.
@@ -1358,10 +1362,12 @@ static func smoke_size_of(max_net_power_w: float) -> float:
 
 
 # How black the smoke is, 0 (clean) to 1: the fuel burnt, the more so with
-# too little boost for it and the engine lugging (0 to 1, from its rated
-# speed down to the stall).
-static func soot(fuel: float, boost: float, lugging: float) -> float:
-	return clampf(clampf(fuel, 0.0, 1.0) * (SOOT_BASE + SOOT_RICH * (1.0 - clampf(boost, 0.0, 1.0))
+# too little boost for it (an engine with a `turbo` only: one without
+# never had more air to wait for) and the engine lugging (0 to 1, from its
+# rated speed down to the stall).
+static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true) -> float:
+	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
+	return clampf(clampf(fuel, 0.0, 1.0) * (SOOT_BASE + SOOT_RICH * lagging
 			+ SOOT_LUGGING * clampf(lugging, 0.0, 1.0)), 0.0, 1.0)
 
 
@@ -1545,7 +1551,7 @@ func _show_smoke(s: Dictionary) -> void:
 	var running: bool = s["engine_running"]
 	var omega: float = s["engine_omega_rad_s"]
 	var lugging := clampf((_rated_rad_s - omega) / maxf(_rated_rad_s - _stall_rad_s, 1.0), 0.0, 1.0)
-	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging)
+	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo)
 	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
