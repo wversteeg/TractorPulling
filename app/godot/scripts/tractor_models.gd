@@ -28,7 +28,9 @@
 #   (a weight rack out ahead of the grille) or "box" (a big weight box in
 #   the trim); none on a farm tractor;
 # - fenders: "round" (an arc of panels), "flat" (a flat top over the wheel,
-#   a modern tractor's) or "wide" (an arc wider than the tire);
+#   a modern tractor's), "wide" (an arc wider than the tire) or "short" (a
+#   pulling tractor's small arc over the top of the tire, no wider than
+#   it); the Standard class's farm tractors keep their full fenders;
 # - beacon, roof_lamps, grille_lamps, chrome: extras.
 class_name TractorModels
 extends RefCounted
@@ -60,10 +62,10 @@ const STYLES := {
 			"cab_height": 1.0, "roof": "flat", "stack": "single", "fenders": "round",
 			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
 	"pull_low": {"body": PULLING, "hood": "round", "hood_height": 0.84, "cab": "roll_bar",
-			"cab_height": 0.9, "roof": "flat", "stack": "tall", "fenders": "round",
+			"cab_height": 0.9, "roof": "flat", "stack": "tall", "fenders": "short",
 			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
 	"pull_high": {"body": PULLING, "hood": "square", "hood_height": 1.16, "cab": "roll_bar",
-			"cab_height": 1.08, "roof": "flat", "stack": "fat", "fenders": "wide",
+			"cab_height": 1.08, "roof": "flat", "stack": "fat", "fenders": "short",
 			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
 	"pull_cage": {"body": PULLING, "hood": "round", "hood_height": 1.0, "cab": "cage",
 			"cab_height": 1.0, "roof": "rounded", "stack": "single", "fenders": "wide",
@@ -90,7 +92,7 @@ const STYLES := {
 			"grille_lamps": true, "chrome": true},
 	"ss_low": {"body": REBUILT, "hood": "square", "hood_height": 0.84, "cab": "cell",
 			"cell": "black", "cab_height": 0.92, "roof": "flat", "stack": "fat",
-			"fenders": "round", "nose": "rack", "beacon": false, "roof_lamps": false,
+			"fenders": "short", "nose": "rack", "beacon": false, "roof_lamps": false,
 			"grille_lamps": false, "chrome": true},
 	"ss_sloped": {"body": REBUILT, "hood": "sloped", "hood_height": 1.05, "cab": "cell",
 			"cell": "paint", "cab_height": 1.0, "roof": "flat", "stack": "fat",
@@ -98,7 +100,7 @@ const STYLES := {
 			"grille_lamps": true, "chrome": false},
 	"ss_high": {"body": REBUILT, "hood": "square", "hood_height": 1.15, "cab": "cell",
 			"cell": "chrome", "cab_height": 1.04, "roof": "flat", "stack": "single",
-			"fenders": "wide", "nose": "box", "beacon": false, "roof_lamps": false,
+			"fenders": "short", "nose": "box", "beacon": false, "roof_lamps": false,
 			"grille_lamps": false, "chrome": true},
 }
 
