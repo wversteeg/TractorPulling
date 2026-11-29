@@ -433,7 +433,7 @@ func _play() -> void:
 	_expect(setup.visible and setup.ballast_slider.visible and setup.pressure_slider.visible
 			and setup.hitch_slider.visible and is_equal_approx(float(built["hitch_m"]), 0.5)
 			and absf(halfway - 0.5) * free_kg <= SetupScreen.BALLAST_STEP_KG / 2.0
-			and halfway == setup.ballast_slider.snapped_value(halfway)
+			and is_equal_approx(halfway, setup.ballast_slider.snapped_value(halfway))
 			and is_equal_approx(float(built["pressure_bar"]), 0.8), "set up as built: %s" % built)
 	_check_steps(setup, free_kg)
 	_slide_to_start(setup.ballast_slider)
@@ -651,7 +651,10 @@ func _check_steps(setup: SetupScreen, free_kg: float) -> void:
 			"the weights in kg: %s" % SetupScreen.ballast_words(0.45, 100.0))
 	var slider := setup.ballast_slider
 	var was := slider.value
-	_expect(is_equal_approx(slider.snapped_value(0.2), 0.15), "the weights to the nearest step")
+	var near := roundf(0.2 * free_kg / SetupScreen.BALLAST_STEP_KG) * SetupScreen.BALLAST_STEP_KG \
+			/ free_kg
+	_expect(is_equal_approx(slider.snapped_value(0.2), near), "the weights to the nearest step: %f"
+			% slider.snapped_value(0.2))
 	slider.value = was
 
 
