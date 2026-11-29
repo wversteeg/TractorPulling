@@ -324,7 +324,11 @@ func show_sled(sled: Dictionary) -> void:
 	sled_slider.start_value = float(sled["min_kg"])
 	sled_slider.end_value = float(sled["max_kg"])
 	sled_slider.value = float(sled["kg"])
-	sled_slider.set_ticks(sled_steps(sled_slider.start_value, sled_slider.end_value))
+	# Its operator's weight one of the steps too, so it is there to go back to.
+	var steps := sled_steps(sled_slider.start_value, sled_slider.end_value)
+	if not steps.has(float(sled["set_kg"])):
+		steps.append(float(sled["set_kg"]))
+	sled_slider.set_ticks(steps)
 	_sent_sled = float(sled["kg"])
 	show_sled_kg(sled_slider.value)
 
