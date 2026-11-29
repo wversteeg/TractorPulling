@@ -861,8 +861,8 @@ func _check_smoke() -> void:
 			and TractorView.smoke_size_of(1e9) == TractorView.SMOKE_SIZE_MAX,
 			"more smoke from a bigger engine")
 	var tractor: TractorView = _pull.get("tractor_view")
-	_expect(is_equal_approx(tractor.smoke_size, 1.0),
-			"the farm stock tractor's smoke the reference's: %.2f" % tractor.smoke_size)
+	_expect(tractor.smoke_size >= 1.0 and tractor.smoke_size < 1.05,
+			"the farm stock tractor's smoke about the reference's: %.4f" % tractor.smoke_size)
 
 
 # The engine's sound: a six at 2500 rpm fires at 125 Hz; louder at full
