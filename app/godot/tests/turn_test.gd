@@ -213,6 +213,9 @@ func _check_end_flagman(full_pull_m: float) -> void:
 		return _pull.end_flagman_at(s, now_m, 80.0, 9.0, delta)
 	var past: float = at.call({"stage": "pulling", "tractor_x_m": full_pull_m + 3.0}, 80.0)
 	_expect(past > full_pull_m + 3.0, "ahead of the tractor past the line: %.1f m" % past)
+	var back: float = at.call({"stage": "pulling", "tractor_x_m": 5.0}, past, 1.0)
+	_expect(back < past and back > past - 2.0,
+			"a new pull before he is back: still walking back, %.1f m" % back)
 	var held: float = at.call({"stage": "releasing", "tractor_x_m": full_pull_m}, past)
 	_expect(held == past, "standing in front of the stopping tractor: %.1f m" % held)
 	var waiting: float = at.call({"stage": "to_the_parking", "tractor_x_m": full_pull_m,

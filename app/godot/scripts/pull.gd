@@ -1288,14 +1288,16 @@ func _show_chain(s: Dictionary) -> Vector3:
 # past the full-pull line too, until it has stopped (the pull over, the
 # chain off); there until the sled is back at the start and the tractor
 # has gone (out of the lane, or well away from him), then walking back to
-# his place. Before a pull he is at his place.
+# his place. Before a pull he is at his place, or on his way there.
 static func end_flagman_at(s: Dictionary, now_m: float, home_m: float, lane_m: float,
 		delta: float) -> float:
 	var tractor_m := float(s.get("tractor_x_m", 0.0))
 	var ahead_m := maxf(tractor_m + END_FLAGMAN_AHEAD_M, home_m)
 	match str(s.get("stage", "pulling")):
 		"pulling":
-			return ahead_m
+			# Ahead of the tractor; still walking back from a pull before
+			# (never behind his place ahead of it), not jumping there.
+			return maxf(ahead_m, move_toward(now_m, home_m, END_FLAGMAN_WALK_M_S * delta))
 		"releasing":
 			return maxf(now_m, ahead_m)
 		"to_the_parking", "parked":
