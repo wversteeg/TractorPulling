@@ -906,30 +906,36 @@ func _check_engine_sound() -> void:
 
 
 # The turbo's sound grows with its size: a farm tractor's 1 bar turbo
-# barely heard, a Supersport's big one plainly. At full boost the two
-# engines differ only in the turbo, so the sound's hiss (its sample to
-# sample steps, where the turbo's air and whistle are) is the turbo's.
+# barely heard, a big one plainly. Each sound is made from the same seed,
+# so less the same engine without a turbo (its size 0) what is left is
+# the turbo alone.
 func _check_turbo_size() -> void:
 	_expect(EngineSound.turbo_size_of(1.0) < EngineSound.turbo_size_of(3.0)
 			and EngineSound.turbo_size_of(0.0) == 1.0
 			and EngineSound.turbo_size_of(100.0) == EngineSound.TURBO_SIZE_MAX,
 			"the turbo's size from its boost")
-	var hiss := func(full_boost_bar: float) -> float:
+	var frames_of := func(full_boost_bar: float) -> PackedVector2Array:
 		var sound := EngineSound.new()
 		sound.configure({"engine_cylinders": 6, "idle_omega_rad_s": 84.0,
 				"rated_omega_rad_s": 262.0, "full_boost_bar": full_boost_bar})
+		if full_boost_bar == 0.0:
+			sound.turbo_size = 0.0
 		sound.show_snapshot({"engine_running": true, "engine_omega_rad_s": 262.0,
 				"throttle": 1.0, "boost": 1.0})
-		sound.sample_frames(int(EngineSound.MIX_RATE_HZ))
-		var frames := sound.sample_frames(int(EngineSound.MIX_RATE_HZ / 2.0))
+		var frames := sound.sample_frames(int(EngineSound.MIX_RATE_HZ))
 		sound.free()
+		return frames
+	var without: PackedVector2Array = frames_of.call(0.0)
+	var turbo := func(full_boost_bar: float) -> float:
+		var frames: PackedVector2Array = frames_of.call(full_boost_bar)
 		var sum := 0.0
-		for i in range(1, frames.size()):
-			sum += (frames[i].x - frames[i - 1].x) ** 2
+		for i in frames.size():
+			sum += (frames[i].x - without[i].x) ** 2
 		return sqrt(sum / frames.size())
-	var small: float = hiss.call(1.0)
-	var big: float = hiss.call(4.0)
-	_expect(big > 1.2 * small, "a bigger turbo heard more: %.4f against %.4f" % [big, small])
+	var small: float = turbo.call(1.0)
+	var big: float = turbo.call(4.0)
+	_expect(small > 0.0 and big > 2.0 * small,
+			"a bigger turbo heard more: %.4f against %.4f" % [big, small])
 
 
 # The web's way, tried here: the engine's sound made ahead as two seamless

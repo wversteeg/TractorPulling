@@ -355,7 +355,7 @@ func sample_frames(count: int) -> PackedVector2Array:
 			EXHAUST_LOW_HZ, EXHAUST_HIGH_HZ), EXHAUST_Q)
 	var muffler := 1.0 - exp(-TAU * lerpf(MUFFLER_IDLE_HZ, MUFFLER_OPEN_HZ, _target_throttle)
 			/ MIX_RATE_HZ)
-	var turbo_hz := TURBO_FULL_HZ / sqrt(turbo_size)
+	var turbo_hz := TURBO_FULL_HZ / sqrt(maxf(turbo_size, TURBO_SIZE_MIN))
 	var air := 1.0 - exp(-TAU * turbo_hz / MIX_RATE_HZ)
 	var b0: float = exhaust[0]
 	var a1: float = exhaust[1]
