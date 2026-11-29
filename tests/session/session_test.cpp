@@ -365,6 +365,9 @@ TEST(Session, ShowsTheTractorPullingTheSled) {
     // Under load at speed the turbo has built its boost.
     EXPECT_GT(now.boost, 0.5);
     EXPECT_LE(now.boost, 1.0);
+    // Full throttle under load: the governor gives fuel.
+    EXPECT_GT(now.fuel, 0.5);
+    EXPECT_LE(now.fuel, 1.0);
 }
 
 // The lowest gear the run takes now: any before moving off; under way one
@@ -504,9 +507,13 @@ TEST(Session, ReadsNotANumberAsAtRest) {
 
 TEST(Blend, GoesFromOneSnapshotToTheNext) {
     const Snapshot from{
-        .time_s = 1.0, .tractor_x_m = 10.0, .boost = 0.4, .gear = 5, .sled_x_m = 2.0};
-    const Snapshot to{
-        .time_s = 1.001, .tractor_x_m = 10.01, .boost = 0.5, .gear = 6, .sled_x_m = 2.004};
+        .time_s = 1.0, .tractor_x_m = 10.0, .boost = 0.4, .fuel = 1.0, .gear = 5, .sled_x_m = 2.0};
+    const Snapshot to{.time_s = 1.001,
+                      .tractor_x_m = 10.01,
+                      .boost = 0.5,
+                      .fuel = 0.6,
+                      .gear = 6,
+                      .sled_x_m = 2.004};
     EXPECT_EQ(blend(from, to, 0.0).tractor_x_m, from.tractor_x_m);
     EXPECT_EQ(blend(from, to, 1.0).tractor_x_m, to.tractor_x_m);
     const Snapshot half = blend(from, to, 0.5);
@@ -514,6 +521,7 @@ TEST(Blend, GoesFromOneSnapshotToTheNext) {
     EXPECT_DOUBLE_EQ(half.sled_x_m, 2.002);
     EXPECT_DOUBLE_EQ(half.time_s, 1.0005);
     EXPECT_DOUBLE_EQ(half.boost, 0.45);
+    EXPECT_DOUBLE_EQ(half.fuel, 0.8);
     // A gear is in or it is not.
     EXPECT_EQ(half.gear, 6);
 }
