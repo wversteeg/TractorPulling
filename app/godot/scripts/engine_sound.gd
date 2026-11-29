@@ -4,7 +4,8 @@
 # click; no two firings quite alike (strength and timing vary a little, as
 # a real engine's cylinders do); the injection's hard knock, a clatter that
 # grows with the throttle; all through a muffler, more open at full
-# throttle; and the turbo's air and a faint whistle with the boost. It
+# throttle; and the turbo's air and a faint whistle with the boost, louder
+# and deeper the bigger the turbo (a farm tractor's is barely heard). It
 # speeds up and slows down with the engine, grows louder with the throttle
 # and harder as the sled pulls the revs down, and falls silent when the
 # engine stops. Above a knee a soft saturation, never hard clipping, keeps
@@ -75,6 +76,14 @@ const MUFFLER_OPEN_HZ := 1800.0
 # unboosted [Hz]; its air is noise around that.
 const TURBO_FULL_HZ := 2600.0
 const TURBO_LOW_SHARE := 0.4
+# The turbo's size, from its full boost [bar]: the levels and pitch above
+# are a turbo of TURBO_REFERENCE_BAR's. A bigger one moves more air, so it
+# is louder in proportion, and its bigger wheel whistles lower (the pitch
+# as the square root); its size is kept within these shares of the
+# reference's. An engine without a known boost sounds as the reference.
+const TURBO_REFERENCE_BAR := 2.5
+const TURBO_SIZE_MIN := 0.15
+const TURBO_SIZE_MAX := 2.0
 # Loudness: at idle, at full throttle, and the extra when the sled pulls
 # the engine down from its rated speed (lugging).
 const IDLE_VOLUME := 0.24
@@ -107,6 +116,8 @@ var enabled := true
 var cylinders := DEFAULT_CYLINDERS
 var idle_omega_rad_s := 80.0
 var rated_omega_rad_s := 250.0
+# The turbo's size against the reference's (turbo_size()).
+var turbo_size := 1.0
 
 # What the engine is doing now, and what the sound has caught up with.
 var _target_omega_rad_s := 0.0
@@ -196,10 +207,11 @@ func configure(dimensions: Dictionary) -> void:
 	cylinders = count if count > 0 else DEFAULT_CYLINDERS
 	idle_omega_rad_s = dimensions.get("idle_omega_rad_s", idle_omega_rad_s)
 	rated_omega_rad_s = dimensions.get("rated_omega_rad_s", rated_omega_rad_s)
+	turbo_size = EngineSound.turbo_size_of(float(dimensions.get("full_boost_bar", 0.0)))
 	if loops:
 		_idle_loop_omega_rad_s = idle_omega_rad_s
 		_load_loop_omega_rad_s = rated_omega_rad_s
-		var key := "%d/%f/%f" % [cylinders, idle_omega_rad_s, rated_omega_rad_s]
+		var key := "%d/%f/%f/%f" % [cylinders, idle_omega_rad_s, rated_omega_rad_s, turbo_size]
 		if not _loop_cache.has(key):
 			_loop_cache[key] = [
 				make_loop({"engine_running": true, "engine_omega_rad_s": idle_omega_rad_s,
@@ -218,6 +230,7 @@ func make_loop(s: Dictionary) -> AudioStreamWAV:
 	maker.cylinders = cylinders
 	maker.idle_omega_rad_s = idle_omega_rad_s
 	maker.rated_omega_rad_s = rated_omega_rad_s
+	maker.turbo_size = turbo_size
 	maker.show_snapshot(s)
 	maker.sample_frames(int(MIX_RATE_HZ * LOOP_SETTLE_S))
 	var firing_rate_hz := maxf(firing_hz(float(s.get("engine_omega_rad_s", 0.0)), cylinders), 1.0)
@@ -299,6 +312,14 @@ func _play_loops(delta: float) -> void:
 	load_loop.volume_db = linear_to_db(maxf(load_gain, 1e-5))
 
 
+# A turbo of `full_boost_bar` against the reference's, within its limits;
+# 1 when the boost is not known (0).
+static func turbo_size_of(full_boost_bar: float) -> float:
+	if full_boost_bar <= 0.0:
+		return 1.0
+	return clampf(full_boost_bar / TURBO_REFERENCE_BAR, TURBO_SIZE_MIN, TURBO_SIZE_MAX)
+
+
 # The firing frequency of an engine with `count` cylinders at
 # `omega_rad_s` [Hz].
 static func firing_hz(omega_rad_s: float, count: int) -> float:
@@ -334,7 +355,8 @@ func sample_frames(count: int) -> PackedVector2Array:
 			EXHAUST_LOW_HZ, EXHAUST_HIGH_HZ), EXHAUST_Q)
 	var muffler := 1.0 - exp(-TAU * lerpf(MUFFLER_IDLE_HZ, MUFFLER_OPEN_HZ, _target_throttle)
 			/ MIX_RATE_HZ)
-	var air := 1.0 - exp(-TAU * TURBO_FULL_HZ / MIX_RATE_HZ)
+	var turbo_hz := TURBO_FULL_HZ / sqrt(turbo_size)
+	var air := 1.0 - exp(-TAU * turbo_hz / MIX_RATE_HZ)
 	var b0: float = exhaust[0]
 	var a1: float = exhaust[1]
 	var a2: float = exhaust[2]
@@ -377,11 +399,11 @@ func sample_frames(count: int) -> PackedVector2Array:
 				+ CLATTER_LEVEL * knock
 		_muffled += (engine - _muffled) * muffler
 		# The turbo: air rushing (noise smoothed near its pitch) and a
-		# faint whistle, both with the boost.
-		var whistle_hz := TURBO_FULL_HZ * lerpf(TURBO_LOW_SHARE, 1.0, _boost)
+		# faint whistle, both with the boost and the turbo's size.
+		var whistle_hz := turbo_hz * lerpf(TURBO_LOW_SHARE, 1.0, _boost)
 		_turbo_phase = fmod(_turbo_phase + whistle_hz * dt_s, 1.0)
 		_air += (noise - _air) * air
-		var turbo := _boost * (TURBO_AIR_LEVEL * _air
+		var turbo := turbo_size * _boost * (TURBO_AIR_LEVEL * _air
 				+ TURBO_WHISTLE_LEVEL * _boost * sin(TAU * _turbo_phase))
 		var mixed := _muffled + turbo
 		_dc_out = mixed - _dc_in + DC_BLOCK * _dc_out

@@ -898,10 +898,38 @@ func _check_engine_sound() -> void:
 	_expect(idle > 0.01 and full > 2.0 * idle and stopped < 1e-3,
 			"the engine's sound: idle %.3f, full %.3f, stopped %.4f" % [idle, full, stopped])
 	_expect(not sound.making(), "silent: no samples made")
+	_check_turbo_size()
 	_check_web_loops()
 	sound.show_snapshot({"engine_running": true, "engine_omega_rad_s": 84.0})
 	_expect(sound.making(), "running: the samples made again")
 	sound.free()
+
+
+# The turbo's sound grows with its size: a farm tractor's 1 bar turbo
+# barely heard, a Supersport's big one plainly. At full boost the two
+# engines differ only in the turbo, so the sound's hiss (its sample to
+# sample steps, where the turbo's air and whistle are) is the turbo's.
+func _check_turbo_size() -> void:
+	_expect(EngineSound.turbo_size_of(1.0) < EngineSound.turbo_size_of(3.0)
+			and EngineSound.turbo_size_of(0.0) == 1.0
+			and EngineSound.turbo_size_of(100.0) == EngineSound.TURBO_SIZE_MAX,
+			"the turbo's size from its boost")
+	var hiss := func(full_boost_bar: float) -> float:
+		var sound := EngineSound.new()
+		sound.configure({"engine_cylinders": 6, "idle_omega_rad_s": 84.0,
+				"rated_omega_rad_s": 262.0, "full_boost_bar": full_boost_bar})
+		sound.show_snapshot({"engine_running": true, "engine_omega_rad_s": 262.0,
+				"throttle": 1.0, "boost": 1.0})
+		sound.sample_frames(int(EngineSound.MIX_RATE_HZ))
+		var frames := sound.sample_frames(int(EngineSound.MIX_RATE_HZ / 2.0))
+		sound.free()
+		var sum := 0.0
+		for i in range(1, frames.size()):
+			sum += (frames[i].x - frames[i - 1].x) ** 2
+		return sqrt(sum / frames.size())
+	var small: float = hiss.call(1.0)
+	var big: float = hiss.call(4.0)
+	_expect(big > 1.2 * small, "a bigger turbo heard more: %.4f against %.4f" % [big, small])
 
 
 # The web's way, tried here: the engine's sound made ahead as two seamless
