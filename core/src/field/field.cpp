@@ -5,6 +5,7 @@
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/time/fixed_step_clock.hpp"
+#include "tp/core/vehicle/tuning.hpp"
 
 #include <algorithm>
 #include <array>
@@ -323,6 +324,69 @@ int guess_gear(const Puller& puller, int best, int lowest, int highest,
         return best - 1;
     }
     return higher ? best + 1 : best - 1;
+}
+
+bool sets_weights(const Puller& puller) noexcept {
+    return puller.tractor.chassis.ballast.mass_kg > 0.0;
+}
+
+Puller with_weights(const Puller& puller, std::size_t index) noexcept {
+    Puller out = puller;
+    vehicle::Tuning tuning = vehicle::as_built(puller.tractor);
+    tuning.ballast_position = kWeightPositions.at(std::min(index, kWeightPositions.size() - 1));
+    out.tractor = vehicle::tuned(puller.tractor, tuning);
+    return out;
+}
+
+std::size_t best_weights(const std::array<double, kWeightPositions.size()>& reached_m,
+                         double as_built) noexcept {
+    std::size_t best = 0;
+    for (std::size_t i = 1; i < reached_m.size(); ++i) {
+        const bool further = reached_m.at(i) > reached_m.at(best);
+        const bool nearer = reached_m.at(i) == reached_m.at(best) &&
+                            std::abs(kWeightPositions.at(i) - as_built) <
+                                std::abs(kWeightPositions.at(best) - as_built);
+        if (further || nearer) {
+            best = i;
+        }
+    }
+    return best;
+}
+
+std::size_t guess_weights(const Puller& puller, std::size_t best,
+                          math::SplitMix64& random) noexcept {
+    // Two draws whatever the outcome, as guess_gear: the stream stays in step.
+    const bool reads_it = random.uniform() < puller.track_reading;
+    const bool further = random.uniform() < 0.5;
+    if (reads_it) {
+        return best;
+    }
+    if (best == 0) {
+        return 1;
+    }
+    if (best + 1 == kWeightPositions.size()) {
+        return best - 1;
+    }
+    return further ? best + 1 : best - 1;
+}
+
+std::optional<Puller> weights_for_the_day(const Puller& puller, const sled::Params& sled,
+                                          const track::Params& track, const run::Rules& rules,
+                                          math::SplitMix64& random) noexcept {
+    if (!sets_weights(puller)) {
+        return puller;
+    }
+    std::array<double, kWeightPositions.size()> reached_m{};
+    for (std::size_t i = 0; i < kWeightPositions.size(); ++i) {
+        const std::optional<run::Result> result =
+            run_pull(with_weights(puller, i), sled::heavier(sled, kWeightsSteps), track, rules);
+        if (!result) {
+            return std::nullopt;
+        }
+        reached_m.at(i) = result->distance_m;
+    }
+    const double as_built = vehicle::as_built(puller.tractor).ballast_position;
+    return with_weights(puller, guess_weights(puller, best_weights(reached_m, as_built), random));
 }
 
 ThisPull on_this_pull(const Puller& puller, const sled::Params& sled, const PullToPull& variation,

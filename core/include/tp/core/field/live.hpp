@@ -153,6 +153,8 @@ private:
     /// The trial puller's gear for the day (gear_for_the_day()) and how far
     /// it went, then the next puller, or the event once all have one.
     void choose(const GearTrial& day) noexcept;
+    void finish_weights(double reached_m) noexcept;
+    void next_trial_puller() noexcept;
     /// After a rival's pull at the event.
     void finish_pull(const run::Result& result) noexcept;
     /// Settles what needs no steps: the rivals' decisions.
@@ -183,6 +185,12 @@ private:
     double best_m_ = -1.0;
     /// How far the trial puller's lowest gear went [m].
     double lowest_m_ = 0.0;
+    /// Then trying the weights (weights_for_the_day): the position being
+    /// tried, how far each went, and the day's gear trial they are tried in.
+    bool weighing_ = false;
+    std::size_t trial_weight_ = 0;
+    std::array<double, kWeightPositions.size()> weight_m_{};
+    GearTrial day_{};
     std::array<int, event::kMaxPullers> gears_{};
     /// The rival's pull in progress at the event, and the puller as they are
     /// on it.

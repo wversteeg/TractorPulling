@@ -92,6 +92,16 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
             guess_gear(puller, best->gear, variation.lowest_gear, variation.highest_gear, guesses);
         puller.driver.throttle = best->throttle;
         played.gears[static_cast<std::size_t>(i)] = puller.driver.gear;
+        // Then the weights, tried in the best gear.
+        Puller trying = puller;
+        trying.driver.gear = best->gear;
+        const std::optional<Puller> weighed =
+            weights_for_the_day(trying, venue.sled, venue.track,
+                                trial_pull_rules(rules, venue, rules.full_pull_m), guesses);
+        if (!weighed) {
+            return std::nullopt;
+        }
+        puller.tractor = weighed->tractor;
     }
 
     math::SplitMix64 pulls{seed ^ kPullStream};

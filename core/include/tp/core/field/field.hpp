@@ -174,6 +174,45 @@ inline constexpr double kGetsTheSledGoing_m = 2.0;
 [[nodiscard]] int guess_gear(const Puller& puller, int best, int lowest, int highest,
                              math::SplitMix64& random) noexcept;
 
+/// Where a crew may set the weights for the day (vehicle::Tuning::
+/// ballast_position, 0 rearmost to 1 foremost): on a grippy track the
+/// rear tires have grip to spare and the weights go forward to keep the
+/// nose down; on a loose one further back.
+inline constexpr std::array<double, 4> kWeightPositions = {0.25, 0.5, 0.75, 1.0};
+
+/// The weights are tried on the day's sled made this many pull-off steps
+/// heavier: the sled the operator soon sets, where the weights show.
+inline constexpr int kWeightsSteps = 4;
+
+/// Whether `puller`'s tractor has weights to set.
+[[nodiscard]] bool sets_weights(const Puller& puller) noexcept;
+
+/// `puller` with its weights at kWeightPositions[`index`].
+[[nodiscard]] Puller with_weights(const Puller& puller, std::size_t index) noexcept;
+
+/// The best of the weights' `reached_m` (one trial pull per
+/// kWeightPositions): the furthest; on a tie (full pulls, which show no
+/// difference) the one nearest `as_built` (0 rearmost to 1 foremost).
+[[nodiscard]] std::size_t best_weights(const std::array<double, kWeightPositions.size()>& reached_m,
+                                       double as_built) noexcept;
+
+/// The weights a driver sets for the day: the best as often as they read
+/// the track right, otherwise one position off.
+[[nodiscard]] std::size_t guess_weights(const Puller& puller, std::size_t best,
+                                        math::SplitMix64& random) noexcept;
+
+/// `puller` (its gear and throttle for the day set) with the weights the
+/// driver sets for `sled` and `track`: a trial pull per kWeightPositions on
+/// `sled` kWeightsSteps heavier,
+/// then guess_weights. `puller` unchanged if it has no weights to set;
+/// nothing if a trial is refused. Runs a pull per position; for setup, not
+/// inside a frame.
+[[nodiscard]] std::optional<Puller> weights_for_the_day(const Puller& puller,
+                                                        const sled::Params& sled,
+                                                        const track::Params& track,
+                                                        const run::Rules& rules,
+                                                        math::SplitMix64& random) noexcept;
+
 /// One pull as it goes for a scripted puller: the puller as they are on
 /// it (grip and clutch timing), and the sled on the spot it ploughs.
 struct ThisPull {

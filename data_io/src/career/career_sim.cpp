@@ -25,6 +25,14 @@ constexpr int kMostTurns = 100'000;
 struct Fitting {
     garage::Career career;
     field::GearTrial trial;
+    /// Where the weights go for the day (field::kWeightPositions).
+    std::size_t weights = 0;
+};
+
+// A day's trial in the best gear, and where its weights went.
+struct DayTrial {
+    field::GearTrial trial;
+    std::size_t weights = 0;
 };
 
 // Combinations that full-pull the day's sled are told apart, and their gear
@@ -32,19 +40,12 @@ struct Fitting {
 // operator soon sets for a strong field.
 constexpr int kTieBreakSteps = 4;
 
-// How far `trying`'s tractor pulls `sled` in its best gear; a full pull
-// also counts what it pulls on the sled kTieBreakSteps heavier, so full
-// pulls are told apart. Nothing if refused.
-std::optional<field::GearTrial> day_trial(const SeasonDefinition& d, const garage::Career& trying,
-                                          const field::Puller& player, const sled::Params& sled,
-                                          const track::Params& track, const run::Rules& rules,
-                                          int lowest, int highest) {
-    field::Puller puller = player;
-    const auto tractor = garage::equipped(d.event.reference.tractor, d.garage.catalogue, trying);
-    if (!tractor) {
-        return std::nullopt;
-    }
-    puller.tractor = *tractor;
+// How far `puller` pulls `sled` in its best gear; a full pull also counts
+// what it pulls on the sled kTieBreakSteps heavier, so full pulls are told
+// apart. Nothing if refused.
+std::optional<field::GearTrial> gear_trial(const field::Puller& puller, const sled::Params& sled,
+                                           const track::Params& track, const run::Rules& rules,
+                                           int lowest, int highest) {
     auto trial = field::best_gear_trial(puller, sled, track, lowest, highest, rules);
     if (!trial || trial->distance_m < rules.full_pull_line_m) {
         return trial;
@@ -61,6 +62,35 @@ std::optional<field::GearTrial> day_trial(const SeasonDefinition& d, const garag
 // Of the alternatives `career` owns, the combination that takes the tractor
 // furthest on `sled` and `track` in its best gear and hand throttle among
 // `lowest` to `highest`: what the player fits for the day.
+// gear_trial at each of the field::kWeightPositions (as built when the
+// tractor has no weights to set): the furthest.
+std::optional<DayTrial> day_trial(const SeasonDefinition& d, const garage::Career& trying,
+                                  const field::Puller& player, const sled::Params& sled,
+                                  const track::Params& track, const run::Rules& rules, int lowest,
+                                  int highest) {
+    field::Puller equipped = player;
+    const auto tractor = garage::equipped(d.event.reference.tractor, d.garage.catalogue, trying);
+    if (!tractor) {
+        return std::nullopt;
+    }
+    equipped.tractor = *tractor;
+    const std::size_t positions =
+        field::sets_weights(equipped) ? field::kWeightPositions.size() : 1;
+    std::optional<DayTrial> best;
+    for (std::size_t w = 0; w < positions; ++w) {
+        const field::Puller weighed =
+            field::sets_weights(equipped) ? field::with_weights(equipped, w) : equipped;
+        const auto trial = gear_trial(weighed, sled, track, rules, lowest, highest);
+        if (!trial) {
+            return std::nullopt;
+        }
+        if (!best || trial->distance_m > best->trial.distance_m) {
+            best = DayTrial{.trial = *trial, .weights = w};
+        }
+    }
+    return best;
+}
+
 std::optional<Fitting> fit_for_the_day(const SeasonDefinition& d, const garage::Career& career,
                                        const field::Puller& player, const sled::Params& sled,
                                        const track::Params& track, const run::Rules& rules,
@@ -76,8 +106,8 @@ std::optional<Fitting> fit_for_the_day(const SeasonDefinition& d, const garage::
         }
         const auto trial = owned ? day_trial(d, trying, player, sled, track, rules, lowest, highest)
                                  : std::nullopt;
-        if (trial && (!best || trial->distance_m > best->trial.distance_m)) {
-            best = Fitting{.career = trying, .trial = *trial};
+        if (trial && (!best || trial->trial.distance_m > best->trial.distance_m)) {
+            best = Fitting{.career = trying, .trial = trial->trial, .weights = trial->weights};
         }
         // The next combination, the first choice counting fastest.
         more = false;
@@ -205,10 +235,16 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
     }
     career.fitted = fitting->career.fitted;
     const auto tractor = garage::equipped(e.reference.tractor, d.garage.catalogue, career);
-    if (!tractor || !season.start_event(venue, *tractor)) {
+    if (!tractor) {
         return std::nullopt;
     }
     player.tractor = *tractor;
+    if (field::sets_weights(player)) {
+        player = field::with_weights(player, fitting->weights);
+    }
+    if (!season.start_event(venue, player.tractor)) {
+        return std::nullopt;
+    }
     field::LiveEvent& event = *season.event();
     for (int turn = 0; turn < kMostTurns; ++turn) {
         switch (event.turn()) {
