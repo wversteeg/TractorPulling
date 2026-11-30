@@ -36,6 +36,7 @@ package "tp::godot_binding" {
     +may_restart() : bool
     +restart() / decline_restart()
     +get_result() : Dictionary
+    +get_pull_log() : Dictionary, a PackedFloat32Array per channel
     +get_state_hash() : String
     ..C++ only..
     +session() : const session::Session*

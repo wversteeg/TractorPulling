@@ -123,6 +123,15 @@ public:
     /// on past it until the sled stops); out_of_bounds_at_m: where the sled
     /// was when a tire touched the line (0 if none).
     [[nodiscard]] godot::Dictionary get_result() const;
+    /// The pull's data log (session::PullLog): one PackedFloat32Array per
+    /// channel, a value per sample, in SI units as LogSample names them
+    /// (time_s, pulled_m, ground_speed_m_s, wheel_speed_m_s, slip_ratio,
+    /// engine_omega_rad_s, engine_power_w, boost_pa, chain_tension_n,
+    /// drawbar_power_w, front_axle_load_n, rear_axle_load_n,
+    /// wheelie_bar_load_n, pitch_rad, throttle, clutch_pedal), gear as a
+    /// PackedInt32Array, and the tractor's weight (tractor_weight_n) to
+    /// read the loads against; {} without a session.
+    [[nodiscard]] godot::Dictionary get_pull_log() const;
     /// The replay hash (session::Session::hash) as 16 hex digits, the way
     /// `tp_pull run --hash` prints it.
     [[nodiscard]] godot::String get_state_hash() const;

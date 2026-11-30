@@ -153,11 +153,12 @@ cmake --preset release && cmake --build --preset release
 # rated speed, as they launch (a tall gear needs it on the 15 t sled), and
 # --feather F works that held clutch smoothly within F of the rated speed;
 # --start-y M puts the sled M metres left of the lane's middle (negative
-# right), as the team may before a pull
+# right), as the team may before a pull; --log writes each pull's data log
+# (a row every 50 ms: speeds, slip, engine, power, loads, pitch, controls)
 ./build/release/tools/tp_pull run data/tractors/farm_stock_light.toml \
     data/sleds/light_class.toml data/tracks/ideal_clay_sand.toml [--gear 5] [--dump] \
     [--steer-deg 1] [--downshift 0.9] [--launch-hold 0.8] [--feather 0.05] [--start-y -2] \
-    [--hash] -o run.csv
+    [--hash] [--log log.csv] -o run.csv
 
 # The same run with the easy control layout: the clutch assist works the
 # clutch; --stick holds the steering control (-1 right to 1 left). Or with

@@ -135,7 +135,9 @@ Session::Session(const pull::Model& model, const Setup& setup, const FixedStepCl
                           : turn::at_the_line(model)),
       assist_(),
       input_(),
-      output_() {
+      output_(),
+      log_every_steps_(static_cast<std::uint64_t>(
+          std::max(std::llround(kLogInterval_s / clock.step_s()), 1LL))) {
     show_at_rest();
 }
 
@@ -171,6 +173,8 @@ void Session::restart() noexcept {
     turn::restart(turn_, model_);
     assist_ = {};
     input_ = {};
+    log_.clear();
+    log_ended_ = false;
     show_at_rest();
 }
 
@@ -202,7 +206,46 @@ void Session::step(const Controls& controls) noexcept {
             input_.brake_right = both;
         }
     }
+    const std::uint64_t pull_steps = turn_.run.steps;
     output_ = turn::step(turn_, model_, rules_, parking_, input_, dt_s);
+    if (turn_.run.steps != pull_steps) {
+        log_step();
+    }
+}
+
+void Session::log_step() noexcept {
+    const bool ended = turn_.run.result.has_value();
+    if (log_ended_ || (!ended && turn_.run.steps % log_every_steps_ != 0)) {
+        return;
+    }
+    log_ended_ = ended;
+    const pull::State& pull = turn_.run.pull;
+    const vehicle::State& tractor = pull.tractor;
+    const vehicle::Params& params = model_.tractor().params();
+    const engine::Output& engine = output_.tractor.engine;
+    const chassis::AxleLoads& loads = output_.tractor.axle_loads;
+    const double omega_rad_s = tractor.engine.omega_rad_s;
+    // Float is plenty for a log that is only read back.
+    const auto f = [](double value) { return static_cast<float>(value); };
+    log_.record({.time_s = f(static_cast<double>(turn_.run.steps) * clock_.step_s()),
+                 .pulled_m = f(pull.sled.position_m - model_.sled_start_m()),
+                 .ground_speed_m_s = f(tractor.chassis.velocity_m_s),
+                 .wheel_speed_m_s =
+                     f(tractor.driveline.output_omega_rad_s * params.rear_tire.size.radius_m),
+                 .slip_ratio = f(output_.tractor.slip_ratio),
+                 .engine_omega_rad_s = f(omega_rad_s),
+                 .engine_power_w =
+                     f((engine.combustion_torque_nm - engine.friction_torque_nm) * omega_rad_s),
+                 .boost_pa = f(tractor.engine.boost * params.engine.full_boost_pressure_pa),
+                 .chain_tension_n = f(output_.chain.tension_n),
+                 .drawbar_power_w = f(output_.chain.tension_n * pull.sled.velocity_m_s),
+                 .front_axle_load_n = f(loads.front_n),
+                 .rear_axle_load_n = f(loads.rear_n),
+                 .wheelie_bar_load_n = f(loads.wheelie_bar_n),
+                 .pitch_rad = f(tractor.chassis.pitch_rad),
+                 .throttle = f(input_.throttle),
+                 .clutch_pedal = f(input_.clutch_pedal),
+                 .gear = static_cast<std::int8_t>(tractor.driveline.gear)});
 }
 
 Snapshot Session::snapshot() const noexcept {

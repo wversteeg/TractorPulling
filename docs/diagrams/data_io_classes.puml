@@ -124,6 +124,7 @@ package "tp::data" {
   }
   class GarageDefinition <<struct>> {
     +catalogue : garage::Catalogue
+    +data_logger : bool
     +texts : vector<UpgradeText{name, level_labels, former_names}>
     +choice_texts : vector<ChoiceText{name, alternative_labels}>
     +model_texts : vector<ModelText{name, style, about}>

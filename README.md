@@ -470,8 +470,13 @@ on the top one), puller tires from the start and a stock or pulling final
 drive, its own turbo; the puller tires, the free weight and the hitch
 carry over from a 3.6 t by name (`data/garages/supersport_4500.toml`). Fully
 built it full-pulls its sled in about 12 s from the sled moving, as the
-class's best do. Its engine tuning and data log come next
-(docs/plans/supersport_4500.md). Supersport 3.4 t, Pro Stock, Limited
+class's best do. Its tractors carry a data logger: after
+each pull the result offers "Log", the pull's speeds, slip, engine and
+sled power, the weight on each axle, the nose's pitch and the controls
+every 50 ms, against the distance or the time, the pull before it dashed
+under it (`session::PullLog`; `tp_pull run --log log.csv` writes the same;
+the settings' debug line offers it in every class). Its engine tuning
+comes next (docs/plans/supersport_4500.md). Supersport 3.4 t, Pro Stock, Limited
 Super Stock and Super Stock follow, a class at a time, each with its NTTO
 and ETPC rules.
 

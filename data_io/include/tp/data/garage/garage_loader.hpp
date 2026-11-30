@@ -46,6 +46,10 @@ struct PaintText {
 /// catalogue's order.
 struct GarageDefinition {
     garage::Catalogue catalogue;
+    /// The class's tractors come with a data logger (`[garage]
+    /// data_logger`, false if absent): the game offers each pull's data
+    /// log (session::PullLog) after it. A front-end feature, not a rule.
+    bool data_logger = false;
     std::vector<UpgradeText> texts;
     std::vector<ChoiceText> choice_texts;
     std::vector<ModelText> model_texts;

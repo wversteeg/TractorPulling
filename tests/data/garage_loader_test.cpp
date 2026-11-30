@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace tp::data {
 namespace {
@@ -64,6 +65,33 @@ TEST(GarageLoader, ReadsTheCatalogueAndItsNames) {
     EXPECT_EQ(g.texts[0].name, "Drawbar");
     ASSERT_EQ(g.texts[0].level_labels.size(), 2U);
     EXPECT_EQ(g.texts[0].level_labels[1], "Pulling hitch");
+}
+
+// A garage whose tractors come with a data logger says so; without the
+// line there is none; anything but true or false is refused.
+TEST(GarageLoader, ReadsWhetherTheTractorsHaveADataLogger) {
+    const auto without = parse_garage(kGarage, "garage.toml");
+    ASSERT_TRUE(without.ok()) << without.error().message;
+    EXPECT_FALSE(without.value().data_logger);
+    const auto with_logger = parse_garage(
+        with("start_money_eur = 500", "start_money_eur = 500\ndata_logger = true"), "garage.toml");
+    ASSERT_TRUE(with_logger.ok()) << with_logger.error().message;
+    EXPECT_TRUE(with_logger.value().data_logger);
+    EXPECT_NE(error_of(with("start_money_eur = 500", "start_money_eur = 500\ndata_logger = 1"))
+                  .find("garage.toml: garage.data_logger: must be true or false"),
+              std::string::npos);
+    // Shipped: the Supersport 4.5 t, the class that reads its pulls'
+    // logs (docs/plans/supersport_4500.md), and no class below it.
+    for (const auto& [name, logger] :
+         {std::pair{"standard_3500", false}, std::pair{"sport_2500", false},
+          std::pair{"sport_4500", false}, std::pair{"supersport_3600", false},
+          std::pair{"supersport_4500", true}}) {
+        const std::filesystem::path file =
+            std::filesystem::path{TP_DATA_DIR} / "garages" / (std::string{name} + ".toml");
+        const auto shipped = load_garage(file.generic_string(), read_from_disk);
+        ASSERT_TRUE(shipped.ok()) << shipped.error().message;
+        EXPECT_EQ(shipped.value().data_logger, logger) << name;
+    }
 }
 
 // The governor's levels are in rpm in the file, rad/s in the core.

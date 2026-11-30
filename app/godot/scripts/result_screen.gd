@@ -1,7 +1,8 @@
 # After a pull: how far the sled went and how the pull ended. After a pull
 # at the event, the sled operator's verdict and "Continue" back to the
 # event; after a practice pull, "Again" or "Menu". "Replay" plays the pull
-# again from beside the track (PullReplay), where one was recorded.
+# again from beside the track (PullReplay), where one was recorded; "Log"
+# shows the pull's data log (LogScreen), where the tractor has a logger.
 class_name ResultScreen
 extends MenuPanel
 
@@ -9,6 +10,7 @@ signal again_requested
 signal menu_requested
 signal continue_requested
 signal replay_requested
+signal log_requested
 
 const LINE_SIZE := 28
 const DISTANCE_SIZE := 64
@@ -24,7 +26,7 @@ const ENDINGS := {
 	"timed_out": "Time is up",
 	"out_of_bounds": "Out of bounds: a tire touched the chalk line",
 }
-const RESULT_SIZE := Vector2(820.0, 520.0)
+const RESULT_SIZE := Vector2(960.0, 520.0)
 const ENDING_SIZE := 36
 const ENDING_COLOUR := GarageArt.RED
 const FULL_PULL_COLOUR := GarageArt.GREEN
@@ -33,6 +35,7 @@ var again_button: TouchButton
 var menu_button: TouchButton
 var continue_button: TouchButton
 var replay_button: TouchButton
+var log_button: TouchButton
 var _pull: Label
 var _distance: Label
 var _ending: Label
@@ -59,17 +62,20 @@ func _ready() -> void:
 	continue_button = add_button(row, "Continue", "continue")
 	continue_button.primary = true
 	replay_button = add_button(row, "Replay")
+	log_button = add_button(row, "Log")
 	again_button.tapped.connect(func() -> void: again_requested.emit())
 	menu_button.tapped.connect(func() -> void: menu_requested.emit())
 	continue_button.tapped.connect(func() -> void: continue_requested.emit())
 	replay_button.tapped.connect(func() -> void: replay_requested.emit())
+	log_button.tapped.connect(func() -> void: log_requested.emit())
 
 
 # `title` names the pull, `result` is the run's get_result(). `entry` is
 # the event's log entry for the pull (TractorPullEvent.record_pull()), or {}
-# for a practice pull. `can_replay`: a replay of it was recorded.
+# for a practice pull. `can_replay`: a replay of it was recorded;
+# `can_log`: the tractor has a data logger, its log can be shown.
 func show_result(title: String, result: Dictionary, entry: Dictionary,
-		can_replay: bool = false) -> void:
+		can_replay: bool = false, can_log: bool = false) -> void:
 	var distance_m: float = result["distance_m"]
 	_pull.text = title.to_upper()
 	_distance.text = "%.2f m" % distance_m
@@ -89,6 +95,7 @@ func show_result(title: String, result: Dictionary, entry: Dictionary,
 	menu_button.visible = practice
 	continue_button.visible = not practice
 	replay_button.visible = can_replay
+	log_button.visible = can_log
 
 
 # How the run ended (TractorPullRun.get_result()): a full pull, as the run

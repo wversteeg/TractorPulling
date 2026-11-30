@@ -3,6 +3,7 @@
 #include "tp/core/controls/controls.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
+#include "tp/core/session/pull_log.hpp"
 #include "tp/core/sled/sled.hpp"
 #include "tp/core/time/fixed_step_clock.hpp"
 #include "tp/core/track/track.hpp"
@@ -243,6 +244,9 @@ public:
     /// it at the same step (a replay's end), not to detect a desync mid-run
     /// or to save and restore a session.
     [[nodiscard]] std::uint64_t hash() const noexcept;
+    /// The pull's data log (PullLog): from the green flag to where the pull
+    /// ended, a restarted pull's afresh. Output only: not in the hash.
+    [[nodiscard]] const PullLog& pull_log() const noexcept { return log_; }
 
 private:
     // Tools and tests look at the whole simulation through it (inspect.hpp);
@@ -255,6 +259,9 @@ private:
     /// The output and both snapshots as the state stands, before any step.
     void show_at_rest() noexcept;
     [[nodiscard]] Snapshot snapshot() const noexcept;
+    /// After a step of the pull: a log sample every log_every_steps_ of its
+    /// clock, and one where it ended.
+    void log_step() noexcept;
 
     pull::Model model_;
     run::Rules rules_;
@@ -269,6 +276,9 @@ private:
     pull::Output output_;
     Snapshot previous_;
     Snapshot current_;
+    std::uint64_t log_every_steps_ = 1;
+    bool log_ended_ = false;
+    PullLog log_;
 };
 
 }  // namespace tp::session

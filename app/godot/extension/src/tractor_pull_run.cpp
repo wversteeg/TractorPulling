@@ -4,6 +4,7 @@
 #include "tp/core/engine/engine.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/turn/turn.hpp"
+#include "tp/core/units/constants.hpp"
 #include "tp/core/units/conversions.hpp"
 #include "tp/data/controls/controls_loader.hpp"
 #include "tp/data/files.hpp"
@@ -25,6 +26,8 @@
 #include "tractor_pull_event.hpp"
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/char_string.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 
 namespace tp::godot_binding {
 
@@ -431,6 +434,48 @@ godot::Dictionary TractorPullRun::get_result() const {
     return out;
 }
 
+godot::Dictionary TractorPullRun::get_pull_log() const {
+    godot::Dictionary out;
+    if (!session_ || !setup_) {
+        return out;
+    }
+    const auto samples = session_->pull_log().samples();
+    const auto size = static_cast<std::int64_t>(samples.size());
+    // A channel: the member `field` of every sample.
+    const auto channel = [&](float session::LogSample::*field) {
+        godot::PackedFloat32Array values;
+        values.resize(size);
+        for (std::int64_t i = 0; i < size; ++i) {
+            values.set(i, samples[static_cast<std::size_t>(i)].*field);
+        }
+        return values;
+    };
+    out["time_s"] = channel(&session::LogSample::time_s);
+    out["pulled_m"] = channel(&session::LogSample::pulled_m);
+    out["ground_speed_m_s"] = channel(&session::LogSample::ground_speed_m_s);
+    out["wheel_speed_m_s"] = channel(&session::LogSample::wheel_speed_m_s);
+    out["slip_ratio"] = channel(&session::LogSample::slip_ratio);
+    out["engine_omega_rad_s"] = channel(&session::LogSample::engine_omega_rad_s);
+    out["engine_power_w"] = channel(&session::LogSample::engine_power_w);
+    out["boost_pa"] = channel(&session::LogSample::boost_pa);
+    out["chain_tension_n"] = channel(&session::LogSample::chain_tension_n);
+    out["drawbar_power_w"] = channel(&session::LogSample::drawbar_power_w);
+    out["front_axle_load_n"] = channel(&session::LogSample::front_axle_load_n);
+    out["rear_axle_load_n"] = channel(&session::LogSample::rear_axle_load_n);
+    out["wheelie_bar_load_n"] = channel(&session::LogSample::wheelie_bar_load_n);
+    out["pitch_rad"] = channel(&session::LogSample::pitch_rad);
+    out["throttle"] = channel(&session::LogSample::throttle);
+    out["clutch_pedal"] = channel(&session::LogSample::clutch_pedal);
+    godot::PackedInt32Array gears;
+    gears.resize(size);
+    for (std::int64_t i = 0; i < size; ++i) {
+        gears.set(i, samples[static_cast<std::size_t>(i)].gear);
+    }
+    out["gear"] = gears;
+    out["tractor_weight_n"] = setup_->tractor.chassis.mass_kg * units::kStandardGravity_m_s2;
+    return out;
+}
+
 godot::String TractorPullRun::get_state_hash() const {
     if (!session_) {
         return {};
@@ -473,6 +518,7 @@ void TractorPullRun::_bind_methods() {
     ClassDB::bind_method(D_METHOD("is_finished"), &TractorPullRun::is_finished);
     ClassDB::bind_method(D_METHOD("is_over"), &TractorPullRun::is_over);
     ClassDB::bind_method(D_METHOD("get_result"), &TractorPullRun::get_result);
+    ClassDB::bind_method(D_METHOD("get_pull_log"), &TractorPullRun::get_pull_log);
     ClassDB::bind_method(D_METHOD("may_restart"), &TractorPullRun::may_restart);
     ClassDB::bind_method(D_METHOD("restart"), &TractorPullRun::restart);
     ClassDB::bind_method(D_METHOD("decline_restart"), &TractorPullRun::decline_restart);
