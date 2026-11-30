@@ -1,4 +1,3 @@
-#include <cstdlib>
 // Headless simulation runner. Commands:
 //
 //   tp_pull engine-dyno <engine.toml> [-o <out.csv>]
@@ -1300,18 +1299,6 @@ int career_command(const Options& options) {
         }
         const std::vector<tp::data::SimSeason>& played =
             *seasons;  // NOLINT(bugprone-unchecked-optional-access): checked above
-        if (std::getenv("TP_PROBE")) {
-            std::cerr << rung.class_name << " " << rung.level_name << " fitted";
-            for (std::size_t c = 0; c < garage->catalogue.choice_count; ++c) {
-                std::cerr << ' ' << player->fitted.at(c);
-            }
-            std::cerr << " money " << player->money_eur << " levels";
-            for (std::size_t i = 0; i < garage->catalogue.count; ++i) {
-                std::cerr << ' ' << i << '=' << player->levels.at(i) << '/'
-                          << garage->catalogue.upgrades.at(i).level_count - 1;
-            }
-            std::cerr << '\n';
-        }
         for (std::size_t s = 0; s < played.size(); ++s) {
             const tp::data::SimSeason& got = played[s];
             std::ostringstream first;
