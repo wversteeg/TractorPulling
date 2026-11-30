@@ -627,8 +627,8 @@ each a season with its own field of rivals, on the class's one tractor:
   pays about 30 % more since the class lost its belofte level's
   income); Sport 4.5 t's € 2,330 and € 3,120, for the same reason.
 - Supersport 4.5 t: as the 3.6 t, all on puller tires: a new tractor is
-  at the back of promo, half its garage mid-field and about 70 % wins it,
-  still on the 9.0 l; at top 60 % is at the back, about 75 % in the low
+  at the back of promo, half its garage mid-field and about 70 % in the
+  top three there, still on the 9.0 l; at top 60 % is at the back, about 75 % in the low
   to middle range, and a nearly or fully built tractor wins. Its garage
   costs about € 229,500 for both engines and their builds, both final
   drives and its own turbo; the puller tires, the free weight and the

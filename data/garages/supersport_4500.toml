@@ -24,7 +24,7 @@
 # Puller tires from the start: the class's whole field pulls on them.
 # No powershift: Supersport pulls in one gear.
 #
-# - engine_torque: the engine's full-load torque as a share of its fully
+# - engine_torque: the engine's full-load torque as a share of its full
 #   curve on its stock turbo's 3 bar: the 9.0 l to 85 % (about 1070 hp),
 #   the 8.36 l to all of it (about 1310 hp).
 # - boost_bar: the turbo, for either engine: 3 bar as it comes, up to

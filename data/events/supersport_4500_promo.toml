@@ -31,7 +31,8 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 # 1500 hp spins its puller tires harder than the 3.6 t's, and its pullers
 # let them (a test bench: at 0.6 the driver throttled away about a third of
 # the engine's power mid-pull; at 0.75 a fully built tractor uses it all
-# and pulls 10 to 20 m further on a heavy sled).
+# and pulls 3 to 6 m further on a heavy sled on a firm track, 10 to 20 m
+# on a loose one; the top turbo is then worth 5 to 12 m).
 spin_ease_slip = 0.75
 
 # The field: Supersport 4.5 t tractors from about a new one to about two

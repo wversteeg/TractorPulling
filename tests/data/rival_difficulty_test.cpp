@@ -405,9 +405,10 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersportTractorWinsAtTop) {
 // The Supersport 4.5 t class's two levels, as the 3.6 t's: its own
 // tractor and garage (the engine and final drive chosen for the day), all
 // on puller tires. A new tractor is at the back of promo, half its garage
-// mid-field and about 70 % wins it; at top 60 % is at the back, about 75 %
-// in the low to middle range, and a nearly or fully built tractor wins.
-TEST(RivalDifficulty, ANewSupersport45TractorIsAtTheBackOfPromoAndSeventyPercentWinsIt) {
+// mid-field and about 70 % in the top three; at top 60 % is at the back,
+// about 75 % in the low to middle range, and a nearly or fully built
+// tractor wins.
+TEST(RivalDifficulty, ANewSupersport45TractorIsAtTheBackOfPromoAndSeventyPercentIsInTheTopThree) {
     expect_level("supersport_4500_promo.toml",
                  {{.share = 0.0, .places = {.best = 8, .worst = 14}},
                   {.share = 0.5, .places = {.best = 1, .worst = 10}},
