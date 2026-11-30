@@ -1,7 +1,20 @@
 # Plan: Supersport 4.5 t, the tuning class
 
-Status: approved; open questions answered as assumed. Remove this file once
-it is built (or move what is left to `docs/future_improvements.md`).
+Status: approved; open questions answered as assumed. Step 1 built.
+Remove this file once it is built (or move what is left to
+`docs/future_improvements.md`).
+
+What came out differently from the plan:
+
+- Step 1's pull-offs reach about 65 to 95 m at top, not the real 105 to
+  122 m: the first pull-off's sled is set by the shared operator rule
+  (R-5) so the strongest stops at the main round's line, as in every
+  class (docs/future_improvements.md, "Pull distances run short"). The
+  full pull's time matches the video instead (about 12 s).
+- Parts that fit any Supersport tractor carry over from the 3.6 t by
+  name: the turbo, the puller tires' grip, the free weight and the
+  hitch. The engines, their builds and the final drives are the class's
+  own.
 
 ## Why
 

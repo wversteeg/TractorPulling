@@ -68,13 +68,13 @@ TEST(CareerLoader, LoadsTheShippedCareer) {
     EXPECT_EQ(career.ladder.min_seasons, 1) << "a promotion opens the level above at once";
     // Standard 3.5 t at one level, the warming-up; every other class at
     // promo and top.
-    ASSERT_EQ(career.ladder.rungs, 7);
-    ASSERT_EQ(career.rungs.size(), 7U);
+    ASSERT_EQ(career.ladder.rungs, 9);
+    ASSERT_EQ(career.rungs.size(), 9U);
     for (const CareerRung& rung : career.rungs) {
         // The season's path is resolved, ready to load.
         EXPECT_TRUE(load_season(rung.season, read_from_disk).ok()) << rung.season;
     }
-    const std::array<std::pair<std::string_view, std::string_view>, 7> expected{{
+    const std::array<std::pair<std::string_view, std::string_view>, 9> expected{{
         {"Standard 3.5 t", "Club"},
         {"Sport 2.5 t", "Promo"},
         {"Sport 2.5 t", "Top"},
@@ -82,6 +82,8 @@ TEST(CareerLoader, LoadsTheShippedCareer) {
         {"Sport 4.5 t", "Top"},
         {"Supersport 3.6 t", "Promo"},
         {"Supersport 3.6 t", "Top"},
+        {"Supersport 4.5 t", "Promo"},
+        {"Supersport 4.5 t", "Top"},
     }};
     for (std::size_t i = 0; i < expected.size(); ++i) {
         EXPECT_EQ(career.rungs[i].class_name, expected[i].first) << i;

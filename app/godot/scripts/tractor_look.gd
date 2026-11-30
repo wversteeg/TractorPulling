@@ -1,7 +1,8 @@
 # How a class's tractors are painted, so the classes look apart at a
 # glance: the Standard class's farm tractor in red with a white cab roof,
 # the Sport 2.5 t in blue with a white top, the Sport 4.5 t in black and
-# gold, the Supersport 3.6 t in white with red trim and rims. The
+# gold, the Supersport 3.6 t in white with red trim and rims, the
+# Supersport 4.5 t in orange with dark grey trim and rims. The
 # player's tractor wears its class's scheme; the rivals keep the class's
 # trim (the top, the rims) in their own paint and numbers.
 # The shapes (a cab or a roll bar) come from the tractor's data, not from
@@ -81,8 +82,20 @@ static func schemes() -> Dictionary:
 	# A rebuilt farm tractor until the dealer's model is picked, never the
 	# Sport classes' pulling bonnet.
 	supersport_3600.style_id = "ss_square"
+	var supersport_4500 := TractorLook.new()
+	supersport_4500.name = "Supersport 4.5 t"
+	supersport_4500.paint = Color(0.89, 0.42, 0.08)
+	supersport_4500.paint_dark = supersport_4500.paint.darkened(DARKER)
+	supersport_4500.trim = Color(0.22, 0.23, 0.25)
+	supersport_4500.rim = Color(0.22, 0.23, 0.25)
+	supersport_4500.disc = Color(0.1, 0.1, 0.11)
+	supersport_4500.ring = supersport_4500.trim
+	supersport_4500.driver_shirt = Color(0.92, 0.92, 0.9)
+	# The class's biggest rebuilt farm tractors: a modern one's sloping
+	# hood until the dealer's model is picked.
+	supersport_4500.style_id = "ss_sloped"
 	return {standard.name: standard, sport_2500.name: sport_2500, sport_4500.name: sport_4500,
-			supersport_3600.name: supersport_3600}
+			supersport_3600.name: supersport_3600, supersport_4500.name: supersport_4500}
 
 
 # The class's look; for a class without its own (or none named), a farm or

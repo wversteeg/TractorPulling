@@ -1,0 +1,27 @@
+# The Supersport 4.5 t tractor's driveline with the pulling final drive,
+# for a built engine on puller tires (garages/supersport_4500.toml, the
+# final drive choice): about 54 to 81 km/h at the wheel in the pulling
+# gears at 3200 rpm on the 0.88 m tires (46 to 69 km/h at 2700 rpm), the
+# wheel speeds a top Supersport pull spins at, as the Supersport 3.6 t's
+# tall drive. The rivals pull on it, geared for wheel speed
+# (tractors/supersport_4500.toml).
+# The gearbox is the tractor's own case (ETPC FS 2026 1.3.3: the OEM
+# transmission and final drive housings stay; their gears may be
+# machined), set up as pullers do: 1st and 2nd to manoeuvre, 3rd to 6th
+# close pulling gears about 13 % apart, the driver picking one for the
+# day's track and pulling it through without a shift (no powershift from
+# Supersport on). A bigger tractor's case: heavier gears and axles.
+
+[driveline]
+final_drive_ratio = 14.5       # bevel gear and planetaries together
+efficiency = 0.90              # all meshes, applied in the direction power flows
+input_inertia_kg_m2 = 0.10     # clutch disc, input shaft, countershaft
+output_inertia_kg_m2 = 4.2     # final drive and axle; wheels belong to the tires
+
+[driveline.gearbox]
+ratios = [4.0, 2.4, 1.35, 1.18, 1.03, 0.90]   # 1st and 2nd to manoeuvre, 3rd to 6th to pull
+reverse = 3.85
+
+[driveline.drag]                # churning and bearings, on the input shaft
+constant_nm = 3.5
+viscous_nm_per_1000_rpm = 1.2
