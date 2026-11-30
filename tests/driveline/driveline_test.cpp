@@ -63,7 +63,7 @@ TEST(Driveline, OverallRatioIsGearTimesFinalDrive) {
     const Params params = reference_params();
     EXPECT_EQ(overall_ratio(params, kNeutral), 0.0);
     EXPECT_DOUBLE_EQ(overall_ratio(params, 1), 15.0 * 22.0);
-    EXPECT_DOUBLE_EQ(overall_ratio(params, 8), 2.0 * 22.0);
+    EXPECT_DOUBLE_EQ(overall_ratio(params, 8), 22.0);
     EXPECT_EQ(overall_ratio(params, 9), 0.0);
     EXPECT_EQ(overall_ratio(params, kReverse - 1), 0.0);
 }

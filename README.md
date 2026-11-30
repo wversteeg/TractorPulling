@@ -247,7 +247,7 @@ in; in the easy layout the clutch assist keeps the clutch in for it. The
 gear goes in at once: the wheels keep their speed, the input shaft turns
 faster than the engine, and the clutch slips (at most its capacity, for a
 fraction of a second) and pulls the engine up to the lower gear's speed,
-while the tractor slows through its tires. The pulling gears 5th to 8th
+while the tractor slows through its tires. The pulling gears 5th and 6th
 are about 10 % apart, so a step between them is a small one; from 5th to
 4th it is 58 %, a big one: the tractor slows while the sled rolls on, so
 the chain goes slack for a moment and then snatches. Up still takes the
@@ -372,12 +372,13 @@ money and the levels carry from season to season. The whole garage costs
 € 15,000 to a winner of every event.
 
 The pump decides which gear the tractor can get the sled moving in. The
-pulling gears 5th to 8th are close together (`data/drivelines`), and as
+pulling gears 5th and 6th are close together (`data/drivelines`; 7th and
+8th are road gears), and as
 the clutch comes in the engine has to hold its speed against the sled: a
 gear too high pulls it down below its turbo's boost, and it stalls within
 a few metres. A new career's worn pump starts the class's sled in 5th,
-new injectors in 6th, the maker's figures in 7th (on the first event's
-track; a firmer one lets a tractor start a gear higher). The
+a better one in 6th (on the first event's track; a firmer one lets a
+tractor start a gear higher). The
 governor (`engine::with_rated_speed`) moves the rated and unloaded speeds
 up together: the engine gives full fuel to 2500 rpm instead of 2200, so it
 runs faster in the same gear, close to the class's 2700 rpm, with about
