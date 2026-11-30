@@ -213,6 +213,11 @@ for the big features; they are repeated at the end for completeness.
 - **Heavier classes.** Each class needs its own tractor, tire and sled data;
   in stronger classes wheelspin matters more than engine torque.
 
+- **A turbo's size.** The engine's sound takes a turbo's size from its
+  full boost: a small, high-boost turbo sounds as a big one. A turbo's own
+  size (its compressor's inlet, as the class rules limit it) in the
+  engine file would tell them apart.
+
 ## Gearbox
 
 - **The powershift step's clutch packs.** A gear shifted down under load
