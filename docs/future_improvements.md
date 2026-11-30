@@ -363,6 +363,19 @@ for the big features; they are repeated at the end for completeness.
   bring them closer; it is a change to the shared operator rule (R-5), so
   for every class at once.
 
+- **The teams set their weights coarsely.** A team's trial (K-14) tries
+  the weights a quarter of their range apart (125 kg of the Supersport
+  4.5 t's 500), but the furthest pull lies where the front just floats,
+  often between two of those, and 30 kg either side of it is worth 0.2 to
+  1 m (a Supersport 4.5 t bench). A finer search near the best (15 kg, as
+  the player moves them) would let the rivals set up as well as a
+  careful player. Next, for every class.
+- **The wheels spin slower than real pullers'.** Teams gear the
+  Supersport 4.5 t for 85 to 100 km/h at the wheel; in the simulation
+  the best gear keeps them at 50 to 73 km/h through the middle of a heavy
+  pull (the governor caps them), and a taller final drive gains only 1
+  to 2 m. To be judged in the game with the data log (step 4 of
+  docs/plans/supersport_4500.md).
 - **Rivals don't upgrade.** The field is drawn once a season and stays as
   it is; the player climbs through it by upgrading. Rivals buying parts
   over a career, or a field that follows the player's progress, would keep
