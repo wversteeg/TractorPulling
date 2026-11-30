@@ -19,6 +19,9 @@
 extends SceneTree
 
 const CAREER := "res://tests/data/practice_career.toml"
+# How much heavier than set the practice sled is asked for, to follow it
+# to another track [kg].
+const PRACTICE_HEAVIER_KG := 500.0
 const LADDER := "res://tests/data/practice_ladder.toml"
 const SEED := 2026
 # The test garage's start money (tests/data/practice_garage.toml).
@@ -422,15 +425,20 @@ func _play() -> void:
 
 	# The setup screen first: the tractor as built (its hitch set per pull
 	# from its lowest hole, 0.40 m, to its own drawbar's 0.50 m, in the top
-	# hole), then the weights slid to the rear and the tires softened, which
-	# the season keeps. "Back" returns to the start screen.
+	# hole; its weights halfway, to the nearest 15 kg weight), then the
+	# weights slid to the rear and the tires softened, which the season
+	# keeps. "Back" returns to the start screen.
 	_tap(start.practice_button)
 	await _frames(2)
 	var built := event.get_tuning()
+	var free_kg := float(built["ballast_kg"])
+	var halfway := float(built["ballast_position"])
 	_expect(setup.visible and setup.ballast_slider.visible and setup.pressure_slider.visible
 			and setup.hitch_slider.visible and is_equal_approx(float(built["hitch_m"]), 0.5)
-			and is_equal_approx(float(built["ballast_position"]), 0.5)
+			and absf(halfway - 0.5) * free_kg <= SetupScreen.BALLAST_STEP_KG / 2.0
+			and is_equal_approx(halfway, setup.ballast_slider.snapped_value(halfway))
 			and is_equal_approx(float(built["pressure_bar"]), 0.8), "set up as built: %s" % built)
+	_check_steps(setup, free_kg)
 	_slide_to_start(setup.ballast_slider)
 	_slide_to_start(setup.pressure_slider)
 	await _frames(2)
@@ -464,10 +472,31 @@ func _play() -> void:
 	await _frames(2)
 	_expect(start.visible and not setup.visible, "back to the start screen")
 
-	# A practice pull, with "again" and "menu", and back to the start.
+	# A practice pull, with "again" and "menu", and back to the start. The
+	# pit board sets the practice sled's weight: slid to its lightest, the
+	# practice pull's sled is that heavy.
 	_tap(start.practice_button)
 	await _frames(2)
 	_expect(setup.visible and setup.ballast_slider.value == 0.0, "the setting kept")
+	var sled := event.get_practice_sled()
+	_expect(setup.sled_slider.is_visible_in_tree() and float(sled["min_kg"]) < float(sled["kg"])
+			and float(sled["kg"]) < float(sled["max_kg"]) and sled["kg"] == sled["set_kg"],
+			"the practice sled as its operator set it: %s" % sled)
+	_slide_to_start(setup.sled_slider)
+	await _frames(2)
+	sled = event.get_practice_sled()
+	_expect(sled["kg"] == sled["min_kg"] and setup.sled_slider.ticks.size() > 2,
+			"the practice sled at its lightest: %s" % sled)
+	event.set_practice_sled(float(sled["set_kg"]))
+	setup.show_sled(event.get_practice_sled())
+	_expect(event.get_practice_sled()["kg"] == sled["set_kg"], "back to its operator's setting")
+	# Heavier than set by the event's track: as much heavier on another
+	# track's sled (within its box); kept until the next event.
+	event.set_practice_sled(float(sled["set_kg"]) + PRACTICE_HEAVIER_KG)
+	var other_path: String = (_pull.call("practice_tracks") as PackedStringArray)[0]
+	var other := event.get_practice_sled(other_path)
+	_expect(is_equal_approx(float(other["kg"]), minf(float(other["set_kg"]) + PRACTICE_HEAVIER_KG,
+			float(other["max_kg"]))), "as much heavier on another track's sled: %s" % other)
 	_tap(setup.pull_button)
 	await _frames(2)
 	_expect(controls.visible and controls.restart_button.visible and controls.menu_button.visible,
@@ -476,6 +505,13 @@ func _play() -> void:
 	await _frames(2)
 	_expect(start.visible and event.get_event().get("index", -1) == 0,
 			"back to the start, the same event")
+	# Again after a practice pull: the pit board, the sled's weight on it.
+	(_pull.get("result_screen") as ResultScreen).again_requested.emit()
+	await _frames(2)
+	_expect(setup.visible and setup.sled_slider.is_visible_in_tree(),
+			"again: the pit board with the sled's weight")
+	_tap(setup.back_button)
+	await _frames(2)
 
 	# The event: the board fills in, the player pulls and decides when due.
 	_tap(start.event_button)
@@ -571,6 +607,9 @@ func _play() -> void:
 	_expect(start.visible and not board.visible, "back to the start screen")
 	_expect(info.get("index", -1) == 1 and info.get("name", "") == "Practice, firm loam",
 			"the next event: %s" % info)
+	var next_sled := event.get_practice_sled()
+	_expect(next_sled["kg"] == next_sled["set_kg"],
+			"the practice sled as its operator sets it at the next event: %s" % next_sled)
 
 	await _relaunch(event.get_season_standings(), event.get_tuning(), event.get_garage())
 	await _check_move_up()
@@ -627,6 +666,30 @@ func _check_track_screen(setup: SetupScreen, event: TractorPullEvent) -> void:
 	await _frames(2)
 	_expect(not track.visible and setup.visible and setup.pull_button.is_visible_in_tree(),
 			"back to the pit board")
+
+
+# The weights go a 15 kg weight at a time, all forward the last step, and
+# say so in kg; the hitch a hole at a time from its lowest to the top one;
+# each step a tick on the slider.
+func _check_steps(setup: SetupScreen, free_kg: float) -> void:
+	var steps := SetupScreen.ballast_steps(100.0)
+	_expect(steps.size() == 8 and steps[0] == 0.0 and is_equal_approx(steps[1], 0.15)
+			and steps[7] == 1.0, "100 kg in 15 kg weights: %s" % steps)
+	_expect(SetupScreen.ballast_steps(0.0).is_empty(), "no weights, no steps")
+	_expect(setup.ballast_slider.ticks == SetupScreen.ballast_steps(free_kg),
+			"the weights' slider in steps")
+	var holes := SetupScreen.hitch_holes(0.40, 0.50)
+	_expect(holes.size() == 6 and is_equal_approx(holes[0], 0.40)
+			and is_equal_approx(holes[5], 0.50), "the hitch's holes: %s" % holes)
+	_expect(SetupScreen.ballast_words(0.45, 100.0) == "45 kg front · 55 kg rear",
+			"the weights in kg: %s" % SetupScreen.ballast_words(0.45, 100.0))
+	var slider := setup.ballast_slider
+	var was := slider.value
+	var near := roundf(0.2 * free_kg / SetupScreen.BALLAST_STEP_KG) * SetupScreen.BALLAST_STEP_KG \
+			/ free_kg
+	_expect(is_equal_approx(slider.snapped_value(0.2), near), "the weights to the nearest step: %f"
+			% slider.snapped_value(0.2))
+	slider.value = was
 
 
 # The hitch's slider sends 0 for the top hole, so that a drawbar bought

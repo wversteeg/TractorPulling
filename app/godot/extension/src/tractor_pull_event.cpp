@@ -5,6 +5,7 @@
 #include "tp/core/field/good_buy.hpp"
 #include "tp/core/field/play.hpp"
 #include "tp/core/run/run.hpp"
+#include "tp/core/sled/sled.hpp"
 #include "tp/core/soil/soil.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/units/conversions.hpp"
@@ -585,6 +586,7 @@ godot::String TractorPullEvent::start_event() {
         return godot::vformat("cannot start %s", to_godot(round.name));
     }
     start_y_m_ = 0.0;
+    practice_sled_offset_kg_ = 0.0;
     return {};
 }
 
@@ -841,6 +843,51 @@ std::optional<session::Setup> TractorPullEvent::player_setup() const {
 }
 
 std::optional<session::Setup> TractorPullEvent::practice_setup(const data::Track* track) const {
+    std::optional<session::Setup> setup = practice_setup_as_set(track);
+    if (setup && practice_sled_offset_kg_ != 0.0) {
+        setup->sled = sled::with_total_mass(
+            setup->sled, sled::total_mass_kg(setup->sled) + practice_sled_offset_kg_);
+    }
+    return setup;
+}
+
+std::optional<session::Setup> TractorPullEvent::practice_setup_on(
+    const godot::String& track_path) const {
+    if (track_path.is_empty()) {
+        return practice_setup_as_set(nullptr);
+    }
+    const auto track = data::load_track(to_std(track_path), read_godot_file);
+    if (!track) {
+        return std::nullopt;
+    }
+    return practice_setup_as_set(&track.value());
+}
+
+godot::Dictionary TractorPullEvent::get_practice_sled(const godot::String& track_path) const {
+    const std::optional<session::Setup> setup = practice_setup_on(track_path);
+    if (!setup) {
+        return {};
+    }
+    const sled::Params& as_set = setup->sled;
+    const sled::Params pulled =
+        sled::with_total_mass(as_set, sled::total_mass_kg(as_set) + practice_sled_offset_kg_);
+    godot::Dictionary out;
+    out["kg"] = sled::total_mass_kg(pulled);
+    out["set_kg"] = sled::total_mass_kg(as_set);
+    out["min_kg"] = sled::total_mass_kg(sled::with_total_mass(as_set, 0.0));
+    out["max_kg"] = as_set.frame_mass_kg + as_set.box_max_mass_kg;
+    return out;
+}
+
+void TractorPullEvent::set_practice_sled(double total_kg, const godot::String& track_path) {
+    const std::optional<session::Setup> setup = practice_setup_on(track_path);
+    if (setup && std::isfinite(total_kg)) {
+        practice_sled_offset_kg_ = total_kg - sled::total_mass_kg(setup->sled);
+    }
+}
+
+std::optional<session::Setup> TractorPullEvent::practice_setup_as_set(
+    const data::Track* track) const {
     if (!season_ || !definition_ || season_->event() == nullptr) {
         return std::nullopt;
     }
@@ -1439,6 +1486,10 @@ void TractorPullEvent::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_track_info", "track_path"),
                          &TractorPullEvent::get_track_info);
     ClassDB::bind_method(D_METHOD("set_start", "y_m"), &TractorPullEvent::set_start);
+    ClassDB::bind_method(D_METHOD("get_practice_sled", "track_path"),
+                         &TractorPullEvent::get_practice_sled, DEFVAL(godot::String()));
+    ClassDB::bind_method(D_METHOD("set_practice_sled", "total_kg", "track_path"),
+                         &TractorPullEvent::set_practice_sled, DEFVAL(godot::String()));
     ClassDB::bind_method(D_METHOD("set_tuning", "ballast_position", "pressure_bar", "hitch_m"),
                          &TractorPullEvent::set_tuning, DEFVAL(0.0));
 }

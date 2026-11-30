@@ -8,13 +8,19 @@
 # the weights drawn where they sit, the hitch's hole and the rear tires'
 # footprint, and under it the three settings:
 #
-# - the weights slide from the carrier behind the rear wheels to the front
-#   bracket (more on the rear axle grips harder but lifts the nose sooner);
+# - the weights move from the carrier behind the rear wheels to the front
+#   bracket a weight at a time (BALLAST_STEP_KG), shown in kg front and
+#   rear (more on the rear axle grips harder but lifts the nose sooner);
 # - the rear tires' pressure from soft (a bigger footprint for soft tracks)
 #   to hard (lugs that bite on firm ones);
-# - an adjustable pulling hitch from its lowest hole to its top one
-#   (higher puts more of the sled's pull on the rear tires, but lifts the
-#   nose sooner).
+# - an adjustable pulling hitch from its lowest hole to its top one, a hole
+#   at a time (higher puts more of the sled's pull on the rear tires, but
+#   lifts the nose sooner).
+#
+# The weights' and the hitch's sliders go in steps, each marked.
+#
+# For a practice pull a strip along the bottom sets how heavy the sled
+# is, from its box empty to full in SLED_STEP_KG steps (show_sled()).
 #
 # Tapping the lane opens the track screen (TrackScreen): the lane big,
 # the ground along the track and the crew's spots listed; its start slider
@@ -27,6 +33,8 @@ extends Control
 
 signal tuning_changed(ballast_position: float, pressure_bar: float, hitch_m: float)
 signal start_changed(y_m: float)
+# A practice pull's sled, as heavy as this in all [kg].
+signal sled_changed(total_kg: float)
 signal pull_requested
 signal back_requested
 # A practice pull's track: the previous (-1) or next (1) of the choices.
@@ -42,6 +50,11 @@ const PRESSURE_STEP_BAR := 0.05
 const HITCH_TIP_FROM_BALLAST := 0.5
 # The hitch's holes are this far apart [m].
 const HITCH_STEP_M := 0.02
+# The free weights move one at a time: each weighs this much [kg].
+const BALLAST_STEP_KG := 15.0
+# A practice sled's weight goes in steps of this much [kg].
+const SLED_STEP_KG := 250.0
+const SLED_COLOUR := Color(0.85, 0.45, 0.25, 0.9)
 # The sled is placed to this much across the lane [m].
 const START_STEP_M := 0.1
 const START_COLOUR := Color(0.42, 0.77, 0.42, 0.9)
@@ -58,6 +71,7 @@ const FIRM_HIGH_KPA := 7000.0
 var ballast_slider := TouchSlider.new()
 var pressure_slider := TouchSlider.new()
 var hitch_slider := TouchSlider.new()
+var sled_slider := TouchSlider.new()
 var start_slider := TouchSlider.new()
 var pull_button: TouchButton
 var back_button: TouchButton
@@ -99,6 +113,9 @@ var _pressure: Label
 var _hitch: Label
 var _hitch_panel: Panel
 var _controls: Label
+var _sled_panel: Panel
+var _sled: Label
+var _sent_sled := -1.0
 var _sent := Vector3(-1.0, -1.0, -1.0)
 
 
@@ -183,6 +200,17 @@ func _ready() -> void:
 			HITCH_COLOUR, "low", "top")
 	_hitch_panel = hitch_slider.get_parent() as Panel
 
+	_sled_panel = make_panel(_stage, Rect2(28, 656, 1224, 56), GarageArt.PANEL, 14)
+	make_label(_sled_panel, Rect2(16, 6, 120, 20), 13, GarageArt.DIM).text = "PRACTICE SLED"
+	_sled = make_label(_sled_panel, Rect2(16, 24, 180, 28), 20, GarageArt.TEXT)
+	sled_slider.colour = SLED_COLOUR
+	sled_slider.label = "sled"
+	sled_slider.position = Vector2(200, 6)
+	sled_slider.size = Vector2(1008, 44)
+	sled_slider.custom_minimum_size = sled_slider.size
+	_sled_panel.add_child(sled_slider)
+	_sled_panel.visible = false
+
 	track_screen.visible = false
 	track_screen.done_requested.connect(close_track)
 	add_child(track_screen)
@@ -216,6 +244,7 @@ func close_track() -> void:
 func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 		track: Dictionary = {}, track_name: String = "", crew: Dictionary = {}) -> void:
 	close_track()
+	_sled_panel.visible = false
 	_track_heading.text = "TODAY'S TRACK"
 	_track_name.size.x = 300.0
 	for button: TouchButton in [track_back, track_on]:
@@ -236,7 +265,11 @@ func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 	ballast_slider.value = tuning.get("ballast_position", 0.0)
 	pressure_slider.value = tuning.get("pressure_bar", 0.0)
 	hitch_slider.value = tuning.get("hitch_m", 0.0)
+	# As the tuning has them: weights set between two steps go to the
+	# nearest, and the tuning hears of it.
 	_sent = Vector3(ballast_slider.value, pressure_slider.value, _hitch_m())
+	ballast_slider.set_ticks(ballast_steps(float(tuning.get("ballast_kg", 0.0))))
+	hitch_slider.set_ticks(hitch_holes(hitch_slider.start_value, hitch_slider.end_value))
 	for slider: TouchSlider in [ballast_slider, pressure_slider, hitch_slider]:
 		slider.queue_redraw()
 	_show_track(track, track_name)
@@ -251,8 +284,8 @@ func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 func show_values(tuning: Dictionary) -> void:
 	var ballast: bool = tuning.get("ballast", false)
 	var share := float(tuning.get("rear_share", 0.0))
-	_weights.text = "%d %% forward" % roundi(float(tuning.get("ballast_position", 0.0)) * 100.0) \
-			if ballast else "No weights to move"
+	_weights.text = ballast_words(float(tuning.get("ballast_position", 0.0)),
+			float(tuning.get("ballast_kg", 0.0))) if ballast else "No weights to move"
 	_pressure.text = "%.2f bar" % float(tuning.get("pressure_bar", 0.0)) \
 			if tuning.get("pressure", false) else "Fixed pressure"
 	_hitch.text = "%.2f m" % float(tuning.get("hitch_m", 0.0)) \
@@ -281,9 +314,50 @@ func show_values(tuning: Dictionary) -> void:
 	_sketch.queue_redraw()
 
 
+# A practice pull's sled (TractorPullEvent.get_practice_sled()): the strip
+# shown, its slider from the box empty to full, at the weight it will be
+# pulled at.
+func show_sled(sled: Dictionary) -> void:
+	_sled_panel.visible = not sled.is_empty()
+	if sled.is_empty():
+		return
+	sled_slider.start_value = float(sled["min_kg"])
+	sled_slider.end_value = float(sled["max_kg"])
+	sled_slider.value = float(sled["kg"])
+	# Its operator's weight one of the steps too, so it is there to go back to.
+	var steps := sled_steps(sled_slider.start_value, sled_slider.end_value)
+	if not steps.has(float(sled["set_kg"])):
+		steps.append(float(sled["set_kg"]))
+	sled_slider.set_ticks(steps)
+	_sent_sled = float(sled["kg"])
+	show_sled_kg(sled_slider.value)
+
+
+# The practice sled's weight in words.
+func show_sled_kg(total_kg: float) -> void:
+	_sled.text = "%.2f t" % (total_kg / 1000.0)
+
+
+# A practice sled's weights from `min_kg` (its box empty) to `max_kg`
+# (full): both ends and every whole SLED_STEP_KG between.
+static func sled_steps(min_kg: float, max_kg: float) -> PackedFloat64Array:
+	var steps := PackedFloat64Array([min_kg])
+	var kg := (floorf(min_kg / SLED_STEP_KG) + 1.0) * SLED_STEP_KG
+	while kg < max_kg - 1e-6:
+		steps.append(kg)
+		kg += SLED_STEP_KG
+	if max_kg > min_kg:
+		steps.append(max_kg)
+	return steps
+
+
 func _process(_delta: float) -> void:
 	if not visible:
 		return
+	if _sled_panel.visible and sled_slider.value != _sent_sled:
+		_sent_sled = sled_slider.value
+		show_sled_kg(_sent_sled)
+		sled_changed.emit(_sent_sled)
 	if track_screen.visible:
 		start_slider.value = track_screen.start_slider.value
 	var bar := snappedf(pressure_slider.value, PRESSURE_STEP_BAR)
@@ -306,6 +380,40 @@ func start_y_m() -> float:
 	return snappedf(start_slider.value, START_STEP_M)
 
 
+# The weights' slider's steps (0 rearmost to 1 foremost) for `free_kg` of
+# free weights: one weight more forward each, all forward the last.
+static func ballast_steps(free_kg: float) -> PackedFloat64Array:
+	var steps := PackedFloat64Array()
+	if free_kg <= 0.0:
+		return steps
+	var kg := 0.0
+	while kg < free_kg - 1e-6:
+		steps.append(kg / free_kg)
+		kg += BALLAST_STEP_KG
+	steps.append(1.0)
+	return steps
+
+
+# The hitch's holes from `low_m` to `top_m`, HITCH_STEP_M apart down from
+# the top one, the lowest at `low_m` [m].
+static func hitch_holes(low_m: float, top_m: float) -> PackedFloat64Array:
+	var holes := PackedFloat64Array()
+	var hole := top_m
+	while hole > low_m + 1e-6:
+		holes.append(hole)
+		hole -= HITCH_STEP_M
+	holes.append(low_m)
+	holes.reverse()
+	return holes
+
+
+# The weights at `position` (0 rearmost, 1 foremost) of `free_kg`, in kg
+# at the front and the rear.
+static func ballast_words(position: float, free_kg: float) -> String:
+	var front_kg := roundi(clampf(position, 0.0, 1.0) * free_kg)
+	return "%d kg front · %d kg rear" % [front_kg, roundi(free_kg) - front_kg]
+
+
 # The hitch's hole the slider is at, from the top one down; 0 for the top
 # hole (and a fixed hitch), so that a drawbar bought later raises it.
 func _hitch_m() -> float:
@@ -321,6 +429,7 @@ func release_sliders() -> void:
 	ballast_slider.release()
 	pressure_slider.release()
 	hitch_slider.release()
+	sled_slider.release()
 	start_slider.release()
 	track_screen.release_sliders()
 

@@ -14,7 +14,8 @@
 # Each control has its own `colour` and `label`, so a thumb finds the
 # throttle, the clutch and the brakes apart at a glance. set_band() marks a
 # stretch of the travel (where the clutch slips) and a line in it (where it
-# bites), at the thumb's middle for those values.
+# bites), at the thumb's middle for those values. set_ticks() makes it a
+# slider of steps: the value goes only to them, each marked on the track.
 class_name TouchSlider
 extends Control
 
@@ -29,6 +30,12 @@ const FILL_ALPHA := 0.35
 const BAND_COLOUR := Color(1.0, 1.0, 1.0, 0.25)
 const MARK_COLOUR := Color(1.0, 0.95, 0.75, 0.95)
 const MARK_WIDTH := 4.0
+# The steps' ticks: short lines in from the track's edges, this long and
+# wide [px]; closer together than TICK_MIN_GAP only every so many is drawn.
+const TICK_COLOUR := Color(1.0, 1.0, 1.0, 0.45)
+const TICK_LENGTH := 10.0
+const TICK_WIDTH := 2.0
+const TICK_MIN_GAP := 5.0
 # The pedal look: the corners' radius and the pad's rubber, its ribs and
 # its rim in the control's colour.
 const PEDAL_CORNER := 18
@@ -71,6 +78,8 @@ var has_band := false
 var band_from := 0.0
 var band_to := 0.0
 var mark := 0.0
+# The values it may take, ascending; any between its ends without.
+var ticks := PackedFloat64Array()
 # Whether a finger holds the slider, and which. Any index can be a finger:
 # Godot's web build passes the browser's touch identifiers on, and iPhone
 # Safari's arrive as large numbers, negative ones too, so "no finger" is
@@ -105,6 +114,27 @@ func set_band(from_value: float, to_value: float, mark_value: float) -> void:
 func clear_band() -> void:
 	has_band = false
 	queue_redraw()
+
+
+# The values the slider may take (none: any); the value goes to the
+# nearest.
+func set_ticks(values: PackedFloat64Array) -> void:
+	ticks = values
+	ticks.sort()
+	if not ticks.is_empty():
+		value = snapped_value(value)
+	queue_redraw()
+
+
+# The step nearest `v` (`v` itself with no steps).
+func snapped_value(v: float) -> float:
+	if ticks.is_empty():
+		return v
+	var best := ticks[0]
+	for t in ticks:
+		if absf(t - v) < absf(best - v):
+			best = t
+	return best
 
 
 # Where the thumb's middle is along the slider at `at_value`, from the
@@ -171,7 +201,7 @@ func _slide_to(global_point: Vector2) -> void:
 	var share := _share_at(global_point)
 	if relative:
 		share += inverse_lerp(start_value, end_value, _grab_value) - _grab_share
-	value = lerpf(start_value, end_value, clampf(share, 0.0, 1.0))
+	value = snapped_value(lerpf(start_value, end_value, clampf(share, 0.0, 1.0)))
 	queue_redraw()
 
 
@@ -205,6 +235,7 @@ func _draw() -> void:
 		if filled:
 			draw_rect(Rect2(0.0, 0.0, x + thumb, size.y), fill)
 		_draw_band()
+		_draw_ticks()
 		if wheel:
 			_draw_wheel(Vector2(x + thumb / 2.0, size.y / 2.0),
 					minf(thumb, size.y) / 2.0 - WHEEL_RIM, thumb_colour)
@@ -244,6 +275,21 @@ func _draw_wheel(centre: Vector2, radius: float, rim_colour: Color) -> void:
 		var towards := Vector2.from_angle(spoke - turn)
 		draw_line(centre, centre + towards * radius, rim_colour, WHEEL_RIM * 0.6, true)
 	draw_circle(centre, radius * WHEEL_HUB_SHARE, rim_colour)
+
+
+# The steps, each a tick in from both edges of a horizontal track (under
+# the thumb); every n-th only, if they are too close to tell apart.
+func _draw_ticks() -> void:
+	if ticks.size() < 2 or vertical:
+		return
+	var gap := absf(position_of(ticks[1]) - position_of(ticks[0]))
+	var every := maxi(1, ceili(TICK_MIN_GAP / maxf(gap, 1e-3)))
+	for i in ticks.size():
+		if i % every != 0 and i != ticks.size() - 1:
+			continue
+		var x := position_of(ticks[i])
+		draw_line(Vector2(x, 0.0), Vector2(x, TICK_LENGTH), TICK_COLOUR, TICK_WIDTH)
+		draw_line(Vector2(x, size.y - TICK_LENGTH), Vector2(x, size.y), TICK_COLOUR, TICK_WIDTH)
 
 
 # The marked stretch, over the fill and under the thumb.

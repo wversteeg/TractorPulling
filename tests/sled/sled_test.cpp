@@ -353,6 +353,23 @@ TEST(Sled, PullOffStepsAreHeavierEverywhere) {
     }
 }
 
+// A practice sled as heavy as asked: the box loaded to make up the total,
+// never past empty or full, and balanced as the operator keeps it.
+TEST(Sled, APracticeSledWeighsWhatIsAsked) {
+    const Params sled = reference_params();
+    const double empty_kg = sled.frame_mass_kg;
+    const double full_kg = sled.frame_mass_kg + sled.box_max_mass_kg;
+    const double asked_kg = (empty_kg + full_kg) / 2.0;
+    const Params asked = with_total_mass(sled, asked_kg);
+    EXPECT_DOUBLE_EQ(total_mass_kg(asked), asked_kg);
+    EXPECT_EQ(validate(asked), std::nullopt);
+    EXPECT_EQ(asked.knives.count, sled.knives.count);
+    EXPECT_DOUBLE_EQ(total_mass_kg(with_total_mass(sled, full_kg + 1000.0)), full_kg);
+    EXPECT_DOUBLE_EQ(total_mass_kg(with_total_mass(sled, 0.0)), empty_kg);
+    EXPECT_EQ(validate(with_total_mass(sled, 0.0)), std::nullopt);
+    EXPECT_DOUBLE_EQ(with_total_mass(sled, std::nan("")).box_mass_kg, sled.box_mass_kg);
+}
+
 // The operator's changes add up, either way, and stay within what the sled
 // can take: no negative box, knives within their count and depth, the
 // push-down on the track.

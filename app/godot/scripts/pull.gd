@@ -101,11 +101,16 @@ const RIVALS_SLICE_STEPS := 500
 const RIVALS_BUDGET_US := 6000
 # The officials stand on the left of the lane, in from the left chalk line
 # [m]: one this far past the start line; the other down the track, from
-# here up to the full-pull line, this far ahead of the tractor's rear axle.
+# here (his place, or the full-pull line's if nearer) this far ahead of the
+# tractor's rear axle, past the line too until the tractor stops. He
+# stays there until the sled is back at the start and the tractor this
+# far from him or out of the lane, then walks back to his place [m, m/s].
 const FLAGMAN_X_M := 9.0
 const FLAGMAN_IN_M := 1.5
 const END_FLAGMAN_FROM_M := 80.0
 const END_FLAGMAN_AHEAD_M := 12.0
+const END_FLAGMAN_CLEAR_M := 15.0
+const END_FLAGMAN_WALK_M_S := 1.5
 # The side view of the hitch only the last metre before the chain goes on:
 # further out the driver needs the view behind to steer [m].
 const HITCH_SIDE_VIEW_M := 1.0
@@ -177,6 +182,8 @@ var _time_s := 0.0
 # Where the officials stand: the full-pull line, and in from the left
 # chalk line [m].
 var _full_pull_m := 100.0
+# Where the official down the track stands now [m down the track].
+var _end_flagman_m := END_FLAGMAN_FROM_M
 # A practice pull's track: 0 the event's own, else one of practice_tracks()
 # (1 the first).
 var _practice_track := 0
@@ -309,6 +316,8 @@ func _ready() -> void:
 		event.set_tuning(ballast_position, bar, hitch_m)
 		setup_screen.show_values(event.get_tuning()))
 	setup_screen.start_changed.connect(func(y_m: float) -> void: event.set_start(y_m))
+	setup_screen.sled_changed.connect(func(total_kg: float) -> void:
+		event.set_practice_sled(total_kg, _practice_track_path()))
 	setup_screen.pull_requested.connect(func() -> void:
 		_save_season()
 		if practice:
@@ -317,7 +326,8 @@ func _ready() -> void:
 			_start_event_pull())
 	setup_screen.track_requested.connect(func(step: int) -> void:
 		_practice_track = posmod(_practice_track + step, practice_tracks().size() + 1)
-		_show_practice_track())
+		_show_practice_track()
+		setup_screen.show_sled(event.get_practice_sled(_practice_track_path())))
 	setup_screen.back_requested.connect(func() -> void:
 		if practice:
 			show_start()
@@ -349,7 +359,13 @@ func _ready() -> void:
 	restart_screen.finish_requested.connect(func() -> void:
 		run.decline_restart()
 		_end_choice())
-	result_screen.again_requested.connect(_start_practice)
+	# Again after a practice pull: the pit board first, to set the tractor
+	# and the sled for the next.
+	result_screen.again_requested.connect(func() -> void:
+		if autoplay:
+			_start_practice()
+		else:
+			_show_setup(true))
 	result_screen.menu_requested.connect(show_start)
 	result_screen.continue_requested.connect(func() -> void: _set_screen(Screen.EVENT))
 	if autoplay:
@@ -560,6 +576,7 @@ func _show_setup(for_practice: bool) -> void:
 			String(info.get("name", "")), event.get_crew_report())
 	if practice:
 		_show_practice_track()
+		setup_screen.show_sled(event.get_practice_sled(_practice_track_path()))
 	_set_screen(Screen.SETUP)
 
 
@@ -784,6 +801,7 @@ func _build_turn(dimensions: Dictionary) -> void:
 	_full_pull_m = dimensions["full_pull_line_m"]
 	_lane_m = lane_m
 	_left_m = lane_m / 2.0 - FLAGMAN_IN_M
+	_end_flagman_m = minf(END_FLAGMAN_FROM_M, _full_pull_m)
 	hud.set_parking(Vector2(bays[0].x, -(lane_m / 2.0 + bays[0].y)) if turn else Vector2.INF)
 
 
@@ -1249,11 +1267,11 @@ func _show_officials(s: Dictionary, delta: float) -> void:
 	if stop:
 		raise = 1.0
 	flagman.show_signal(shown == "green", raise, stage == "pulling" or stop, delta, shown != "off")
-	# The official down the track walks ahead of the tractor, from 80 m up
-	# to the full-pull line, the green flag up while the pull is good.
-	var at_m := clampf(float(s["tractor_x_m"]) + END_FLAGMAN_AHEAD_M,
-			minf(END_FLAGMAN_FROM_M, _full_pull_m), _full_pull_m)
-	end_flagman.stand(TrackSpace.point(at_m, _left_m, 0.0),
+	# The official down the track walks ahead of the tractor from 80 m,
+	# the green flag up while the pull is good, and stops it.
+	_end_flagman_m = end_flagman_at(s, _end_flagman_m, minf(END_FLAGMAN_FROM_M, _full_pull_m),
+			_lane_m, delta)
+	end_flagman.stand(TrackSpace.point(_end_flagman_m, _left_m, 0.0),
 			TrackSpace.point(float(s["tractor_x_m"]), 0.0, 0.0))
 	end_flagman.show_signal(shown == "green", 1.0 if shown != "off" else 0.0, stop, delta,
 			shown != "off")
@@ -1273,6 +1291,31 @@ func _show_chain(s: Dictionary) -> Vector3:
 		chain_view.show_between(Vector3(hook.x, 0.03, hook.z) + ahead * _chain_m * CHAIN_LYING_SHARE,
 				hook, 0.0)
 	return hook
+
+
+# Where the official down the track stands [m], from where he stands now
+# (`now_m`) and his place (`home_m`): ahead of the tractor through the pull,
+# past the full-pull line too, until it has stopped (the pull over, the
+# chain off); there until the sled is back at the start and the tractor
+# has gone (out of the lane, or well away from him), then walking back to
+# his place. Before a pull he is at his place, or on his way there.
+static func end_flagman_at(s: Dictionary, now_m: float, home_m: float, lane_m: float,
+		delta: float) -> float:
+	var tractor_m := float(s.get("tractor_x_m", 0.0))
+	var ahead_m := maxf(tractor_m + END_FLAGMAN_AHEAD_M, home_m)
+	match str(s.get("stage", "pulling")):
+		"pulling":
+			# Ahead of the tractor; still walking back from a pull before
+			# (never behind his place ahead of it), not jumping there.
+			return maxf(ahead_m, move_toward(now_m, home_m, END_FLAGMAN_WALK_M_S * delta))
+		"releasing":
+			return maxf(now_m, ahead_m)
+		"to_the_parking", "parked":
+			var gone := absf(float(s.get("tractor_y_m", 0.0))) > lane_m / 2.0 \
+					or absf(tractor_m - now_m) > END_FLAGMAN_CLEAR_M
+			if not (bool(s.get("sled_back", false)) and gone):
+				return now_m
+	return move_toward(now_m, home_m, END_FLAGMAN_WALK_M_S * delta)
 
 
 # The replay's frame `s`, `pulled_m` down the track: the sled, the chain,
@@ -1302,6 +1345,7 @@ func _start_replay() -> void:
 	replay.start()
 	if not replay.playing():
 		return
+	_end_flagman_m = minf(END_FLAGMAN_FROM_M, _full_pull_m)
 	_set_screen(Screen.REPLAY)
 	_replay_camera.make_current()
 	# The track as it was before the pull: its marks are laid as it plays.

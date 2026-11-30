@@ -115,6 +115,7 @@ package "tp::sled" {
     +with_conditions(const Params&, const Conditions&) : Params
     +adjusted(const Params&, const Adjustment&, times = 1) : Params
     +heavier(const Params&, steps = 1) : Params
+    +with_total_mass(const Params&, total_kg) : Params (a practice sled)
     +loads(const Params&, const State&, const HookForce&, const Ground&) : Loads
     +hook(const Params&, const State&) : Hook
     +predict(const State&, const Params&, resistance_n, dt_s) : Prediction

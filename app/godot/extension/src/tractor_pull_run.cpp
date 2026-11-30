@@ -1,6 +1,7 @@
 #include "tractor_pull_run.hpp"
 
 #include "tp/core/chassis/chassis.hpp"
+#include "tp/core/engine/engine.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/turn/turn.hpp"
 #include "tp/core/units/conversions.hpp"
@@ -259,6 +260,7 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["engine_omega_rad_s"] = s.engine_omega_rad_s;
     out["engine_running"] = s.engine_running;
     out["boost"] = s.boost;
+    out["fuel"] = s.fuel;
     out["gear"] = s.gear;
     out["lowest_gear"] = s.lowest_gear;
     out["throttle"] = s.throttle;
@@ -332,6 +334,8 @@ godot::Dictionary TractorPullRun::tractor_dimensions(const vehicle::Params& trac
     out["high_idle_omega_rad_s"] = engine.high_idle_omega_rad_s;
     out["idle_omega_rad_s"] = engine.idle_omega_rad_s;
     out["engine_cylinders"] = engine.cylinders;
+    // The engine's peak power, for how much smoke it makes [W].
+    out["max_net_power_w"] = engine::max_net_power_w(engine);
     const clutch::EngagementRange clutch = clutch::engagement_range(tractor.clutch);
     out["clutch_full_grip_pedal"] = clutch.full_grip_pedal;
     out["clutch_bite_pedal"] = clutch.bite_pedal;
