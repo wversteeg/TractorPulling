@@ -623,7 +623,7 @@ each a season with its own field of rivals, on the class's one tractor:
   for both engines, both tires, the three final drives and the turbo, so
   its prize money pays € 4,090 for a promo win and € 5,710 at top (top
   pays about 30 % more since the class lost its belofte level's
-  income); Sport 4.5 t's € 2,330 and € 2,960, for the same reason.
+  income); Sport 4.5 t's € 2,330 and € 3,120, for the same reason.
 
 ## Upgrades (game choice)
 
