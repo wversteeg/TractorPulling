@@ -1,0 +1,14 @@
+# The pulling sled (pulling_sled.toml) set for the Supersport 4.5 t
+# promotion events (events/supersport_4500_promo.toml), the class's first
+# level: its box lighter and further back than the top events'
+# (supersport_4500.toml), for a field of tractors still being built.
+[sled]
+base = "pulling_sled.toml"
+
+[sled.weight_box]
+mass_kg = 4000.0
+start_ahead_of_wheels_m = -1.0
+
+# The push-down from 70 m takes the pan to half the sled (the base's).
+[sled.pushdown]
+start_m = 70.0

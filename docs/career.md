@@ -73,8 +73,10 @@ modified farm tires' tall lugs or the puller tires' many low bars. The prices ar
 has: the Standard 3.5 t's models cost € 1,500 to 2,500, with € 2,500 to
 start, so the cheapest leaves the € 1,000 the garage was balanced for (a
 dearer one, less: the first upgrades come a little later); the Sport
-2.5 t's € 4,000 to 6,500, the Sport 4.5 t's € 6,500 to 9,800 and the
-Supersport 3.6 t's € 8,500 to 12,300, a fifth
+2.5 t's € 4,000 to 6,500, the Sport 4.5 t's € 6,500 to 9,800, the
+Supersport 3.6 t's € 8,500 to 12,300 and the Supersport 4.5 t's € 14,000
+(its five models alike; the same rebuilt farm tractors as the 3.6 t's,
+the class's biggest), a fifth
 to a third of what a winning season at the level below pays, so a player
 who moves up with a fully built tractor and some money left buys one
 outright, and one who spent everything still gets the cheapest
@@ -624,6 +626,17 @@ each a season with its own field of rivals, on the class's one tractor:
   its prize money pays € 4,090 for a promo win and € 5,710 at top (top
   pays about 30 % more since the class lost its belofte level's
   income); Sport 4.5 t's € 2,330 and € 3,120, for the same reason.
+- Supersport 4.5 t: as the 3.6 t, all on puller tires: a new tractor is
+  at the back of promo, half its garage mid-field and about 70 % wins it,
+  still on the 9.0 l; at top 60 % is at the back, about 75 % in the low
+  to middle range, and a nearly or fully built tractor wins. Its garage
+  costs about € 228,000 for both engines and their builds, both final
+  drives and the turbo; the turbo, the puller tires, the free weight and
+  the hitch carry over from a built 3.6 t by name, so its prize money,
+  about 30 % more than the 3.6 t's, pays € 5,320 for a promo win and
+  € 7,420 at top. Fully built on the stock turbo it full-pulls its top
+  sled in about 12 s from the sled moving (a top tractor's video: about
+  12 to 13 s), the front tires nearly unloaded all the way.
 
 ## Upgrades (game choice)
 
