@@ -15,6 +15,11 @@ loop until turn() is kFinished
       alt choosing gears
         Live -> Run : a rival tries each gear (as best_gear);\nthe player only draws the guess
         Live -> Live : guess_gear: the rival's gear for the day
+        Live -> Run : then a trial per weights position (weights_for_the_day)
+        Live -> Live : guess_weights: the rival's weights for the day
+      else a pull-off on a sled made heavier (gears_again)
+        Live -> Run : the rival tries each gear on it
+        Live -> Live : guess_gear: its gear for this sled
       else a rival's pull
         Live -> Live : on_this_pull (the same draw as play_event)
         Live -> Live : crew_line(crew_report(track, kind, pulls_done)):\nthe rival's crew puts the sled across the lane

@@ -67,7 +67,27 @@ int place(const data::SeasonDefinition& d, const garage::Career& career, std::ui
         throw std::runtime_error("the career's tractor was refused");
     }
     player.tractor = *tractor;
-    if (!season->start_event(data::venue(e.sled, d.rounds.front().track), player.tractor)) {
+    // The weights set for the day as the field sets theirs, read right
+    // (field::weights_for_the_day), in the tractor's best gear.
+    const Venue day = data::venue(e.sled, d.rounds.front().track);
+    {
+        const int lowest = gears.lowest > 0 ? gears.lowest : e.variation.lowest_gear;
+        const int highest = gears.lowest > 0 ? gears.highest : e.variation.highest_gear;
+        const run::Rules trial_rules = trial_pull_rules(e.rules, day, e.rules.full_pull_m);
+        if (const auto trial =
+                best_gear_trial(player, day.sled, day.track, lowest, highest, trial_rules)) {
+            Puller reading = player;
+            reading.track_reading = 1.0;
+            reading.driver.gear = trial->gear;
+            reading.driver.throttle = trial->throttle;
+            math::SplitMix64 unused{seed};
+            if (const auto weighed =
+                    weights_for_the_day(reading, day.sled, day.track, trial_rules, unused)) {
+                player.tractor = weighed->tractor;
+            }
+        }
+    }
+    if (!season->start_event(day, player.tractor)) {
         throw std::runtime_error("the event was refused");
     }
     LiveEvent& event = *season->event();
@@ -171,6 +191,7 @@ constexpr double kOwnsTheChoicesFrom = 0.5;
 // combination is tried; there are few. Combinations that full-pull the
 // class's sled are told apart on a heavier one, as the day's sled will be.
 constexpr int kTieBreakSteps = 4;
+constexpr int kMostTieBreakSteps = 40;
 garage::Career fitted_for_the_day(const data::SeasonDefinition& d, garage::Career career,
                                   Gears gears) {
     const data::EventDefinition& e = d.event;
@@ -195,11 +216,18 @@ garage::Career fitted_for_the_day(const data::SeasonDefinition& d, garage::Caree
                                  .value_or(e.reference.tractor);
             std::optional<GearTrial> trial = best_gear_trial(puller, venue.sled, venue.track,
                                                              gears.lowest, gears.highest, rules);
-            if (trial && trial->distance_m >= e.rules.full_pull_m) {
-                const std::optional<GearTrial> heavier =
-                    best_gear_trial(puller, sled::heavier(venue.sled, kTieBreakSteps), venue.track,
-                                    gears.lowest, gears.highest, rules);
-                trial->distance_m += heavier ? heavier->distance_m : 0.0;
+            // Full pulls tied: told apart on sleds kTieBreakSteps heavier at a
+            // time, as long as it still full-pulls (data::simulate_level).
+            double full_m = 0.0;
+            for (int steps = kTieBreakSteps;
+                 trial && trial->distance_m >= e.rules.full_pull_m && steps <= kMostTieBreakSteps;
+                 steps += kTieBreakSteps) {
+                full_m += trial->distance_m;
+                trial = best_gear_trial(puller, sled::heavier(venue.sled, steps), venue.track,
+                                        gears.lowest, gears.highest, rules);
+            }
+            if (trial) {
+                trial->distance_m += full_m;
             }
             if (trial && trial->distance_m > furthest_m) {
                 furthest_m = trial->distance_m;
@@ -394,7 +422,7 @@ TEST(RivalDifficulty, HalfASupersportGarageIsMidPromoAndThreeQuartersIsTopFiveAt
 TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersportTractorWinsAtTop) {
     expect_level("supersport_3600_top.toml",
                  {{.share = 0.6, .places = {.best = 7, .worst = 15}},
-                  {.share = 0.75, .places = {.best = 7, .worst = 13}},
+                  {.share = 0.75, .places = {.best = 4, .worst = 14}},
                   {.share = 0.9, .places = {.best = 1, .worst = 2}},
                   {.share = 1.0, .places = {.best = 1, .worst = 2}}},
                  kSupersportGears);

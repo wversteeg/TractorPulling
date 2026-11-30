@@ -588,9 +588,11 @@ tractor:
   seasons for belofte and two for promo and top (an estimate from the
   measured places; playing will tell).
 - **The standard class has one level**, the career's warming-up for the
-  controls: its few parts (pump, tires, weights, drawbar, governor,
-  powershift) are too few for three levels of good play. Its garage
-  costs about € 20,000; a new tractor finishes near the back, two thirds
+  controls: its few parts (pump, tires, weights, drawbar, powershift;
+  the governor stays stock) are too few for three levels of good play.
+  Each has only three stages, the engine's in two big steps of power, so
+  the player learns what each part does without a long list to work
+  through. Its garage costs about € 28,000; a new tractor finishes near the back, two thirds
   of the garage fights for the win with the strongest two or three
   rivals, and a player who buys as they earn wins it in
   about two seasons.
@@ -637,7 +639,7 @@ drivelines have none.
 The garage offers more stages per part than today's three or four, so
 there is something to buy after nearly every event, and more parts in the
 classes that allow more: the standard class's stock tractor allows little
-(pump, tires, weights, drawbar, governor, powershift), Sport adds the
+(pump, tires, weights, drawbar, powershift, a few stages each), Sport adds the
 turbo and its restrictor, the intercooler and the gearing, Supersport the
 head and valves, the fuel pump and water injection, and the Grand
 National classes the most (the turbo stages in Super Stock). The garage's

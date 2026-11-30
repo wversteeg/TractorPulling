@@ -61,7 +61,9 @@ LiveEvent::LiveEvent(const event::Rules& rules, const Venue& venue, const track:
       seed_(seed),
       guesses_(seed),
       pulls_(seed ^ kPullStream),
-      trial_gear_(variation.lowest_gear) {}
+      trial_gear_(variation.lowest_gear) {
+    geared_for_.fill(venue_.sled);
+}
 
 LiveEvent::Turn LiveEvent::turn() const noexcept {
     if (failed_) {
@@ -113,7 +115,7 @@ std::int64_t LiveEvent::advance(std::int64_t max_steps) noexcept {
         }
         const run::Result result = *job.state.result;
         job_.reset();
-        if (choosing_) {
+        if (choosing_ || regearing_) {
             finish_trial(result.distance_m);
         } else {
             finish_pull(result);
@@ -150,8 +152,21 @@ void LiveEvent::start_next() noexcept {
         failed_ = true;
         return;
     }
-    ThisPull pull = on_this_pull(field_.pullers[static_cast<std::size_t>(next->puller)],
-                                 event_.sled(), pull_to_pull_, pulls_);
+    const auto who = static_cast<std::size_t>(next->puller);
+    if (next->puller != player_ && gears_again(next->kind, geared_for_.at(who), event_.sled())) {
+        // As play_event: a gear trial on this sled, a pull at a time.
+        if (!regearing_) {
+            regearing_ = true;
+            regear_puller_ = next->puller;
+        }
+        Puller trying = field_.pullers[who];
+        trying.driver.gear = trial_gear_;
+        trying.driver.throttle = kTrialThrottles.at(trial_throttle_);
+        start_job(trying, event_.sled(),
+                  field::trial_pull_rules(rules_, venue_, event_.full_pull_m()));
+        return;
+    }
+    ThisPull pull = on_this_pull(field_.pullers[who], event_.sled(), pull_to_pull_, pulls_);
     const run::Rules rules = pull_rules();
     // The crew walks the lane and puts the sled where it reads it best, as
     // in play_event.
@@ -219,9 +234,14 @@ void LiveEvent::finish_trial(double reached_m) noexcept {
     trial_throttle_ = 0;
     ++trial_gear_;
     if (trial_gear_ > variation_.highest_gear) {
-        choose(gear_for_the_day(
+        const GearTrial day = gear_for_the_day(
             {.gear = best_gear_, .distance_m = best_m_, .throttle = best_throttle_},
-            {.gear = variation_.lowest_gear, .distance_m = lowest_m_}));
+            {.gear = variation_.lowest_gear, .distance_m = lowest_m_});
+        if (regearing_) {
+            finish_regear(day);
+        } else {
+            choose(day);
+        }
     }
 }
 
@@ -273,6 +293,24 @@ void LiveEvent::next_trial_puller() noexcept {
         choosing_ = false;
         settle();
     }
+}
+
+// As play_event's gear for a pull-off: the guess on this sled's trial.
+void LiveEvent::finish_regear(const GearTrial& day) noexcept {
+    const auto at = static_cast<std::size_t>(regear_puller_);
+    const int guess = guess_gear(field_.pullers[at], day.gear, variation_.lowest_gear,
+                                 variation_.highest_gear, guesses_);
+    field_.pullers[at].driver.gear = guess;
+    field_.pullers[at].driver.throttle = day.throttle;
+    gears_[at] = guess;
+    geared_for_.at(at) = event_.sled();
+    regearing_ = false;
+    trial_gear_ = variation_.lowest_gear;
+    trial_throttle_ = 0;
+    best_m_ = -1.0;
+    best_gear_ = 0;
+    best_throttle_ = 1.0;
+    lowest_m_ = 0.0;
 }
 
 void LiveEvent::finish_pull(const run::Result& result) noexcept {

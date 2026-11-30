@@ -155,6 +155,7 @@ private:
     void choose(const GearTrial& day) noexcept;
     void finish_weights(double reached_m) noexcept;
     void next_trial_puller() noexcept;
+    void finish_regear(const GearTrial& day) noexcept;
     /// After a rival's pull at the event.
     void finish_pull(const run::Result& result) noexcept;
     /// Settles what needs no steps: the rivals' decisions.
@@ -188,6 +189,12 @@ private:
     /// Then trying the weights (weights_for_the_day): the position being
     /// tried, how far each went, and the day's gear trial they are tried in.
     bool weighing_ = false;
+    /// Picking a gear again for a pull-off's sled (gears_again): the
+    /// puller, with the gear trial's counters above; the sled each driver
+    /// last picked their gear for.
+    bool regearing_ = false;
+    int regear_puller_ = 0;
+    std::array<sled::Params, event::kMaxPullers> geared_for_{};
     std::size_t trial_weight_ = 0;
     std::array<double, kWeightPositions.size()> weight_m_{};
     GearTrial day_{};

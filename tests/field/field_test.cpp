@@ -365,6 +365,49 @@ TEST(Driver, GuessesAreTheBestGearOrOneOff) {
     }
 }
 
+// The weights for the day: the furthest of the trials; a tie (full pulls)
+// to the position nearest as built; a driver who reads the track right
+// sets the best, one who does not sets one position off.
+TEST(Driver, SetsTheWeightsThatPullFurthest) {
+    EXPECT_EQ(best_weights({80.0, 90.0, 95.0, 85.0}, 0.5), 2U);
+    EXPECT_EQ(best_weights({100.0, 100.0, 100.0, 100.0}, 0.5), 1U) << "a tie: as built";
+    EXPECT_EQ(best_weights({100.0, 100.0, 100.0, 100.0}, 0.9), 3U);
+    Puller sharp = reference();
+    sharp.track_reading = 1.0;
+    Puller lost = reference();
+    lost.track_reading = 0.0;
+    math::SplitMix64 random{3};
+    for (int i = 0; i < 50; ++i) {
+        EXPECT_EQ(guess_weights(sharp, 2, random), 2U);
+        const std::size_t guess = guess_weights(lost, 2, random);
+        EXPECT_TRUE(guess == 1 || guess == 3) << guess;
+        EXPECT_EQ(guess_weights(lost, 0, random), 1U);
+        EXPECT_EQ(guess_weights(lost, kWeightPositions.size() - 1, random),
+                  kWeightPositions.size() - 2);
+    }
+}
+
+// The weights move where they are set, within the tractor's range.
+TEST(Driver, MovesTheWeights) {
+    const Puller puller = reference();
+    ASSERT_TRUE(sets_weights(puller)) << "the reference tractor carries weights";
+    const Puller back = with_weights(puller, 0);
+    const Puller forward = with_weights(puller, kWeightPositions.size() - 1);
+    EXPECT_NE(back.tractor.chassis.ballast.position, forward.tractor.chassis.ballast.position);
+    EXPECT_LT(back.tractor.chassis.ballast.position, forward.tractor.chassis.ballast.position);
+}
+
+// In a pull-off the teams gear again when the sled has been made heavier;
+// not for other pulls, nor on the same sled.
+TEST(Driver, GearsAgainForAHeavierPullOffSled) {
+    const sled::Params day = sled::testing::reference_params();
+    sled::Params heavier = day;
+    heavier.box_mass_kg += 500.0;
+    EXPECT_TRUE(gears_again(event::PullKind::kPullOff, day, heavier));
+    EXPECT_FALSE(gears_again(event::PullKind::kPullOff, day, day));
+    EXPECT_FALSE(gears_again(event::PullKind::kCompetition, day, heavier));
+}
+
 // No two pulls are quite the same: grip, clutch timing and the sled pan's
 // drag vary within the set bounds, and not at all with zero bounds.
 TEST(Driver, EveryPullDiffersALittle) {

@@ -118,6 +118,12 @@ package "tp::field" {
     +best_gear(const Puller&, sled, track, lowest, highest, const run::Rules&) : optional<int>
     +gear_for_the_day(const GearTrial& best, const GearTrial& lowest) : GearTrial
     +guess_gear(const Puller&, best, lowest, highest, SplitMix64&) : int
+    +gears_again(event::PullKind, const sled::Params& geared_for, const sled::Params& now) : bool
+    +sets_weights(const Puller&) : bool
+    +with_weights(const Puller&, index) : Puller
+    +best_weights(reached_m[kWeightPositions], as_built) : size_t
+    +guess_weights(const Puller&, best, SplitMix64&) : size_t
+    +weights_for_the_day(const Puller&, sled, track, const run::Rules&, SplitMix64&) : optional<Puller>
     +on_this_pull(const Puller&, const sled::Params&, const PullToPull&,\n      SplitMix64&) : ThisPull
     +play_event(rules, const Venue&, const Field&, variation, pull_to_pull,\n      running_order, seed, guests = 0) : optional<PlayedEvent>
     +on_the_day(const Venue&, seed) : Venue (the event's own spots)

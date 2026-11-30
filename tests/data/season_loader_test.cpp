@@ -184,7 +184,7 @@ TEST(ShippedSeason, TwoEventsScoreAndReplay) {
     EXPECT_LT(awarded, 2 * table_total + 20);
     EXPECT_EQ(standings[0].place, 1);
     EXPECT_GE(standings[0].points, standings[1].points);
-    EXPECT_EQ(hash.value(), 0x8b70c6455445f9b4ULL);
+    EXPECT_EQ(hash.value(), 0x1e47360316a64f5dULL);
 }
 
 // In every class the hitch is set per pull once a drawbar above the farm

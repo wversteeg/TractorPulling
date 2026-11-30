@@ -104,6 +104,9 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
         puller.tractor = weighed->tractor;
     }
 
+    // The sled each driver last picked their gear for.
+    std::array<sled::Params, event::kMaxPullers> geared_for{};
+    geared_for.fill(venue.sled);
     math::SplitMix64 pulls{seed ^ kPullStream};
     // The track the crews walk.
     const std::optional<track::Model> walked = track::Model::create(venue.track);
@@ -124,8 +127,21 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
         if (!pull) {
             return std::nullopt;
         }
-        ThisPull this_pull = on_this_pull(today.pullers[static_cast<std::size_t>(pull->puller)],
-                                          ev.sled(), pull_to_pull, pulls);
+        const auto who = static_cast<std::size_t>(pull->puller);
+        if (gears_again(pull->kind, geared_for.at(who), ev.sled())) {
+            const std::optional<GearTrial> best = best_gear_trial(
+                today.pullers[who], ev.sled(), venue.track, variation.lowest_gear,
+                variation.highest_gear, trial_pull_rules(rules, venue, ev.full_pull_m()));
+            if (!best) {
+                return std::nullopt;
+            }
+            today.pullers[who].driver.gear =
+                guess_gear(today.pullers[who], best->gear, variation.lowest_gear,
+                           variation.highest_gear, guesses);
+            today.pullers[who].driver.throttle = best->throttle;
+            geared_for.at(who) = ev.sled();
+        }
+        ThisPull this_pull = on_this_pull(today.pullers[who], ev.sled(), pull_to_pull, pulls);
         const run::Rules this_rules = pull_rules(rules, venue, ev.full_pull_m(), pull->kind);
         // The crew walks the lane and puts the sled where it reads it best.
         this_pull.puller.driver.start_y_m =

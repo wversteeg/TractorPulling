@@ -174,6 +174,13 @@ inline constexpr double kGetsTheSledGoing_m = 2.0;
 [[nodiscard]] int guess_gear(const Puller& puller, int best, int lowest, int highest,
                              math::SplitMix64& random) noexcept;
 
+/// Whether a driver picks their gear again for a pull on `now`, having
+/// picked it for `geared_for`: in a pull-off, when the sled has been made
+/// heavier since (its box, its knives or where its push-down starts), the
+/// teams see it and gear for it, as they did for the day.
+[[nodiscard]] bool gears_again(event::PullKind kind, const sled::Params& geared_for,
+                               const sled::Params& now) noexcept;
+
 /// Where a crew may set the weights for the day (vehicle::Tuning::
 /// ballast_position, 0 rearmost to 1 foremost): on a grippy track the
 /// rear tires have grip to spare and the weights go forward to keep the

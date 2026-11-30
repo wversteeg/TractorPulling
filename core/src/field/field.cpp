@@ -326,6 +326,14 @@ int guess_gear(const Puller& puller, int best, int lowest, int highest,
     return higher ? best + 1 : best - 1;
 }
 
+bool gears_again(event::PullKind kind, const sled::Params& geared_for,
+                 const sled::Params& now) noexcept {
+    return kind == event::PullKind::kPullOff &&
+           (geared_for.box_mass_kg != now.box_mass_kg ||
+            geared_for.knives.count != now.knives.count ||
+            geared_for.pushdown_start_m != now.pushdown_start_m);
+}
+
 bool sets_weights(const Puller& puller) noexcept {
     return puller.tractor.chassis.ballast.mass_kg > 0.0;
 }
