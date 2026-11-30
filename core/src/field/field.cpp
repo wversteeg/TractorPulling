@@ -241,12 +241,16 @@ std::optional<ParamError> alternate_error(const Puller& reference, const Variati
         variation.alternate_share > 1.0) {
         return ParamError::kAlternate;
     }
+    // A spin fuel is checked whenever set, a share or not: a typo is
+    // caught.
+    const std::optional<double> spin_fuel = variation.alternate_spin_fuel;
+    if (spin_fuel && (!std::isfinite(*spin_fuel) || *spin_fuel < 0.0 || *spin_fuel > 1.0)) {
+        return ParamError::kAlternate;
+    }
     if (variation.alternate_share == 0.0) {
         return std::nullopt;
     }
-    const std::optional<double> spin_fuel = variation.alternate_spin_fuel;
-    if (!variation.alternate || variation.alternate_traction_limit.low <= 0.0 ||
-        (spin_fuel && (!std::isfinite(*spin_fuel) || *spin_fuel < 0.0 || *spin_fuel > 1.0))) {
+    if (!variation.alternate || variation.alternate_traction_limit.low <= 0.0) {
         return ParamError::kAlternate;
     }
     // The other tractor as the reference: one kind, the same ranges.

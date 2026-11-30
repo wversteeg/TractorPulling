@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <set>
 #include <span>
 
@@ -213,9 +214,8 @@ TEST(Field, AMixedFieldDrawsBothTractors) {
     }
     int other = 0;
     for (int i = 0; i < field->count; ++i) {
-        const double limit =
-            field->pullers.at(static_cast<std::size_t>(i)).tractor.rear_tire.traction.limit;
         const Puller& puller = field->pullers.at(static_cast<std::size_t>(i));
+        const double limit = puller.tractor.rear_tire.traction.limit;
         const bool alternate = limit <= 0.65;
         EXPECT_EQ(puller.alternate, alternate);
         EXPECT_TRUE(alternate || (limit >= 0.90 && limit <= 0.95)) << limit;
@@ -227,7 +227,16 @@ TEST(Field, AMixedFieldDrawsBothTractors) {
     EXPECT_LT(other, 25);
     v.alternate_spin_fuel = 1.5;
     EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate);
+    v.alternate_share = 0.0;
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate)
+        << "a bad spin fuel is caught without a share too";
     v.alternate_spin_fuel = 0.0;
+    for (const double share : {1.5, -0.1, std::numeric_limits<double>::quiet_NaN()}) {
+        v.alternate_share = share;
+        EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate)
+            << share;
+    }
+    v.alternate_share = 0.5;
     v.alternate.reset();
     EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate)
         << "a share without the other tractor";
