@@ -798,35 +798,69 @@ TEST(Event, RejectsGuestsWithoutCompetitors) {
     EXPECT_TRUE(Event::create(kRules, sled, order, 2).has_value());
 }
 
-// A practice sled steps as the operator does: heavier, more in the box,
-// more knives and the push-down earlier, each a step's worth; lighter the
-// other way; within what the sled takes, and only as far as a step still
-// changes it.
-TEST(PracticeSled, StepsAsTheOperatorDoes) {
-    const sled::Params sled = sled::testing::reference_params();
+// A practice sled steps the box, the knives and the push-down all
+// together: heavier, more in the box, more knives and the push-down a
+// step's worth earlier; lighter the other way; within what the sled takes.
+TEST(PracticeSled, StepsTheBoxKnivesAndPushDownTogether) {
+    sled::Params sled = sled::testing::reference_params();
+    sled.pull_off_step.box_mass_kg = 500.0;
     const sled::Params heavier = practice_sled(sled, kRules, 2);
-    EXPECT_EQ(heavier.box_mass_kg, std::min(sled.box_mass_kg + 2.0 * sled.pull_off_step.box_mass_kg,
-                                            sled.box_max_mass_kg));
+    EXPECT_EQ(heavier.box_mass_kg, sled.box_mass_kg + 1000.0);
     EXPECT_EQ(heavier.knives.count, sled.knives.count + 2 * sled.pull_off_step.knives);
     EXPECT_DOUBLE_EQ(heavier.pushdown_start_m, sled.pushdown_start_m - 2.0 * kRules.step_m);
     const sled::Params lighter = practice_sled(sled, kRules, -1);
-    EXPECT_LE(lighter.box_mass_kg, sled.box_mass_kg);
+    EXPECT_EQ(lighter.box_mass_kg, sled.box_mass_kg - 500.0);
+    EXPECT_EQ(lighter.knives.count, sled.knives.count - sled.pull_off_step.knives);
     EXPECT_DOUBLE_EQ(lighter.pushdown_start_m, sled.pushdown_start_m + kRules.step_m);
     EXPECT_EQ(sled::validate(heavier), std::nullopt);
     EXPECT_EQ(sled::validate(lighter), std::nullopt);
+    // Far enough heavier the push-down starts at the start line, no earlier.
+    const sled::Params heaviest = practice_sled(sled, kRules, kMostPracticeSteps * 2);
+    EXPECT_EQ(heaviest.pushdown_start_m, 0.0);
+    EXPECT_EQ(heaviest.box_mass_kg, sled.box_max_mass_kg);
+}
+
+// Whether two settings pull alike to the furthest distance (the test's own
+// copy of the rule): the same box, knives and push-down, a push-down past
+// the furthest distance as none.
+bool pull_alike(const sled::Params& a, const sled::Params& b) {
+    return a.box_mass_kg == b.box_mass_kg && a.knives.count == b.knives.count &&
+           a.knives.depth_m == b.knives.depth_m &&
+           std::min(a.pushdown_start_m, kRules.max_distance_m) ==
+               std::min(b.pushdown_start_m, kRules.max_distance_m);
+}
+
+// The practice steps reach as far as a step still changes the sled, and
+// no further: past either end every step pulls alike, within the most.
+TEST(PracticeSled, StepsAsFarAsTheyChangeTheSled) {
+    sled::Params sled = sled::testing::reference_params();
+    sled.pull_off_step.box_mass_kg = 500.0;
+    sled.knives.count = 1;
     const PracticeSteps range = practice_steps(sled, kRules);
     EXPECT_LT(range.lightest, 0);
     EXPECT_GT(range.heaviest, 0);
-    EXPECT_GE(range.lightest, -kMostPracticeSteps);
-    EXPECT_LE(range.heaviest, kMostPracticeSteps);
-    for (const int end : {range.lightest, range.heaviest}) {
-        const sled::Params at = practice_sled(sled, kRules, end);
-        const sled::Params past = practice_sled(sled, kRules, end + (end < 0 ? -1 : 1));
-        if (end != -kMostPracticeSteps && end != kMostPracticeSteps) {
-            EXPECT_EQ(at.box_mass_kg, past.box_mass_kg) << end;
-            EXPECT_EQ(at.knives.count, past.knives.count) << end;
-        }
+    EXPECT_FALSE(pull_alike(practice_sled(sled, kRules, range.heaviest),
+                            practice_sled(sled, kRules, range.heaviest - 1)));
+    EXPECT_FALSE(pull_alike(practice_sled(sled, kRules, range.lightest),
+                            practice_sled(sled, kRules, range.lightest + 1)));
+    for (int step = range.heaviest; step < kMostPracticeSteps; ++step) {
+        EXPECT_TRUE(
+            pull_alike(practice_sled(sled, kRules, step), practice_sled(sled, kRules, step + 1)))
+            << step;
     }
+    for (int step = range.lightest; step > -kMostPracticeSteps; --step) {
+        EXPECT_TRUE(
+            pull_alike(practice_sled(sled, kRules, step), practice_sled(sled, kRules, step - 1)))
+            << step;
+    }
+    // A sled whose push-down starts past the furthest distance, its box
+    // full and its knives at their most: steps heavier still bring the
+    // push-down into play.
+    sled::Params far = sled;
+    far.pushdown_start_m = kRules.max_distance_m + 2.0 * kRules.step_m;
+    far.box_mass_kg = far.box_max_mass_kg;
+    far.knives.count = sled::kMaxKnives;
+    EXPECT_GT(practice_steps(far, kRules).heaviest, 2);
 }
 
 }  // namespace

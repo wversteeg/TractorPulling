@@ -300,7 +300,7 @@ public:
     /// that track), set as the player asks (event::practice_sled()):
     /// {steps (from its operator's setting, within its range), lightest,
     /// heaviest (event::practice_steps()), kg (in all), knives, pushdown_m
-    /// (where the push-down starts; 0 for none in the pull)}. {} before an
+    /// (where the push-down starts; -1 for none in the pull)}. {} before an
     /// event.
     [[nodiscard]] godot::Dictionary get_practice_sled(const godot::String& track_path) const;
     /// How many of the operator's steps heavier (negative: lighter) than
@@ -322,8 +322,9 @@ public:
     /// event's own); nothing if it does not load.
     [[nodiscard]] std::optional<session::Setup> practice_setup_on(
         const godot::String& track_path) const;
-    /// The practice sled's steps the player asked for, within the most.
-    [[nodiscard]] int practice_steps() const;
+    /// The practice sled's steps the player asked for, within how far
+    /// `as_set` (its operator's setting) can be set (event::practice_steps()).
+    [[nodiscard]] int practice_steps(const sled::Params& as_set) const;
     /// As practice_setup(), the sled as its operator has set it.
     [[nodiscard]] std::optional<session::Setup> practice_setup_as_set(
         const data::Track* track) const;

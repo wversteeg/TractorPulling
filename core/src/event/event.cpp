@@ -685,16 +685,19 @@ sled::Params practice_sled(const sled::Params& sled, const Rules& rules, int ste
 }
 
 PracticeSteps practice_steps(const sled::Params& sled, const Rules& rules) noexcept {
+    // Every step is looked at, not only up to the first that changes
+    // nothing: a push-down past the furthest distance comes into play a
+    // few steps heavier.
     PracticeSteps out;
-    while (out.heaviest < kMostPracticeSteps &&
-           !pulls_alike(practice_sled(sled, rules, out.heaviest),
-                        practice_sled(sled, rules, out.heaviest + 1), rules.max_distance_m)) {
-        ++out.heaviest;
-    }
-    while (out.lightest > -kMostPracticeSteps &&
-           !pulls_alike(practice_sled(sled, rules, out.lightest),
-                        practice_sled(sled, rules, out.lightest - 1), rules.max_distance_m)) {
-        --out.lightest;
+    for (int step = 1; step <= kMostPracticeSteps; ++step) {
+        if (!pulls_alike(practice_sled(sled, rules, step - 1), practice_sled(sled, rules, step),
+                         rules.max_distance_m)) {
+            out.heaviest = step;
+        }
+        if (!pulls_alike(practice_sled(sled, rules, 1 - step), practice_sled(sled, rules, -step),
+                         rules.max_distance_m)) {
+            out.lightest = -step;
+        }
     }
     return out;
 }

@@ -490,7 +490,7 @@ func _play() -> void:
 	_expect(light["steps"] == light["lightest"] and float(light["kg"]) <= float(sled["kg"])
 			and (int(light["knives"]) < int(sled["knives"])
 			or float(light["pushdown_m"]) > float(sled["pushdown_m"])
-			or float(light["pushdown_m"]) == 0.0),
+			or float(light["pushdown_m"]) < 0.0),
 			"the practice sled at its lightest: %s" % light)
 	event.set_practice_sled(PRACTICE_HEAVIER_STEPS)
 	var heavy := event.get_practice_sled()
@@ -503,7 +503,11 @@ func _play() -> void:
 	_expect(int(other["steps"]) == mini(PRACTICE_HEAVIER_STEPS, int(other["heaviest"])),
 			"as many steps heavier on another track's sled: %s" % other)
 	_expect(SetupScreen.sled_words({"steps": 0, "kg": 5600.0, "knives": 1, "pushdown_m": 65.0})
-			== "As set · 5.60 t · 1 knife · push-down 65 m", "the sled in words")
+			== "As set · 5.60 t · 1 knife · push-down 65 m"
+			and SetupScreen.sled_words({"steps": 8, "kg": 9600.0, "knives": 9, "pushdown_m": 0.0})
+			== "+8 steps · 9.60 t · 9 knives · push-down 0 m"
+			and SetupScreen.sled_words({"steps": -1, "kg": 5100.0, "knives": 0, "pushdown_m": -1.0})
+			== "-1 step · 5.10 t · 0 knives · no push-down", "the sled in words")
 	setup.show_sled(event.get_practice_sled())
 	_tap(setup.pull_button)
 	await _frames(2)

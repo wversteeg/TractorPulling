@@ -20,9 +20,9 @@
 # The weights' and the hitch's sliders go in steps, each marked.
 #
 # For a practice pull a strip along the bottom sets how heavy the sled
-# is, in the sled operator's steps (show_sled()): each step heavier more
-# weight in the box, more knives and the push-down earlier, as an operator
-# sets it after a test pull or for a pull-off.
+# is, in steps (show_sled()): each step heavier more weight in the box,
+# more knives and the push-down earlier, the three things a sled operator
+# changes, all together (event::practice_sled()).
 #
 # Tapping the lane opens the track screen (TrackScreen): the lane big,
 # the ground along the track and the crew's spots listed; its start slider
@@ -325,7 +325,7 @@ func show_sled(sled: Dictionary) -> void:
 	sled_slider.end_value = float(sled["heaviest"])
 	sled_slider.value = float(sled["steps"])
 	var steps := PackedFloat64Array()
-	for step in range(int(sled["lightest"]), int(sled["heaviest"]) + 1):
+	for step: int in range(int(sled["lightest"]), int(sled["heaviest"]) + 1):
 		steps.append(float(step))
 	sled_slider.set_ticks(steps)
 	_sent_sled = sled_slider.value
@@ -342,10 +342,10 @@ static func sled_words(sled: Dictionary) -> String:
 	var steps := int(sled.get("steps", 0))
 	var which := "As set" if steps == 0 else "%+d step%s" % [steps, "" if absi(steps) == 1 else "s"]
 	var knives := int(sled.get("knives", 0))
-	var pushdown := float(sled.get("pushdown_m", 0.0))
+	var pushdown := float(sled.get("pushdown_m", -1.0))
 	return "%s · %.2f t · %d kni%s · %s" % [which, float(sled.get("kg", 0.0)) / 1000.0, knives,
 			"fe" if knives == 1 else "ves",
-			"push-down %d m" % roundi(pushdown) if pushdown > 0.0 else "no push-down"]
+			"push-down %d m" % roundi(pushdown) if pushdown >= 0.0 else "no push-down"]
 
 
 func _process(_delta: float) -> void:

@@ -845,7 +845,8 @@ std::optional<session::Setup> TractorPullEvent::player_setup() const {
 std::optional<session::Setup> TractorPullEvent::practice_setup(const data::Track* track) const {
     std::optional<session::Setup> setup = practice_setup_as_set(track);
     if (setup && practice_sled_steps_ != 0) {
-        setup->sled = event::practice_sled(setup->sled, definition_->event.rules, practice_steps());
+        setup->sled = event::practice_sled(setup->sled, definition_->event.rules,
+                                           practice_steps(setup->sled));
     }
     return setup;
 }
@@ -862,8 +863,9 @@ std::optional<session::Setup> TractorPullEvent::practice_setup_on(
     return practice_setup_as_set(&track.value());
 }
 
-int TractorPullEvent::practice_steps() const {
-    return std::clamp(practice_sled_steps_, -event::kMostPracticeSteps, event::kMostPracticeSteps);
+int TractorPullEvent::practice_steps(const sled::Params& as_set) const {
+    const event::PracticeSteps range = event::practice_steps(as_set, definition_->event.rules);
+    return std::clamp(practice_sled_steps_, range.lightest, range.heaviest);
 }
 
 godot::Dictionary TractorPullEvent::get_practice_sled(const godot::String& track_path) const {
@@ -874,7 +876,7 @@ godot::Dictionary TractorPullEvent::get_practice_sled(const godot::String& track
     const event::Rules& rules = definition_->event.rules;
     const sled::Params& as_set = setup->sled;
     const event::PracticeSteps range = event::practice_steps(as_set, rules);
-    const int steps = std::clamp(practice_steps(), range.lightest, range.heaviest);
+    const int steps = practice_steps(as_set);
     const sled::Params pulled = event::practice_sled(as_set, rules, steps);
     godot::Dictionary out;
     out["steps"] = steps;
@@ -882,9 +884,9 @@ godot::Dictionary TractorPullEvent::get_practice_sled(const godot::String& track
     out["heaviest"] = range.heaviest;
     out["kg"] = sled::total_mass_kg(pulled);
     out["knives"] = pulled.knives.count;
-    // Past the furthest a pull goes, the push-down plays no part: 0.
+    // Past the furthest a pull goes, the push-down plays no part: -1.
     out["pushdown_m"] =
-        pulled.pushdown_start_m < rules.max_distance_m ? pulled.pushdown_start_m : 0.0;
+        pulled.pushdown_start_m < rules.max_distance_m ? pulled.pushdown_start_m : -1.0;
     return out;
 }
 
