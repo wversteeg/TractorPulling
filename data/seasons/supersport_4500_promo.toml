@@ -6,17 +6,17 @@
 event = "../events/supersport_4500_promo.toml"   # the class and this level's field
 seed = 4502                           # the field and every event's draws
 points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
-# Prize money per place at every event [EUR]: about 30 % more than the
-# Supersport 3.6 t's, as its garage is dearer (garages/supersport_4500.toml:
-# € 228,000 for both engines and their builds, both final drives and the
-# turbo, of which the turbo, the puller tires and the hitch carry over
-# from a built Supersport 3.6 t). A player who buys as they earn promotes
+# Prize money per place at every event [EUR]: about 10 % more than the
+# Supersport 3.6 t's, as its garage costs a little more
+# (garages/supersport_4500.toml: € 228,000 for both engines and their
+# builds, both final drives and the turbo; the puller tires, free weight
+# and hitch carry over from a built Supersport 3.6 t). A player who buys as they earn promotes
 # after two seasons at promo and wins the top in its third season
 # (careers/tractor_path.toml, tp_pull career).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
-prize_money_eur = [5320, 5070, 4820, 4600, 4370, 4150, 3900, 3650, 3430, 3200, 2980, 2740, 2510, 2260]
+prize_money_eur = [4500, 4290, 4080, 3890, 3700, 3510, 3300, 3090, 2900, 2710, 2520, 2320, 2120, 1910]
 garage = "../garages/supersport_4500.toml"   # one tractor for the class's levels
 
 [[season.events]]

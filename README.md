@@ -467,8 +467,8 @@ Supersport 4.5 t's (`data/tractors/supersport_4500.toml`) is the 3.6 t's
 made bigger: a 9.0 l engine at 2700 rpm or an 8.36 l one at 3200 rpm
 (about 1260 to 1310 hp fully built on the stock turbo, 1500 to 1620 hp on
 the top one), puller tires from the start and a stock or pulling final
-drive; the turbo, the puller tires, the free weight and the hitch carry
-over from a 3.6 t by name (`data/garages/supersport_4500.toml`). Fully
+drive, its own turbo; the puller tires, the free weight and the hitch
+carry over from a 3.6 t by name (`data/garages/supersport_4500.toml`). Fully
 built it full-pulls its sled in about 12 s from the sled moving, as the
 class's best do. Its engine tuning and data log come next
 (docs/plans/supersport_4500.md). Supersport 3.4 t, Pro Stock, Limited

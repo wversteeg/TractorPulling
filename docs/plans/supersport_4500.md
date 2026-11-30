@@ -12,9 +12,11 @@ What came out differently from the plan:
   class (docs/future_improvements.md, "Pull distances run short"). The
   full pull's time matches the video instead (about 12 s).
 - Parts that fit any Supersport tractor carry over from the 3.6 t by
-  name: the turbo, the puller tires' grip, the free weight and the
-  hitch. The engines, their builds and the final drives are the class's
-  own.
+  name: the puller tires' grip, the free weight and the hitch. The
+  engines, their builds, the final drives and the turbo (matched to the
+  bigger engine) are the class's own: with the 3.6 t's turbo carried
+  over, the career simulation won promo at once and was fully built in
+  its second season.
 
 ## Why
 

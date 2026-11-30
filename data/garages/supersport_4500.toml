@@ -2,9 +2,9 @@
 # own tractor (tractors/supersport_4500.toml) built from the biggest stock
 # six-cylinder farm tractor up to the class's limits. A new class is a new
 # tractor: its engine, its builds and its final drives have names of their
-# own. What fits any Supersport tractor carries over from the 3.6 t by
-# name (docs/career.md, "parts of the old one can move across"): the
-# turbo (both classes allow the same one), the puller tires and their
+# own, and so is its turbo, matched to the bigger engine. What fits any
+# Supersport tractor carries over from the 3.6 t by name (docs/career.md,
+# "parts of the old one can move across"): the puller tires and their
 # grip, the free weight and the pulling hitch. Each level sets the part's
 # value outright; each cost is from the level below, the stages dearer as
 # they go.
@@ -90,10 +90,12 @@ levels = [
     { value = 1.0, cost_eur = 8300, label = "Fully built on 3 bar" },
 ]
 
-# The Supersport 3.6 t's turbo, by name: the same limits in both classes.
+# Its own turbo: the same limits as the Supersport 3.6 t's, but matched to
+# a bigger engine's exhaust (its turbine and housing), so it does not
+# carry over.
 [[garage.upgrades]]
 part = "boost_bar"
-name = "Turbo"
+name = "Big-six turbo"
 levels = [
     { value = 3.0, cost_eur = 0, label = "Stock turbo, 3 bar" },
     { value = 4.0, cost_eur = 7900, label = "Bigger turbo, 4 bar" },
