@@ -67,6 +67,16 @@ struct Variation {
     /// {0, 0} keeps the reference's; drawn only when set, so a field
     /// without it draws as before.
     Range boost_pressure_pa;
+    /// A field of two kinds of tractor (the Supersport's promotion level:
+    /// some on modified farm tires and their short drive, the rest on
+    /// puller tires): this share of the pullers starts from `alternate`
+    /// rather than the reference, their rear tires' traction limit drawn
+    /// from `alternate_traction_limit`; every other range applies to both.
+    /// 0 (the default): none, drawn only when set, so a field without it
+    /// draws as before.
+    double alternate_share = 0.0;
+    std::optional<vehicle::Params> alternate;
+    Range alternate_traction_limit;
 };
 
 /// How one pull differs from the next for the same puller: the spot on the
@@ -176,7 +186,8 @@ inline constexpr double kGetsTheSledGoing_m = 2.0;
 
 /// Whether a driver picks their gear again for a pull on `now`, having
 /// picked it for `geared_for`: in a pull-off, when the sled has been made
-/// heavier since (its box, its knives or where its push-down starts), the
+/// heavier since (its box, its knives' number or depth or where its
+/// push-down starts), the
 /// teams see it and gear for it, as they did for the day.
 [[nodiscard]] bool gears_again(event::PullKind kind, const sled::Params& geared_for,
                                const sled::Params& now) noexcept;

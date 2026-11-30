@@ -39,7 +39,10 @@ constexpr Variation kVariation{.torque_scale = {.low = 0.95, .high = 1.03},
                                .fewest_load_downshift_gears = -1,
                                .most_load_downshift_gears = -1,
                                .rated_omega_rad_s = {},
-                               .boost_pressure_pa = {}};
+                               .boost_pressure_pa = {},
+                               .alternate_share = 0.0,
+                               .alternate = std::nullopt,
+                               .alternate_traction_limit = {}};
 
 Field field_of(int count, std::uint64_t seed, const Variation& variation = kVariation) {
     const auto field = generate(reference(), variation, ntto_standard_3500(), count, seed);
@@ -191,6 +194,34 @@ TEST(Field, PullersDifferAndTheSeedRepeats) {
         EXPECT_EQ(a.driver.clutch_slip_in_s, b.driver.clutch_slip_in_s);
     }
     EXPECT_NE(field.pullers[0].tractor.chassis.mass_kg, other.pullers[0].tractor.chassis.mass_kg);
+}
+
+// A field of two kinds: about the share set start from the other tractor,
+// their grip from its own range; without the share, one kind.
+TEST(Field, AMixedFieldDrawsBothTractors) {
+    Variation v = kVariation;
+    v.alternate_share = 0.5;
+    v.alternate = vehicle::testing::reference_params();
+    v.alternate_traction_limit = {.low = 0.60, .high = 0.65};
+    ASSERT_EQ(validate(reference(), v, ntto_standard_3500(), 30), std::nullopt);
+    const std::optional<Field> field = generate(reference(), v, ntto_standard_3500(), 30, 11);
+    if (!field) {
+        ADD_FAILURE() << "the mixed field was refused";
+        return;
+    }
+    int other = 0;
+    for (int i = 0; i < field->count; ++i) {
+        const double limit =
+            field->pullers.at(static_cast<std::size_t>(i)).tractor.rear_tire.traction.limit;
+        const bool alternate = limit <= 0.65;
+        EXPECT_TRUE(alternate || (limit >= 0.90 && limit <= 0.95)) << limit;
+        other += alternate ? 1 : 0;
+    }
+    EXPECT_GT(other, 5);
+    EXPECT_LT(other, 25);
+    v.alternate.reset();
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kReference)
+        << "a share without the other tractor";
 }
 
 // Left out, the drawbar and the powershift are the reference's; given,

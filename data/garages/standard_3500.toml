@@ -2,17 +2,18 @@
 # may improve on a stock farm tractor and stay in the class (NTTO
 # technical rules, chapter 13; docs/career.md). The same parts as the club
 # season's garage (ntto_standard_3500.toml), from the same first level to
-# the same top, in a few big stages: the warming-up teaches what each
-# part does without a long list to work through. The governor stays stock. Each level sets the part's value outright; each cost is
-# from the level below. See ntto_standard_3500.toml for what each part
-# does.
+# the same top, in a few big stages: the warming-up teaches what each part
+# does without a long list to work through. The governor stays stock. Each
+# level sets the part's value outright; each cost is from the level below.
+# See ntto_standard_3500.toml for what each part does.
 #
 # The class is the career's warming-up, pulled at one level (seasons/
-# standard_3500.toml). The whole garage costs about € 28,000: three
-# stages each for the pump, the tires, the free weight and the drawbar,
-# the second dearer than the first, and the powershift. With the field and prize money, a player who
-# buys as they earn wins the class in about two seasons, with about two
-# thirds of the stages bought (careers/tractor_path.toml).
+# standard_3500.toml). The whole garage costs about € 28,000: three stages
+# each for the pump, the tires, the free weight and the drawbar, the
+# second dearer than the first, and the powershift. With the field and
+# prize money, a player who buys as they earn wins the class in about two
+# seasons, with about two thirds of the stages bought
+# (careers/tractor_path.toml).
 
 [garage]
 start_money_eur = 2500

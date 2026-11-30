@@ -876,10 +876,18 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
         championship->add(event.standings());
         report_round(++number, round, *played, event, definition.points, today.count);
     }
-    std::cout << "\nchampionship\n  place  puller  points  wins   points per event\n";
+    std::cout << "\nchampionship (* on the field's other tractor)\n  place  puller  points  wins   "
+                 "points per event\n";
     for (const tp::season::Standing& s : championship->standings()) {
+        // A mixed field (field::Variation::alternate): the pullers on the
+        // other tractor's tires marked.
+        const bool other_tires =
+            base.variation.alternate &&
+            field->pullers.at(static_cast<std::size_t>(s.puller)).tractor.rear_tire.tread ==
+                base.variation.alternate->rear_tire.tread;
         std::cout << "  " << std::setw(4) << s.place << ".  #" << std::setw(2) << s.puller + 1
-                  << "  " << std::setw(6) << s.points << "  " << std::setw(4) << s.wins << "  ";
+                  << (other_tires ? "*" : " ") << " " << std::setw(6) << s.points << "  "
+                  << std::setw(4) << s.wins << "  ";
         for (int e = 0; e < championship->events(); ++e) {
             std::cout << std::setw(4) << s.event_points[static_cast<std::size_t>(e)];
         }

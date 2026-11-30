@@ -94,6 +94,9 @@ package "tp::field" {
     +fewest_load_downshift_gears, most_load_downshift_gears : int
     +rated_omega_rad_s : Range
     +boost_pressure_pa : Range (a bigger turbo, engine::with_boost_pressure)
+    +alternate_share : double (0 one kind of tractor)
+    +alternate : optional<vehicle::Params> (the field's other tractor)
+    +alternate_traction_limit : Range
   }
   class Field <<struct>> {
     +pullers : array<Puller, 32>

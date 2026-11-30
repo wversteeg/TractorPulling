@@ -45,7 +45,7 @@ constexpr int kHighestPullingGear = 6;
 // with kHeaviest [steps].
 constexpr int kHeavier = 8;
 constexpr int kHeaviest = 12;
-// The stock tractor's sled at belofte made this many steps heavier: as
+// The stock tractor's sled at promo made this many steps heavier: as
 // heavy as the pull-offs get there [steps].
 constexpr int kPullOff = 4;
 
@@ -270,10 +270,10 @@ TEST(TireChoice, TheBiggestTurboPullsFurthestAndMostOnTheSixLitre) {
 // The puller tires' two final drives each have their place in a career.
 // A stock engine cannot spin the puller tires up on the tall drive: on the
 // middle one it pulls clearly further on the firm and the heavy tracks,
-// as heavy as belofte's pull-offs get, with either engine.
+// as heavy as promo's pull-offs get, with either engine.
 TEST(FinalDrive, AStockEngineSpinsThePullerTiresUpOnTheMiddleDrive) {
     constexpr Tires kPullerOnMiddle{.tires = kPullerTires, .final_drive = kMiddle};
-    const data::SeasonDefinition d = supersport("supersport_3600_belofte.toml");
+    const data::SeasonDefinition d = supersport("supersport_3600_promo.toml");
     for (const char* name : {"firm_loam.toml", "covered_heavy_clay.toml"}) {
         const data::Track on = track(name);
         for (const int engine : {kSevenLitre, kSixLitre}) {

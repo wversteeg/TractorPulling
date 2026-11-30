@@ -1,10 +1,11 @@
 # The tractor path (docs/career.md): from the NTTO standard class up
 # through the classes that still pull a recognisable tractor, all
-# two-wheel drive. Each class has its own tractor, pulled at its levels
-# (belofte, promo and top), each a season with its own field; the levels
-# share the class's garage. The standard class, the warming-up, has one
-# level; Sport 2.5 t, an introduction to the Sport classes, only promo and
-# top.
+# two-wheel drive. Each class has its own tractor, pulled at two levels
+# (promo and top), each a season with its own field; the levels share the
+# class's garage. The standard class, the warming-up, has one level. A new
+# tractor starts at the back of promo and climbs in two seasons; at the top
+# a season at the back, one into the top places and one, fully built,
+# winning.
 #
 # Finishing a level's championship first or second opens the next level
 # at once, and the same at a class's last level the next class's first
@@ -36,7 +37,6 @@ levels = [
 [[career.classes]]
 name = "Sport 4.5 t"
 levels = [
-    { name = "Belofte", season = "../seasons/sport_4500_belofte.toml" },
     { name = "Promo", season = "../seasons/sport_4500_promo.toml" },
     { name = "Top", season = "../seasons/sport_4500_top.toml" },
 ]
@@ -44,7 +44,6 @@ levels = [
 [[career.classes]]
 name = "Supersport 3.6 t"
 levels = [
-    { name = "Belofte", season = "../seasons/supersport_3600_belofte.toml" },
     { name = "Promo", season = "../seasons/supersport_3600_promo.toml" },
     { name = "Top", season = "../seasons/supersport_3600_top.toml" },
 ]

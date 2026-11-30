@@ -1,7 +1,7 @@
 # The Supersport 3.6 t class's tractor on its first tires (docs/career.md):
 # as tractors/supersport_3600.toml, the 7 l engine, but on the farm tires
-# and the short final drive that suits them, as the belofte level's field
-# pulls: puller tires pay only with a well built engine behind them.
+# and the short final drive that suits them, as four in ten of the promo
+# level's field pull (events/supersport_3600_promo.toml): puller tires pay only with a well built engine behind them.
 
 [tractor]
 engine = "../engines/supersport_3600_7l.toml"

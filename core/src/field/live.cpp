@@ -153,6 +153,13 @@ void LiveEvent::start_next() noexcept {
         return;
     }
     const auto who = static_cast<std::size_t>(next->puller);
+    if (next->puller == player_ && gears_again(next->kind, geared_for_.at(who), event_.sled())) {
+        // The player picks their own gear; their guess is drawn and goes
+        // unused, so that the rivals' draws stay play_event's.
+        (void)guess_gear(field_.pullers[who], field_.pullers[who].driver.gear,
+                         variation_.lowest_gear, variation_.highest_gear, guesses_);
+        geared_for_.at(who) = event_.sled();
+    }
     if (next->puller != player_ && gears_again(next->kind, geared_for_.at(who), event_.sled())) {
         // As play_event: a gear trial on this sled, a pull at a time.
         if (!regearing_) {
@@ -258,6 +265,13 @@ void LiveEvent::choose(const GearTrial& day) noexcept {
     field_.pullers[at].driver.throttle = day.throttle;
     gears_[at] = guess;
     // Then the weights, tried in the day's best gear (weights_for_the_day).
+    // The player sets their own: their guess is drawn without the trials,
+    // so that the rivals' draws stay play_event's.
+    if (trial_puller_ == player_ && sets_weights(field_.pullers[at])) {
+        (void)guess_weights(field_.pullers[at], 0, guesses_);
+        next_trial_puller();
+        return;
+    }
     if (sets_weights(field_.pullers[at])) {
         weighing_ = true;
         trial_weight_ = 0;

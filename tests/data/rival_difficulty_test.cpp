@@ -352,29 +352,16 @@ TEST(RivalDifficulty, OnlyAFullyBuiltSportTractorWinsAtTop) {
                  kSportGears);
 }
 
-// The Sport 4.5 t class's three levels, its own tractor and garage: a new
-// tractor is in the back half at belofte and about half its garage wins it;
-// belofte's winner starts in the back half of promo and about three quarters
-// win it; promo's winner is at the back at top, where about 90 % of the
+// The Sport 4.5 t class's two levels, its own tractor and garage: a new
+// tractor is at the back of promo and about two thirds of its garage wins
+// it; promo's winner is at the back at top, where about 90 % of the
 // garage is about the front half, winning now and then, and only a fully
-// built tractor is sure of the podium. Belofte's first
-// event is the watered start, where the sled is lightened until the field
-// gets it going and the right gear decides much: a third of the garage,
-// in its best gear, may win there.
-TEST(RivalDifficulty, ANewSport45TractorIsAtTheBackOfBelofteAndAbout45PercentWinsIt) {
-    expect_level("sport_4500_belofte.toml",
-                 {{.share = 0.0, .places = {.best = 9, .worst = 14}},
-                  {.share = 0.3, .places = {.best = 1, .worst = 10}},
-                  {.share = 0.45, .places = {.best = 1, .worst = 4}},
-                  {.share = 0.55, .places = {.best = 1, .worst = 2}}},
-                 kSportGears);
-}
-
-TEST(RivalDifficulty, Sport45BeloftesWinnerIsAtTheBackOfPromoAndThreeQuartersWinIt) {
+// built tractor is sure of the podium.
+TEST(RivalDifficulty, ANewSport45TractorIsAtTheBackOfPromoAndTwoThirdsWinIt) {
     expect_level("sport_4500_promo.toml",
-                 {{.share = 0.45, .places = {.best = 2, .worst = 13}},
-                  {.share = 0.66, .places = {.best = 1, .worst = 3}},
-                  {.share = 0.75, .places = {.best = 1, .worst = 2}}},
+                 {{.share = 0.0, .places = {.best = 8, .worst = 14}},
+                  {.share = 0.45, .places = {.best = 1, .worst = 10}},
+                  {.share = 0.66, .places = {.best = 1, .worst = 3}}},
                  kSportGears);
 }
 
@@ -386,37 +373,24 @@ TEST(RivalDifficulty, OnlyAFullyBuiltSport45TractorIsSureToWinAtTop) {
                  kSportGears);
 }
 
-// The Supersport 3.6 t class's three levels, its own tractor and garage,
+// The Supersport 3.6 t class's two levels, its own tractor and garage,
 // the player fitting the engine, tires and final drive that pull furthest
-// on the season's first track (once they own the alternatives, from half
-// the garage): a new tractor, on its worn farm tires, is at the back of
-// belofte, whose field pulls on farm tires too; half the garage is in the
-// front half and 70 % wins it; at promo, on puller tires like its field,
-// half the garage is in the middle and three quarters wins; at top 60 % is
-// at the back, about 70 to 75 % in the low to middle range, and a nearly or
-// fully built tractor wins. Every share is of the best possible tractor
-// (the 6.06 l on puller tires, say): the other engine's build is not
-// bought. The rivals at promo and top gear for wheel
-// speed (5th and 6th on the middle drive); the player may choose any pulling gear. A weak tractor
-// may pull in 2nd at belofte.
+// on the season's first track (once they own the alternatives): a new
+// tractor, on its worn farm tires, is at the back of promo, whose field is
+// mixed, four in ten still on farm tires; half the garage is mid-field and
+// about 70 % wins it, still on the 7.0 l. At top 60 % is at the back,
+// about 75 % in the low to middle range, and a nearly or fully built
+// tractor wins (the 6.06 l on puller tires). Every share is of the best
+// possible tractor: the other engine's build is not bought. The rivals at
+// top gear for wheel speed; the player may choose any pulling gear.
 constexpr Gears kSupersportGears{.lowest = 3, .highest = 6};
 
-TEST(RivalDifficulty, ANewSupersportTractorIsAtTheBackOfBelofteAndSeventyPercentWinsIt) {
-    expect_level("supersport_3600_belofte.toml",
-                 {{.share = 0.0, .places = {.best = 9, .worst = 14}},
-                  {.share = 0.5, .places = {.best = 1, .worst = 7}},
-                  {.share = 0.7, .places = {.best = 1, .worst = 2}}},
-                 Gears{.lowest = 2, .highest = 6});
-}
-
-// At promo the season opens on the watered start, where grip and the
-// final drive decide more than the garage: three quarters is in the top
-// five there.
-TEST(RivalDifficulty, HalfASupersportGarageIsMidPromoAndThreeQuartersIsTopFiveAtTheOpener) {
+TEST(RivalDifficulty, ANewSupersportTractorIsAtTheBackOfPromoAndSeventyPercentWinsIt) {
     expect_level("supersport_3600_promo.toml",
-                 {{.share = 0.5, .places = {.best = 3, .worst = 12}},
-                  {.share = 0.75, .places = {.best = 1, .worst = 7}}},
-                 kSupersportGears);
+                 {{.share = 0.0, .places = {.best = 8, .worst = 14}},
+                  {.share = 0.5, .places = {.best = 1, .worst = 10}},
+                  {.share = 0.7, .places = {.best = 1, .worst = 3}}},
+                 Gears{.lowest = 2, .highest = 6});
 }
 
 TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersportTractorWinsAtTop) {
@@ -435,7 +409,7 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersportTractorWinsAtTop) {
 TEST(RivalDifficulty, ANewTractorGetsTheSledGoingOnEveryTrack) {
     constexpr double kWellGoing_m = 40.0;
     for (const char* file : {"standard_3500.toml", "club_season.toml", "sport_2500_promo.toml",
-                             "sport_4500_belofte.toml", "supersport_3600_belofte.toml"}) {
+                             "sport_4500_promo.toml", "supersport_3600_promo.toml"}) {
         const data::SeasonDefinition d = season_named(file);
         const data::EventDefinition& e = d.event;
         const std::optional<vehicle::Params> fresh = garage::equipped(

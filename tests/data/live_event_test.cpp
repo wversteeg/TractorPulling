@@ -141,6 +141,8 @@ std::unique_ptr<LiveEvent> replay(const EventSetup& s, const PlayedEvent& played
 // where its crew put the sled), the operator's verdicts, the decisions and
 // the standings. So the game's event is the tools' event, whoever the
 // player is: on the even club track and on one with hard and weak spots.
+// The pull-offs on a sled made heavier are pulled in the gears the rivals
+// pick again for it (gears_again), the player's guess drawn and unused.
 TEST(LiveEvent, IsPlayEventWithThePlayerPullingAsScripted) {
     for (const char* track_file : {static_cast<const char*>(nullptr), "dry_hard_clay.toml"}) {
         SCOPED_TRACE(track_file == nullptr ? "the club track" : track_file);
@@ -151,7 +153,17 @@ TEST(LiveEvent, IsPlayEventWithThePlayerPullingAsScripted) {
             FAIL() << "play_event refused the setup";
         }
         const auto played = std::make_unique<PlayedEvent>(*scripted);
-        for (const int player : {s.order[0], s.order[3]}) {
+        // A pull-off on a sled heavier than the first pull's: where the
+        // rivals pick their gear again.
+        bool heavier_pull_off = false;
+        for (std::size_t i = 0; i < played->log_size; ++i) {
+            const LogEntry& e = played->log[i];
+            heavier_pull_off =
+                heavier_pull_off || (e.deciding < 0 && e.pull.kind == event::PullKind::kPullOff &&
+                                     e.knives > played->log[0].knives);
+        }
+        EXPECT_TRUE(heavier_pull_off) << "the event reaches a heavier pull-off";
+        for (int player = 0; player < kPullers; ++player) {
             const std::unique_ptr<LiveEvent> live = replay(s, *played, player);
             ASSERT_NE(live, nullptr);
             ASSERT_EQ(live->turn(), LiveEvent::Turn::kFinished) << "player " << player;
@@ -168,6 +180,9 @@ TEST(LiveEvent, IsPlayEventWithThePlayerPullingAsScripted) {
                 EXPECT_EQ(a.outcome.steps, b.outcome.steps) << i;
                 EXPECT_EQ(a.full_pull_m, b.full_pull_m) << i;
                 EXPECT_EQ(a.knives, b.knives) << i;
+                if (a.deciding < 0 && a.pull.puller != player) {
+                    EXPECT_EQ(a.gear, b.gear) << i;
+                }
             }
             for (int p = 0; p < kPullers; ++p) {
                 if (p != player) {

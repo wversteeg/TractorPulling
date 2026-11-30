@@ -194,7 +194,7 @@ TEST(ShippedSeason, TwoEventsScoreAndReplay) {
 // with the one hole.
 TEST(ShippedSeason, ABoughtDrawbarMakesTheHitchAdjustableInEveryClass) {
     for (const char* file :
-         {"standard_3500.toml", "sport_2500_promo.toml", "sport_4500_belofte.toml"}) {
+         {"standard_3500.toml", "sport_2500_promo.toml", "sport_4500_promo.toml"}) {
         const auto season = load_season(kSeasons / file);
         ASSERT_TRUE(season.ok()) << season.error().message;
         const garage::Catalogue& catalogue = season.value().garage.catalogue;

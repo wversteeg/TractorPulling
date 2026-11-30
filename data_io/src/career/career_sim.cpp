@@ -266,6 +266,11 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
     if (!season.start_event(venue, player.tractor)) {
         return std::nullopt;
     }
+    // The gear for the day, guessed once as the rivals guess theirs; again
+    // only for a pull-off sled made heavier (field::gears_again).
+    int gear = field::guess_gear(player, fitting->trial.gear, lowest, highest, guesses);
+    double throttle = fitting->trial.throttle;
+    sled::Params geared_for = venue.sled;
     field::LiveEvent& event = *season.event();
     for (int turn = 0; turn < kMostTurns; ++turn) {
         switch (event.turn()) {
@@ -273,16 +278,19 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
                 event.advance(kSlice);
                 break;
             case field::LiveEvent::Turn::kPlayerPull: {
-                // The gear and hand throttle for the sled of this pull, as a
-                // player chooses again when the sled is made heavier (the
-                // pull-offs); the fitting's when the trial is refused.
                 const track::Params& track = event.venue().track;
-                const std::optional<field::GearTrial> this_pull = field::best_gear_trial(
-                    player, event.sled(), track, lowest, highest, event.pull_rules());
-                player.driver.gear =
-                    field::guess_gear(player, this_pull ? this_pull->gear : fitting->trial.gear,
-                                      lowest, highest, guesses);
-                player.driver.throttle = this_pull ? this_pull->throttle : fitting->trial.throttle;
+                const std::optional<event::Pull> due = event.pending_pull();
+                if (due && field::gears_again(due->kind, geared_for, event.sled())) {
+                    if (const auto trial = field::best_gear_trial(
+                            player, event.sled(), track, lowest, highest,
+                            field::trial_pull_rules(e.rules, venue, event.full_pull_m()))) {
+                        gear = field::guess_gear(player, trial->gear, lowest, highest, guesses);
+                        throttle = trial->throttle;
+                    }
+                    geared_for = event.sled();
+                }
+                player.driver.gear = gear;
+                player.driver.throttle = throttle;
                 event.record_player(field::run_pull(player, event.sled(), track, event.pull_rules())
                                         .value_or(run::Result{}),
                                     player.driver.gear);

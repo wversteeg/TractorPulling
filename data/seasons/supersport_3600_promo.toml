@@ -8,10 +8,10 @@ seed = 3602                           # the field and every event's draws
 points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Prize money per place at every event [EUR]; the class's garage costs
 # € 98,200 for both engines and both tires (garages/supersport_3600.toml).
-# Belofte pays the back of the field more than the levels above (a new
-# tractor starts there), each level's winner about 30 % more than the one
-# below: a player who buys as they earn needs about three seasons at
-# belofte and two at promo and at top.
+# Two levels pay for it (the class has no belofte): a player who buys as
+# they earn promotes after two seasons at promo, still on the 7.0 l, and
+# wins the top in its third season on the 6.06 l (careers/tractor_path.toml,
+# tp_pull career).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.

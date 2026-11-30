@@ -428,14 +428,14 @@ player drives less evenly than the script, and picks the gear themselves.
 ### The career
 
 A career is a ladder (`data/careers/tractor_path.toml`, `tp::career`,
-[docs/career.md](docs/career.md)): classes, each pulled at up to three
-levels, belofte, promo and top, each level a season with its own field
+[docs/career.md](docs/career.md)): classes, each pulled at two levels,
+promo and top, each level a season with its own field
 of rivals and the class's one tractor and garage. The standard 3.5 t
 class is the warming-up, at one level (`data/seasons/standard_3500.toml`,
-`data/garages/standard_3500.toml`: the club garage's parts in finer
-stages, about € 20,000 in all): a new tractor finishes near the back and
+`data/garages/standard_3500.toml`: the club garage's parts in three
+stages each, about € 28,000 in all): a new tractor finishes near the back and
 about two thirds of the garage wins (`RivalDifficulty`). Sport 2.5 t is
-pulled at promo and top. Finishing a level's championship first or
+pulled at promo and top, as every class above the standard. Finishing a level's championship first or
 second opens the next level at once, and at a class's last level the
 next class (`promotion_place = 2`, a shared place counts;
 `min_seasons = 1`); the season's board then asks whether to move up or stay
@@ -454,12 +454,12 @@ builds from a stock 145 hp to about 350 hp (`data/garages/sport_2500.toml`,
 money carries over). A new Sport tractor starts at the back of promo and
 wins it with about half its garage; only a fully built one wins at top.
 Sport 4.5 t's tractor (`data/tractors/sport_4500.toml`) is a big
-six-cylinder of about 780 hp fully built, pulled at belofte, promo and top
+six-cylinder of about 780 hp fully built
 (`data/garages/sport_4500.toml`, € 73,000). Supersport 3.6 t's
 (`data/tractors/supersport_3600.toml`) is the class of choices: a 7.0 l
 engine at 2700 rpm or a 6.06 l one at 3200 rpm, modified farm tires or
 puller tires, and a short, middle or tall final drive to suit them and
-the engine's build (either engine about 1000 hp fully built), pulled at all three levels after building boost on
+the engine's build (either engine about 1000 hp fully built), pulled after building boost on
 the launch ("optoeren"; `data/garages/supersport_3600.toml`, € 98,200).
 Supersport 3.4 and 4.5 t, Pro Stock, Limited Super Stock and Super Stock
 follow, a class at a time, each with its NTTO and ETPC rules.

@@ -77,13 +77,21 @@ std::optional<engine::Params> with_governor(const engine::Params& engine, double
 std::optional<Puller> draw(const Puller& reference, const Variation& variation,
                            const rules::ClassRules& class_rules,
                            math::SplitMix64& random) noexcept {
-    const vehicle::Params& base = reference.tractor;
     // Draw every value first, so that a clamp never changes the sequence.
+    const bool two_kinds = variation.alternate_share > 0.0 && variation.alternate.has_value();
+    const bool alternated = two_kinds && random.uniform() < variation.alternate_share;
+    const vehicle::Params& base =
+        alternated && variation.alternate ? *variation.alternate : reference.tractor;
     const double torque_scale =
         random.uniform(variation.torque_scale.low, variation.torque_scale.high);
     const double mass_kg = random.uniform(variation.mass_kg.low, variation.mass_kg.high);
-    const double traction_limit =
+    const double main_traction_limit =
         random.uniform(variation.traction_limit.low, variation.traction_limit.high);
+    const double alternate_traction_limit =
+        two_kinds ? random.uniform(variation.alternate_traction_limit.low,
+                                   variation.alternate_traction_limit.high)
+                  : 0.0;
+    const double traction_limit = alternated ? alternate_traction_limit : main_traction_limit;
     const double slip_in_s =
         random.uniform(variation.clutch_slip_in_s.low, variation.clutch_slip_in_s.high);
     const double track_reading =
@@ -161,12 +169,33 @@ std::array<Puller, sizeof...(I)> copies(const Puller& puller,
 
 }  // namespace
 
+namespace {
+
+// A field's second tractor (Variation::alternate): its share a fraction,
+// and when set, a valid tractor with the field's gears and a grip range.
+std::optional<ParamError> alternate_error(const Variation& variation) noexcept {
+    if (!std::isfinite(variation.alternate_share) || variation.alternate_share < 0.0 ||
+        variation.alternate_share > 1.0) {
+        return ParamError::kRangeOutOfOrder;
+    }
+    if (variation.alternate_share > 0.0 &&
+        (!variation.alternate || vehicle::validate(*variation.alternate) ||
+         static_cast<int>(variation.alternate->driveline.gear_count) < variation.highest_gear ||
+         variation.alternate_traction_limit.low <= 0.0)) {
+        return ParamError::kReference;
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
 std::optional<ParamError> validate(const Puller& reference, const Variation& variation,
                                    const rules::ClassRules& class_rules, int count) noexcept {
-    const std::array ranges = {
-        variation.torque_scale,     variation.mass_kg,           variation.traction_limit,
-        variation.clutch_slip_in_s, variation.track_reading,     variation.downshift_share,
-        variation.hitch_height_m,   variation.rated_omega_rad_s, variation.boost_pressure_pa};
+    const std::array ranges = {variation.torque_scale,      variation.mass_kg,
+                               variation.traction_limit,    variation.clutch_slip_in_s,
+                               variation.track_reading,     variation.downshift_share,
+                               variation.hitch_height_m,    variation.rated_omega_rad_s,
+                               variation.boost_pressure_pa, variation.alternate_traction_limit};
     if (!std::ranges::all_of(
             ranges, [](const Range& r) { return std::isfinite(r.low) && std::isfinite(r.high); })) {
         return ParamError::kNotFinite;
@@ -199,6 +228,9 @@ std::optional<ParamError> validate(const Puller& reference, const Variation& var
     if (vehicle::validate(reference.tractor) || rules::validate(class_rules) ||
         driver::validate(reference.driver, gear_count)) {
         return ParamError::kReference;
+    }
+    if (const auto error = alternate_error(variation)) {
+        return error;
     }
     // The engine takes every governor drawn: the range's ends are enough,
     // since an engine valid at both is valid between.
@@ -331,6 +363,7 @@ bool gears_again(event::PullKind kind, const sled::Params& geared_for,
     return kind == event::PullKind::kPullOff &&
            (geared_for.box_mass_kg != now.box_mass_kg ||
             geared_for.knives.count != now.knives.count ||
+            geared_for.knives.depth_m != now.knives.depth_m ||
             geared_for.pushdown_start_m != now.pushdown_start_m);
 }
 
@@ -350,6 +383,7 @@ std::size_t best_weights(const std::array<double, kWeightPositions.size()>& reac
                          double as_built) noexcept {
     std::size_t best = 0;
     for (std::size_t i = 1; i < reached_m.size(); ++i) {
+        // Exactly equal: full pulls stop at the line, to the bit.
         const bool further = reached_m.at(i) > reached_m.at(best);
         const bool nearer = reached_m.at(i) == reached_m.at(best) &&
                             std::abs(kWeightPositions.at(i) - as_built) <
