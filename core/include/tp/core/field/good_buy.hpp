@@ -73,7 +73,8 @@ inline constexpr double kSaveForGainRatio = 2.0;
 /// in (best_gear_trial), and weighed by the metres it gains per euro. An alternative is tried
 /// fitted, with the alternative made for it (garage::Alternative::suits_choice) fitted too where
 /// the career owns one; an upgrade of an alternative not fitted is not tried alone (it does not
-/// count). With `plan_ahead` (a new level, a new season), a planned switch comes first: an
+/// count). With `plan_ahead` (the simulation, from a class's second level on), a planned
+/// switch comes first: an
 /// alternative with a build of its own (an engine) that fully built pulls further than the fitted
 /// one fully built, though weaker as it comes; its first piece (the alternative, or the cheapest
 /// next level of its build), to save for if it cannot be afforded. Nothing when nothing gains

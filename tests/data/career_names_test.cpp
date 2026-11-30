@@ -83,6 +83,23 @@ levels = [{ value = 0.5, cost_eur = 0, label = "a" }, { value = 0.6, cost_eur = 
     EXPECT_EQ(carried.fitted[0], 2);
 }
 
+// A level past the new garage's top (a class with fewer stages of the
+// part, or a garage that lost stages since the save) is held to its top.
+TEST(CareerNames, HoldsALevelToTheNewGaragesTop) {
+    const GarageDefinition from = garage_of(R"(
+[[garage.upgrades]]
+part = "ballast_kg"
+name = "Weights"
+levels = [{ value = 0.0, cost_eur = 0, label = "a" }, { value = 50.0, cost_eur = 1, label = "b" },
+          { value = 100.0, cost_eur = 1, label = "c" }, { value = 150.0, cost_eur = 1, label = "d" }]
+)",
+                                            kTwoTurbos);
+    const GarageDefinition to = garage_of(kWeightsAndPump, kTwoTurbos);
+    const garage::Career career{.money_eur = 5, .levels = {3}, .fitted = {0}, .owned = {0}};
+    const garage::Career carried = carry_career(career, from, to);
+    EXPECT_EQ(carried.levels[0], 1) << "the weights' top here";
+}
+
 // An upgrade renamed (the Sport classes' "Puller tires", now cut farm
 // tires) lists its former names: a save that knows it by one of them keeps
 // its level, and names it by the new name from then on.

@@ -360,10 +360,10 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
             }
             result.places.at(static_cast<std::size_t>(result.events++)) = *place;
             result.wins += *place == 1 ? 1 : 0;
-            // Bought for the next event's track, as the crew chief advises.
-            // Planning ahead at a season's start, as the game's crew chief does.
-            shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()],
-                     plan_ahead && r + 1 == d.rounds.size());
+            // Bought for the next event's track; planning ahead before every
+            // buy, so that money goes to the engine worth building (not
+            // the one that gains most today) once the level asks for it.
+            shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()], plan_ahead);
         }
         for (const season::Standing& st : season->standings()) {
             if (st.puller == field::LiveSeason::kPlayer) {

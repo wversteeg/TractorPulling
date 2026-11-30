@@ -97,7 +97,11 @@ garage::Career career_from_names(const SavedCareer& saved, const GarageDefinitio
             const UpgradeText& text = garage.texts[i];
             if (text.name == upgrade.name ||
                 std::ranges::find(text.former_names, upgrade.name) != text.former_names.end()) {
-                career.levels.at(i) = upgrade.level;
+                // Held to this garage's top: a class with fewer stages of
+                // the part (Sport 4.5 t's free weight into Supersport's), or
+                // a garage that has lost stages since the save.
+                const int top = static_cast<int>(garage.catalogue.upgrades.at(i).level_count) - 1;
+                career.levels.at(i) = std::clamp(upgrade.level, 0, std::max(top, 0));
             }
         }
     }

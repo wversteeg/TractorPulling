@@ -650,9 +650,9 @@ four pull-off steps heavier (more while it still full-pulls, so a full
 pull does not hide the difference), and the one that gains the most
 metres per euro it can afford is bought. When a part it cannot afford
 yet gains twice as much per euro (puller tires, say), it saves for it.
-From a class's second level on it plans ahead at a season's start: an
+From a class's second level on it plans ahead before every buy: an
 engine that pulls further fully built is switched to, though weaker at
-first.
+first, and no more money goes into the other one.
 
 ## Real distances (ntto.nl)
 
