@@ -28,7 +28,7 @@ struct Buy {
     std::int64_t cost_eur = 0;
 };
 
-/// The crew chief's good buy for the garage as it is now.
+/// The good buy for the garage as it is now (the career simulation's).
 struct GoodBuy {
     Buy buy;
     /// How much further the tractor pulls with it, on the sled and track it
@@ -60,11 +60,11 @@ inline constexpr int kMostGoodBuySteps = 40;
 /// throttles round the distances that much [m].
 inline constexpr double kLeastGain_m = 0.1;
 
-/// The crew chief advises saving for a buy the career cannot afford yet
+/// The simulation saves for a buy the career cannot afford yet
 /// when it gains this many times as much per euro as the best it can.
 inline constexpr double kSaveForGainRatio = 2.0;
 
-/// What the crew chief advises buying next for `career`'s tractor
+/// What the career simulation buys next for `career`'s tractor
 /// (`reference` equipped from `catalogue`): every next upgrade level and
 /// every alternative not owned, each tried on `sled` made kGoodBuySteps
 /// heavier (or more, up to kMostGoodBuySteps, until the tractor as it is
@@ -78,7 +78,7 @@ inline constexpr double kSaveForGainRatio = 2.0;
 /// one fully built, though weaker as it comes; its first piece (the alternative, or the cheapest
 /// next level of its build), to save for if it cannot be afforded. Nothing when nothing gains
 /// kLeastGain_m, everything is bought, or the tractor, sled, track or rules are refused. Runs
-/// three pulls for every candidate: for the garage and tools, not inside a frame.
+/// three pulls for every candidate: for tools and tests, not inside a frame.
 [[nodiscard]] std::optional<GoodBuy> good_buy(const Puller& reference,
                                               const garage::Catalogue& catalogue,
                                               const garage::Career& career,
