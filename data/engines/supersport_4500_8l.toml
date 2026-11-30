@@ -4,8 +4,9 @@
 # power. The curve below is the fully built engine on its stock turbo's
 # 3 bar, a game estimate: the Supersport 3.6 t's 6.06 l
 # (engines/supersport_3600_6l.toml) 30 % stronger, about 1310 hp (980 kW)
-# from 2900 to 3200 rpm; each bar of a bigger turbo gives it more than the
-# 9.0 l (about 1620 hp at 7 bar against 1500). Less torque low down bogs
+# from 2900 to 3200 rpm, the garage building it to the full curve; each bar
+# of a bigger turbo gives it more than the 9.0 l (about 1620 hp at 7 bar
+# against the fully built 9.0 l's 1260). Less torque low down bogs
 # sooner on a heavy track; more revs and a lighter crankshaft spin the
 # tires up and keep the power over a wider band of speeds. The garage
 # starts it at about 45 % of this torque, as bought.

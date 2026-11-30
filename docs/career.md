@@ -630,7 +630,7 @@ each a season with its own field of rivals, on the class's one tractor:
   at the back of promo, half its garage mid-field and about 70 % wins it,
   still on the 9.0 l; at top 60 % is at the back, about 75 % in the low
   to middle range, and a nearly or fully built tractor wins. Its garage
-  costs about € 228,000 for both engines and their builds, both final
+  costs about € 229,500 for both engines and their builds, both final
   drives and its own turbo; the puller tires, the free weight and the
   hitch carry over from a built 3.6 t by name, so its prize money pays
   as the 3.6 t's at promo (€ 4,090 for a win) and about 10 % more at top

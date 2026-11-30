@@ -2,11 +2,12 @@
 # docs/career.md): a six-cylinder turbo diesel of at most 9000 cm³ with 4
 # valves a cylinder, at most 2700 rpm unloaded; one turbo, one stage, an
 # intercooler and water injection before the compressor (free in this
-# class). The rules set no power. The curve below is the fully built
-# engine on its stock turbo's 3 bar, about 1260 hp (940 kW) from 2400 rpm,
-# a game estimate: the Supersport 3.6 t's 7 l engine
-# (engines/supersport_3600_7l.toml) a quarter bigger. With the garage's top
-# turbo (7 bar) about 1500 hp, the power of the class's top tractors. Its
+# class). The rules set no power. The curve below is the engine's curve on
+# its stock turbo's 3 bar, about 1260 hp (940 kW) from 2400 rpm, a game
+# estimate: the Supersport 3.6 t's 7 l engine (engines/supersport_3600_7l.toml)
+# a quarter bigger. The garage builds it to 85 % of this curve, as the 7 l
+# (about 1070 hp on 3 bar, about 1260 hp on the top turbo's 7 bar): fully
+# built it tops out below the 8.36 l, as the 7 l below the 6.06 l. Its
 # torque low down is its strength, as the 7 l's: it pulls through a heavy
 # track where the 8.36 l bogs. The garage (garages/supersport_4500.toml)
 # starts it at about 40 % of this torque, a stock 9 l farm engine.

@@ -13,8 +13,9 @@
 # its garage is the Supersport 3.6 t's choices made bigger:
 # - Engine: the stock tractor's 9.0 l six, cut at 2700 rpm (torque low
 #   down: it pulls through a heavy track), or an 8.36 l six that may rev to
-#   3200 rpm (engines/supersport_4500_*.toml): about the same power on the
-#   stock turbo, more on a bigger one, higher up, on a lighter crankshaft.
+#   3200 rpm (engines/supersport_4500_*.toml): fully built, more power
+#   (about 1310 hp against 1070 on the stock turbo, 1620 against 1260 on
+#   the top one), higher up, on a lighter crankshaft.
 #   Each engine has its own build and governor below; a stage bought for
 #   one stays when the other is fitted.
 # - Final drive: the stock one a stock engine spins the puller tires up
@@ -24,9 +25,10 @@
 # No powershift: Supersport pulls in one gear.
 #
 # - engine_torque: the engine's full-load torque as a share of its fully
-#   built curve on its stock turbo's 3 bar (about 1260 to 1310 hp).
+#   curve on its stock turbo's 3 bar: the 9.0 l to 85 % (about 1070 hp),
+#   the 8.36 l to all of it (about 1310 hp).
 # - boost_bar: the turbo, for either engine: 3 bar as it comes, up to
-#   7 bar (about 1500 hp on the 9.0 l, 1620 hp on the 8.36 l).
+#   7 bar (fully built about 1260 hp on the 9.0 l, 1620 hp on the 8.36 l).
 # - rated_rpm: the governor, full fuel up to it and cut off at the
 #   engine's stop (9.0 l: 2700 rpm; 8.36 l: 3200 rpm).
 # - rear_traction: the puller tires' traction limit, from used to hand cut.
@@ -100,7 +102,7 @@ levels = [
     { value = 3.0, cost_eur = 0, label = "Stock turbo, 3 bar" },
     { value = 4.0, cost_eur = 7900, label = "Bigger turbo, 4 bar" },
     { value = 5.0, cost_eur = 14300, label = "Pulling turbo, 5 bar" },
-    { value = 6.0, cost_eur = 14000, label = "Big pulling turbo, 6 bar" },
+    { value = 6.0, cost_eur = 15500, label = "Big pulling turbo, 6 bar" },
     { value = 7.0, cost_eur = 18000, label = "Top turbo, 7 bar" },
 ]
 

@@ -9,11 +9,12 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Prize money per place at every event [EUR]: the Supersport 3.6 t's at
 # promo (a player brings the 3.6 t's tires, weights and hitch), about 10 %
 # more at top, as its garage costs a little more
-# (garages/supersport_4500.toml: € 228,000 for both engines and their
+# (garages/supersport_4500.toml: € 229,500 for both engines and their
 # builds, both final drives and the turbo; the puller tires, free weight
-# and hitch carry over from a built Supersport 3.6 t). A player who buys as they earn promotes
-# after two seasons at promo and wins the top in its third season
-# (careers/tractor_path.toml, tp_pull career).
+# and hitch carry over from a built Supersport 3.6 t). A player who
+# brings those and € 5,400, and buys as they earn, finishes promo second
+# then first, and top 12th, 7th and, fully built, first (simulated with
+# data::simulate_level, two seasons at promo and three at top).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.

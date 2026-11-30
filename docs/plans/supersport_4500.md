@@ -140,10 +140,11 @@ is playable after step 1; the tuning comes after.
 - `data/classes/supersport_4500.toml` with the engine build limits
   (cylinders, displacement against rpm, the turbo's size) as the 3.6 t's.
 - Two engines (`data/engines/supersport_4500_8l.toml`,
-  `supersport_4500_9l.toml`), about 1500 hp fully built, estimated;
+  `supersport_4500_9l.toml`), about 1260 and 1620 hp fully built,
+  estimated;
   tractor, drivelines, sleds, garage, dealer and the promo and top
   seasons; the career's 6th rung.
-- Sled drag that grows with speed, if the 1500 hp tractors need it to
+- Sled drag that grows with speed, if the 1600 hp tractors need it to
   stop believably (`docs/career.md` lists it for the faster classes).
 - Rivals and sleds tuned against the real distances: pull-offs to about
   105 to 122 m at top.
