@@ -4,8 +4,9 @@
 # the exhaust stack, the drawbar at the hitch and the wheelie bar behind.
 # A pulling tractor (one with a roll bar, the Sport classes) is drawn as
 # today's are: a rounded two-tone bonnet sloping to its nose, a black frame
-# out to the front weights, discs over the rear rims, big rounded fenders,
-# a high-backed seat and a silver roll bar.
+# out to the front weights, discs over the rear rims, its model's fenders
+# (big rounded ones, or short ones over the tires' tops), a high-backed
+# seat and a silver roll bar.
 # The weights show where the puller set them: suitcase weights on the
 # front bracket, wheel weights on the rear hubs, in proportion.
 #
@@ -129,6 +130,16 @@ const FLAT_FENDER_SLOPE := 0.4
 const FLAT_FENDER_SLOPE_RAD := 0.75
 const FLAT_FENDER_THICKNESS_M := 0.04
 const FLAT_FENDER_LAMP_BACK_M := 0.1
+# A short fender: an arc over the top of the tire, from this angle ahead
+# of the axle to this one behind it (0 straight ahead, π/2 straight up)
+# [rad], this close over the tire and this much wider than it [m]; the
+# round and wide fenders' arc runs from the cab to the front of the wheel.
+const SHORT_FENDER_FROM_RAD := 0.85
+const SHORT_FENDER_TO_RAD := 2.15
+const SHORT_FENDER_GAP_M := 0.07
+const SHORT_FENDER_WIDER_M := 0.04
+const ARC_FENDER_FROM_RAD := 0.25
+const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
 # towards the driver [m, rad]; turned this many times the front wheels'
 # angle (the steering box's ratio).
@@ -1061,15 +1072,24 @@ func _flat_slope_rad(flat_m: float, end_m: float, end: float) -> float:
 	return minf(FLAT_FENDER_SLOPE_RAD, atan2(maxf(end * end_m, 0.0), clear_m))
 
 
-# Fenders over the rear wheels: an arc of panels from the cab to the front
-# of the wheel.
-# The model's fenders: round (the arc), wide (an arc past the tire's
-# sides, with a lamp at its front) or flat (a modern tractor's: a flat top
-# over the wheel and a short slope down at each end).
+# Fenders over the rear wheels, as the model has them: round (an arc of
+# panels from the cab to the front of the wheel), wide (that arc past the
+# tire's sides, with a lamp at its front), short (a small arc over the
+# tire's top, barely wider than it, as on a pulling tractor) or flat (a
+# modern tractor's: a flat top over the wheel and a short slope down at
+# each end).
 func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void:
-	var radius_m := _rear_radius_m + 0.12
 	var kind: String = _style["fenders"]
-	var width_m := rear_width_m + (0.1 if kind != "wide" else 0.24)
+	var short := kind == "short"
+	var radius_m := _rear_radius_m + (SHORT_FENDER_GAP_M if short else 0.12)
+	var width_m := rear_width_m + (0.1 if kind == "round" or kind == "flat"
+			else 0.24 if kind == "wide" else SHORT_FENDER_WIDER_M)
+	var from_rad := SHORT_FENDER_FROM_RAD if short else ARC_FENDER_FROM_RAD
+	var to_rad := SHORT_FENDER_TO_RAD if short else ARC_FENDER_TO_RAD
+	# As many panels for the arc's length: as close together on a short one.
+	if short:
+		panels = maxi(3, roundi(panels * (to_rad - from_rad)
+				/ (ARC_FENDER_TO_RAD - ARC_FENDER_FROM_RAD)))
 	for side: float in [-1.0, 1.0]:
 		var y_m := side * (rear_track_m / 2.0 + (0.0 if kind != "wide" else 0.04))
 		if kind == "flat":
@@ -1110,8 +1130,9 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 			_body.add_child(lamp)
 			continue
 		for i in panels:
-			var angle := lerpf(0.25, PI - 0.55, (float(i) + 0.5) / panels)
-			var panel := Art.box(Vector3(width_m, 0.03, radius_m * PI / panels * 0.75),
+			var angle := lerpf(from_rad, to_rad, (float(i) + 0.5) / panels)
+			var panel := Art.box(Vector3(width_m, 0.03, radius_m * PI / panels * 0.75
+					* (to_rad - from_rad) / (ARC_FENDER_TO_RAD - ARC_FENDER_FROM_RAD)),
 					look.paint, 0.35)
 			panel.material_override = Art.paint(look.paint)
 			panel.position = TrackSpace.point(radius_m * cos(angle), y_m, radius_m * sin(angle))
