@@ -374,12 +374,6 @@ struct Loads {
 [[nodiscard]] Params adjusted(const Params& params, const Adjustment& adjustment,
                               int times = 1) noexcept;
 
-/// The sled with its weight box loaded to make it weigh `total_kg` in all,
-/// as near as the box allows (empty to full), as adjusted() keeps it
-/// balanced: a practice pull's sled, as heavy as the puller asks. A
-/// `total_kg` that is not finite changes nothing.
-[[nodiscard]] Params with_total_mass(const Params& params, double total_kg) noexcept;
-
 /// The pull-off sled, `steps` pull-off steps heavier.
 [[nodiscard]] Params heavier(const Params& params, int steps = 1) noexcept;
 

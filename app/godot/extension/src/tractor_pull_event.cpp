@@ -586,7 +586,7 @@ godot::String TractorPullEvent::start_event() {
         return godot::vformat("cannot start %s", to_godot(round.name));
     }
     start_y_m_ = 0.0;
-    practice_sled_offset_kg_ = 0.0;
+    practice_sled_steps_ = 0;
     return {};
 }
 
@@ -844,9 +844,9 @@ std::optional<session::Setup> TractorPullEvent::player_setup() const {
 
 std::optional<session::Setup> TractorPullEvent::practice_setup(const data::Track* track) const {
     std::optional<session::Setup> setup = practice_setup_as_set(track);
-    if (setup && practice_sled_offset_kg_ != 0.0) {
-        setup->sled = sled::with_total_mass(
-            setup->sled, sled::total_mass_kg(setup->sled) + practice_sled_offset_kg_);
+    if (setup && definition_ && practice_sled_steps_ != 0) {
+        setup->sled = event::practice_sled(setup->sled, definition_->event.rules,
+                                           practice_steps(setup->sled));
     }
     return setup;
 }
@@ -863,27 +863,38 @@ std::optional<session::Setup> TractorPullEvent::practice_setup_on(
     return practice_setup_as_set(&track.value());
 }
 
+int TractorPullEvent::practice_steps(const sled::Params& as_set) const {
+    if (!definition_) {
+        return 0;
+    }
+    const event::PracticeSteps range = event::practice_steps(as_set, definition_->event.rules);
+    return std::clamp(practice_sled_steps_, range.lightest, range.heaviest);
+}
+
 godot::Dictionary TractorPullEvent::get_practice_sled(const godot::String& track_path) const {
     const std::optional<session::Setup> setup = practice_setup_on(track_path);
-    if (!setup) {
+    if (!setup || !definition_) {
         return {};
     }
+    const event::Rules& rules = definition_->event.rules;
     const sled::Params& as_set = setup->sled;
-    const sled::Params pulled =
-        sled::with_total_mass(as_set, sled::total_mass_kg(as_set) + practice_sled_offset_kg_);
+    const event::PracticeSteps range = event::practice_steps(as_set, rules);
+    const int steps = practice_steps(as_set);
+    const sled::Params pulled = event::practice_sled(as_set, rules, steps);
     godot::Dictionary out;
+    out["steps"] = steps;
+    out["lightest"] = range.lightest;
+    out["heaviest"] = range.heaviest;
     out["kg"] = sled::total_mass_kg(pulled);
-    out["set_kg"] = sled::total_mass_kg(as_set);
-    out["min_kg"] = sled::total_mass_kg(sled::with_total_mass(as_set, 0.0));
-    out["max_kg"] = as_set.frame_mass_kg + as_set.box_max_mass_kg;
+    out["knives"] = pulled.knives.count;
+    // Past the furthest a pull goes, the push-down plays no part: -1.
+    out["pushdown_m"] =
+        pulled.pushdown_start_m < rules.max_distance_m ? pulled.pushdown_start_m : -1.0;
     return out;
 }
 
-void TractorPullEvent::set_practice_sled(double total_kg, const godot::String& track_path) {
-    const std::optional<session::Setup> setup = practice_setup_on(track_path);
-    if (setup && std::isfinite(total_kg)) {
-        practice_sled_offset_kg_ = total_kg - sled::total_mass_kg(setup->sled);
-    }
+void TractorPullEvent::set_practice_sled(int steps) {
+    practice_sled_steps_ = std::clamp(steps, -event::kMostPracticeSteps, event::kMostPracticeSteps);
 }
 
 std::optional<session::Setup> TractorPullEvent::practice_setup_as_set(
@@ -1488,8 +1499,8 @@ void TractorPullEvent::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_start", "y_m"), &TractorPullEvent::set_start);
     ClassDB::bind_method(D_METHOD("get_practice_sled", "track_path"),
                          &TractorPullEvent::get_practice_sled, DEFVAL(godot::String()));
-    ClassDB::bind_method(D_METHOD("set_practice_sled", "total_kg", "track_path"),
-                         &TractorPullEvent::set_practice_sled, DEFVAL(godot::String()));
+    ClassDB::bind_method(D_METHOD("set_practice_sled", "steps"),
+                         &TractorPullEvent::set_practice_sled);
     ClassDB::bind_method(D_METHOD("set_tuning", "ballast_position", "pressure_bar", "hitch_m"),
                          &TractorPullEvent::set_tuning, DEFVAL(0.0));
 }

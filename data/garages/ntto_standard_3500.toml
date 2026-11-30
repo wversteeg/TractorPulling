@@ -12,7 +12,7 @@
 #   original's specification), so this is a worn pump and injectors brought
 #   back to the maker's figures, up to the class's 85 hp at the PTO. The
 #   torque low down decides which gear the tractor can get the sled moving
-#   in: a worn pump 5th, a better one 6th, the maker's figures 7th.
+#   in: a worn pump 5th, a better one 6th.
 # - rated_rpm: the governor's rated speed: full fuel up to it, cut off at
 #   the class's 2700 rpm (the engine's high idle), the droop between them
 #   shortening as it is turned up, so that under load the engine runs up
