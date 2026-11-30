@@ -1,56 +1,65 @@
-# Handover: career simulation and Supersport balance
+# Handover: career balance
 
-State at 2026-11-29, after PR #151 (paddle tires) and PR #152 (career sim, good buy) were merged into `develop`.
+State at 2026-11-30, after PRs #162, #163 and #164 were merged into `develop`.
 
 ## Merged
 
-- **#151, tire physics:**
-  - Supersport puller tires grip more the faster they spin (limit 1.25, slow 0.55, full grip at 10 m/s of slip, easing off from 60 m/s), so power matters.
-  - Real tire pressures: farm radial 0.8 bar, cut and modified farm tires 0.6, puller tire 0.4 (0.25–0.6).
-  - A soft carcass rolls harder (`carcass_loss`) and its lugs squirm more the faster it spins (`squirm_speed_m_s`); the squirm term is in the solver's slope.
-  - Nose tests: short touches, no slams (no touch above half the weight). Weights halfway on clay-sand, three quarters forward on the covered heavy clay.
-- **#152, career and economy:**
-  - Career simulation: `tp_pull career data/careers/tractor_path.toml [--class NAME]`.
-  - Good buy (`field::good_buy`, requirement U-32):
-    - the best metres per euro, or a part to save for;
-    - weighed on a sled 4 steps heavier, and more while the tractor full-pulls it;
-    - plan ahead at a season's start: switch to an engine that is better fully built, even though weaker at first (the 7.0 l → 6.06 l). The sim does this from a class's second level on.
-  - The Supersport 7.0 l build tops out at 0.85, so the 6.06 l fully built pulls further on all tracks but the sandy clay.
-  - Economy:
-    - upgrades cost 1.6× as much;
-    - flat prizes per class;
-    - the softer Supersport belofte field and the stronger Sport 4.5 fields stay in.
+- **#162, career: two levels, teams set up their tractor, a mixed field**
+  - **Two levels per class.** Every class above the standard is pulled at promo (two seasons) and top (three seasons). Belofte is removed (K-15).
+  - **A mixed field.** A share of a field can be drawn from a second tractor with its own grip range and spin handling (event keys `alternate_tractor`, `alternate_share`, `alternate_traction_limit`, `alternate_spin_fuel`).
+    - The Supersport promo field has four in ten rivals on farm tires and the short drive. They back right off the fuel when spun, and win a promo event now and then.
+    - At top every rival is on puller tires.
+  - **Teams set their weights for the day.** After the gear trial each rival tries 0.25, 0.5, 0.75 and 1.0 on a sled 4 steps heavier, and picks one as it reads the track (K-14).
+  - **Teams pick their gear again in a pull-off** when the sled has been made heavier.
+  - **The career sim's player:**
+    - ties between setups are broken on sleds heavier still;
+    - it sets its weights and guesses its gear as a good team does (80 % right);
+    - it plans the engine switch at a season's start.
+  - **Standard garage:** three stages per part, no governor upgrade.
+  - **Money:**
+    - Sport 4.5 promo prizes ×1.6;
+    - Supersport top prizes ×1.3;
+    - Supersport turbo at 6 bar €14,000 and at 7 bar €18,000.
+- **#163: the good buy is removed from the game.** `field::good_buy` stays as the career sim's way of buying.
+- **#164: Sport 4.5 top prizes ×2.0.** A top win pays €3,120.
 
-## Open, check these first
+## Career sim (`tp_pull career data/careers/tractor_path.toml`, about 35 min)
 
-1. **Run the full career sim** (`tp_pull career data/careers/tractor_path.toml`, about 12 min) and compare with the targets:
-   - each level's season 1: start in the bottom 5, end 5th–10th; season 2: 1st or 2nd;
-   - top: season 1 at the back, season 2 about top 5, season 3 top 2–3 with a couple of wins;
-   - belofte and promo a bit easier, top shorter.
+| Class | Level | S1 | S2 | S3 |
+|---|---|---|---|---|
+| Standard | Club | 10 | 1 | 1 |
+| Sport 2.5 | Promo | 10 | 2 | — |
+| Sport 2.5 | Top | 9 | 4 | 1 |
+| Sport 4.5 | Promo | 11 | 2 | — |
+| Sport 4.5 | Top | 11 | 7 | 3 (2 wins, 94 % garage) |
+| Supersport | Promo | 12 | 2 | — |
+| Supersport | Top | 12 | 6 | 1 (6 wins, 74 % garage) |
 
-   It has not been run since the 7.0 l cap and the plan-ahead fixes.
-2. **Supersport difficulty bands** in `tests/data/rival_difficulty_test.cpp` were widened to make CI pass:
-   - promo at 75 % may now place up to 7th (was top 5);
-   - top at 90 % and 100 % may now place up to 7th (was top 2).
+The targets:
+- season 1 of a level at the back;
+- promotion out of promo in season 2;
+- at top: season 2 into the top places, season 3 fully built and winning.
 
-   `OnlyANearlyFullyBuiltSupersportTractorWinsAtTop` no longer tests its name. Either re-tune the rivals so the old bands hold, or rename the test and change the requirement (needs the owner's agreement).
-3. **Supersport rivals at promo and top** are back on develop's values: gears 5–6, promo torque 0.68–0.90 and boost 3.0–3.5 bar, top boost 3.0–4.5 bar and traction 1.085–1.188.
-   - Gears 4–5 made them much stronger in the pull-offs; in 6th they collapse to 42–49 m on the heavy pull-off sled.
-   - But gears 4–5 together with more power made them too strong for the bands.
-   - Re-tune these together with point 2.
-4. **Single-event places swing a lot at Supersport top** (1st one event, 14th the next). Most of the field full-pulls and the pull-offs decide.
-5. **Garage performance:** `get_good_buy()` runs on the main thread on every garage change and takes seconds of trial pulls. On a phone expect a hitch. Use a worker thread or cache per career state, and add a benchmark.
-6. **Refused pulls:** `shop_for` falls back to the cheapest buy when `good_buy` returns nothing, also when a pull was refused, which hides errors. `good_buy` cannot yet say why it returned nothing.
-7. **Tests missing:** plan-ahead (`switch_ahead`), the save-for ratio (`kSaveForGainRatio`) and `data::simulate_level`.
-8. **Sim player:** the sim weighs on `e.reference`; the game uses `season_->player()`.
-9. **Physics follow-ups:**
-   - Driver nose control: the scripted driver should ease the throttle when the nose climbs past about 3°. On firm loam the nose rides at 8–13°.
-   - Softer landing: with the weights at 0.65 or further back on the heavy clay, the nose slams down at up to twice the weight.
-   - A bounce does not yet cost grip.
+## Open
+
+1. **Bug: levels carried between classes are not clamped.** Upgrade levels carry over by name. Sport 4.5's "Free weight" has 6 stages, so the Supersport career shows it at stage 6 of 4. Clamp to the new class's top when switching class (`data::switch_class` or `garage`), add a test, and check what `garage::equipped` makes of a level past the top.
+2. **Supersport top ends at 74 %, not fully built.**
+   - It promotes on farm tires and the 7.0 l, so at top it first buys the puller tires and their grip, the tall drive, and the 6.06 l with its build.
+   - It also finishes the 7.0 l build at top before switching, because the switch is only planned at a season's start.
+   - Missing at the end: the turbo's 6 and 7 bar stages and the last 6.06 l build stage.
+   - Proposed: let the sim plan ahead before every purchase at top.
+3. **Sport 4.5 top season 3 is 3rd, not promoting.** The owner accepted this: a player can pull a 4th top season.
+4. **Promotion out of promo at 34–44 % of the fitted route.** The owner named about 50 %.
+5. **`field::good_buy` and the sim:**
+   - it falls back to the cheapest buy when a trial pull is refused, which hides errors;
+   - plan-ahead and the save-for ratio have no tests.
+6. **Physics:**
+   - the scripted driver's nose control (ease the throttle past about 3° of pitch);
+   - softer landings on the heavy clay with the weights at 0.65 or further back.
 
 ## Where things are
 
-- **Good buy:** `core/include/tp/core/field/good_buy.hpp`, `core/src/field/good_buy.cpp`.
-- **Career sim:** `data_io/src/career/career_sim.cpp`; the `career` command in `tools/tp_pull.cpp`.
-- **Garage crew line:** `app/godot/scripts/garage_screen.gd` (`good_buy_text`); binding `TractorPullEvent::get_good_buy()`.
-- **Supersport data:** `data/garages/supersport_3600.toml` and `data/events/supersport_3600_{belofte,promo,top}.toml`.
+- **Field (mixed field, weights, re-gear):** `core/src/field/field.cpp`, `live.cpp`, `play.cpp`.
+- **Career sim:** `data_io/src/career/career_sim.cpp`, and the `career` command in `tools/tp_pull.cpp`.
+- **Good buy (the sim's shopping):** `core/src/field/good_buy.cpp`.
+- **Data:** `data/careers/tractor_path.toml`, `data/events/*_promo.toml` and `*_top.toml`, `data/seasons/*`, `data/garages/*`.
