@@ -93,3 +93,12 @@ static func write(text: String, name: String) -> String:
 		file.close()
 		return ProjectSettings.globalize_path(path)
 	return ""
+
+
+# What the player is told of a save (write()'s answer).
+static func describe(where: String) -> String:
+	if where.is_empty():
+		return "The pull could not be saved"
+	if where == "downloaded":
+		return "Saved: the browser downloads the pull"
+	return "Saved to " + where

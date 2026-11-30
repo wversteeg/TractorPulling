@@ -478,7 +478,8 @@ under it (`session::PullLog`; `tp_pull run --log log.csv` writes the same;
 the settings' debug line offers it in every class). "Save" writes the
 whole pull to one JSON file for diagnosis: the setup as the run had it,
 every frame's controls, the result and its hash, and the log
-(`scripts/run_summary.py` summarises one). Its engine tuning
+(`scripts/run_summary.py` summarises one). In the classes without a
+logger the result's floppy disk saves the same file. Its engine tuning
 comes next (docs/plans/supersport_4500.md). Supersport 3.4 t, Pro Stock, Limited
 Super Stock and Super Stock follow, a class at a time, each with its NTTO
 and ETPC rules.

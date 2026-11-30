@@ -460,10 +460,13 @@ package "GDScript (app/godot/scripts)" {
   class ResultScreen {
     +again_button, menu_button : TouchButton
     +continue_button, replay_button, log_button : TouchButton
+    +save_button : TouchButton, a floppy disk, without a logger
     +show_result(title, result, entry, can_replay, can_log)
+    +show_saved(where)
     ..signals..
     again_requested, menu_requested,
-    continue_requested, replay_requested, log_requested
+    continue_requested, replay_requested, log_requested,
+    save_requested
   }
   class LogScreen {
     +chart : LogChart
@@ -481,6 +484,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} to_json(save) : String
     +{static} file_name() : String
     +{static} write(text, name) : String, the browser's download,\n  Downloads/TractorPulling or user://runs
+    +{static} describe(where) : String, what the player is told
   class LogChart {
     +page : int
     +by_time : bool
@@ -642,7 +646,7 @@ Pull *-- ResultScreen
 Pull *-- LogScreen : the result's Log, where the\ntractor has a data logger
 MenuPanel <|-- LogScreen
 LogScreen *-- LogChart
-Pull ..> RunSave : the log's Save
+Pull ..> RunSave : the log's Save, the\nresult's floppy disk
 Control <|-- LogChart
 Pull *-- PullReplay : the pull's snapshots, from just\nbefore the flag to just after;\nplayed back from beside the track
 Pull *-- ReplayOverlay : over the replay

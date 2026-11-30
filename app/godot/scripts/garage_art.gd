@@ -63,6 +63,8 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 			_roller(ci, centre, s, w, colour)
 		"lock":
 			_lock(ci, centre, s, w, colour)
+		"save":
+			_floppy(ci, centre, s, w, colour)
 		_:
 			ci.draw_arc(centre, s * 0.8, 0.0, TAU, 24, colour, w)
 
@@ -75,6 +77,20 @@ static func _lock(ci: CanvasItem, c: Vector2, s: float, w: float, colour: Color)
 				colour, w * 1.2)
 	ci.draw_rect(Rect2(c + Vector2(-0.6, 0.0) * s, Vector2(1.2, 0.85) * s), colour)
 	ci.draw_circle(c + Vector2(0.0, 0.38) * s, 0.12 * s, Color(0.0, 0.0, 0.0, 0.55))
+
+
+# A floppy disk: its case with the corner cut, the metal shutter at the
+# top and the label below it.
+static func _floppy(ci: CanvasItem, c: Vector2, s: float, w: float, colour: Color) -> void:
+	var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * s
+	ci.draw_colored_polygon(PackedVector2Array([p.call(-0.75, -0.75), p.call(0.5, -0.75),
+			p.call(0.75, -0.5), p.call(0.75, 0.75), p.call(-0.75, 0.75)]), colour)
+	var hole := Color(0.0, 0.0, 0.0, 0.55)
+	ci.draw_rect(Rect2(p.call(-0.42, -0.75), Vector2(0.8, 0.5) * s), hole)
+	ci.draw_rect(Rect2(p.call(0.12, -0.68), Vector2(0.16, 0.36) * s), colour)
+	ci.draw_rect(Rect2(p.call(-0.5, 0.08), Vector2(1.0, 0.58) * s), hole)
+	ci.draw_line(p.call(-0.36, 0.28), p.call(0.36, 0.28), colour, w * 0.6)
+	ci.draw_line(p.call(-0.36, 0.46), p.call(0.36, 0.46), colour, w * 0.6)
 
 
 # The menus' icons.

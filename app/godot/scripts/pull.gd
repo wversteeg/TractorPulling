@@ -249,6 +249,7 @@ func _ready() -> void:
 	result_screen.log_requested.connect(_show_log)
 	log_screen.back_requested.connect(func() -> void: _set_screen(Screen.RESULT))
 	log_screen.save_requested.connect(func() -> void: log_screen.show_saved(save_pull()))
+	result_screen.save_requested.connect(func() -> void: result_screen.show_saved(save_pull()))
 	replay_overlay.back_requested.connect(_end_replay)
 	controls.camera_requested.connect(cameras.next)
 	controls.restart_requested.connect(func() -> void:

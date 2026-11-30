@@ -277,6 +277,9 @@ func _check_replay(result: ResultScreen) -> void:
 # their units.
 func _check_log(result: ResultScreen) -> void:
 	_expect(not result.log_button.visible, "no data logger on the standard class's tractor")
+	_expect(result.save_button.visible and result.save_button.icon == "save",
+			"without a data logger, a floppy disk saves the pull")
+	await _check_save(result, result.save_button)
 	var hud: Hud = _pull.get("hud")
 	hud.debug = true
 	_expect(_pull.call("has_data_logger"), "the debug line offers the log")
@@ -304,7 +307,7 @@ func _check_log(result: ResultScreen) -> void:
 	await _frames(1)
 	_expect(screen.chart.by_time, "the log against the time")
 	await _shot("3_log")
-	await _check_save(screen)
+	await _check_save(screen, screen.save_button)
 	_tap(screen.back_button)
 	await _frames(2)
 	_expect(result.visible and not screen.visible, "Back: the result again")
@@ -332,8 +335,8 @@ func _check_log(result: ResultScreen) -> void:
 # The log's Save: one JSON file with everything to study the pull again:
 # the setup as the run had it, every frame's controls, the result and its
 # hash, and the log.
-func _check_save(screen: LogScreen) -> void:
-	_tap(screen.save_button)
+func _check_save(screen: Control, button: TouchButton) -> void:
+	_tap(button)
 	await _frames(1)
 	var label := screen.find_children("*", "Label", true, false)
 	var saved := ""

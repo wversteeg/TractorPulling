@@ -69,12 +69,7 @@ func show_log(title: String, data: Dictionary, previous: Dictionary = {}) -> voi
 # Where the save went (RunSave.write()): a path, "downloaded", or "" for
 # nowhere.
 func show_saved(where: String) -> void:
-	if where.is_empty():
-		_saved.text = "The pull could not be saved"
-	elif where == "downloaded":
-		_saved.text = "Saved: the browser downloads the pull"
-	else:
-		_saved.text = "Saved to " + where
+	_saved.text = RunSave.describe(where)
 
 
 func show_page(index: int) -> void:

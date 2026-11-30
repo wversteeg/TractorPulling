@@ -2,7 +2,8 @@
 # at the event, the sled operator's verdict and "Continue" back to the
 # event; after a practice pull, "Again" or "Menu". "Replay" plays the pull
 # again from beside the track (PullReplay), where one was recorded; "Log"
-# shows the pull's data log (LogScreen), where the tractor has a logger.
+# shows the pull's data log (LogScreen), where the tractor has a logger;
+# without one, a floppy disk saves the pull for diagnosis (RunSave).
 class_name ResultScreen
 extends MenuPanel
 
@@ -11,6 +12,7 @@ signal menu_requested
 signal continue_requested
 signal replay_requested
 signal log_requested
+signal save_requested
 
 const LINE_SIZE := 28
 const DISTANCE_SIZE := 64
@@ -26,7 +28,10 @@ const ENDINGS := {
 	"timed_out": "Time is up",
 	"out_of_bounds": "Out of bounds: a tire touched the chalk line",
 }
-const RESULT_SIZE := Vector2(960.0, 520.0)
+const RESULT_SIZE := Vector2(960.0, 560.0)
+const SAVE_SIZE := Vector2(90.0, 90.0)
+const SAVE_ICON_FONT_SIZE := 56
+const SAVED_SIZE := 18
 const ENDING_SIZE := 36
 const ENDING_COLOUR := GarageArt.RED
 const FULL_PULL_COLOUR := GarageArt.GREEN
@@ -36,11 +41,15 @@ var menu_button: TouchButton
 var continue_button: TouchButton
 var replay_button: TouchButton
 var log_button: TouchButton
+# A floppy disk: the pull saved for diagnosis (RunSave), where the tractor
+# has no data logger (with one, the log screen saves it).
+var save_button: TouchButton
 var _pull: Label
 var _distance: Label
 var _ending: Label
 var _speed: Label
 var _verdict: Label
+var _saved: Label
 
 
 func _init() -> void:
@@ -55,6 +64,7 @@ func _ready() -> void:
 	_ending = add_line(ENDING_SIZE)
 	_speed = add_line(LINE_SIZE - 4, GarageArt.DIM)
 	_verdict = add_line(LINE_SIZE)
+	_saved = add_line(SAVED_SIZE, GarageArt.DIM)
 	var row := add_button_row()
 	again_button = add_button(row, "Again", "restart")
 	again_button.primary = true
@@ -63,11 +73,16 @@ func _ready() -> void:
 	continue_button.primary = true
 	replay_button = add_button(row, "Replay")
 	log_button = add_button(row, "Log")
+	save_button = add_button(row, "", "save")
+	save_button.custom_minimum_size = SAVE_SIZE
+	# An icon alone: drawn as big as the other buttons' words and icons.
+	save_button.font_size = SAVE_ICON_FONT_SIZE
 	again_button.tapped.connect(func() -> void: again_requested.emit())
 	menu_button.tapped.connect(func() -> void: menu_requested.emit())
 	continue_button.tapped.connect(func() -> void: continue_requested.emit())
 	replay_button.tapped.connect(func() -> void: replay_requested.emit())
 	log_button.tapped.connect(func() -> void: log_requested.emit())
+	save_button.tapped.connect(func() -> void: save_requested.emit())
 
 
 # `title` names the pull, `result` is the run's get_result(). `entry` is
@@ -96,6 +111,8 @@ func show_result(title: String, result: Dictionary, entry: Dictionary,
 	continue_button.visible = not practice
 	replay_button.visible = can_replay
 	log_button.visible = can_log
+	save_button.visible = not can_log
+	_saved.text = ""
 
 
 # How the run ended (TractorPullRun.get_result()): a full pull, as the run
@@ -110,3 +127,8 @@ static func ending_text(result: Dictionary) -> String:
 		return ""
 	var ending := ending_name(result)
 	return String(ENDINGS.get(ending, ending))
+
+
+# Where the save went (RunSave.write()).
+func show_saved(where: String) -> void:
+	_saved.text = RunSave.describe(where)
