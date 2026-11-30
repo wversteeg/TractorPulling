@@ -41,13 +41,13 @@ spin_ease_slip = 0.6                # the throttle played against wheelspin past
 [event.field]
 torque_scale = [0.97, 1.0]
 mass_kg = [4440.0, 4498.0]
-traction_limit = [1.190, 1.240]
+traction_limit = [1.210, 1.250]
 hitch_height_m = [0.48, 0.5]
 rated_rpm = [2600.0, 2650.0]           # from a governor turned up part way to a pulling one
-boost_bar = [5.0, 7.0]                 # the top tractors' bigger turbos (engines/supersport_4500_9l.toml)
+boost_bar = [5.5, 7.0]                 # the top tractors' bigger turbos (engines/supersport_4500_9l.toml)
 gears = [4, 5]                         # geared for wheel speed on the tall drive, a gear lower for the heavy pull-off sled
 clutch_slip_in_s = [2.0, 4.0]
-track_reading = [0.85, 1.0]
+track_reading = [0.9, 1.0]
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
