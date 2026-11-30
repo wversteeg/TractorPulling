@@ -844,7 +844,7 @@ std::optional<session::Setup> TractorPullEvent::player_setup() const {
 
 std::optional<session::Setup> TractorPullEvent::practice_setup(const data::Track* track) const {
     std::optional<session::Setup> setup = practice_setup_as_set(track);
-    if (setup && practice_sled_steps_ != 0) {
+    if (setup && definition_ && practice_sled_steps_ != 0) {
         setup->sled = event::practice_sled(setup->sled, definition_->event.rules,
                                            practice_steps(setup->sled));
     }
@@ -864,13 +864,16 @@ std::optional<session::Setup> TractorPullEvent::practice_setup_on(
 }
 
 int TractorPullEvent::practice_steps(const sled::Params& as_set) const {
+    if (!definition_) {
+        return 0;
+    }
     const event::PracticeSteps range = event::practice_steps(as_set, definition_->event.rules);
     return std::clamp(practice_sled_steps_, range.lightest, range.heaviest);
 }
 
 godot::Dictionary TractorPullEvent::get_practice_sled(const godot::String& track_path) const {
     const std::optional<session::Setup> setup = practice_setup_on(track_path);
-    if (!setup) {
+    if (!setup || !definition_) {
         return {};
     }
     const event::Rules& rules = definition_->event.rules;
