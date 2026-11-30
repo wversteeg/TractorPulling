@@ -248,6 +248,7 @@ func _ready() -> void:
 	result_screen.replay_requested.connect(_start_replay)
 	result_screen.log_requested.connect(_show_log)
 	log_screen.back_requested.connect(func() -> void: _set_screen(Screen.RESULT))
+	log_screen.save_requested.connect(func() -> void: log_screen.show_saved(save_pull()))
 	replay_overlay.back_requested.connect(_end_replay)
 	controls.camera_requested.connect(cameras.next)
 	controls.restart_requested.connect(func() -> void:
@@ -1365,6 +1366,32 @@ func has_data_logger() -> bool:
 func _show_log() -> void:
 	log_screen.show_log(_title, _pull_log, _previous_pull_log)
 	_set_screen(Screen.LOG)
+
+
+# The last pull saved for diagnosis (the log's "Save", RunSave): where it
+# went, "" if nowhere.
+func save_pull() -> String:
+	var save := RunSave.build(run, pull_context(), _previous_pull_log)
+	return RunSave.write(RunSave.to_json(save), RunSave.file_name())
+
+
+# What the game knows of where the last pull was pulled and how it is
+# played, for a saved pull.
+func pull_context() -> Dictionary:
+	var career := event.get_career()
+	return {
+		"title": _title,
+		"practice": practice,
+		"practice_track": _practice_track_path() if practice else "",
+		"autoplay": autoplay,
+		"class_name": career.get("class_name", ""),
+		"level_name": career.get("level_name", ""),
+		"rung": career.get("rung", -1),
+		"season": event.get_season(),
+		"garage": event.get_garage(),
+		"settings": {"pro": pro, "tilt": tilt, "debug": hud.debug},
+		"layout": run.get_layout(),
+	}
 
 
 # The pull again from beside the track (the result's "Replay").

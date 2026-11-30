@@ -160,6 +160,10 @@ cmake --preset release && cmake --build --preset release
     [--steer-deg 1] [--downshift 0.9] [--launch-hold 0.8] [--feather 0.05] [--start-y -2] \
     [--hash] [--log log.csv] -o run.csv
 
+# A pull saved from the game's data log ("Save"): where and how it was
+# pulled, the setup, and per section the speeds, slip, power and weights
+scripts/run_summary.py pull_2026-12-01_20-15-03.json
+
 # The same run with the easy control layout: the clutch assist works the
 # clutch; --stick holds the steering control (-1 right to 1 left). Or with
 # --pro data/controls/pro.toml: the pro layout's steering dead zone and rate

@@ -304,6 +304,7 @@ func _check_log(result: ResultScreen) -> void:
 	await _frames(1)
 	_expect(screen.chart.by_time, "the log against the time")
 	await _shot("3_log")
+	await _check_save(screen)
 	_tap(screen.back_button)
 	await _frames(2)
 	_expect(result.visible and not screen.visible, "Back: the result again")
@@ -326,6 +327,48 @@ func _check_log(result: ResultScreen) -> void:
 		var got: float = LogChart.values(one, trace)[0]
 		_expect(absf(got - float(expected[trace])) < 0.01 * maxf(1.0, absf(float(expected[trace]))),
 				"the log's %s: %f" % [trace, got])
+
+
+# The log's Save: one JSON file with everything to study the pull again:
+# the setup as the run had it, every frame's controls, the result and its
+# hash, and the log.
+func _check_save(screen: LogScreen) -> void:
+	_tap(screen.save_button)
+	await _frames(1)
+	var label := screen.find_children("*", "Label", true, false)
+	var saved := ""
+	for l: Label in label:
+		if l.text.begins_with("Saved to "):
+			saved = l.text.trim_prefix("Saved to ")
+	_expect(not saved.is_empty() and FileAccess.file_exists(saved), "the pull saved: %s" % saved)
+	if saved.is_empty():
+		return
+	var json := JSON.new()
+	_expect(json.parse(FileAccess.get_file_as_string(saved)) == OK, "the save is JSON")
+	var data: Dictionary = json.data
+	var run: TractorPullRun = _pull.get("run")
+	_expect(data.get("format", "") == RunSave.FORMAT and int(data.get("version", 0)) == 1,
+			"the save's format: %s %s" % [data.get("format"), data.get("version")])
+	_expect(String(data.get("state_hash", "")) == run.get_state_hash() and
+			not String(data["state_hash"]).is_empty(), "the save's hash is the run's")
+	var setup: Dictionary = data.get("setup", {})
+	for part: String in ["tractor", "sled", "ground", "rules", "layout"]:
+		_expect(setup.has(part), "the save's setup has the %s" % part)
+	var engine: Dictionary = setup.get("tractor", {}).get("engine", {})
+	_expect((engine.get("full_load_torque_nm_by_omega_rad_s", {}).get("y", []) as Array).size() >= 2,
+			"the save has the engine's torque curve")
+	var frames: Dictionary = data.get("frames", {})
+	var elapsed: Array = frames.get("elapsed_ns", [])
+	_expect(elapsed.size() > 100 and (frames.get("throttle", []) as Array).size() == elapsed.size(),
+			"the save has every frame's controls: %d" % elapsed.size())
+	var saved_log: Dictionary = data.get("log", {})
+	_expect((saved_log.get("time_s", []) as Array).size() == LogChart.sample_count(_pull.get("_pull_log")),
+			"the save has the whole log")
+	_expect(not String(data.get("context", {}).get("class_name", "")).is_empty(),
+			"the save says which class: %s" % data.get("context", {}).get("class_name", ""))
+	# Kept with TP_KEEP_SAVE set, to try scripts/run_summary.py on it.
+	if not OS.has_environment("TP_KEEP_SAVE"):
+		DirAccess.remove_absolute(saved)
 
 
 func _play() -> void:

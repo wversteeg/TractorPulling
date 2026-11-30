@@ -54,6 +54,8 @@ package "GDScript (app/godot/scripts)" {
     -_show_result()
     +has_data_logger() : bool, the class's garage\n  has one, or the debug line is on
     -_show_log(), the last pull's and the one before
+    +save_pull() : String, where RunSave wrote it
+    +pull_context() : Dictionary, class, level, event,\n  garage and settings
     -_show_event(), _show_event_end(), _show_season()
     -_read_controls()
     -_show(delta)
@@ -466,12 +468,19 @@ package "GDScript (app/godot/scripts)" {
   class LogScreen {
     +chart : LogChart
     +page_buttons : Array[TouchButton]
-    +axis_button, back_button : TouchButton
+    +axis_button, save_button, back_button : TouchButton
     +show_log(title, data, previous)
     +show_page(index), set_by_time(on)
+    +show_saved(where)
     ..signals..
-    back_requested
+    back_requested, save_requested
   }
+  class RunSave {
+    +{static} build(run, context, previous_log) : Dictionary
+    +{static} plain(value) : Variant, packed arrays as Arrays
+    +{static} to_json(save) : String
+    +{static} file_name() : String
+    +{static} write(text, name) : String, the browser's download,\n  Downloads/TractorPulling or user://runs
   class LogChart {
     +page : int
     +by_time : bool
@@ -633,6 +642,7 @@ Pull *-- ResultScreen
 Pull *-- LogScreen : the result's Log, where the\ntractor has a data logger
 MenuPanel <|-- LogScreen
 LogScreen *-- LogChart
+Pull ..> RunSave : the log's Save
 Control <|-- LogChart
 Pull *-- PullReplay : the pull's snapshots, from just\nbefore the flag to just after;\nplayed back from beside the track
 Pull *-- ReplayOverlay : over the replay

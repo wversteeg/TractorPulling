@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "tractor_pull_event.hpp"
 #include <godot_cpp/classes/ref.hpp>
@@ -132,6 +133,23 @@ public:
     /// PackedInt32Array, and the tractor's weight (tractor_weight_n) to
     /// read the loads against; {} without a session.
     [[nodiscard]] godot::Dictionary get_pull_log() const;
+    /// Everything the run was set up with, for a saved run's diagnosis: the
+    /// tractor as fitted and tuned (engine with its torque curve, turbo and
+    /// governor; clutch; driveline and gears; rear and front tires; brakes,
+    /// differential and steering; chassis, weights, hitch, wheelie bar),
+    /// the sled as set today, the ground and the rules, the layout and the
+    /// start; nested dictionaries, SI units as the core names them, the
+    /// curves as {x: PackedFloat64Array, y: PackedFloat64Array}. {} before
+    /// a setup.
+    [[nodiscard]] godot::Dictionary get_run_setup() const;
+    /// The run's inputs, frame by frame since the session started: one
+    /// entry per advance() (kind "advance", its elapsed_ns and the
+    /// controls held for it: throttle, clutch_pedal, gear, steering,
+    /// brake_left, brake_right) or per restart() or decline_restart()
+    /// (kind "restart", "decline_restart"), as parallel arrays: kind
+    /// (PackedStringArray), elapsed_ns (PackedInt64Array), gear
+    /// (PackedInt32Array) and the rest as PackedFloat64Array.
+    [[nodiscard]] godot::Dictionary get_frames() const;
     /// The replay hash (session::Session::hash) as 16 hex digits, the way
     /// `tp_pull run --hash` prints it.
     [[nodiscard]] godot::String get_state_hash() const;
@@ -158,6 +176,18 @@ private:
     /// The setup the session was created from, for get_dimensions().
     std::optional<session::Setup> setup_;
     session::Controls controls_;
+    /// Every advance() since the session started, with the controls it
+    /// was given, and the restarts and declines between them: the run's
+    /// inputs, for a saved run's diagnosis (get_frames()). The binding may
+    /// allocate; the core does not.
+    enum class FrameKind : std::uint8_t { kAdvance, kRestart, kDeclineRestart };
+    struct RecordedFrame {
+        FrameKind kind = FrameKind::kAdvance;
+        std::int64_t elapsed_ns = 0;
+        session::Controls controls;
+    };
+    std::vector<RecordedFrame> frames_;
+    [[nodiscard]] static const char* frame_kind_name(FrameKind kind);
     /// The parking as set_parking() was given it, to place beside each
     /// setup's lane.
     struct ParkingBesideLane {
