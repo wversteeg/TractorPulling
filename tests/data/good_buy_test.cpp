@@ -57,7 +57,7 @@ double weighed_m(const data::SeasonDefinition& d, const garage::Career& career, 
 // The crew chief's good buy for a new tractor with money to spend: one it
 // can afford, and made it pulls as much further as the advice says.
 TEST(GoodBuy, ANewTractorsGoodBuyPullsFurther) {
-    const data::SeasonDefinition d = season_named("supersport_3600_belofte.toml");
+    const data::SeasonDefinition d = season_named("supersport_3600_promo.toml");
     garage::Career career = garage::new_career(d.garage.catalogue);
     career.money_eur = 5000;
     const std::optional<GoodBuy> advice = advice_for(d, career);
@@ -78,7 +78,7 @@ TEST(GoodBuy, ANewTractorsGoodBuyPullsFurther) {
 // With no money the crew chief says what to save for: a buy the career
 // cannot afford yet that gains.
 TEST(GoodBuy, WithoutMoneyItSaysWhatToSaveFor) {
-    const data::SeasonDefinition d = season_named("supersport_3600_belofte.toml");
+    const data::SeasonDefinition d = season_named("supersport_3600_promo.toml");
     garage::Career career = garage::new_career(d.garage.catalogue);
     career.money_eur = 0;
     const std::optional<GoodBuy> advice = advice_for(d, career);
@@ -93,7 +93,7 @@ TEST(GoodBuy, WithoutMoneyItSaysWhatToSaveFor) {
 
 // Every part bought: nothing left to advise.
 TEST(GoodBuy, NothingToAdviseWhenEverythingIsBought) {
-    const data::SeasonDefinition d = season_named("supersport_3600_belofte.toml");
+    const data::SeasonDefinition d = season_named("supersport_3600_promo.toml");
     const garage::Catalogue& catalogue = d.garage.catalogue;
     garage::Career career = garage::new_career(catalogue);
     for (std::size_t i = 0; i < catalogue.count; ++i) {
@@ -105,7 +105,7 @@ TEST(GoodBuy, NothingToAdviseWhenEverythingIsBought) {
 
 // A buy that cannot be made leaves the career as it is.
 TEST(GoodBuy, ABuyThatCannotBeMadeChangesNothing) {
-    const data::SeasonDefinition d = season_named("supersport_3600_belofte.toml");
+    const data::SeasonDefinition d = season_named("supersport_3600_promo.toml");
     const garage::Career career = garage::new_career(d.garage.catalogue);
     const Buy no_such{.kind = BuyKind::kUpgrade, .index = garage::kMaxUpgrades - 1};
     const garage::Career after = with_buy(d.garage.catalogue, career, no_such);

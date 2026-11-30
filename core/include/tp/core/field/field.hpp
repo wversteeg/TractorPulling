@@ -22,6 +22,8 @@ struct Puller {
     driver::Plan driver;
     /// How often the driver picks the best gear for the day's track, 0 to 1.
     double track_reading = 1.0;
+    /// Drawn from the field's other tractor (Variation::alternate).
+    bool alternate = false;
 };
 
 struct Range {
@@ -67,6 +69,20 @@ struct Variation {
     /// {0, 0} keeps the reference's; drawn only when set, so a field
     /// without it draws as before.
     Range boost_pressure_pa;
+    /// A field of two kinds of tractor (the Supersport's promotion level:
+    /// some on modified farm tires and their short drive, the rest on
+    /// puller tires): this share of the pullers starts from `alternate`
+    /// rather than the reference, their rear tires' traction limit drawn
+    /// from `alternate_traction_limit`; every other range applies to both.
+    /// 0 (the default): none, drawn only when set, so a field without it
+    /// draws as before.
+    double alternate_share = 0.0;
+    std::optional<vehicle::Params> alternate;
+    Range alternate_traction_limit;
+    /// How the other tractor's drivers handle wheelspin (driver::Plan::
+    /// spin_fuel): a farm tire smears spun, so its drivers back right off
+    /// the fuel; the reference driver's when not set.
+    std::optional<double> alternate_spin_fuel;
 };
 
 /// How one pull differs from the next for the same puller: the spot on the
@@ -99,6 +115,11 @@ enum class ParamError : std::uint8_t {
     /// A boost pressure the reference engine cannot take
     /// (engine::with_boost_pressure).
     kBoostOutOfRange,
+    /// The field's other tractor (Variation::alternate): its share not
+    /// within [0, 1], or set without the tractor, its grip range or a spin
+    /// fuel within [0, 1]; or a tractor, governor or turbo the field's
+    /// ranges and the class rules do not take, as the reference.
+    kAlternate,
 };
 
 /// The first `count` pullers are the field; the rest are unused copies of
@@ -173,6 +194,53 @@ inline constexpr double kGetsTheSledGoing_m = 2.0;
 /// right, otherwise one gear off (within `lowest` to `highest`).
 [[nodiscard]] int guess_gear(const Puller& puller, int best, int lowest, int highest,
                              math::SplitMix64& random) noexcept;
+
+/// Whether a driver picks their gear again for a pull on `now`, having
+/// picked it for `geared_for`: in a pull-off, when the sled has been made
+/// heavier since (its box, its knives' number or depth or where its
+/// push-down starts), the
+/// teams see it and gear for it, as they did for the day.
+[[nodiscard]] bool gears_again(event::PullKind kind, const sled::Params& geared_for,
+                               const sled::Params& now) noexcept;
+
+/// Where a crew may set the weights for the day (vehicle::Tuning::
+/// ballast_position, 0 rearmost to 1 foremost): on a grippy track the
+/// rear tires have grip to spare and the weights go forward to keep the
+/// nose down; on a loose one further back.
+inline constexpr std::array<double, 4> kWeightPositions = {0.25, 0.5, 0.75, 1.0};
+
+/// The weights are tried on the day's sled made this many pull-off steps
+/// heavier: the sled the operator soon sets, where the weights show.
+inline constexpr int kWeightsSteps = 4;
+
+/// Whether `puller`'s tractor has weights to set.
+[[nodiscard]] bool sets_weights(const Puller& puller) noexcept;
+
+/// `puller` with its weights at kWeightPositions[`index`].
+[[nodiscard]] Puller with_weights(const Puller& puller, std::size_t index) noexcept;
+
+/// The best of the weights' `reached_m` (one trial pull per
+/// kWeightPositions): the furthest; on a tie (full pulls, which show no
+/// difference) the one nearest `as_built` (0 rearmost to 1 foremost).
+[[nodiscard]] std::size_t best_weights(const std::array<double, kWeightPositions.size()>& reached_m,
+                                       double as_built) noexcept;
+
+/// The weights a driver sets for the day: the best as often as they read
+/// the track right, otherwise one position off.
+[[nodiscard]] std::size_t guess_weights(const Puller& puller, std::size_t best,
+                                        math::SplitMix64& random) noexcept;
+
+/// `puller` (its gear and throttle for the day set) with the weights the
+/// driver sets for `sled` and `track`: a trial pull per kWeightPositions on
+/// `sled` kWeightsSteps heavier,
+/// then guess_weights. `puller` unchanged if it has no weights to set;
+/// nothing if a trial is refused. Runs a pull per position; for setup, not
+/// inside a frame.
+[[nodiscard]] std::optional<Puller> weights_for_the_day(const Puller& puller,
+                                                        const sled::Params& sled,
+                                                        const track::Params& track,
+                                                        const run::Rules& rules,
+                                                        math::SplitMix64& random) noexcept;
 
 /// One pull as it goes for a scripted puller: the puller as they are on
 /// it (grip and clutch timing), and the sled on the spot it ploughs.

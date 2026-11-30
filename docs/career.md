@@ -111,9 +111,8 @@ Money carries over as it is.
 This is step 3 (real parts) of the plan. Until then, step 2 carries the
 garage's upgrade levels by name from one class's garage to the next.
 
-Each class is pulled at its levels, belofte, promo and top; the standard
-class, the warming-up, at one level, and the Sport 2.5 t introduction
-class at promo and top (see "Levels within a class"): a season finished
+Each class is pulled at two levels, promo and top; the standard class,
+the warming-up, at one level (see "Levels within a class"): a season finished
 first or second opens the next level at once, and a class's last level
 the next class (`tp::career`, `promotion_place = 2`, `min_seasons = 1`);
 the player chooses to move up or stay.
@@ -215,8 +214,7 @@ wheelbase, 30.5L-32 cut farm tires at the class's widest) under a roll bar.
 Its engine is set from videos of the class's top tractors (about 115 m
 in a pull-off in about 15 s): **about 780 hp** (2410 N·m) fully built,
 from a stock farm engine's 270 hp. Eight gears with a
-powershift, pulled as Sport 2.5 t. All three levels, belofte, promo and
-top.
+powershift, pulled as Sport 2.5 t. Promo and top.
 
 #### The setup class (game choice)
 
@@ -426,10 +424,8 @@ side by side, each fitted between events (K-6), each best somewhere:
   while the tires spin up: in a tall gear without that the engine stalls.
   Spinning past their bite, they catch the tires with the clutch while it
   still slips, and later trim the fuel (`spin_ease_slip`, `spin_fuel`).
-- **Sleds per level**: the belofte's sled carries half the top events'
-  box (1500 kg) and further back, the promotion's 2500 kg, the top's
-  3000 kg: on farm tires a new tractor gets about 40 m on the loose sandy
-  clay and about 100 m on the reference clay-sand.
+- **Sleds per level**: the promotion's sled carries 2500 kg, the top's
+  3000 kg.
 - **The nose** (videos of good pulls): up on the launch and light most
   of the way, touching down now and then in short spikes (a tenth of a
   second, a fraction of the weight), never a slam. On the clay-sand the
@@ -442,10 +438,11 @@ side by side, each fitted between events (K-6), each best somewhere:
   `WheelieRuns.OnHeavyClayASupersportTractorWantsItsWeightsForward`).
 
 The sled's box is 3,000 kg, on the 12 t sled about 15 t in all. The
-rivals keep one build each: at belofte the 7 l engine on the farm tires
-and the short drive (`tractors/supersport_3600_farm.toml`; puller tires
-pay only with a well built engine behind them), at promo and top on the
-puller tires and the middle drive. The class is not
+rivals keep one build each. Promo's field is mixed (`alternate_tractor`):
+four in ten still on the 7 l engine on the farm tires and the short drive
+(`tractors/supersport_3600_farm.toml`; puller tires pay only with a well
+built engine behind them), who win a promo event now and then, the rest
+on puller tires; at top all on puller tires and the tall drive. The class is not
 pulled on the loose sandy clay: at realistic grip neither tire gets its
 sled going there, so its seasons pull a second clay-sand instead.
 
@@ -551,9 +548,9 @@ The NTTO splits a class into levels, each its own competition:
 
 ### In the game (game choice)
 
-A class is pulled at up to three levels, **belofte**, **promo** and
-**top**, each a season with its own field of rivals, on the class's one
-tractor:
+A class is pulled at two levels, **promo** and **top** (the Farmstock
+classes' belofte level is left out: three levels made a class too long),
+each a season with its own field of rivals, on the class's one tractor:
 
 - **Twelve in the competition, two guests.** Each level's competition is
   the player and eleven named rivals, the same all season. At every event
@@ -584,13 +581,16 @@ tractor:
   two events. Within a class each level pays every place at least about
   10 % more than the level below, so moving up never cuts a back-marker's
   income. The standard class pays the most for its garage, so the first
-  upgrades come quickly. A player who buys as they earn needs about three
-  seasons for belofte and two for promo and top (an estimate from the
-  measured places; playing will tell).
+  upgrades come quickly. A player who buys as they earn needs two
+  seasons at promo (the first at the back, the second into the top two)
+  and three at top (at the back, into the top places, then fully built
+  and winning): the career simulation (`tp_pull career`) checks it.
 - **The standard class has one level**, the career's warming-up for the
-  controls: its few parts (pump, tires, weights, drawbar, governor,
-  powershift) are too few for three levels of good play. Its garage
-  costs about € 20,000; a new tractor finishes near the back, two thirds
+  controls: its few parts (pump, tires, weights, drawbar, powershift;
+  the governor stays stock) are too few for three levels of good play.
+  Each has only three stages, the engine's in two big steps of power, so
+  the player learns what each part does without a long list to work
+  through. Its garage costs about € 28,000; a new tractor finishes near the back, two thirds
   of the garage fights for the win with the strongest two or three
   rivals, and a player who buys as they earn wins it in
   about two seasons.
@@ -603,27 +603,27 @@ tractor:
   too. Each class keeps its own tractor, as it was left, and the money is
   one wallet.
 - The NTTO's standard class has no levels (nor has the game's) and Pro
-  Stock has groups II and I: the game uses the Farmstock levels for the
-  other classes alike, except **Sport 2.5 t, only promo and top**: it is the introduction to
-  the Farmstock classes and should not hold the player for six seasons
-  or more. A new Sport tractor finishes at the back of promo and fights
-  for the win with about half its garage; only a fully built one wins at
-  top.
-- Sport 4.5 t has all three again. Being a wheelspin class near its
+  Stock has groups II and I: the game uses promo and top for every other
+  class alike. A new Sport tractor finishes at the back of promo and
+  fights for the win with about half its garage; only a fully built one
+  wins at top.
+- Sport 4.5 t: a new tractor at the back of promo, about two thirds of
+  its garage wins it. Being a wheelspin class near its
   limits at top, about 90 % of its garage reaches the podium there and
   only a fully built tractor is sure to win; its governor comes in six
   small stages, since each 75 rpm is worth a metre or more there.
-- Supersport 3.6 t has all three. A new tractor is at the back of
-  belofte and about 70 % of its garage wins it; half the garage is mid
-  promo and three quarters is in the top five at its damp opener; at top
+- Supersport 3.6 t: a new tractor, on farm tires, is at the back of
+  promo's mixed field and about 70 % of its garage wins it, still on the
+  7.0 l; the 6.06 l pays at top, on its heavy tracks; at top
   60 % is at the back, about 70 to 75 % in the low to middle range, and a
   nearly or fully built tractor wins. The shares are of the best possible
   tractor, not of the whole garage: the 6.06 l on puller tires needs
   neither the 7.0 l's build nor the farm tires (`garage::build_share`
-  measures the tractor as fitted). Its garage costs about € 151,200
+  measures the tractor as fitted). Its garage costs about € 128,800
   for both engines, both tires, the three final drives and the turbo, so
-  its prize money is a fifth (belofte) to two fifths (top) higher than
-  it was before the turbo: € 3,110, 3,890 and 5,430 for a win.
+  its prize money pays € 4,090 for a promo win and € 5,710 at top (top
+  pays about 30 % more since the class lost its belofte level's
+  income); Sport 4.5 t's € 2,330 and € 2,960, for the same reason.
 
 ## Upgrades (game choice)
 
@@ -637,7 +637,7 @@ drivelines have none.
 The garage offers more stages per part than today's three or four, so
 there is something to buy after nearly every event, and more parts in the
 classes that allow more: the standard class's stock tractor allows little
-(pump, tires, weights, drawbar, governor, powershift), Sport adds the
+(pump, tires, weights, drawbar, powershift, a few stages each), Sport adds the
 turbo and its restrictor, the intercooler and the gearing, Supersport the
 head and valves, the fuel pump and water injection, and the Grand
 National classes the most (the turbo stages in Super Stock). The garage's

@@ -80,7 +80,7 @@ TEST(FieldSpread, TheFieldSpreadsOutInEveryShippedEvent) {
     const std::filesystem::path events = std::filesystem::path{TP_DATA_DIR} / "events";
     for (const char* file :
          {"club_pull.toml", "standard_3500.toml", "sport_2500_promo.toml", "sport_2500_top.toml",
-          "sport_4500_belofte.toml", "sport_4500_promo.toml", "sport_4500_top.toml"}) {
+          "sport_4500_promo.toml", "sport_4500_top.toml"}) {
         const auto definition = load_event(events / file);
         ASSERT_TRUE(definition.ok()) << definition.error().message;
         for (const std::uint64_t seed : {1U, 2U, 3U, 4U}) {

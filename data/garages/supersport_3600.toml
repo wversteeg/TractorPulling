@@ -45,7 +45,7 @@
 # - ballast_kg: the free weight, up to the class's 3600 kg with the driver.
 # - hitch_height_m: the pulling hitch's top hole, up to the class's 0.5 m.
 #
-# The three levels of the class (belofte, promo, top;
+# The two levels of the class (promo, top;
 # seasons/supersport_3600_*.toml) share this garage.
 
 [garage]
@@ -118,8 +118,8 @@ levels = [
     { value = 3.0, cost_eur = 0, label = "Stock turbo, 3 bar" },
     { value = 4.0, cost_eur = 7900, label = "Bigger turbo, 4 bar" },
     { value = 5.0, cost_eur = 14300, label = "Pulling turbo, 5 bar" },
-    { value = 6.0, cost_eur = 22400, label = "Big pulling turbo, 6 bar" },
-    { value = 7.0, cost_eur = 32000, label = "Top turbo, 7 bar" },
+    { value = 6.0, cost_eur = 14000, label = "Big pulling turbo, 6 bar" },
+    { value = 7.0, cost_eur = 18000, label = "Top turbo, 7 bar" },
 ]
 
 [[garage.upgrades]]

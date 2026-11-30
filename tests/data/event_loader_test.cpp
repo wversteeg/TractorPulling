@@ -229,18 +229,36 @@ TEST(EventLoader, TheLaunchHoldIsOptional) {
     EXPECT_EQ(plain.value().reference.driver.launch_hold_share, 0.0);
 }
 
-// The Supersport's drivers play the throttle against wheelspin, the
-// belofte's on farm tires backing right off; optional, off by default.
+// The Supersport's promo field is mixed: four in ten from the farm-tire
+// tractor, their grip from its own range; the guests one kind.
+TEST(EventLoader, ReadsAMixedField) {
+    const auto promo =
+        load_event(std::filesystem::path{TP_DATA_DIR} / "events" / "supersport_3600_promo.toml");
+    ASSERT_TRUE(promo.ok()) << promo.error().message;
+    const field::Variation& v = promo.value().variation;
+    EXPECT_EQ(v.alternate_share, 0.4);
+    if (!v.alternate) {
+        ADD_FAILURE() << "no other tractor";
+        return;
+    }
+    EXPECT_NE(v.alternate->rear_tire.tread, promo.value().reference.tractor.rear_tire.tread);
+    EXPECT_LT(v.alternate_traction_limit.high, v.traction_limit.low);
+    EXPECT_EQ(v.alternate_spin_fuel, 0.0) << "farm tires: right off the fuel";
+    EXPECT_EQ(promo.value().game.guest_variation.alternate_share, 0.0);
+    const auto top =
+        load_event(std::filesystem::path{TP_DATA_DIR} / "events" / "supersport_3600_top.toml");
+    ASSERT_TRUE(top.ok()) << top.error().message;
+    EXPECT_EQ(top.value().variation.alternate_share, 0.0) << "one kind at top";
+}
+
+// The Supersport's drivers play the throttle against wheelspin; optional,
+// off by default.
 TEST(EventLoader, ReadsTheDriversSpinEase) {
     const auto supersport =
         load_event(std::filesystem::path{TP_DATA_DIR} / "events" / "supersport_3600_top.toml");
     ASSERT_TRUE(supersport.ok()) << supersport.error().message;
     EXPECT_GT(supersport.value().reference.driver.spin_ease_slip, 0.0);
     EXPECT_EQ(supersport.value().reference.driver.spin_fuel, driver::kSpinFuel);
-    const auto belofte =
-        load_event(std::filesystem::path{TP_DATA_DIR} / "events" / "supersport_3600_belofte.toml");
-    ASSERT_TRUE(belofte.ok()) << belofte.error().message;
-    EXPECT_EQ(belofte.value().reference.driver.spin_fuel, 0.0) << "farm tires: right off";
     const auto club = load_event(kEvent);
     ASSERT_TRUE(club.ok()) << club.error().message;
     EXPECT_EQ(club.value().reference.driver.spin_ease_slip, 0.0);
@@ -271,8 +289,8 @@ TEST(ShippedEvent, ReplayMatchesRegression) {
     const EventLog first = run(definition.value());
     const EventLog again = run(definition.value());
     EXPECT_EQ(again.hash, first.hash);
-    EXPECT_EQ(first.pulls, 19);
-    EXPECT_EQ(first.hash, 0x6543208bbcb08fdULL);
+    EXPECT_EQ(first.pulls, 20);
+    EXPECT_EQ(first.hash, 0x1de6dcb48f8d6512ULL);
 }
 
 // An event's field may run bigger turbos than the reference engine's:

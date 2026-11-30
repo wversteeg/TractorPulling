@@ -9,8 +9,7 @@ lane_width_m = 12.0      # between the chalk lines; the NTTO's minimum prepared 
 # How the track was prepared, a scale on its soil's grip (1 is the
 # reference): looser sandy topsoil grips least: the grip runs out first,
 # so the weights go back, for the most load on the rear tires the front
-# allows. A new Supersport on farm tires gets about 40 m on the belofte's
-# sled here, a fully built one about 90 m.
+# allows. The Supersport classes do not pull here (see docs/career.md).
 grip = 0.8
 
 [track.soil]

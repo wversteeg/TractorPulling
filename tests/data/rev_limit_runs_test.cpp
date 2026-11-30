@@ -110,9 +110,10 @@ const double kOvershoot_rad_s = units::rpm_to_rad_s(10.0);
 // class's 2700 rpm and full fuel to just below it, so that in a pull the
 // engine runs up against the limit (the "regelaar") rather than holding
 // a few hundred rpm under it; and it never runs past it by more than the
-// drive can push it.
+// drive can push it. (The standard class's governor stays stock: its
+// garage has no governor to buy.)
 TEST(RevLimitRuns, AFullyBuiltTractorRunsUpToTheClassLimit) {
-    for (const char* file : {"standard_3500.toml", "sport_2500_top.toml", "sport_4500_top.toml"}) {
+    for (const char* file : {"sport_2500_top.toml", "sport_4500_top.toml"}) {
         const Revs revs = pull(file);
         EXPECT_NEAR(revs.cut_off_rad_s, units::rpm_to_rad_s(2700.0), 1e-9) << file;
         EXPECT_GT(revs.highest_rad_s, revs.cut_off_rad_s - kAtTheLimit_rad_s)

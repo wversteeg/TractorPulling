@@ -1,7 +1,7 @@
 # The pulling sled (pulling_sled.toml) set for the Supersport 3.6 t
-# promotion events (events/supersport_3600_promo.toml): between the
-# belofte's (supersport_3600_belofte.toml) and the top events'
-# (supersport_3600.toml), its box lighter and further back than the top's.
+# promotion events (events/supersport_3600_promo.toml), the class's first
+# level: its box lighter and further back than the top events'
+# (supersport_3600.toml), for a field still partly on farm tires.
 [sled]
 base = "pulling_sled.toml"
 

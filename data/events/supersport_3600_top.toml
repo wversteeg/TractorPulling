@@ -1,6 +1,6 @@
 # The Supersport class at 3.6 t, at top (topniveau), its highest level in
 # the career (docs/career.md; the NTTO pulls it at top, promo and
-# belofte). The class's rules, tractor, sled and driver; the competition
+# belofte too). The class's rules, tractor, sled and driver; the competition
 # rules as the standard class's.
 
 [event]
@@ -42,13 +42,13 @@ spin_ease_slip = 0.6                # the throttle played against wheelspin past
 # Supersport pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/supersport_3600_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.92, 0.98]
+torque_scale = [0.95, 1.0]
 mass_kg = [3560.0, 3598.0]
-traction_limit = [1.085, 1.188]
+traction_limit = [1.190, 1.240]
 hitch_height_m = [0.48, 0.5]
 rated_rpm = [2600.0, 2650.0]           # from a governor turned up part way to a pulling one
 boost_bar = [3.0, 4.5]                 # the top tractors' bigger turbos (engines/supersport_3600_7l.toml)
-gears = [5, 6]                         # geared for wheel speed: 70 to 80 km/h at the wheel
+gears = [4, 5]                         # geared for wheel speed on the tall drive, a gear lower for the heavy pull-off sled
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.85, 1.0]
 downshift_share = [0.0, 0.0]           # no powershift

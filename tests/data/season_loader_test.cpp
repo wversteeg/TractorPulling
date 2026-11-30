@@ -184,7 +184,7 @@ TEST(ShippedSeason, TwoEventsScoreAndReplay) {
     EXPECT_LT(awarded, 2 * table_total + 20);
     EXPECT_EQ(standings[0].place, 1);
     EXPECT_GE(standings[0].points, standings[1].points);
-    EXPECT_EQ(hash.value(), 0x775a4d74fe97d8b5ULL);
+    EXPECT_EQ(hash.value(), 0x1e47360316a64f5dULL);
 }
 
 // In every class the hitch is set per pull once a drawbar above the farm
@@ -194,7 +194,7 @@ TEST(ShippedSeason, TwoEventsScoreAndReplay) {
 // with the one hole.
 TEST(ShippedSeason, ABoughtDrawbarMakesTheHitchAdjustableInEveryClass) {
     for (const char* file :
-         {"standard_3500.toml", "sport_2500_promo.toml", "sport_4500_belofte.toml"}) {
+         {"standard_3500.toml", "sport_2500_promo.toml", "sport_4500_promo.toml"}) {
         const auto season = load_season(kSeasons / file);
         ASSERT_TRUE(season.ok()) << season.error().message;
         const garage::Catalogue& catalogue = season.value().garage.catalogue;

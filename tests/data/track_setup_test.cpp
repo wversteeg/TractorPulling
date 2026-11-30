@@ -444,8 +444,7 @@ TEST(TrackSetup, TheLowestHitchHoleCostsButOnTheGrippiestTracks) {
     constexpr int kStepsAtATime = 2;
     constexpr int kMostSteps = 32;
     int on_grippiest_rounds = 0;
-    for (const char* season :
-         {"sport_4500_belofte.toml", "sport_4500_promo.toml", "sport_4500_top.toml"}) {
+    for (const char* season : {"sport_4500_promo.toml", "sport_4500_top.toml"}) {
         const SportSetup sport{season};
         for (const std::string& round : rounds_on_their_own_tracks(sport)) {
             for (const double ballast : {kThreeQuarters, kForward}) {

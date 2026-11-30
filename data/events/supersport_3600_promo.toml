@@ -1,6 +1,6 @@
-# The Supersport class at 3.6 t, at promo (promoniveau), its middle level
+# The Supersport class at 3.6 t, at promo (promoniveau), its first level
 # in the career (docs/career.md; the NTTO pulls it at top, promo and
-# belofte). The class's rules, tractor, sled and driver; the competition
+# belofte too). The class's rules, tractor, sled and driver; the competition
 # rules as the standard class's.
 
 [event]
@@ -29,24 +29,33 @@ launch_hold_max_s = 12.0
 launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 spin_ease_slip = 0.6                # the throttle played against wheelspin past this slip
 
-# The field: Supersport 3.6 t tractors from about half the class's garage
-# (garages/supersport_3600.toml) to most of it. Belofte's winning tractor
-# starts at the back; about three quarters of the garage wins.
+# The field: Supersport 3.6 t tractors from a new one on farm tires to
+# about two thirds of the class's garage (garages/supersport_3600.toml): a
+# new tractor starts at the back; about half to two thirds wins, still on
+# the 7.0 l.
 # Each driver picks a gear between `gears` for the day's track, the best
 # one as often as their track_reading says (tests/data/
 # rival_difficulty_test.cpp checks where the player's tractor finishes).
 # Supersport pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/supersport_3600_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.68, 0.90]
+torque_scale = [0.50, 0.80]
 boost_bar = [3.0, 3.5]                 # some on a bigger turbo already
-mass_kg = [3400.0, 3536.0]
-traction_limit = [1.188, 1.238]
-hitch_height_m = [0.44, 0.48]
-rated_rpm = [2310.0, 2520.0]
-gears = [5, 6]                         # geared for wheel speed: 70 to 80 km/h at the wheel
+mass_kg = [3400.0, 3600.0]
+traction_limit = [0.950, 1.120]
+hitch_height_m = [0.44, 0.50]
+rated_rpm = [2300.0, 2520.0]
+gears = [3, 6]                         # puller tires geared for wheel speed (5th, 6th), farm tires lower
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.5, 0.9]
+# A mixed field, as the class's promotion level is: four in ten still on
+# the modified farm tires and the short drive they came in on (the
+# farm-tire tractor, its grip as a well kept pair), the rest already on
+# puller tires; the farm tires can win a promo event, not a top one.
+alternate_tractor = "../tractors/supersport_3600_farm.toml"
+alternate_share = 0.4
+alternate_traction_limit = [0.750, 0.800]
+alternate_spin_fuel = 0.0                # farm tires smear spun: right off the fuel
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s

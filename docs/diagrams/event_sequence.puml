@@ -5,9 +5,12 @@ participant "Front end\n(or tp_pull event)" as Caller
 participant "event::Event" as Event
 participant "pull + run\n(one pull each)" as Run
 
-Caller -> Caller : every driver guesses a gear for the track\n(field::best_gear, guess_gear)
+Caller -> Caller : every driver guesses a gear for the track\n(field::best_gear, guess_gear), then sets the weights\n(weights_for_the_day)
 Caller -> Event : create(rules, class sled, running_order(n, seed))
 loop until finished()
+  opt a pull-off on a sled made heavier (gears_again)
+    Caller -> Caller : the puller guesses a gear for it\n(best_gear_trial, guess_gear)
+  end
   alt decision_due()
     Caller -> Event : decide(keep)\n(the player, or suggested_keep())
     Event -> Event : keep: the test pull counts;\nre-pull: queued after the 6th pull

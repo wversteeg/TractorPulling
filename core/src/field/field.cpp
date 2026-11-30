@@ -5,6 +5,7 @@
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/time/fixed_step_clock.hpp"
+#include "tp/core/vehicle/tuning.hpp"
 
 #include <algorithm>
 #include <array>
@@ -76,13 +77,20 @@ std::optional<engine::Params> with_governor(const engine::Params& engine, double
 std::optional<Puller> draw(const Puller& reference, const Variation& variation,
                            const rules::ClassRules& class_rules,
                            math::SplitMix64& random) noexcept {
-    const vehicle::Params& base = reference.tractor;
     // Draw every value first, so that a clamp never changes the sequence.
+    const bool two_kinds = variation.alternate_share > 0.0 && variation.alternate.has_value();
+    const bool alternated = two_kinds && random.uniform() < variation.alternate_share;
+    const vehicle::Params& base = alternated ? *variation.alternate : reference.tractor;
     const double torque_scale =
         random.uniform(variation.torque_scale.low, variation.torque_scale.high);
     const double mass_kg = random.uniform(variation.mass_kg.low, variation.mass_kg.high);
-    const double traction_limit =
+    const double main_traction_limit =
         random.uniform(variation.traction_limit.low, variation.traction_limit.high);
+    const double alternate_traction_limit =
+        two_kinds ? random.uniform(variation.alternate_traction_limit.low,
+                                   variation.alternate_traction_limit.high)
+                  : 0.0;
+    const double traction_limit = alternated ? alternate_traction_limit : main_traction_limit;
     const double slip_in_s =
         random.uniform(variation.clutch_slip_in_s.low, variation.clutch_slip_in_s.high);
     const double track_reading =
@@ -134,6 +142,10 @@ std::optional<Puller> draw(const Puller& reference, const Variation& variation,
     puller.tractor.rear_tire.traction.limit = traction_limit;
     puller.driver.clutch_slip_in_s = slip_in_s;
     puller.track_reading = track_reading;
+    puller.alternate = alternated;
+    if (alternated && variation.alternate_spin_fuel) {
+        puller.driver.spin_fuel = *variation.alternate_spin_fuel;
+    }
     puller.driver.downshift_share = downshift_share;
     if (variation.hitch_height_m.high > 0.0) {
         puller.tractor.chassis.hitch_height_m =
@@ -160,12 +172,17 @@ std::array<Puller, sizeof...(I)> copies(const Puller& puller,
 
 }  // namespace
 
-std::optional<ParamError> validate(const Puller& reference, const Variation& variation,
-                                   const rules::ClassRules& class_rules, int count) noexcept {
-    const std::array ranges = {
-        variation.torque_scale,     variation.mass_kg,           variation.traction_limit,
-        variation.clutch_slip_in_s, variation.track_reading,     variation.downshift_share,
-        variation.hitch_height_m,   variation.rated_omega_rad_s, variation.boost_pressure_pa};
+namespace {
+
+// validate() for one kind of tractor: the field's ranges against the
+// reference and the class rules.
+std::optional<ParamError> validate_kind(const Puller& reference, const Variation& variation,
+                                        const rules::ClassRules& class_rules, int count) noexcept {
+    const std::array ranges = {variation.torque_scale,      variation.mass_kg,
+                               variation.traction_limit,    variation.clutch_slip_in_s,
+                               variation.track_reading,     variation.downshift_share,
+                               variation.hitch_height_m,    variation.rated_omega_rad_s,
+                               variation.boost_pressure_pa, variation.alternate_traction_limit};
     if (!std::ranges::all_of(
             ranges, [](const Range& r) { return std::isfinite(r.low) && std::isfinite(r.high); })) {
         return ParamError::kNotFinite;
@@ -212,6 +229,45 @@ std::optional<ParamError> validate(const Puller& reference, const Variation& var
         return ParamError::kBoostOutOfRange;
     }
     return std::nullopt;
+}
+
+// A field's second tractor (Variation::alternate): its share a fraction,
+// and when set, a tractor with its grip range and spin fuel that the
+// field's ranges and the class rules take, as the reference.
+std::optional<ParamError> alternate_error(const Puller& reference, const Variation& variation,
+                                          const rules::ClassRules& class_rules,
+                                          int count) noexcept {
+    if (!std::isfinite(variation.alternate_share) || variation.alternate_share < 0.0 ||
+        variation.alternate_share > 1.0) {
+        return ParamError::kAlternate;
+    }
+    if (variation.alternate_share == 0.0) {
+        return std::nullopt;
+    }
+    const std::optional<double> spin_fuel = variation.alternate_spin_fuel;
+    if (!variation.alternate || variation.alternate_traction_limit.low <= 0.0 ||
+        (spin_fuel && (!std::isfinite(*spin_fuel) || *spin_fuel < 0.0 || *spin_fuel > 1.0))) {
+        return ParamError::kAlternate;
+    }
+    // The other tractor as the reference: one kind, the same ranges.
+    Puller other = reference;
+    other.tractor = *variation.alternate;
+    Variation one_kind = variation;
+    one_kind.alternate_share = 0.0;
+    one_kind.traction_limit = variation.alternate_traction_limit;
+    return validate_kind(other, one_kind, class_rules, count).has_value()
+               ? std::optional<ParamError>{ParamError::kAlternate}
+               : std::nullopt;
+}
+
+}  // namespace
+
+std::optional<ParamError> validate(const Puller& reference, const Variation& variation,
+                                   const rules::ClassRules& class_rules, int count) noexcept {
+    if (const auto error = validate_kind(reference, variation, class_rules, count)) {
+        return error;
+    }
+    return alternate_error(reference, variation, class_rules, count);
 }
 
 std::optional<Field> generate(const Puller& reference, const Variation& variation,
@@ -323,6 +379,79 @@ int guess_gear(const Puller& puller, int best, int lowest, int highest,
         return best - 1;
     }
     return higher ? best + 1 : best - 1;
+}
+
+bool gears_again(event::PullKind kind, const sled::Params& geared_for,
+                 const sled::Params& now) noexcept {
+    return kind == event::PullKind::kPullOff &&
+           (geared_for.box_mass_kg != now.box_mass_kg ||
+            geared_for.knives.count != now.knives.count ||
+            geared_for.knives.depth_m != now.knives.depth_m ||
+            geared_for.pushdown_start_m != now.pushdown_start_m);
+}
+
+bool sets_weights(const Puller& puller) noexcept {
+    return puller.tractor.chassis.ballast.mass_kg > 0.0;
+}
+
+Puller with_weights(const Puller& puller, std::size_t index) noexcept {
+    Puller out = puller;
+    vehicle::Tuning tuning = vehicle::as_built(puller.tractor);
+    tuning.ballast_position = kWeightPositions.at(std::min(index, kWeightPositions.size() - 1));
+    out.tractor = vehicle::tuned(puller.tractor, tuning);
+    return out;
+}
+
+std::size_t best_weights(const std::array<double, kWeightPositions.size()>& reached_m,
+                         double as_built) noexcept {
+    std::size_t best = 0;
+    for (std::size_t i = 1; i < reached_m.size(); ++i) {
+        // Exactly equal: full pulls stop at the line, to the bit.
+        const bool further = reached_m.at(i) > reached_m.at(best);
+        const bool nearer = reached_m.at(i) == reached_m.at(best) &&
+                            std::abs(kWeightPositions.at(i) - as_built) <
+                                std::abs(kWeightPositions.at(best) - as_built);
+        if (further || nearer) {
+            best = i;
+        }
+    }
+    return best;
+}
+
+std::size_t guess_weights(const Puller& puller, std::size_t best,
+                          math::SplitMix64& random) noexcept {
+    // Two draws whatever the outcome, as guess_gear: the stream stays in step.
+    const bool reads_it = random.uniform() < puller.track_reading;
+    const bool further = random.uniform() < 0.5;
+    if (reads_it) {
+        return best;
+    }
+    if (best == 0) {
+        return 1;
+    }
+    if (best + 1 == kWeightPositions.size()) {
+        return best - 1;
+    }
+    return further ? best + 1 : best - 1;
+}
+
+std::optional<Puller> weights_for_the_day(const Puller& puller, const sled::Params& sled,
+                                          const track::Params& track, const run::Rules& rules,
+                                          math::SplitMix64& random) noexcept {
+    if (!sets_weights(puller)) {
+        return puller;
+    }
+    std::array<double, kWeightPositions.size()> reached_m{};
+    for (std::size_t i = 0; i < kWeightPositions.size(); ++i) {
+        const std::optional<run::Result> result =
+            run_pull(with_weights(puller, i), sled::heavier(sled, kWeightsSteps), track, rules);
+        if (!result) {
+            return std::nullopt;
+        }
+        reached_m.at(i) = result->distance_m;
+    }
+    const double as_built = vehicle::as_built(puller.tractor).ballast_position;
+    return with_weights(puller, guess_weights(puller, best_weights(reached_m, as_built), random));
 }
 
 ThisPull on_this_pull(const Puller& puller, const sled::Params& sled, const PullToPull& variation,

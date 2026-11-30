@@ -4,6 +4,7 @@
 #include "tp/core/field/good_buy.hpp"
 #include "tp/core/field/live.hpp"
 #include "tp/core/field/live_season.hpp"
+#include "tp/core/math/random.hpp"
 #include "tp/data/session/run_setup.hpp"
 
 #include <algorithm>
@@ -25,6 +26,14 @@ constexpr int kMostTurns = 100'000;
 struct Fitting {
     garage::Career career;
     field::GearTrial trial;
+    /// Where the weights go for the day (field::kWeightPositions).
+    std::size_t weights = 0;
+};
+
+// A day's trial in the best gear, and where its weights went.
+struct DayTrial {
+    field::GearTrial trial;
+    std::size_t weights = 0;
 };
 
 // Combinations that full-pull the day's sled are told apart, and their gear
@@ -32,30 +41,69 @@ struct Fitting {
 // operator soon sets for a strong field.
 constexpr int kTieBreakSteps = 4;
 
-// How far `trying`'s tractor pulls `sled` in its best gear; a full pull
-// also counts what it pulls on the sled kTieBreakSteps heavier, so full
-// pulls are told apart. Nothing if refused.
-std::optional<field::GearTrial> day_trial(const SeasonDefinition& d, const garage::Career& trying,
-                                          const field::Puller& player, const sled::Params& sled,
-                                          const track::Params& track, const run::Rules& rules,
-                                          int lowest, int highest) {
-    field::Puller puller = player;
+// How often the simulated player reads the track right (field::Puller::
+// track_reading), as a good rival: otherwise their weights or gear are one
+// step off. A perfect player would be measured against a field set for a
+// good one.
+constexpr double kPlayerTrackReading = 0.8;
+// The heaviest the tie-break sled is made.
+constexpr int kMostTieBreakSteps = 40;
+
+// How far `puller` pulls `sled` in its best gear; a full pull also counts
+// what it pulls on the sled kTieBreakSteps heavier, so full pulls are told
+// apart. Nothing if refused.
+std::optional<field::GearTrial> gear_trial(const field::Puller& puller, const sled::Params& sled,
+                                           const track::Params& track, const run::Rules& rules,
+                                           int lowest, int highest) {
+    auto trial = field::best_gear_trial(puller, sled, track, lowest, highest, rules);
+    double full_m = 0.0;
+    // Heavier kTieBreakSteps at a time while it still full-pulls: on a grippy
+    // track a strong tractor full-pulls a sled a few steps heavier too, and
+    // the combinations would tie.
+    for (int steps = kTieBreakSteps;
+         trial && trial->distance_m >= rules.full_pull_line_m && steps <= kMostTieBreakSteps;
+         steps += kTieBreakSteps) {
+        full_m += trial->distance_m;
+        auto heavier = field::best_gear_trial(puller, sled::heavier(sled, steps), track, lowest,
+                                              highest, rules);
+        if (!heavier) {
+            break;
+        }
+        trial = heavier;
+    }
+    if (trial) {
+        trial->distance_m += full_m;
+    }
+    return trial;
+}
+
+// gear_trial at each of the field::kWeightPositions (as built when the
+// tractor has no weights to set): the furthest.
+std::optional<DayTrial> day_trial(const SeasonDefinition& d, const garage::Career& trying,
+                                  const field::Puller& player, const sled::Params& sled,
+                                  const track::Params& track, const run::Rules& rules, int lowest,
+                                  int highest) {
+    field::Puller equipped = player;
     const auto tractor = garage::equipped(d.event.reference.tractor, d.garage.catalogue, trying);
     if (!tractor) {
         return std::nullopt;
     }
-    puller.tractor = *tractor;
-    auto trial = field::best_gear_trial(puller, sled, track, lowest, highest, rules);
-    if (!trial || trial->distance_m < rules.full_pull_line_m) {
-        return trial;
+    equipped.tractor = *tractor;
+    const std::size_t positions =
+        field::sets_weights(equipped) ? field::kWeightPositions.size() : 1;
+    std::optional<DayTrial> best;
+    for (std::size_t w = 0; w < positions; ++w) {
+        const field::Puller weighed =
+            field::sets_weights(equipped) ? field::with_weights(equipped, w) : equipped;
+        const auto trial = gear_trial(weighed, sled, track, rules, lowest, highest);
+        if (!trial) {
+            return std::nullopt;
+        }
+        if (!best || trial->distance_m > best->trial.distance_m) {
+            best = DayTrial{.trial = *trial, .weights = w};
+        }
     }
-    auto heavier = field::best_gear_trial(puller, sled::heavier(sled, kTieBreakSteps), track,
-                                          lowest, highest, rules);
-    if (!heavier) {
-        return trial;
-    }
-    heavier->distance_m += trial->distance_m;
-    return heavier;
+    return best;
 }
 
 // Of the alternatives `career` owns, the combination that takes the tractor
@@ -76,8 +124,8 @@ std::optional<Fitting> fit_for_the_day(const SeasonDefinition& d, const garage::
         }
         const auto trial = owned ? day_trial(d, trying, player, sled, track, rules, lowest, highest)
                                  : std::nullopt;
-        if (trial && (!best || trial->distance_m > best->trial.distance_m)) {
-            best = Fitting{.career = trying, .trial = *trial};
+        if (trial && (!best || trial->trial.distance_m > best->trial.distance_m)) {
+            best = Fitting{.career = trying, .trial = trial->trial, .weights = trial->weights};
         }
         // The next combination, the first choice counting fastest.
         more = false;
@@ -189,7 +237,8 @@ int player_place(field::LiveEvent& event) {
 
 // Plays the event to its end, the player pulling as fitted for the day.
 std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
-                              field::LiveSeason& season, const SeasonRound& round) {
+                              field::LiveSeason& season, const SeasonRound& round,
+                              math::SplitMix64& guesses) {
     const EventDefinition& e = d.event;
     const field::Venue venue = data::venue(e.sled, round.track);
     field::Puller player = season.player();
@@ -205,10 +254,23 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
     }
     career.fitted = fitting->career.fitted;
     const auto tractor = garage::equipped(e.reference.tractor, d.garage.catalogue, career);
-    if (!tractor || !season.start_event(venue, *tractor)) {
+    if (!tractor) {
         return std::nullopt;
     }
     player.tractor = *tractor;
+    player.track_reading = kPlayerTrackReading;
+    if (field::sets_weights(player)) {
+        player =
+            field::with_weights(player, field::guess_weights(player, fitting->weights, guesses));
+    }
+    if (!season.start_event(venue, player.tractor)) {
+        return std::nullopt;
+    }
+    // The gear for the day, guessed once as the rivals guess theirs; again
+    // only for a pull-off sled made heavier (field::gears_again).
+    int gear = field::guess_gear(player, fitting->trial.gear, lowest, highest, guesses);
+    double throttle = fitting->trial.throttle;
+    sled::Params geared_for = venue.sled;
     field::LiveEvent& event = *season.event();
     for (int turn = 0; turn < kMostTurns; ++turn) {
         switch (event.turn()) {
@@ -216,11 +278,19 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
                 event.advance(kSlice);
                 break;
             case field::LiveEvent::Turn::kPlayerPull: {
-                // The gear and hand throttle chosen before the event, as the
-                // rivals choose theirs: no trial on the sled of each pull.
                 const track::Params& track = event.venue().track;
-                player.driver.gear = fitting->trial.gear;
-                player.driver.throttle = fitting->trial.throttle;
+                const std::optional<event::Pull> due = event.pending_pull();
+                if (due && field::gears_again(due->kind, geared_for, event.sled())) {
+                    if (const auto trial = field::best_gear_trial(
+                            player, event.sled(), track, lowest, highest,
+                            field::trial_pull_rules(e.rules, venue, event.full_pull_m()))) {
+                        gear = field::guess_gear(player, trial->gear, lowest, highest, guesses);
+                        throttle = trial->throttle;
+                    }
+                    geared_for = event.sled();
+                }
+                player.driver.gear = gear;
+                player.driver.throttle = throttle;
                 event.record_player(field::run_pull(player, event.sled(), track, event.pull_rules())
                                         .value_or(run::Result{}),
                                     player.driver.gear);
@@ -280,9 +350,11 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
         // A season is large: on the heap, as the game holds it.
         const auto season = std::make_unique<field::LiveSeason>(*created);
         SimSeason result;
+        // The player's guesses: their own stream, from the season's seed.
+        math::SplitMix64 guesses{seed + static_cast<std::uint64_t>(s)};
         for (std::size_t r = 0; r < d.rounds.size(); ++r) {
             const SeasonRound& round = d.rounds[r];
-            const auto place = play_event(d, career, *season, round);
+            const auto place = play_event(d, career, *season, round, guesses);
             if (!place || result.events >= season::kMaxEvents) {
                 return std::nullopt;
             }

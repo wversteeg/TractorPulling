@@ -39,7 +39,11 @@ constexpr Variation kVariation{.torque_scale = {.low = 0.95, .high = 1.03},
                                .fewest_load_downshift_gears = -1,
                                .most_load_downshift_gears = -1,
                                .rated_omega_rad_s = {},
-                               .boost_pressure_pa = {}};
+                               .boost_pressure_pa = {},
+                               .alternate_share = 0.0,
+                               .alternate = std::nullopt,
+                               .alternate_traction_limit = {},
+                               .alternate_spin_fuel = std::nullopt};
 
 Field field_of(int count, std::uint64_t seed, const Variation& variation = kVariation) {
     const auto field = generate(reference(), variation, ntto_standard_3500(), count, seed);
@@ -191,6 +195,42 @@ TEST(Field, PullersDifferAndTheSeedRepeats) {
         EXPECT_EQ(a.driver.clutch_slip_in_s, b.driver.clutch_slip_in_s);
     }
     EXPECT_NE(field.pullers[0].tractor.chassis.mass_kg, other.pullers[0].tractor.chassis.mass_kg);
+}
+
+// A field of two kinds: about the share set start from the other tractor,
+// their grip from its own range; without the share, one kind.
+TEST(Field, AMixedFieldDrawsBothTractors) {
+    Variation v = kVariation;
+    v.alternate_share = 0.5;
+    v.alternate = vehicle::testing::reference_params();
+    v.alternate_traction_limit = {.low = 0.60, .high = 0.65};
+    v.alternate_spin_fuel = 0.0;
+    ASSERT_EQ(validate(reference(), v, ntto_standard_3500(), 30), std::nullopt);
+    const std::optional<Field> field = generate(reference(), v, ntto_standard_3500(), 30, 11);
+    if (!field) {
+        ADD_FAILURE() << "the mixed field was refused";
+        return;
+    }
+    int other = 0;
+    for (int i = 0; i < field->count; ++i) {
+        const double limit =
+            field->pullers.at(static_cast<std::size_t>(i)).tractor.rear_tire.traction.limit;
+        const Puller& puller = field->pullers.at(static_cast<std::size_t>(i));
+        const bool alternate = limit <= 0.65;
+        EXPECT_EQ(puller.alternate, alternate);
+        EXPECT_TRUE(alternate || (limit >= 0.90 && limit <= 0.95)) << limit;
+        EXPECT_EQ(puller.driver.spin_fuel, alternate ? 0.0 : reference().driver.spin_fuel)
+            << "the other tractor's drivers handle spin their own way";
+        other += alternate ? 1 : 0;
+    }
+    EXPECT_GT(other, 5);
+    EXPECT_LT(other, 25);
+    v.alternate_spin_fuel = 1.5;
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate);
+    v.alternate_spin_fuel = 0.0;
+    v.alternate.reset();
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate)
+        << "a share without the other tractor";
 }
 
 // Left out, the drawbar and the powershift are the reference's; given,
@@ -363,6 +403,49 @@ TEST(Driver, GuessesAreTheBestGearOrOneOff) {
         EXPECT_EQ(guess_gear(lost, 4, 4, 6, random), 5);
         EXPECT_EQ(guess_gear(lost, 6, 4, 6, random), 5);
     }
+}
+
+// The weights for the day: the furthest of the trials; a tie (full pulls)
+// to the position nearest as built; a driver who reads the track right
+// sets the best, one who does not sets one position off.
+TEST(Driver, SetsTheWeightsThatPullFurthest) {
+    EXPECT_EQ(best_weights({80.0, 90.0, 95.0, 85.0}, 0.5), 2U);
+    EXPECT_EQ(best_weights({100.0, 100.0, 100.0, 100.0}, 0.5), 1U) << "a tie: as built";
+    EXPECT_EQ(best_weights({100.0, 100.0, 100.0, 100.0}, 0.9), 3U);
+    Puller sharp = reference();
+    sharp.track_reading = 1.0;
+    Puller lost = reference();
+    lost.track_reading = 0.0;
+    math::SplitMix64 random{3};
+    for (int i = 0; i < 50; ++i) {
+        EXPECT_EQ(guess_weights(sharp, 2, random), 2U);
+        const std::size_t guess = guess_weights(lost, 2, random);
+        EXPECT_TRUE(guess == 1 || guess == 3) << guess;
+        EXPECT_EQ(guess_weights(lost, 0, random), 1U);
+        EXPECT_EQ(guess_weights(lost, kWeightPositions.size() - 1, random),
+                  kWeightPositions.size() - 2);
+    }
+}
+
+// The weights move where they are set, within the tractor's range.
+TEST(Driver, MovesTheWeights) {
+    const Puller puller = reference();
+    ASSERT_TRUE(sets_weights(puller)) << "the reference tractor carries weights";
+    const Puller back = with_weights(puller, 0);
+    const Puller forward = with_weights(puller, kWeightPositions.size() - 1);
+    EXPECT_NE(back.tractor.chassis.ballast.position, forward.tractor.chassis.ballast.position);
+    EXPECT_LT(back.tractor.chassis.ballast.position, forward.tractor.chassis.ballast.position);
+}
+
+// In a pull-off the teams gear again when the sled has been made heavier;
+// not for other pulls, nor on the same sled.
+TEST(Driver, GearsAgainForAHeavierPullOffSled) {
+    const sled::Params day = sled::testing::reference_params();
+    sled::Params heavier = day;
+    heavier.box_mass_kg += 500.0;
+    EXPECT_TRUE(gears_again(event::PullKind::kPullOff, day, heavier));
+    EXPECT_FALSE(gears_again(event::PullKind::kPullOff, day, day));
+    EXPECT_FALSE(gears_again(event::PullKind::kCompetition, day, heavier));
 }
 
 // No two pulls are quite the same: grip, clutch timing and the sled pan's

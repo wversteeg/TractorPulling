@@ -36,7 +36,7 @@
 #   one gear or two (the Sport classes still allow it; Supersport and up
 #   do not).
 #
-# The three levels of the class (belofte, promo, top;
+# The two levels of the class (promo, top;
 # seasons/sport_4500_*.toml) share this garage.
 
 [garage]

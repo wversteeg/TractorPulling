@@ -89,6 +89,11 @@ FieldError describe(field::ParamError error) {
             return {"event.field.boost_bar",
                     "the reference engine cannot take it: it must have a boost pressure and "
                     "take a bigger turbo ([engine.turbo.bigger])"};
+        case ParamError::kAlternate:
+            return {"event.field.alternate_tractor",
+                    "alternate_share within [0, 1], and when above 0 the tractor, "
+                    "alternate_traction_limit and an alternate_spin_fuel within [0, 1]; the "
+                    "field's ranges and the class rules must take the tractor as the reference"};
     }
     return {"event.field", "invalid"};
 }
@@ -113,9 +118,27 @@ std::pair<std::int64_t, std::vector<std::string>> read_game_guests(detail::Reade
     return {guests, std::move(names)};
 }
 
+// Optional: a field of two kinds of tractor (field::Variation::alternate):
+// its share and grip range read into `variation`; the other tractor's
+// path, empty without one.
+std::string read_alternate(detail::Reader& reader, field::Variation& variation) {
+    if (!reader.has("event.field.alternate_tractor")) {
+        return {};
+    }
+    variation.alternate_share = reader.number("event.field.alternate_share");
+    variation.alternate_traction_limit = range(reader, "event.field.alternate_traction_limit");
+    if (reader.has("event.field.alternate_spin_fuel")) {
+        variation.alternate_spin_fuel = reader.number("event.field.alternate_spin_fuel");
+    }
+    return reader.text("event.field.alternate_tractor");
+}
+
 // The guests' variation: the field's, but for what [event.guests] sets.
 field::Variation guests_variation(detail::Reader& reader, const field::Variation& field) {
     field::Variation out = field;
+    // Guests come in from elsewhere on the tractor the reference is: one
+    // kind, not the field's mix.
+    out.alternate_share = 0.0;
     for (const auto& [key, target] :
          {std::pair{"event.guests.torque_scale", &field::Variation::torque_scale},
           std::pair{"event.guests.mass_kg", &field::Variation::mass_kg},
@@ -258,7 +281,12 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
         .most_load_downshift_gears = -1,
         .rated_omega_rad_s = {},
         .boost_pressure_pa = {},
+        .alternate_share = 0.0,
+        .alternate = std::nullopt,
+        .alternate_traction_limit = {},
+        .alternate_spin_fuel = std::nullopt,
     };
+    const std::string alternate_path = read_alternate(reader, variation);
     const field::PullToPull pull_to_pull{
         .grip_share = reader.number("event.field.pull_to_pull_grip_share"),
         .clutch_slip_in_s = reader.number("event.field.pull_to_pull_clutch_slip_in_s"),
@@ -321,6 +349,9 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
     std::optional<LoadError> error;
     const auto class_rules = component(load_class_rules(resolve(base, class_path), read), error);
     const auto tractor = component(load_tractor(resolve(base, tractor_path), read), error);
+    if (!alternate_path.empty()) {
+        variation.alternate = component(load_tractor(resolve(base, alternate_path), read), error);
+    }
     const auto sled = component(load_sled(resolve(base, sled_path), read), error);
     const auto track = component(load_track(resolve(base, track_path), read), error);
     if (error) {

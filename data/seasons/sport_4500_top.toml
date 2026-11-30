@@ -7,15 +7,14 @@ event = "../events/sport_4500_top.toml"   # the class and this level's field
 seed = 3303                           # the field and every event's draws
 points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Prize money per place at every event [EUR]; the class's garage costs
-# € 77,000 (garages/sport_4500.toml). Belofte pays the back of the field
-# more than the levels above (a new tractor starts there), each level's
-# winner about 30 % more than the one below: a player who buys
-# as they earn needs about three seasons at belofte and two at promo and
-# at top.
+# € 77,000 (garages/sport_4500.toml). Two levels pay for it (the class
+# has no belofte): a player who buys as they earn promotes after two
+# seasons at promo with about half the garage and wins the top in its
+# third season, fully built (careers/tractor_path.toml, tp_pull career).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
-prize_money_eur = [1560, 1490, 1420, 1360, 1290, 1220, 1150, 1080, 1010, 1010, 1010, 1010, 1010, 960]
+prize_money_eur = [2960, 2840, 2700, 2580, 2460, 2320, 2180, 2050, 1910, 1910, 1910, 1910, 1910, 1820]
 garage = "../garages/sport_4500.toml"   # one tractor for the class's levels
 
 [[season.events]]
