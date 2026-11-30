@@ -1,6 +1,6 @@
 # Plan: Supersport 4.5 t, the tuning class
 
-Status: proposed, waiting for the owner's approval. Remove this file once
+Status: approved; open questions answered as assumed. Remove this file once
 it is built (or move what is left to `docs/future_improvements.md`).
 
 ## Why
