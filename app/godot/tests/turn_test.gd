@@ -147,12 +147,11 @@ func _play() -> void:
 			green_while_pulling = green_while_pulling and end_flagman.colour_name() == "green" \
 					and end_flagman.raised() and venue.signal_shown() == "green" \
 					and hud.signal_shown() == "green"
-			# Down the track, from 80 m to the full-pull line, in front of
-			# the tractor.
+			# Down the track from 80 m, in front of the tractor, past the
+			# full-pull line too.
 			var official_m := -end_flagman.position.z
 			ahead_of_the_tractor = ahead_of_the_tractor and official_m >= 80.0 - 1e-3 \
-					and official_m <= full_pull_m + 1e-3 \
-					and (official_m > float(s["tractor_x_m"]) or official_m >= full_pull_m - 1e-3)
+					and official_m > float(s["tractor_x_m"])
 		if stage == "pulling" and float(s["chain_tension_n"]) >= sled.lamp_tension_n:
 			lamp_green = lamp_green and sled.lamp_shown() == SledView.LAMP_GREEN
 		if stage == "releasing":
@@ -189,6 +188,7 @@ func _play() -> void:
 			% [transport_down_at_start, transport_up_pulling, transport_down_driving_back])
 	_expect(green_while_pulling, "both officials green, the lights green, in the pull")
 	_expect(ahead_of_the_tractor, "the official down the track walks ahead of the tractor")
+	_check_end_flagman(full_pull_m)
 	_expect(red_to_stop, "both officials red, the lights red, once the pull is over")
 	_expect(told_to_stop, "told to stop after the pull")
 	_expect(venue.signal_shown() == "off", "the light off once parked")
@@ -202,6 +202,35 @@ func _play() -> void:
 	_expect(not bool(s["chain_hooked"]) and not marker.visible, "the chain off again")
 	print("turn test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+# The official down the track: ahead of a tractor past the full-pull line
+# until it stops; there while the sled drives back and the tractor is
+# near; once the sled is back and the tractor gone, walking back to his
+# place, and there before the next pull.
+func _check_end_flagman(full_pull_m: float) -> void:
+	var at := func(s: Dictionary, now_m: float, delta: float = 0.1) -> float:
+		return _pull.end_flagman_at(s, now_m, 80.0, 9.0, delta)
+	var past: float = at.call({"stage": "pulling", "tractor_x_m": full_pull_m + 3.0}, 80.0)
+	_expect(past > full_pull_m + 3.0, "ahead of the tractor past the line: %.1f m" % past)
+	var back: float = at.call({"stage": "pulling", "tractor_x_m": 5.0}, past, 1.0)
+	_expect(back < past and back > past - 2.0,
+			"a new pull before he is back: still walking back, %.1f m" % back)
+	var held: float = at.call({"stage": "releasing", "tractor_x_m": full_pull_m}, past)
+	_expect(held == past, "standing in front of the stopping tractor: %.1f m" % held)
+	var waiting: float = at.call({"stage": "to_the_parking", "tractor_x_m": full_pull_m,
+			"tractor_y_m": 0.0, "sled_back": true}, past)
+	_expect(waiting == past, "there while the tractor is still near him")
+	waiting = at.call({"stage": "to_the_parking", "tractor_x_m": 20.0, "tractor_y_m": 0.0,
+			"sled_back": false}, past)
+	_expect(waiting == past, "there until the sled is back")
+	var walking: float = at.call({"stage": "to_the_parking", "tractor_x_m": 20.0,
+			"tractor_y_m": 0.0, "sled_back": true}, past, 1.0)
+	_expect(walking < past and walking > past - 2.0, "walking back once the sled is back and the"
+			+ " tractor gone: %.1f m" % walking)
+	var home: float = at.call({"stage": "parked", "tractor_x_m": 0.0, "tractor_y_m": 8.0,
+			"sled_back": true}, 81.0, 10.0)
+	_expect(home == 80.0, "back at his place: %.1f m" % home)
 
 
 # The front as the HUD shows it: down, yellow, what its tires carry; up,
