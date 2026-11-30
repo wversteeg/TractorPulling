@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -429,10 +430,25 @@ TEST(Vehicle, AHoleOnlyHoldsAStandingTractor) {
     EXPECT_EQ(state.chassis.velocity_m_s, 0.0);
 }
 
-// In top gear the tires grip better than the engine can turn them: the
-// load stalls the engine.
-TEST(Vehicle, TooHeavyALoadStallsTheEngineInTopGear) {
+// The reference tractor with a road gear, 1:1, in place of its 8th.
+Pull with_road_gear() {
+    Params params = reference_params();
+    params.driveline.gear_ratios[7] = 1.0;
+    const auto model = Model::create(params);
+    if (!model) {
+        std::abort();
+    }
     Pull pull;
+    pull.model = *model;
+    pull.state = initial_state(pull.model);
+    return pull;
+}
+
+// In a tall gear (a road gear, 1:1, in place of the reference's 8th) the
+// tires grip better than the engine can turn them: the load stalls the
+// engine.
+TEST(Vehicle, TooHeavyALoadStallsTheEngineInATallGear) {
+    Pull pull = with_road_gear();
     pull.run(8, 10000.0, false, 15.0);
     EXPECT_FALSE(pull.state.engine.running);
 }
@@ -1196,9 +1212,10 @@ TEST(VehicleBrakes, SlipIsTheSideThatSlipsMore) {
     EXPECT_EQ(pull.last.slip_ratio, pull.last.rear_left.slip_ratio);
 }
 
-// In a high gear, one brake can take more torque than the engine gives.
-TEST(VehicleBrakes, FullPedalInATopGearStallsTheEngine) {
-    Pull pull;
+// In a tall gear (a road gear), one brake can take more torque than the
+// engine gives.
+TEST(VehicleBrakes, FullPedalInATallGearStallsTheEngine) {
+    Pull pull = with_road_gear();
     pull.brake_left = 1.0;
     pull.run(8, 1000.0, false, 15.0);
     EXPECT_FALSE(pull.state.engine.running);

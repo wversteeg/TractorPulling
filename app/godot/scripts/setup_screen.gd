@@ -8,13 +8,16 @@
 # the weights drawn where they sit, the hitch's hole and the rear tires'
 # footprint, and under it the three settings:
 #
-# - the weights slide from the carrier behind the rear wheels to the front
-#   bracket (more on the rear axle grips harder but lifts the nose sooner);
+# - the weights move from the carrier behind the rear wheels to the front
+#   bracket a weight at a time (BALLAST_STEP_KG), shown in kg front and
+#   rear (more on the rear axle grips harder but lifts the nose sooner);
 # - the rear tires' pressure from soft (a bigger footprint for soft tracks)
 #   to hard (lugs that bite on firm ones);
-# - an adjustable pulling hitch from its lowest hole to its top one
-#   (higher puts more of the sled's pull on the rear tires, but lifts the
-#   nose sooner).
+# - an adjustable pulling hitch from its lowest hole to its top one, a hole
+#   at a time (higher puts more of the sled's pull on the rear tires, but
+#   lifts the nose sooner).
+#
+# The weights' and the hitch's sliders go in steps, each marked.
 #
 # Tapping the lane opens the track screen (TrackScreen): the lane big,
 # the ground along the track and the crew's spots listed; its start slider
@@ -42,6 +45,8 @@ const PRESSURE_STEP_BAR := 0.05
 const HITCH_TIP_FROM_BALLAST := 0.5
 # The hitch's holes are this far apart [m].
 const HITCH_STEP_M := 0.02
+# The free weights move one at a time: each weighs this much [kg].
+const BALLAST_STEP_KG := 15.0
 # The sled is placed to this much across the lane [m].
 const START_STEP_M := 0.1
 const START_COLOUR := Color(0.42, 0.77, 0.42, 0.9)
@@ -236,7 +241,11 @@ func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 	ballast_slider.value = tuning.get("ballast_position", 0.0)
 	pressure_slider.value = tuning.get("pressure_bar", 0.0)
 	hitch_slider.value = tuning.get("hitch_m", 0.0)
+	# As the tuning has them: weights set between two steps go to the
+	# nearest, and the tuning hears of it.
 	_sent = Vector3(ballast_slider.value, pressure_slider.value, _hitch_m())
+	ballast_slider.set_ticks(ballast_steps(float(tuning.get("ballast_kg", 0.0))))
+	hitch_slider.set_ticks(hitch_holes(hitch_slider.start_value, hitch_slider.end_value))
 	for slider: TouchSlider in [ballast_slider, pressure_slider, hitch_slider]:
 		slider.queue_redraw()
 	_show_track(track, track_name)
@@ -251,8 +260,8 @@ func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 func show_values(tuning: Dictionary) -> void:
 	var ballast: bool = tuning.get("ballast", false)
 	var share := float(tuning.get("rear_share", 0.0))
-	_weights.text = "%d %% forward" % roundi(float(tuning.get("ballast_position", 0.0)) * 100.0) \
-			if ballast else "No weights to move"
+	_weights.text = ballast_words(float(tuning.get("ballast_position", 0.0)),
+			float(tuning.get("ballast_kg", 0.0))) if ballast else "No weights to move"
 	_pressure.text = "%.2f bar" % float(tuning.get("pressure_bar", 0.0)) \
 			if tuning.get("pressure", false) else "Fixed pressure"
 	_hitch.text = "%.2f m" % float(tuning.get("hitch_m", 0.0)) \
@@ -304,6 +313,40 @@ func _process(_delta: float) -> void:
 # in START_STEP_M steps [m].
 func start_y_m() -> float:
 	return snappedf(start_slider.value, START_STEP_M)
+
+
+# The weights' slider's steps (0 rearmost to 1 foremost) for `free_kg` of
+# free weights: one weight more forward each, all forward the last.
+static func ballast_steps(free_kg: float) -> PackedFloat64Array:
+	var steps := PackedFloat64Array()
+	if free_kg <= 0.0:
+		return steps
+	var kg := 0.0
+	while kg < free_kg - 1e-6:
+		steps.append(kg / free_kg)
+		kg += BALLAST_STEP_KG
+	steps.append(1.0)
+	return steps
+
+
+# The hitch's holes from `low_m` to `top_m`, HITCH_STEP_M apart down from
+# the top one, the lowest at `low_m` [m].
+static func hitch_holes(low_m: float, top_m: float) -> PackedFloat64Array:
+	var holes := PackedFloat64Array()
+	var hole := top_m
+	while hole > low_m + 1e-6:
+		holes.append(hole)
+		hole -= HITCH_STEP_M
+	holes.append(low_m)
+	holes.reverse()
+	return holes
+
+
+# The weights at `position` (0 rearmost, 1 foremost) of `free_kg`, in kg
+# at the front and the rear.
+static func ballast_words(position: float, free_kg: float) -> String:
+	var front_kg := roundi(clampf(position, 0.0, 1.0) * free_kg)
+	return "%d kg front · %d kg rear" % [front_kg, roundi(free_kg) - front_kg]
 
 
 # The hitch's hole the slider is at, from the top one down; 0 for the top
