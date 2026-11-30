@@ -68,6 +68,7 @@ func _check() -> void:
 			"the tractor's heading")
 
 	_check_engine_sound()
+	_check_smoke()
 	# The box holds a slab for every 500 kg of its mass for the pull, the
 	# last a part-slab, as many as fit (14 t); this pull's box shows its own.
 	_expect(SledView.weight_count(6000.0) == 12 and SledView.weight_count(1500.0) == 3
@@ -604,6 +605,15 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		var style: Dictionary = TractorModels.STYLES[id]
 		_expect(not TractorModels.on_pulling_frame(style) or style["stack"] != "twin",
 				"one stack off the single turbo: %s" % id)
+	# Short fenders on pulling tractors only, some of them; the Standard
+	# class's farm tractors keep their full ones.
+	var short := PackedStringArray()
+	for id: String in TractorModels.STYLES:
+		if TractorModels.STYLES[id]["fenders"] == "short":
+			short.append(id)
+	_expect(short.size() >= 2 and Array(short).all(func(id: String) -> bool:
+			return TractorModels.on_pulling_frame(TractorModels.STYLES[id])),
+			"short fenders on pulling tractors only: %s" % short)
 
 
 # Each class looks its own: every class of the career has a scheme, no two
@@ -842,6 +852,27 @@ static func _has_label(node: Node, text: String) -> bool:
 		if _has_label(child, text):
 			return true
 	return false
+
+
+# The stack's smoke: blacker with more fuel than the turbo's boost burns
+# cleanly and with the engine lugging, none without fuel; more of it from
+# a more powerful engine, the farm stock engine's the least.
+func _check_smoke() -> void:
+	_expect(TractorView.soot(0.0, 0.0, 1.0) == 0.0
+			and TractorView.soot(1.0, 0.0, 0.0) > TractorView.soot(1.0, 1.0, 0.0)
+			and TractorView.soot(1.0, 1.0, 1.0) > TractorView.soot(1.0, 1.0, 0.0)
+			and TractorView.soot(1.0, 1.0, 0.0) > TractorView.soot(0.5, 1.0, 0.0)
+			and TractorView.soot(1.0, 0.0, 1.0) <= 1.0
+			and TractorView.soot(1.0, 0.0, 0.0, false) == TractorView.soot(1.0, 1.0, 0.0),
+			"the smoke blacker with the fuel, the turbo lagging and the engine lugging")
+	_expect(TractorView.smoke_size_of(0.0) == 1.0
+			and TractorView.smoke_size_of(68000.0) == 1.0
+			and TractorView.smoke_size_of(585000.0) > 2.5
+			and TractorView.smoke_size_of(1e9) == TractorView.SMOKE_SIZE_MAX,
+			"more smoke from a bigger engine")
+	var tractor: TractorView = _pull.get("tractor_view")
+	_expect(tractor.smoke_size >= 1.0 and tractor.smoke_size < 1.05,
+			"the farm stock tractor's smoke about the reference's: %.4f" % tractor.smoke_size)
 
 
 # The engine's sound: a six at 2500 rpm fires at 125 Hz; louder at full

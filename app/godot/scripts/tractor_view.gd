@@ -4,16 +4,18 @@
 # the exhaust stack, the drawbar at the hitch and the wheelie bar behind.
 # A pulling tractor (one with a roll bar, the Sport classes) is drawn as
 # today's are: a rounded two-tone bonnet sloping to its nose, a black frame
-# out to the front weights, discs over the rear rims, big rounded fenders,
-# a high-backed seat and a silver roll bar.
+# out to the front weights, discs over the rear rims, its model's fenders
+# (big rounded ones, or short ones over the tires' tops), a high-backed
+# seat and a silver roll bar.
 # The weights show where the puller set them: suitcase weights on the
 # front bracket, wheel weights on the rear hubs, in proportion.
 #
 # The body pitches about the rear axle; the rear wheels turn at their
-# sides' speeds and the front wheels steer. Black smoke rises with the
-# throttle, heavier as the engine is pulled down, and the rear tires throw
-# dirt as they slip. Placed from the snapshot each frame; the wheels'
-# angles are only for drawing.
+# sides' speeds and the front wheels steer. Smoke rises with the fuel,
+# blacker the less completely it burns (more fuel than the turbo has
+# air for, and the engine pulled down), and more of it the more powerful
+# the engine; the rear tires throw dirt as they slip. Placed from the
+# snapshot each frame; the wheels' angles are only for drawing.
 class_name TractorView
 extends Node3D
 
@@ -128,6 +130,16 @@ const FLAT_FENDER_SLOPE := 0.4
 const FLAT_FENDER_SLOPE_RAD := 0.75
 const FLAT_FENDER_THICKNESS_M := 0.04
 const FLAT_FENDER_LAMP_BACK_M := 0.1
+# A short fender: an arc over the top of the tire, from this angle ahead
+# of the axle to this one behind it (0 straight ahead, π/2 straight up)
+# [rad], this close over the tire and this much wider than it [m]; the
+# round and wide fenders' arc runs from the cab to the front of the wheel.
+const SHORT_FENDER_FROM_RAD := 0.85
+const SHORT_FENDER_TO_RAD := 2.15
+const SHORT_FENDER_GAP_M := 0.07
+const SHORT_FENDER_WIDER_M := 0.04
+const ARC_FENDER_FROM_RAD := 0.25
+const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
 # towards the driver [m, rad]; turned this many times the front wheels'
 # angle (the steering box's ratio).
@@ -191,6 +203,24 @@ const DISC_CLEAR_OF_CAP_M := 0.005
 # Slip above which the rear tires throw dirt, and where they throw most.
 const DIRT_FROM_SLIP := 0.08
 const DIRT_FULL_SLIP := 0.5
+# The smoke: an engine of SMOKE_REFERENCE_POWER_W (the farm stock
+# class's) makes SMOKE_PUFFS puffs over their lifetime; a more powerful
+# one burns more fuel, so more and bigger puffs, as the square root of
+# its power, up to SMOKE_SIZE_MAX times as much [W, puffs].
+const SMOKE_REFERENCE_POWER_W := 68000.0
+const SMOKE_PUFFS := 60
+const SMOKE_SIZE_MAX := 3.5
+# How black the smoke burns (soot, 0 to 1) at full fuel: some always, more
+# while the turbo lags behind the fuel (too little air), more as the load
+# pulls the engine down to where it burns worst.
+const SOOT_BASE := 0.3
+const SOOT_RICH := 0.5
+const SOOT_LUGGING := 0.35
+# The smoke's shade from clean (grey) to sooty (black), as a share of
+# SMOKE's; and below this fuel the stack shows nothing.
+const SMOKE_CLEAN_SHADE := 3.0
+const SMOKE_SOOTY_SHADE := 0.35
+const SMOKE_FROM_FUEL := 0.05
 # Speed from which the rolling tires raise dust [m/s].
 const DUST_FROM_SPEED_M_S := 0.3
 
@@ -240,6 +270,12 @@ var _tread: Dictionary = TREADS["cut"]
 var _rear_radius_m := 1.0
 var _front_radius_m := 0.5
 var _rated_rad_s := 230.0
+# How much more smoke than the reference engine's this one makes
+# (smoke_size_of()).
+var smoke_size := 1.0
+# Whether the engine has a turbo (a full boost): only then can it lag
+# behind the fuel.
+var _turbo := true
 # The steering wheel, turned about its own axis, and the gauges' needles.
 var _steering_wheel := Node3D.new()
 var _rev_needle := Node3D.new()
@@ -284,6 +320,8 @@ func build(d: Dictionary) -> void:
 		_built_for = built_for
 		_build_body(d)
 	_show_weights(d)
+	_size_smoke(TractorView.smoke_size_of(float(d.get("max_net_power_w", 0.0))))
+	_turbo = float(d.get("full_boost_bar", 1.0)) > 0.0
 
 
 # The look and the sizes the tractor is drawn from; the weights are not.
@@ -1034,15 +1072,24 @@ func _flat_slope_rad(flat_m: float, end_m: float, end: float) -> float:
 	return minf(FLAT_FENDER_SLOPE_RAD, atan2(maxf(end * end_m, 0.0), clear_m))
 
 
-# Fenders over the rear wheels: an arc of panels from the cab to the front
-# of the wheel.
-# The model's fenders: round (the arc), wide (an arc past the tire's
-# sides, with a lamp at its front) or flat (a modern tractor's: a flat top
-# over the wheel and a short slope down at each end).
+# Fenders over the rear wheels, as the model has them: round (an arc of
+# panels from the cab to the front of the wheel), wide (that arc past the
+# tire's sides, with a lamp at its front), short (a small arc over the
+# tire's top, barely wider than it, as on a pulling tractor) or flat (a
+# modern tractor's: a flat top over the wheel and a short slope down at
+# each end).
 func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void:
-	var radius_m := _rear_radius_m + 0.12
 	var kind: String = _style["fenders"]
-	var width_m := rear_width_m + (0.1 if kind != "wide" else 0.24)
+	var short := kind == "short"
+	var radius_m := _rear_radius_m + (SHORT_FENDER_GAP_M if short else 0.12)
+	var width_m := rear_width_m + (0.1 if kind == "round" or kind == "flat"
+			else 0.24 if kind == "wide" else SHORT_FENDER_WIDER_M)
+	var from_rad := SHORT_FENDER_FROM_RAD if short else ARC_FENDER_FROM_RAD
+	var to_rad := SHORT_FENDER_TO_RAD if short else ARC_FENDER_TO_RAD
+	# As many panels for the arc's length: as close together on a short one.
+	if short:
+		panels = maxi(3, roundi(panels * (to_rad - from_rad)
+				/ (ARC_FENDER_TO_RAD - ARC_FENDER_FROM_RAD)))
 	for side: float in [-1.0, 1.0]:
 		var y_m := side * (rear_track_m / 2.0 + (0.0 if kind != "wide" else 0.04))
 		if kind == "flat":
@@ -1083,8 +1130,9 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 			_body.add_child(lamp)
 			continue
 		for i in panels:
-			var angle := lerpf(0.25, PI - 0.55, (float(i) + 0.5) / panels)
-			var panel := Art.box(Vector3(width_m, 0.03, radius_m * PI / panels * 0.75),
+			var angle := lerpf(from_rad, to_rad, (float(i) + 0.5) / panels)
+			var panel := Art.box(Vector3(width_m, 0.03, radius_m * PI / panels * 0.75
+					* (to_rad - from_rad) / (ARC_FENDER_TO_RAD - ARC_FENDER_FROM_RAD)),
 					look.paint, 0.35)
 			panel.material_override = Art.paint(look.paint)
 			panel.position = TrackSpace.point(radius_m * cos(angle), y_m, radius_m * sin(angle))
@@ -1279,7 +1327,7 @@ func _add_smoke(wheelbase_m: float) -> void:
 		_body.add_child(cap)
 	var out: Vector3 = places[0]
 	_smoke.position = TrackSpace.point(out.x, out.y, out.z + length_m / 2.0)
-	_smoke.amount = 60
+	_smoke.amount = SMOKE_PUFFS
 	_smoke.lifetime = 2.2
 	_smoke.emitting = false
 	_smoke.local_coords = false
@@ -1310,6 +1358,38 @@ func _add_smoke(wheelbase_m: float) -> void:
 	_smoke.color_ramp = fade
 	_smoke.mesh = Art.puff_mesh(0.7)
 	_body.add_child(_smoke)
+
+
+# The smoke for an engine `size` times the reference's (smoke_size_of()):
+# as many more puffs, each bigger and blown out faster as its square root.
+# Set again with the engine (upgrades change it), the body built or not.
+func _size_smoke(size: float) -> void:
+	if is_equal_approx(size, smoke_size) and _smoke.amount == roundi(SMOKE_PUFFS * size):
+		return
+	smoke_size = size
+	_smoke.amount = roundi(SMOKE_PUFFS * size)
+	var grow := sqrt(size)
+	_smoke.scale_amount_min = 0.7 * grow
+	_smoke.scale_amount_max = 1.1 * grow
+	_smoke.initial_velocity_min = 1.5 * grow
+
+
+# How much more smoke than the reference engine's an engine of
+# `max_net_power_w` makes, from 1 (the reference's or less, or not
+# known) to SMOKE_SIZE_MAX.
+static func smoke_size_of(max_net_power_w: float) -> float:
+	return clampf(sqrt(maxf(max_net_power_w, 0.0) / SMOKE_REFERENCE_POWER_W), 1.0,
+			SMOKE_SIZE_MAX)
+
+
+# How black the smoke is, 0 (clean) to 1: the fuel burnt, the more so with
+# too little boost for it (an engine with a `turbo` only: one without
+# never had more air to wait for) and the engine lugging (0 to 1, from its
+# rated speed down to the stall).
+static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true) -> float:
+	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
+	return clampf(clampf(fuel, 0.0, 1.0) * (SOOT_BASE + SOOT_RICH * lagging
+			+ SOOT_LUGGING * clampf(lugging, 0.0, 1.0)), 0.0, 1.0)
 
 
 func _add_dirt(side_m: float, axle_height_m: float) -> void:
@@ -1483,19 +1563,22 @@ func show_cockpit(s: Dictionary) -> void:
 	_boost_needle.rotation.z = NEEDLE_SWEEP_RAD * (0.5 - boost)
 
 
-# More smoke with more throttle, and blacker as the sled pulls the engine
-# down from its rated speed towards the stall.
+# More smoke with more fuel, and blacker the less of it burns (soot()): a
+# turbo still spooling up or the sled pulling the engine down towards the
+# stall.
 func _show_smoke(s: Dictionary) -> void:
 	var throttle: float = s["throttle"]
+	var fuel := float(s.get("fuel", throttle))
 	var running: bool = s["engine_running"]
 	var omega: float = s["engine_omega_rad_s"]
 	var lugging := clampf((_rated_rad_s - omega) / maxf(_rated_rad_s - _stall_rad_s, 1.0), 0.0, 1.0)
-	_smoke.emitting = running and throttle > 0.05
+	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo)
+	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
 	# The ramp fades each puff out; this sets how dark and thick it starts.
-	var thick := clampf(0.25 + 0.75 * throttle * (0.4 + 0.6 * lugging), 0.0, 1.0)
-	var shade := lerpf(1.3, 0.45, lugging)
+	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
+	var shade := lerpf(SMOKE_CLEAN_SHADE, SMOKE_SOOTY_SHADE, black)
 	_smoke.color = Color(shade, shade, shade, thick)
-	_smoke.initial_velocity_max = 1.5 + 2.5 * throttle
+	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * sqrt(smoke_size)
 
 
 static func _box_mesh(size: Vector3) -> BoxMesh:
