@@ -322,6 +322,32 @@ private:
     std::array<Standing, kMaxPullers> standings_{};
 };
 
+/// A practice sled is set at most this many of the operator's steps
+/// lighter or heavier than as set (practice_sled()).
+inline constexpr int kMostPracticeSteps = 10;
+
+/// A practice pull's sled, `steps` steps heavier than `sled` (negative:
+/// lighter), the three things a sled operator changes all together: each
+/// step the pull-off step's weight in the box, its knives and their depth
+/// (Params::pull_off_step), and the push-down what the operator reckons a
+/// step is worth (Rules::step_m) earlier. Unlike the competition's steps
+/// (sled::heavier() moves no push-down; the lighter steps take weight out
+/// only once the knives and push-down are used up), every step changes
+/// all three while it can. Held to what the sled can take
+/// (sled::adjusted()).
+[[nodiscard]] sled::Params practice_sled(const sled::Params& sled, const Rules& rules,
+                                         int steps) noexcept;
+
+/// How far a practice sled can be set from `sled`: the lightest and the
+/// heaviest steps (practice_sled()) that change it from the step before
+/// for a pull to `rules`' furthest distance, at most kMostPracticeSteps
+/// each way.
+struct PracticeSteps {
+    int lightest = 0;
+    int heaviest = 0;
+};
+[[nodiscard]] PracticeSteps practice_steps(const sled::Params& sled, const Rules& rules) noexcept;
+
 /// The field's pullers in a random order for `seed`.
 [[nodiscard]] std::array<int, kMaxPullers> running_order(int count, std::uint64_t seed) noexcept;
 

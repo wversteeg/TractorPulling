@@ -19,9 +19,9 @@
 extends SceneTree
 
 const CAREER := "res://tests/data/practice_career.toml"
-# How much heavier than set the practice sled is asked for, to follow it
-# to another track [kg].
-const PRACTICE_HEAVIER_KG := 500.0
+# How many steps heavier than set the practice sled is asked for, to
+# follow it to another track.
+const PRACTICE_HEAVIER_STEPS := 2
 const LADDER := "res://tests/data/practice_ladder.toml"
 const SEED := 2026
 # The test garage's start money (tests/data/practice_garage.toml).
@@ -473,30 +473,42 @@ func _play() -> void:
 	_expect(start.visible and not setup.visible, "back to the start screen")
 
 	# A practice pull, with "again" and "menu", and back to the start. The
-	# pit board sets the practice sled's weight: slid to its lightest, the
-	# practice pull's sled is that heavy.
+	# pit board sets the practice sled in the operator's steps: slid to its
+	# lightest, the sled is lighter, with fewer knives or a later
+	# push-down; heavier, the other way.
 	_tap(start.practice_button)
 	await _frames(2)
 	_expect(setup.visible and setup.ballast_slider.value == 0.0, "the setting kept")
 	var sled := event.get_practice_sled()
-	_expect(setup.sled_slider.is_visible_in_tree() and float(sled["min_kg"]) < float(sled["kg"])
-			and float(sled["kg"]) < float(sled["max_kg"]) and sled["kg"] == sled["set_kg"],
-			"the practice sled as its operator set it: %s" % sled)
+	_expect(setup.sled_slider.is_visible_in_tree() and int(sled["steps"]) == 0
+			and int(sled["lightest"]) < 0 and int(sled["heaviest"]) > 0
+			and setup.sled_slider.ticks.size() == int(sled["heaviest"]) - int(sled["lightest"]) + 1,
+			"the practice sled as its operator set it, in steps: %s" % sled)
 	_slide_to_start(setup.sled_slider)
 	await _frames(2)
-	sled = event.get_practice_sled()
-	_expect(sled["kg"] == sled["min_kg"] and setup.sled_slider.ticks.size() > 2,
-			"the practice sled at its lightest: %s" % sled)
-	event.set_practice_sled(float(sled["set_kg"]))
-	setup.show_sled(event.get_practice_sled())
-	_expect(event.get_practice_sled()["kg"] == sled["set_kg"], "back to its operator's setting")
-	# Heavier than set by the event's track: as much heavier on another
-	# track's sled (within its box); kept until the next event.
-	event.set_practice_sled(float(sled["set_kg"]) + PRACTICE_HEAVIER_KG)
+	var light := event.get_practice_sled()
+	_expect(light["steps"] == light["lightest"] and float(light["kg"]) <= float(sled["kg"])
+			and (int(light["knives"]) < int(sled["knives"])
+			or float(light["pushdown_m"]) > float(sled["pushdown_m"])
+			or float(light["pushdown_m"]) < 0.0),
+			"the practice sled at its lightest: %s" % light)
+	event.set_practice_sled(PRACTICE_HEAVIER_STEPS)
+	var heavy := event.get_practice_sled()
+	_expect(heavy["steps"] == PRACTICE_HEAVIER_STEPS and float(heavy["kg"]) >= float(sled["kg"])
+			and int(heavy["knives"]) >= int(sled["knives"]),
+			"two steps heavier: %s" % heavy)
+	# The same steps on another track's sled; kept until the next event.
 	var other_path: String = (_pull.call("practice_tracks") as PackedStringArray)[0]
 	var other := event.get_practice_sled(other_path)
-	_expect(is_equal_approx(float(other["kg"]), minf(float(other["set_kg"]) + PRACTICE_HEAVIER_KG,
-			float(other["max_kg"]))), "as much heavier on another track's sled: %s" % other)
+	_expect(int(other["steps"]) == mini(PRACTICE_HEAVIER_STEPS, int(other["heaviest"])),
+			"as many steps heavier on another track's sled: %s" % other)
+	_expect(SetupScreen.sled_words({"steps": 0, "kg": 5600.0, "knives": 1, "pushdown_m": 65.0})
+			== "As set · 5.60 t · 1 knife · push-down 65 m"
+			and SetupScreen.sled_words({"steps": 8, "kg": 9600.0, "knives": 9, "pushdown_m": 0.0})
+			== "+8 steps · 9.60 t · 9 knives · push-down 0 m"
+			and SetupScreen.sled_words({"steps": -1, "kg": 5100.0, "knives": 0, "pushdown_m": -1.0})
+			== "-1 step · 5.10 t · 0 knives · no push-down", "the sled in words")
+	setup.show_sled(event.get_practice_sled())
 	_tap(setup.pull_button)
 	await _frames(2)
 	_expect(controls.visible and controls.restart_button.visible and controls.menu_button.visible,
@@ -608,7 +620,7 @@ func _play() -> void:
 	_expect(info.get("index", -1) == 1 and info.get("name", "") == "Practice, firm loam",
 			"the next event: %s" % info)
 	var next_sled := event.get_practice_sled()
-	_expect(next_sled["kg"] == next_sled["set_kg"],
+	_expect(int(next_sled["steps"]) == 0,
 			"the practice sled as its operator sets it at the next event: %s" % next_sled)
 
 	await _relaunch(event.get_season_standings(), event.get_tuning(), event.get_garage())

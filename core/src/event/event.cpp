@@ -58,6 +58,15 @@ sled::Params lighter(const sled::Params& sled, int steps, double step_m, double 
     return out;
 }
 
+// Whether two settings of a sled pull alike to `end_m`: the same box,
+// knives and push-down, a push-down past `end_m` as none.
+bool pulls_alike(const sled::Params& a, const sled::Params& b, double end_m) noexcept {
+    const double a_pushdown_m = std::min(a.pushdown_start_m, end_m);
+    const double b_pushdown_m = std::min(b.pushdown_start_m, end_m);
+    return a.box_mass_kg == b.box_mass_kg && a.knives.count == b.knives.count &&
+           a.knives.depth_m == b.knives.depth_m && a_pushdown_m == b_pushdown_m;
+}
+
 bool running_order_valid(std::span<const int> order) noexcept {
     if (order.empty() || order.size() > static_cast<std::size_t>(kMaxPullers)) {
         return false;
@@ -667,6 +676,30 @@ std::array<int, kMaxPullers> running_order(int count, std::uint64_t seed) noexce
         std::swap(order[static_cast<std::size_t>(i)], order[static_cast<std::size_t>(j)]);
     }
     return order;
+}
+
+sled::Params practice_sled(const sled::Params& sled, const Rules& rules, int steps) noexcept {
+    sled::Adjustment step = sled.pull_off_step;
+    step.pushdown_earlier_m = rules.step_m;
+    return sled::adjusted(sled, step, steps);
+}
+
+PracticeSteps practice_steps(const sled::Params& sled, const Rules& rules) noexcept {
+    // Every step is looked at, not only up to the first that changes
+    // nothing: a push-down past the furthest distance comes into play a
+    // few steps heavier.
+    PracticeSteps out;
+    for (int step = 1; step <= kMostPracticeSteps; ++step) {
+        if (!pulls_alike(practice_sled(sled, rules, step - 1), practice_sled(sled, rules, step),
+                         rules.max_distance_m)) {
+            out.heaviest = step;
+        }
+        if (!pulls_alike(practice_sled(sled, rules, 1 - step), practice_sled(sled, rules, -step),
+                         rules.max_distance_m)) {
+            out.lightest = -step;
+        }
+    }
+    return out;
 }
 
 }  // namespace tp::event
