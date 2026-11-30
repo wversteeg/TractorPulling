@@ -310,7 +310,7 @@ func _ready() -> void:
 		setup_screen.show_values(event.get_tuning()))
 	setup_screen.start_changed.connect(func(y_m: float) -> void: event.set_start(y_m))
 	setup_screen.sled_changed.connect(func(total_kg: float) -> void:
-		event.set_practice_sled(total_kg))
+		event.set_practice_sled(total_kg, _practice_track_path()))
 	setup_screen.pull_requested.connect(func() -> void:
 		_save_season()
 		if practice:

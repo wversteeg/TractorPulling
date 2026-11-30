@@ -484,8 +484,9 @@ func _play() -> void:
 	sled = event.get_practice_sled()
 	_expect(sled["kg"] == sled["min_kg"] and setup.sled_slider.ticks.size() > 2,
 			"the practice sled at its lightest: %s" % sled)
-	event.set_practice_sled(0.0)
+	event.set_practice_sled(float(sled["set_kg"]))
 	setup.show_sled(event.get_practice_sled())
+	_expect(event.get_practice_sled()["kg"] == sled["set_kg"], "back to its operator's setting")
 	_tap(setup.pull_button)
 	await _frames(2)
 	_expect(controls.visible and controls.restart_button.visible and controls.menu_button.visible,
