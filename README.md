@@ -401,7 +401,7 @@ better than a new career's to the class's limit, from 3200 kg to the
 class's weight, drawbars from 0.38 to 0.50 m, governors from 2200 to
 2500 rpm rated, and a powershift step of one gear or none
 (`hitch_height_m`, `rated_rpm`, `load_downshift_gears`). Each picks a gear
-from 5th to 7th for the day's track. The sled operator sets the sled for the field,
+from 4th to 5th for the day's track. The sled operator sets the sled for the field,
 counting a step as worth about 8 m (`step_m`: with the drag flat after the
 push-down, a small change goes a long way, so a wide field still gets one
 full pull or none in the first round). Where the player ends depends on

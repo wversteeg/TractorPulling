@@ -1197,7 +1197,7 @@ TEST(VehicleBrakes, SlipIsTheSideThatSlipsMore) {
 }
 
 // In a high gear, one brake can take more torque than the engine gives.
-TEST(VehicleBrakes, FullPedalInATopGearStallsTheEngine) {
+TEST(VehicleBrakes, FullPedalInTopGearStallsTheEngine) {
     Pull pull;
     pull.brake_left = 1.0;
     pull.run(8, 1000.0, false, 15.0);
