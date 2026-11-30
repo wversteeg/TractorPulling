@@ -11,6 +11,9 @@ What came out differently from the plan:
   (R-5) so the strongest stops at the main round's line, as in every
   class (docs/future_improvements.md, "Pull distances run short"). The
   full pull's time matches the video instead (about 12 s).
+- The class's drivers ease the throttle at 75 % slip, not 60 %: at 60 %
+  the engine's power was throttled away and the turbo, the dearest
+  part, was worth only 1 to 4 m.
 - Parts that fit any Supersport tractor carry over from the 3.6 t by
   name: the puller tires' grip, the free weight and the hitch. The
   engines, their builds, the final drives and the turbo (matched to the

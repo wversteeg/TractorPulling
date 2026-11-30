@@ -636,7 +636,18 @@ each a season with its own field of rivals, on the class's one tractor:
   as the 3.6 t's at promo (€ 4,090 for a win) and about 10 % more at top
   (€ 6,280). Fully built on the stock turbo it full-pulls its top
   sled in about 12 s from the sled moving (a top tractor's video: about
-  12 to 13 s), the front tires nearly unloaded all the way.
+  12 to 13 s), the front tires nearly unloaded all the way. Its drivers
+  let the tires spin to 75 % slip before easing the throttle (the
+  other classes' 60 %): at 60 % a built engine's power was throttled
+  away and the turbo was worth 1 to 4 m; at 75 % the top turbo is worth
+  about 5 m on the 9.0 l and 8 to 12 m on the 8.36 l on a heavy sled,
+  the wheels spinning at 50 to 73 km/h through the middle of the track.
+  The puller tires' grip is still worth the most (45 to 55 m from used
+  to hand cut). A player bringing a built 3.6 t's tires, weights and
+  hitch finishes second, then first at promo, and at top 12th, 7th and,
+  fully built, champion in the third season. The best front weight is
+  where the front just floats (under 1° on average, a few degrees at
+  most): 30 kg either side costs 0.2 to 1 m.
 
 ## Upgrades (game choice)
 
