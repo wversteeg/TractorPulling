@@ -881,10 +881,7 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
     for (const tp::season::Standing& s : championship->standings()) {
         // A mixed field (field::Variation::alternate): the pullers on the
         // other tractor's tires marked.
-        const bool other_tires =
-            base.variation.alternate &&
-            field->pullers.at(static_cast<std::size_t>(s.puller)).tractor.rear_tire.tread ==
-                base.variation.alternate->rear_tire.tread;
+        const bool other_tires = field->pullers.at(static_cast<std::size_t>(s.puller)).alternate;
         std::cout << "  " << std::setw(4) << s.place << ".  #" << std::setw(2) << s.puller + 1
                   << (other_tires ? "*" : " ") << " " << std::setw(6) << s.points << "  "
                   << std::setw(4) << s.wins << "  ";

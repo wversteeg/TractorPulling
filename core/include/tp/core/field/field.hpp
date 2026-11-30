@@ -22,6 +22,8 @@ struct Puller {
     driver::Plan driver;
     /// How often the driver picks the best gear for the day's track, 0 to 1.
     double track_reading = 1.0;
+    /// Drawn from the field's other tractor (Variation::alternate).
+    bool alternate = false;
 };
 
 struct Range {
@@ -77,6 +79,10 @@ struct Variation {
     double alternate_share = 0.0;
     std::optional<vehicle::Params> alternate;
     Range alternate_traction_limit;
+    /// How the other tractor's drivers handle wheelspin (driver::Plan::
+    /// spin_fuel): a farm tire smears spun, so its drivers back right off
+    /// the fuel; the reference driver's when not set.
+    std::optional<double> alternate_spin_fuel;
 };
 
 /// How one pull differs from the next for the same puller: the spot on the
@@ -109,6 +115,11 @@ enum class ParamError : std::uint8_t {
     /// A boost pressure the reference engine cannot take
     /// (engine::with_boost_pressure).
     kBoostOutOfRange,
+    /// The field's other tractor (Variation::alternate): its share not
+    /// within [0, 1], or set without the tractor, its grip range or a spin
+    /// fuel within [0, 1]; or a tractor, governor or turbo the field's
+    /// ranges and the class rules do not take, as the reference.
+    kAlternate,
 };
 
 /// The first `count` pullers are the field; the rest are unused copies of

@@ -257,7 +257,8 @@ TEST(NoAllocation, AnEventWithAPlayer) {
                                      .boost_pressure_pa = {},
                                      .alternate_share = 0.0,
                                      .alternate = std::nullopt,
-                                     .alternate_traction_limit = {}};
+                                     .alternate_traction_limit = {},
+                                     .alternate_spin_fuel = std::nullopt};
     const std::optional<field::Field> field =
         field::generate(reference, variation, rules::testing::ntto_standard_3500(), kPullers, 1);
     const event::Rules rules{.full_pull_m = 100.0,

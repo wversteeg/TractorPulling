@@ -55,6 +55,7 @@ track_reading = [0.5, 0.9]
 alternate_tractor = "../tractors/supersport_3600_farm.toml"
 alternate_share = 0.4
 alternate_traction_limit = [0.750, 0.800]
+alternate_spin_fuel = 0.0                # farm tires smear spun: right off the fuel
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s

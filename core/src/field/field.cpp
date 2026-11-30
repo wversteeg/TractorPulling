@@ -80,8 +80,7 @@ std::optional<Puller> draw(const Puller& reference, const Variation& variation,
     // Draw every value first, so that a clamp never changes the sequence.
     const bool two_kinds = variation.alternate_share > 0.0 && variation.alternate.has_value();
     const bool alternated = two_kinds && random.uniform() < variation.alternate_share;
-    const vehicle::Params& base =
-        alternated && variation.alternate ? *variation.alternate : reference.tractor;
+    const vehicle::Params& base = alternated ? *variation.alternate : reference.tractor;
     const double torque_scale =
         random.uniform(variation.torque_scale.low, variation.torque_scale.high);
     const double mass_kg = random.uniform(variation.mass_kg.low, variation.mass_kg.high);
@@ -143,6 +142,10 @@ std::optional<Puller> draw(const Puller& reference, const Variation& variation,
     puller.tractor.rear_tire.traction.limit = traction_limit;
     puller.driver.clutch_slip_in_s = slip_in_s;
     puller.track_reading = track_reading;
+    puller.alternate = alternated;
+    if (alternated && variation.alternate_spin_fuel) {
+        puller.driver.spin_fuel = *variation.alternate_spin_fuel;
+    }
     puller.driver.downshift_share = downshift_share;
     if (variation.hitch_height_m.high > 0.0) {
         puller.tractor.chassis.hitch_height_m =
@@ -171,26 +174,10 @@ std::array<Puller, sizeof...(I)> copies(const Puller& puller,
 
 namespace {
 
-// A field's second tractor (Variation::alternate): its share a fraction,
-// and when set, a valid tractor with the field's gears and a grip range.
-std::optional<ParamError> alternate_error(const Variation& variation) noexcept {
-    if (!std::isfinite(variation.alternate_share) || variation.alternate_share < 0.0 ||
-        variation.alternate_share > 1.0) {
-        return ParamError::kRangeOutOfOrder;
-    }
-    if (variation.alternate_share > 0.0 &&
-        (!variation.alternate || vehicle::validate(*variation.alternate) ||
-         static_cast<int>(variation.alternate->driveline.gear_count) < variation.highest_gear ||
-         variation.alternate_traction_limit.low <= 0.0)) {
-        return ParamError::kReference;
-    }
-    return std::nullopt;
-}
-
-}  // namespace
-
-std::optional<ParamError> validate(const Puller& reference, const Variation& variation,
-                                   const rules::ClassRules& class_rules, int count) noexcept {
+// validate() for one kind of tractor: the field's ranges against the
+// reference and the class rules.
+std::optional<ParamError> validate_kind(const Puller& reference, const Variation& variation,
+                                        const rules::ClassRules& class_rules, int count) noexcept {
     const std::array ranges = {variation.torque_scale,      variation.mass_kg,
                                variation.traction_limit,    variation.clutch_slip_in_s,
                                variation.track_reading,     variation.downshift_share,
@@ -229,9 +216,6 @@ std::optional<ParamError> validate(const Puller& reference, const Variation& var
         driver::validate(reference.driver, gear_count)) {
         return ParamError::kReference;
     }
-    if (const auto error = alternate_error(variation)) {
-        return error;
-    }
     // The engine takes every governor drawn: the range's ends are enough,
     // since an engine valid at both is valid between.
     const Range& rated = variation.rated_omega_rad_s;
@@ -245,6 +229,45 @@ std::optional<ParamError> validate(const Puller& reference, const Variation& var
         return ParamError::kBoostOutOfRange;
     }
     return std::nullopt;
+}
+
+// A field's second tractor (Variation::alternate): its share a fraction,
+// and when set, a tractor with its grip range and spin fuel that the
+// field's ranges and the class rules take, as the reference.
+std::optional<ParamError> alternate_error(const Puller& reference, const Variation& variation,
+                                          const rules::ClassRules& class_rules,
+                                          int count) noexcept {
+    if (!std::isfinite(variation.alternate_share) || variation.alternate_share < 0.0 ||
+        variation.alternate_share > 1.0) {
+        return ParamError::kAlternate;
+    }
+    if (variation.alternate_share == 0.0) {
+        return std::nullopt;
+    }
+    const std::optional<double> spin_fuel = variation.alternate_spin_fuel;
+    if (!variation.alternate || variation.alternate_traction_limit.low <= 0.0 ||
+        (spin_fuel && (!std::isfinite(*spin_fuel) || *spin_fuel < 0.0 || *spin_fuel > 1.0))) {
+        return ParamError::kAlternate;
+    }
+    // The other tractor as the reference: one kind, the same ranges.
+    Puller other = reference;
+    other.tractor = *variation.alternate;
+    Variation one_kind = variation;
+    one_kind.alternate_share = 0.0;
+    one_kind.traction_limit = variation.alternate_traction_limit;
+    return validate_kind(other, one_kind, class_rules, count).has_value()
+               ? std::optional<ParamError>{ParamError::kAlternate}
+               : std::nullopt;
+}
+
+}  // namespace
+
+std::optional<ParamError> validate(const Puller& reference, const Variation& variation,
+                                   const rules::ClassRules& class_rules, int count) noexcept {
+    if (const auto error = validate_kind(reference, variation, class_rules, count)) {
+        return error;
+    }
+    return alternate_error(reference, variation, class_rules, count);
 }
 
 std::optional<Field> generate(const Puller& reference, const Variation& variation,

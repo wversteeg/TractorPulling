@@ -89,6 +89,11 @@ FieldError describe(field::ParamError error) {
             return {"event.field.boost_bar",
                     "the reference engine cannot take it: it must have a boost pressure and "
                     "take a bigger turbo ([engine.turbo.bigger])"};
+        case ParamError::kAlternate:
+            return {"event.field.alternate_tractor",
+                    "alternate_share within [0, 1], and when above 0 the tractor, "
+                    "alternate_traction_limit and an alternate_spin_fuel within [0, 1]; the "
+                    "field's ranges and the class rules must take the tractor as the reference"};
     }
     return {"event.field", "invalid"};
 }
@@ -122,6 +127,9 @@ std::string read_alternate(detail::Reader& reader, field::Variation& variation) 
     }
     variation.alternate_share = reader.number("event.field.alternate_share");
     variation.alternate_traction_limit = range(reader, "event.field.alternate_traction_limit");
+    if (reader.has("event.field.alternate_spin_fuel")) {
+        variation.alternate_spin_fuel = reader.number("event.field.alternate_spin_fuel");
+    }
     return reader.text("event.field.alternate_tractor");
 }
 
@@ -276,6 +284,7 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
         .alternate_share = 0.0,
         .alternate = std::nullopt,
         .alternate_traction_limit = {},
+        .alternate_spin_fuel = std::nullopt,
     };
     const std::string alternate_path = read_alternate(reader, variation);
     const field::PullToPull pull_to_pull{

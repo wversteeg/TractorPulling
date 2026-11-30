@@ -243,6 +243,7 @@ TEST(EventLoader, ReadsAMixedField) {
     }
     EXPECT_NE(v.alternate->rear_tire.tread, promo.value().reference.tractor.rear_tire.tread);
     EXPECT_LT(v.alternate_traction_limit.high, v.traction_limit.low);
+    EXPECT_EQ(v.alternate_spin_fuel, 0.0) << "farm tires: right off the fuel";
     EXPECT_EQ(promo.value().game.guest_variation.alternate_share, 0.0);
     const auto top =
         load_event(std::filesystem::path{TP_DATA_DIR} / "events" / "supersport_3600_top.toml");

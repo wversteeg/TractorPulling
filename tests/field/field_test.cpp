@@ -42,7 +42,8 @@ constexpr Variation kVariation{.torque_scale = {.low = 0.95, .high = 1.03},
                                .boost_pressure_pa = {},
                                .alternate_share = 0.0,
                                .alternate = std::nullopt,
-                               .alternate_traction_limit = {}};
+                               .alternate_traction_limit = {},
+                               .alternate_spin_fuel = std::nullopt};
 
 Field field_of(int count, std::uint64_t seed, const Variation& variation = kVariation) {
     const auto field = generate(reference(), variation, ntto_standard_3500(), count, seed);
@@ -203,6 +204,7 @@ TEST(Field, AMixedFieldDrawsBothTractors) {
     v.alternate_share = 0.5;
     v.alternate = vehicle::testing::reference_params();
     v.alternate_traction_limit = {.low = 0.60, .high = 0.65};
+    v.alternate_spin_fuel = 0.0;
     ASSERT_EQ(validate(reference(), v, ntto_standard_3500(), 30), std::nullopt);
     const std::optional<Field> field = generate(reference(), v, ntto_standard_3500(), 30, 11);
     if (!field) {
@@ -213,14 +215,21 @@ TEST(Field, AMixedFieldDrawsBothTractors) {
     for (int i = 0; i < field->count; ++i) {
         const double limit =
             field->pullers.at(static_cast<std::size_t>(i)).tractor.rear_tire.traction.limit;
+        const Puller& puller = field->pullers.at(static_cast<std::size_t>(i));
         const bool alternate = limit <= 0.65;
+        EXPECT_EQ(puller.alternate, alternate);
         EXPECT_TRUE(alternate || (limit >= 0.90 && limit <= 0.95)) << limit;
+        EXPECT_EQ(puller.driver.spin_fuel, alternate ? 0.0 : reference().driver.spin_fuel)
+            << "the other tractor's drivers handle spin their own way";
         other += alternate ? 1 : 0;
     }
     EXPECT_GT(other, 5);
     EXPECT_LT(other, 25);
+    v.alternate_spin_fuel = 1.5;
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate);
+    v.alternate_spin_fuel = 0.0;
     v.alternate.reset();
-    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kReference)
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate)
         << "a share without the other tractor";
 }
 
