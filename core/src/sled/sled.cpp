@@ -263,13 +263,6 @@ Params adjusted(const Params& params, const Adjustment& adjustment, int times) n
     return out;
 }
 
-Params with_total_mass(const Params& params, double total_kg) noexcept {
-    if (!std::isfinite(total_kg)) {
-        return params;
-    }
-    return adjusted(params, Adjustment{.box_mass_kg = total_kg - total_mass_kg(params)});
-}
-
 Params heavier(const Params& params, int steps) noexcept {
     return adjusted(params, params.pull_off_step, steps);
 }

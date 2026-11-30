@@ -798,5 +798,36 @@ TEST(Event, RejectsGuestsWithoutCompetitors) {
     EXPECT_TRUE(Event::create(kRules, sled, order, 2).has_value());
 }
 
+// A practice sled steps as the operator does: heavier, more in the box,
+// more knives and the push-down earlier, each a step's worth; lighter the
+// other way; within what the sled takes, and only as far as a step still
+// changes it.
+TEST(PracticeSled, StepsAsTheOperatorDoes) {
+    const sled::Params sled = sled::testing::reference_params();
+    const sled::Params heavier = practice_sled(sled, kRules, 2);
+    EXPECT_EQ(heavier.box_mass_kg, std::min(sled.box_mass_kg + 2.0 * sled.pull_off_step.box_mass_kg,
+                                            sled.box_max_mass_kg));
+    EXPECT_EQ(heavier.knives.count, sled.knives.count + 2 * sled.pull_off_step.knives);
+    EXPECT_DOUBLE_EQ(heavier.pushdown_start_m, sled.pushdown_start_m - 2.0 * kRules.step_m);
+    const sled::Params lighter = practice_sled(sled, kRules, -1);
+    EXPECT_LE(lighter.box_mass_kg, sled.box_mass_kg);
+    EXPECT_DOUBLE_EQ(lighter.pushdown_start_m, sled.pushdown_start_m + kRules.step_m);
+    EXPECT_EQ(sled::validate(heavier), std::nullopt);
+    EXPECT_EQ(sled::validate(lighter), std::nullopt);
+    const PracticeSteps range = practice_steps(sled, kRules);
+    EXPECT_LT(range.lightest, 0);
+    EXPECT_GT(range.heaviest, 0);
+    EXPECT_GE(range.lightest, -kMostPracticeSteps);
+    EXPECT_LE(range.heaviest, kMostPracticeSteps);
+    for (const int end : {range.lightest, range.heaviest}) {
+        const sled::Params at = practice_sled(sled, kRules, end);
+        const sled::Params past = practice_sled(sled, kRules, end + (end < 0 ? -1 : 1));
+        if (end != -kMostPracticeSteps && end != kMostPracticeSteps) {
+            EXPECT_EQ(at.box_mass_kg, past.box_mass_kg) << end;
+            EXPECT_EQ(at.knives.count, past.knives.count) << end;
+        }
+    }
+}
+
 }  // namespace
 }  // namespace tp::event

@@ -80,6 +80,11 @@ package "tp::event" {
   class "event functions" as EventFns <<free functions>> {
     +validate(const Rules&) : optional<ParamError>
     +running_order(count, seed) : array<int, 32>
+    +practice_sled(const sled::Params&, const Rules&, steps) : sled::Params
+    +practice_steps(const sled::Params&, const Rules&) : PracticeSteps
+  }
+  class PracticeSteps <<struct>> {
+    +lightest, heaviest : int
   }
   Event *-- Rules
   Event ..> Pull
