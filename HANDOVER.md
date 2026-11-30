@@ -1,6 +1,6 @@
 # Handover: career balance
 
-State at 2026-11-30, after PRs #162, #163 and #164 were merged into `develop`.
+State at 2026-11-30, after PRs #162, #163, #164 and #166 were merged into `develop`.
 
 ## Merged
 
@@ -22,6 +22,9 @@ State at 2026-11-30, after PRs #162, #163 and #164 were merged into `develop`.
     - Supersport turbo at 6 bar €14,000 and at 7 bar €18,000.
 - **#163: the good buy is removed from the game.** `field::good_buy` stays as the career sim's way of buying.
 - **#164: Sport 4.5 top prizes ×2.0.** A top win pays €3,120.
+- **#166: carried levels capped; the sim plans the engine switch before every buy.**
+  - Upgrade levels carried by name (a class switch, a save) are capped at the garage's top. Before, Sport 4.5's free weight landed in the Supersport as stage 6 of 4.
+  - From a class's second level on, the sim plans the engine switch before every buy, so it stops building the 7.0 l at top.
 
 ## Career sim (`tp_pull career data/careers/tractor_path.toml`, about 35 min)
 
@@ -31,9 +34,9 @@ State at 2026-11-30, after PRs #162, #163 and #164 were merged into `develop`.
 | Sport 2.5 | Promo | 10 | 2 | — |
 | Sport 2.5 | Top | 9 | 4 | 1 |
 | Sport 4.5 | Promo | 11 | 2 | — |
-| Sport 4.5 | Top | 11 | 7 | 3 (2 wins, 94 % garage) |
+| Sport 4.5 | Top | 11 | 5 | 1 (3 wins, 100 % garage) |
 | Supersport | Promo | 12 | 2 | — |
-| Supersport | Top | 12 | 6 | 1 (6 wins, 74 % garage) |
+| Supersport | Top | 12 | 12 | 1 (9 wins, 88 % garage) |
 
 The targets:
 - season 1 of a level at the back;
@@ -42,18 +45,16 @@ The targets:
 
 ## Open
 
-1. **Bug: levels carried between classes are not clamped.** Upgrade levels carry over by name. Sport 4.5's "Free weight" has 6 stages, so the Supersport career shows it at stage 6 of 4. Clamp to the new class's top when switching class (`data::switch_class` or `garage`), add a test, and check what `garage::equipped` makes of a level past the top.
-2. **Supersport top ends at 74 %, not fully built.**
-   - It promotes on farm tires and the 7.0 l, so at top it first buys the puller tires and their grip, the tall drive, and the 6.06 l with its build.
-   - It also finishes the 7.0 l build at top before switching, because the switch is only planned at a season's start.
-   - Missing at the end: the turbo's 6 and 7 bar stages and the last 6.06 l build stage.
-   - Proposed: let the sim plan ahead before every purchase at top.
-3. **Sport 4.5 top season 3 is 3rd, not promoting.** The owner accepted this: a player can pull a 4th top season.
-4. **Promotion out of promo at 34–44 % of the fitted route.** The owner named about 50 %.
-5. **`field::good_buy` and the sim:**
+1. **Supersport top season 2 is the engine rebuild** (12th): the money goes into the 6.06 l early. The owner chose this; season 3 wins at 88 %.
+2. **Promotion out of promo at 34–44 % of the fitted route.** The owner named about 50 %.
+3. **Small follow-ups from the #166 review:**
+   - no refund when a save's garage has since lost stages (only for saves; on a class switch the stages stay on the parked tractor);
+   - a test that the sim spends nothing on the engine it will set aside;
+   - reflow the `plan_ahead` doc comment in `good_buy.hpp`.
+4. **`field::good_buy` and the sim:**
    - it falls back to the cheapest buy when a trial pull is refused, which hides errors;
-   - plan-ahead and the save-for ratio have no tests.
-6. **Physics:**
+   - the save-for ratio has no test.
+5. **Physics:**
    - the scripted driver's nose control (ease the throttle past about 3° of pitch);
    - softer landings on the heavy clay with the weights at 0.65 or further back.
 
