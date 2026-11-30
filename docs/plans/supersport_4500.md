@@ -55,8 +55,8 @@ bought in stages that widen its range:
 - **Wastegate:** the boost setting, up to what the fitted turbo allows.
 - **Water injection kit:** the water setting (the kit's stages: pump and
   nozzles, more flow).
-- **Data logger:** the log itself. Cheap; bought in the first season,
-  or fitted as the tractor comes (open question 3).
+- **Data logger:** fitted as the tractor comes (the review's advice on
+  open question 3): the class's lesson starts at its first pull.
 
 ### The pit board: engine settings
 
@@ -66,7 +66,7 @@ three settings, each a few named steps (open question 1):
 | Setting | Steps | Gain | Cost |
 |---|---|---|---|
 | **Fuel curve** | Low end / Even / Top end | More torque low down pulls through a heavy end; more at the top keeps the tires spinning on a firm track | Low end spins the tires at the launch; top end bogs when the revs sag |
-| **Boost** | Low / Mid / High (the wastegate's range) | More power once spooled | Boost comes later and slower; more heat in the charge air |
+| **Boost** | Low / Mid / High (the wastegate's cap on the fitted turbo) | More power at the top of the band | A higher cap is reached at higher revs (the turbo the same, its onset and lag unchanged); more heat in the charge air; more torque to spin the tires |
 | **Water** | Off / Low / Mid / High | Cooler charge air: the engine keeps its power to the end of the pull | Water displaces air and slows combustion: too much costs power all the way |
 
 The settings stay as set between pulls and events, as the weights do.
@@ -92,7 +92,7 @@ What each knob leaves in the log, and what the crew chief reads from it:
 | In the log | Cause | Try |
 |---|---|---|
 | Slip shoots up at the launch, then the speed drops | Too much torque low down for the track | Fuel curve towards the top end |
-| Rpm sags at 60 to 70 m and the boost falls with it | The engine bogs as the sled loads | Fuel curve towards the low end, less boost (it spools sooner) |
+| Rpm sags at 60 to 70 m and the boost falls with it | The engine bogs as the sled loads | Fuel curve towards the low end, or a shorter gear |
 | Charge air hot and the power fading at the end | Too little water | More water |
 | Flat, low power all the way, charge air cool | Too much water | Less water |
 | Rpm at the governor with high slip | Spinning out at the top | Less boost, or a shorter final drive |
@@ -137,24 +137,32 @@ is playable after step 1; the tuning comes after.
 
 A first-order model of the charge air behind the intercooler:
 
-- The compressor heats the air with the boost (its pressure ratio and an
-  efficiency); the intercooler takes out a share of it, and it **soaks
-  up heat over the pull**: its core warms with a time constant of a few
-  seconds, so it cools less towards the end of a 10 to 15 s pull.
+- The compressor heats the air with its real pressure ratio (ambient plus
+  the boost, over ambient) and an isentropic efficiency; so the engine's
+  `full_boost_pressure_pa`, today only for the gauge and allowed to be 0,
+  becomes required whenever the intercooler section is present, with the
+  ambient and reference temperatures (validated in `engine::validate`).
+- The intercooler takes out a share of that heat, and it **soaks up heat
+  over the pull**: its core warms with a time constant of a few seconds,
+  so it cools less towards the end of a 10 to 15 s pull. The decay uses
+  `tp::math`'s exp, not `std::exp`, for determinism across platforms.
 - Water in front of the compressor cools the air by its evaporation (a
   flow in kg/s against the air's), down to a floor; water past what
   evaporates displaces air and slows the burn: a torque loss growing
-  with the excess.
-- Hotter charge air is thinner: the engine's torque at full boost scales
-  with the air's density at the intake (a share per kelvin above the
-  reference, from the engine's data).
-- The state (the intercooler's temperature) is plain data in the engine
-  state; set at the start of a pull; integrated in the step, no
+  with the excess. (Water before the compressor also lowers the
+  compressor's work and outlet temperature; the first-order floor leaves
+  that out, noted in `docs/future_improvements.md`.)
+- Hotter charge air is thinner: by the ideal gas law the air's density,
+  and with it the torque at full boost, scales with T_ref / T (no
+  separate per-kelvin tuning value).
+- The state (the intercooler core's temperature) is plain data in the
+  engine state; set at the start of a pull; integrated in the step, no
   allocation.
-- Data-driven and shared: an engine without the new section keeps its
-  torque as now, bit for bit, so no other class's hashes change. Whether
-  the Sport and Supersport 3.6 t engines get it too is decided once it
-  works (it would make their pulls fade a little; re-pin then).
+- Hashes: `engine::hash_append` hashes the new state only for an engine
+  that has the model, so every other class's hashes stay as they are;
+  for an engine that has it, the state is hashed. Whether the Sport and
+  Supersport 3.6 t engines get the model too is decided once it works
+  (their pulls would fade a little; re-pin then).
 - Tests (physical properties): the temperature rises with boost and over
   time and settles; more water cools to the floor and no further; the
   torque falls with temperature and with excess water; an engine without
@@ -163,28 +171,43 @@ A first-order model of the charge air behind the intercooler:
 ### 3. Core and data: the engine settings (`vehicle::Tuning`, `tp::garage`)
 
 - `vehicle::Tuning` gains `fuel_curve` (-1 low end to 1 top end),
-  `boost_bar` (the wastegate) and `water_kg_s`; `as_built()` gives
-  today's engine, bit for bit.
-- The fuel curve tilts the torque curve about a pivot speed by up to the
-  pump's range (from the garage); the boost and water are held to the
-  wastegate's and water kit's ranges, the boost to the fitted turbo's.
+  `wastegate_pa` (a cap on the boost) and `water_kg_s`; `as_built()`
+  gives today's engine, bit for bit. SI throughout (Pa, as
+  `boost_pressure_pa`); the screens show bar.
+- The fuel curve moves torque between the low and the top end of the
+  governed band without adding any: the tilt about a pivot speed is
+  scaled so the mean torque over the band (idle to the rated speed)
+  stays the same, so neither end is free power, and the tilted curve
+  must still pass `engine::validate`. Its range comes from the garage.
+- The wastegate caps the boost of the fitted turbo: the boost rises with
+  the revs as now and stops at the cap, so a lower cap flattens the top,
+  not the onset or the lag (those stay the turbo's size, the garage's
+  existing `with_boost_pressure`). The water is held to the kit's range.
 - Garage upgrades that set those ranges (`engine.fuel_curve_range`,
-  `turbo.wastegate_max_bar`, `water.max_kg_s`); the save keeps the
+  `turbo.wastegate_max_pa`, `water.max_kg_s`); the save keeps the
   settings (a new save version; older saves read as built).
-- The rivals tune as they set their weights (K-14): a trial of each
-  setting's steps on the day's sled a few steps heavier, a team reading
-  the track right taking the best, otherwise one step off.
+- The rivals tune as they set their weights (K-14), by a coordinate
+  search: one setting at a time in a fixed order (fuel curve, wastegate,
+  water), each setting's steps tried on the day's sled a few steps
+  heavier with the others as they are, a team reading the track right
+  taking the best, otherwise one step off. That is 3 + 3 + 4 = 10 trials
+  a team on top of the gear and weights trials; the step's PR measures
+  what it adds to an event and to `tp_pull career`, and shares the
+  trials between teams on the same tractor if it is too slow.
 - `tp_pull run` gains `--fuel-curve`, `--boost`, `--water`.
 - Tests: no setting is best on every track (K-17 below), each setting
   held to its range, the rivals' choice.
 
 ### 4. Core: the pull log and the crew chief's reading
 
-- `pull::Log`: samples every 0.5 m of the sled's travel (up to 130 m:
-  261 samples, a fixed array sized at setup), each the rpm, boost, slip,
-  ground speed, charge air temperature and throttle. Recorded by
-  `tp::session` as the pull runs; no allocation in the step
-  (`tp_alloc_tests`).
+- `pull::Log`: samples in time, every 50 ms up to 60 s (1200 samples, a
+  fixed array sized at setup), each the time, the sled's distance, rpm,
+  boost, slip, ground speed, charge air temperature and throttle, so the
+  launch's slip spike and the end's bog, while the sled barely moves,
+  keep their samples; the screen plots them against the distance.
+  Recorded by `tp::session` as the pull runs; output only: nothing in it
+  feeds back into the state, and it is not hashed. No allocation in the
+  step (`tp_alloc_tests`).
 - `crew::read_log`: finds the marks of the table above (a slip spike at
   the launch, an rpm sag with its boost, heat fade, a flat drowned pull,
   the governor with slip) with where they start, and names the setting
@@ -234,8 +257,9 @@ A first-order model of the charge air behind the intercooler:
 2. **Can a bad setting break the engine?** Assumed: no, it only costs
    power (heat fade, a drowned engine). Breakage and repair costs fit
    Super Stock better, as its own lesson.
-3. **The data logger: a part to buy or there from the start?** Assumed:
-   a cheap part, so the class's first season introduces it.
+3. **The data logger: a part to buy or there from the start?** Fitted as
+   the tractor comes (the review: a logger to buy would hide the class's
+   point at its start).
 4. **Should the log come to the lower classes too** (without the engine
    card), as a learning aid? Assumed: not now; the screen is built so it
    could.
