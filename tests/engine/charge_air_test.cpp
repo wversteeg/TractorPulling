@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 #include <optional>
 
 #include "reference_engine.hpp"
@@ -59,12 +60,13 @@ TEST(ChargeAir, IsValidatedWithTheBoostItNeeds) {
     Params no_pressure = with_charge_air();
     no_pressure.full_boost_pressure_pa = 0.0;
     EXPECT_EQ(validate(no_pressure), ParamError::kChargeAirInvalid);
-    for (const auto& spoil : {+[](ChargeAir& c) { c.compressor_efficiency = 0.0; },
-                              +[](ChargeAir& c) { c.cooler_effectiveness = 1.5; },
-                              +[](ChargeAir& c) { c.core_time_constant_s = 0.0; },
-                              +[](ChargeAir& c) { c.water_per_air = -0.01; },
-                              +[](ChargeAir& c) { c.water_cooling_max_k = 400.0; },
-                              +[](ChargeAir& c) { c.ambient_k = NAN; }}) {
+    for (const auto& spoil :
+         {+[](ChargeAir& c) { c.compressor_efficiency = 0.0; },
+          +[](ChargeAir& c) { c.cooler_effectiveness = 1.5; },
+          +[](ChargeAir& c) { c.core_time_constant_s = 0.0; },
+          +[](ChargeAir& c) { c.water_per_air = -0.01; },
+          +[](ChargeAir& c) { c.water_cooling_max_k = 400.0; },
+          +[](ChargeAir& c) { c.ambient_k = std::numeric_limits<double>::quiet_NaN(); }}) {
         ChargeAir c = charge_air();
         spoil(c);
         EXPECT_EQ(validate(with_charge_air(c)), ParamError::kChargeAirInvalid);
@@ -93,7 +95,7 @@ TEST(ChargeAir, TheCompressorHeatsTheAirWithTheBoost) {
 // further; past that it drowns the burn.
 TEST(ChargeAir, WaterCoolsToAFloorThenDrowns) {
     ChargeAir c = charge_air();
-    double last_k = INFINITY;
+    double last_k = std::numeric_limits<double>::infinity();
     for (double water = 0.0; water <= kRightWater; water += kRightWater / 10.0) {
         c.water_per_air = water;
         const ChargeAirAt at = charge_air_at(c, 3.0, kAmbient_k);
