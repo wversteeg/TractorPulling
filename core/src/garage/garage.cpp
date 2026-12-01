@@ -80,8 +80,8 @@ std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part pa
                 return std::nullopt;
             }
             out.chassis =
-                chassis::with_mass_moved(tractor.chassis, tractor.engine.charge_air->tank_water_kg,
-                                         tractor.chassis.coolant_tank_ahead_of_rear_axle_m);
+                chassis::with_tank(tractor.chassis, tractor.engine.charge_air->tank_water_kg,
+                                   tractor.chassis.coolant_tank_ahead_of_rear_axle_m);
             break;
         }
     }

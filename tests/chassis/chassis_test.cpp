@@ -634,4 +634,27 @@ TEST(Chassis, AMassMovedForwardShiftsTheBalance) {
     EXPECT_EQ(none.pitch_inertia_kg_m2, p.pitch_inertia_kg_m2);
 }
 
+// A tank in place of as much of the free weights: the whole mass the same,
+// the free weights that much less, the centre of gravity as with the
+// weights moved there; past the free weights, the rest from the tractor's
+// own mass.
+TEST(Chassis, ATankTakesThePlaceOfFreeWeights) {
+    Params p = reference_params();
+    p.ballast = {.mass_kg = 100.0,
+                 .rear_ahead_of_rear_axle_m = -0.5,
+                 .front_ahead_of_rear_axle_m = 2.5,
+                 .position = 0.5};
+    constexpr double kTank_kg = 60.0;
+    constexpr double kAt_m = 2.2;
+    const Params tank = with_tank(p, kTank_kg, kAt_m);
+    EXPECT_EQ(tank.mass_kg, p.mass_kg);
+    EXPECT_DOUBLE_EQ(tank.ballast.mass_kg, p.ballast.mass_kg - kTank_kg);
+    const double weights_at_m = -0.5 + (0.5 * 3.0);
+    EXPECT_NEAR(tank.cg_ahead_of_rear_axle_m - p.cg_ahead_of_rear_axle_m,
+                kTank_kg * (kAt_m - weights_at_m) / p.mass_kg, 1e-12);
+    const Params bigger = with_tank(p, 150.0, kAt_m);
+    EXPECT_DOUBLE_EQ(bigger.ballast.mass_kg, 0.0);
+    EXPECT_GT(bigger.cg_ahead_of_rear_axle_m, tank.cg_ahead_of_rear_axle_m);
+}
+
 }  // namespace tp::chassis

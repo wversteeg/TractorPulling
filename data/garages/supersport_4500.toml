@@ -136,22 +136,6 @@ levels = [
 ]
 
 # The Supersport 3.6 t's puller tires, by name: the same 30.5L-32 tires.
-# The intercooler: as it comes, air to air; then cooled by a 60 l tank of
-# water fixed at the front (in place of as much of the tractor's own
-# weight, so it still weighs 4500 kg), the water from the tap at 15 °C; then
-# ice in it, the water at 2 °C. The value is the water's temperature at a
-# pull's start [K]; 0 the air-to-air cooler. Cold water makes the charge
-# air colder than the engine's curve assumes (a few % more torque at the
-# launch) and the core hardly warms over a pull.
-[[garage.upgrades]]
-part = "coolant_k"
-name = "Intercooler"
-levels = [
-    { value = 0.0, cost_eur = 0, label = "Air-to-air intercooler" },
-    { value = 288.15, cost_eur = 6500, label = "Water-cooled, a 60 l tank at the front" },
-    { value = 275.15, cost_eur = 2500, label = "Ice in the tank" },
-]
-
 [[garage.upgrades]]
 part = "rear_traction"
 name = "Puller tire grip"
@@ -172,6 +156,22 @@ levels = [
     { value = 250.0, cost_eur = 3000, label = "250 kg free to move" },
     { value = 375.0, cost_eur = 3500, label = "375 kg free to move" },
     { value = 500.0, cost_eur = 4200, label = "All 500 kg free to move" },
+]
+
+# The intercooler: as it comes, air to air; then cooled by a 60 l tank of
+# water fixed at the front, in place of 60 kg of the free weights (so it
+# still weighs 4500 kg; listed after the free weight, which it takes from), the water from the tap at 15 °C; then
+# ice in it, the water at 2 °C. The value is the water's temperature at a
+# pull's start [K]; 0 the air-to-air cooler. Cold water makes the charge
+# air colder than the engine's curve assumes (a few % more torque at the
+# launch) and the core hardly warms over a pull.
+[[garage.upgrades]]
+part = "coolant_k"
+name = "Intercooler"
+levels = [
+    { value = 0.0, cost_eur = 0, label = "Air-to-air intercooler" },
+    { value = 288.15, cost_eur = 6500, label = "Water-cooled, a 60 l tank at the front" },
+    { value = 275.15, cost_eur = 2500, label = "Ice in the tank" },
 ]
 
 [[garage.upgrades]]

@@ -303,6 +303,29 @@ Params with_mass_moved(const Params& params, double mass_kg, double ahead_of_rea
     return out;
 }
 
+Params with_tank(const Params& params, double mass_kg, double ahead_of_rear_axle_m) noexcept {
+    const Ballast& ballast = params.ballast;
+    const double from_weights_kg = std::clamp(mass_kg, 0.0, ballast.mass_kg);
+    Params out = params;
+    if (from_weights_kg > 0.0) {
+        // As with_free_weight: about the old centre of gravity only the
+        // moved weights' term changes, then the parallel axis theorem.
+        const double from_m = ballast_x_m(ballast, ballast.position);
+        const double cg_m = params.cg_ahead_of_rear_axle_m;
+        const double new_cg_m =
+            cg_m + (from_weights_kg * (ahead_of_rear_axle_m - from_m) / params.mass_kg);
+        const double about_old_cg =
+            from_weights_kg * (((ahead_of_rear_axle_m - cg_m) * (ahead_of_rear_axle_m - cg_m)) -
+                               ((from_m - cg_m) * (from_m - cg_m)));
+        const double shift = params.mass_kg * (new_cg_m - cg_m) * (new_cg_m - cg_m);
+        out.cg_ahead_of_rear_axle_m = new_cg_m;
+        out.pitch_inertia_kg_m2 = params.pitch_inertia_kg_m2 + about_old_cg - shift;
+        out.yaw_inertia_kg_m2 = params.yaw_inertia_kg_m2 + about_old_cg - shift;
+        out.ballast.mass_kg = ballast.mass_kg - from_weights_kg;
+    }
+    return with_mass_moved(out, mass_kg - from_weights_kg, ahead_of_rear_axle_m);
+}
+
 AxleLoads axle_loads_at_rest(const Params& params) noexcept {
     return axle_loads(params, State{}, Drawbar{});
 }

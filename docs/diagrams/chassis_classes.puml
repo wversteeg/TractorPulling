@@ -96,6 +96,7 @@ package "tp::chassis" {
     +with_ballast_at(const Params&, position) : Params
     +with_free_weight(const Params&, free_kg) : Params
     +with_mass_moved(const Params&, mass_kg, ahead_of_rear_axle_m) : Params
+    +with_tank(const Params&, mass_kg, ahead_of_rear_axle_m) : Params
     +rear_axle_share(const Params&) : double
     +wheelie_bar_contact_pitch_rad(const Params&) : double
     +hitch(const Params&, const State&) : Hitch

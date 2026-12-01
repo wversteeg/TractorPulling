@@ -192,6 +192,14 @@ enum class ParamError : std::uint8_t {
 [[nodiscard]] Params with_mass_moved(const Params& params, double mass_kg,
                                      double ahead_of_rear_axle_m) noexcept;
 
+/// The tractor with a tank of `mass_kg` fixed at `ahead_of_rear_axle_m`, in
+/// place of as much of its free weights (Ballast, from where they sit as
+/// built; with_free_weight first), and of its own mass at its centre of
+/// gravity for what they do not cover: the whole mass the same, the free
+/// weights that much less.
+[[nodiscard]] Params with_tank(const Params& params, double mass_kg,
+                               double ahead_of_rear_axle_m) noexcept;
+
 /// The pitch at which the wheelie bar's tip touches the ground [rad]: how
 /// far the nose may come up before it stands on the bar. Within
 /// kMaxWheelieBarContactPitch_rad for valid params (found by bisection, the

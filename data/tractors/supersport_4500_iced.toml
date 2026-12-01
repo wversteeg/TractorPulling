@@ -1,8 +1,9 @@
 # The Supersport 4.5 t tractor as top teams run it: an ice-water
-# intercooler, its 60 kg tank fixed at 3.4 m (the garage's coolant_k at its
-# top level, here as data): the engine with ice in the tank
-# (engines/supersport_4500_9l_iced.toml), the centre of gravity and the
-# inertias as chassis::with_mass_moved gives them. For the top level's
+# intercooler, its 60 kg tank fixed at 3.4 m in place of 60 kg of its
+# weights (the garage's coolant_k at its top level, here as data): the
+# engine with ice in the tank (engines/supersport_4500_9l_iced.toml), the
+# weights 440 kg, the centre of gravity and the inertias as
+# chassis::with_tank gives them (the weights halfway as built). For the top level's
 # rivals (events/supersport_4500_top.toml, alternate_tractor). Otherwise
 # as tractors/supersport_4500.toml, which this copies:
 #
@@ -63,10 +64,10 @@ coupling_limit_nm = 5500.0      # the Supersport 3.6 t's, scaled with the weight
 [tractor.chassis]
 mass_kg = 4500.0                  # with the driver and all 500 kg of weights
 wheelbase_m = 2.9                 # the class's limit
-cg_ahead_of_rear_axle_m = 0.8445  # the 60 kg tank at 3.4 m in place of as much near the centre of gravity
+cg_ahead_of_rear_axle_m = 0.8357  # 60 kg of the weights (halfway, 1.475 m) in the tank at 3.4 m
 cg_height_m = 1.08
-pitch_inertia_kg_m2 = 4377.1      # the tank's added, as chassis::with_mass_moved
-yaw_inertia_kg_m2 = 9647.1        # the tank's added, as chassis::with_mass_moved
+pitch_inertia_kg_m2 = 4353.0      # with the tank, as chassis::with_tank
+yaw_inertia_kg_m2 = 9623.0        # with the tank, as chassis::with_tank
 rear_track_m = 2.0
 front_track_m = 1.75
 hitch_height_m = 0.5              # the class's limit, not above the rear axle
@@ -81,7 +82,7 @@ coolant_tank_ahead_of_rear_axle_m = 3.4
 # rear axle to the front bracket, 3.8 m ahead of it (the class allows
 # 4.0 m), as the Supersport 3.6 t's.
 [tractor.chassis.ballast]
-mass_kg = 500.0
+mass_kg = 440.0                    # 60 kg of the 500 in the tank
 rear_ahead_of_rear_axle_m = -0.85  # by the hitch, at the rear tires' edge (ETPC FS 2026 1.2.2: none beyond the rear tires)
 front_ahead_of_rear_axle_m = 3.8
 position = 0.5
