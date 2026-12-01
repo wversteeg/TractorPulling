@@ -45,7 +45,7 @@ spin_ease_slip = 0.75
 # Supersport pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/supersport_4500_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.60, 0.88]
+torque_scale = [0.70, 0.88]
 boost_bar = [3.0, 4.5]                 # some on a bigger turbo already
 mass_kg = [4350.0, 4500.0]
 traction_limit = [1.000, 1.150]
@@ -54,10 +54,10 @@ rated_rpm = [2300.0, 2520.0]
 gears = [3, 6]
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.5, 0.9]
-# Some promo teams already cool their intercooler with ice water (the
+# Many promo teams already cool their intercooler with ice water (the
 # garage's top intercooler).
 alternate_tractor = "../tractors/supersport_4500_iced.toml"
-alternate_share = 0.4
+alternate_share = 0.6
 alternate_traction_limit = [1.000, 1.150]   # as the rest
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip

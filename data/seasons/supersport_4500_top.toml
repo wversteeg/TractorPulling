@@ -11,8 +11,8 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # (garages/supersport_4500.toml: € 247,500 for both engines and their
 # builds, both final drives and the turbo; the puller tires, free weight
 # and hitch carry over from a built Supersport 3.6 t). A player who
-# brings those and € 5,400, and buys as they earn, finishes promo second
-# then first, and top 12th, 9th and, fully built, first (simulated with
+# brings those and € 5,400, and buys as they earn, finishes promo seventh
+# then first, and top 12th, 12th and, fully built, first (simulated with
 # data::simulate_level, two seasons at promo and three at top).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
