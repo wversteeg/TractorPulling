@@ -378,14 +378,14 @@ TEST(RivalDifficulty, OnlyAFullyBuiltSport45TractorIsSureToWinAtTop) {
 // on the season's first track (once they own the alternatives): a new
 // tractor, on its worn farm tires, is at the back of promo, whose field is
 // mixed, four in ten still on farm tires; half the garage is mid-field and
-// about 70 % wins it, still on the 7.0 l. At top 60 % is at the back,
+// about 70 % in the top three, still on the 7.0 l. At top 60 % is at the back,
 // about 75 % in the low to middle range, and a nearly or fully built
 // tractor wins (the 6.06 l on puller tires). Every share is of the best
 // possible tractor: the other engine's build is not bought. The rivals at
 // top gear for wheel speed; the player may choose any pulling gear.
 constexpr Gears kSupersportGears{.lowest = 3, .highest = 6};
 
-TEST(RivalDifficulty, ANewSupersportTractorIsAtTheBackOfPromoAndSeventyPercentWinsIt) {
+TEST(RivalDifficulty, ANewSupersportTractorIsAtTheBackOfPromoAndSeventyPercentIsInTheTopThree) {
     expect_level("supersport_3600_promo.toml",
                  {{.share = 0.0, .places = {.best = 8, .worst = 14}},
                   {.share = 0.5, .places = {.best = 1, .worst = 10}},
