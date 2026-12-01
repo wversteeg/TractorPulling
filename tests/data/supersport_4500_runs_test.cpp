@@ -120,11 +120,13 @@ TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
 }
 
 // The intercooler from the garage (coolant_k), everything else fully
-// built: the tank fixed at the front weighs what it replaces and moves the
-// centre of gravity forward, and the colder charge air pulls further on
-// sleds heavy enough that no build full-pulls them, the weights set where
-// they pull furthest for each (a little: a built tractor mostly runs at its
-// governor with its wheels spinning, where more torque adds little).
+// built on the puller tires: the tank fixed at the front weighs what it
+// replaces and moves the centre of gravity forward, and the colder charge
+// air pulls further on a firm track on a sled heavy enough that no build
+// full-pulls it, the weights set where they pull furthest for each (a
+// little: a built tractor mostly runs at its governor with its wheels
+// spinning, where more torque adds little; on the heaviest sleds and on
+// the clay-sand, its fully cut tires gripping, it gains nothing).
 TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
     const data::SeasonDefinition d = top_season();
     const data::EventDefinition& e = d.event;
@@ -143,8 +145,8 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
         const char* track;
         int heavier;
     };
-    for (const Day day : {Day{.track = "ideal_clay_sand.toml", .heavier = 12},
-                          Day{.track = "dry_hard_clay.toml", .heavier = 14}}) {
+    for (const Day day : {Day{.track = "firm_loam.toml", .heavier = 16},
+                          Day{.track = "dry_hard_clay.toml", .heavier = 17}}) {
         const Venue venue = data::venue(e.sled, track(day.track));
         const sled::Params sled = sled::heavier(venue.sled, day.heavier);
         const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);
@@ -157,6 +159,11 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
             }
             c.levels.at(cooler) = level;
             c.owned.fill(std::numeric_limits<std::uint8_t>::max());
+            for (std::size_t k = 0; k < cat.choice_count; ++k) {
+                if (cat.choices.at(k).slot == garage::Slot::kRearTire) {
+                    c.fitted.at(k) = 1;  // the puller tires
+                }
+            }
             const std::optional<vehicle::Params> built =
                 garage::equipped(e.reference.tractor, cat, c);
             ASSERT_TRUE(built.has_value());

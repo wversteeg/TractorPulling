@@ -5,11 +5,11 @@
 # wheelbase of at most 2.9 m, nothing more than 4.0 m ahead of the rear
 # axle, the hitch at most 0.5 m high and at least 0.45 m behind the axle.
 # The garage (garages/supersport_4500.toml) builds it from a stock tractor
-# and chooses its engine and final drive; puller tires from the start.
+# and chooses its engine, rear tires and final drive.
 #
-# The parts here are the rivals' and tp_pull's: the 9 l engine and the
-# pulling final drive. The player's stock tractor comes with the stock
-# final drive instead.
+# The parts here are the rivals' and tp_pull's: the 9 l engine, puller
+# tires and the pulling final drive. The player's stock tractor comes with
+# the farm tires and the stock final drive instead.
 
 [tractor]
 engine = "../engines/supersport_4500_9l.toml"

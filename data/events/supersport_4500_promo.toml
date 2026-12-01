@@ -36,7 +36,7 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 spin_ease_slip = 0.75
 
 # The field: Supersport 4.5 t tractors from about a new one to about two
-# thirds of the class's garage (garages/supersport_4500.toml), all on
+# thirds of the class's garage (garages/supersport_4500.toml), most on
 # puller tires: a new tractor starts at the back; about two thirds wins,
 # still on the 9.0 l.
 # Each driver picks a gear between `gears` for the day's track, the best
@@ -54,11 +54,14 @@ rated_rpm = [2300.0, 2520.0]
 gears = [3, 6]
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.5, 0.9]
-# Many promo teams already cool their intercooler with ice water (the
-# garage's top intercooler).
-alternate_tractor = "../tractors/supersport_4500_iced.toml"
-alternate_share = 0.6
-alternate_traction_limit = [1.000, 1.150]   # as the rest
+# Four in ten of the field still pull on the modified farm tires and the
+# stock final drive they came in on (the farm-tire tractor, its grip as a
+# well kept pair), the rest already on puller tires, as at the Supersport
+# 3.6 t's promo level.
+alternate_tractor = "../tractors/supersport_4500_farm.toml"
+alternate_share = 0.4
+alternate_traction_limit = [0.750, 0.800]
+alternate_spin_fuel = 0.0                # farm tires smear spun: right off the fuel
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s

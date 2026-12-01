@@ -4,8 +4,9 @@
 # tractor: its engine, its builds and its final drives have names of their
 # own, and so is its turbo, matched to the bigger engine. What fits any
 # Supersport tractor carries over from the 3.6 t by name (docs/career.md,
-# "parts of the old one can move across"): the puller tires and their
-# grip, the free weight and the pulling hitch. Each level sets the part's
+# "parts of the old one can move across"): the rear tires (the choice of
+# farm or puller tires and the grip of each), the free weight and the
+# pulling hitch. Each level sets the part's
 # value outright; each cost is from the level below, the stages dearer as
 # they go.
 #
@@ -19,10 +20,12 @@
 #   Each engine has its own build and governor below; a stage bought for
 #   one stays when the other is fitted. Bought, the 8.36 l starts from the
 #   9.0 l's build less three stages and its governor less one.
-# - Final drive: the stock one a stock engine spins the puller tires up
-#   best on, or the pulling one for a built engine, which runs out of gears
-#   on the stock one (drivelines/supersport_4500_*.toml).
-# Puller tires from the start: the class's whole field pulls on them.
+# - Rear tires: the stock tractor's modified farm tires, or puller tires
+#   (the 3.6 t's choice, by name: a player bringing puller tires has them).
+# - Final drive: the stock one, low, for the farm tires (and the stock
+#   engine on puller tires), or the pulling one for a built engine on
+#   puller tires, which runs out of gears on the stock one
+#   (drivelines/supersport_4500_*.toml).
 # No powershift: Supersport pulls in one gear.
 #
 # - engine_torque: the engine's full-load torque as a share of its full
@@ -32,7 +35,9 @@
 #   7 bar (fully built about 1260 hp on the 9.0 l, 1620 hp on the 8.36 l).
 # - rated_rpm: the governor, full fuel up to it and cut off at the
 #   engine's stop (9.0 l: 2700 rpm; 8.36 l: 3200 rpm).
-# - rear_traction: the puller tires' traction limit, from used to hand cut.
+# - rear_traction: each rear tire's traction limit: the farm tires' as the
+#   3.6 t's, the puller tires' from used to hand cut and two stages more
+#   than the 3.6 t sells, for the heavier tractor.
 # - ballast_kg: the free weight, up to the class's 4500 kg with the driver.
 # - hitch_height_m: the pulling hitch's top hole, up to the class's 0.5 m.
 # - coolant_k: the intercooler, air to air, water-cooled, then iced.
@@ -56,11 +61,19 @@ alternatives = [
 ]
 
 [[garage.choices]]
+slot = "rear_tire"
+name = "Rear tires"
+alternatives = [
+    { file = "../tires/supersport_farm_rear.toml", cost_eur = 0, label = "Modified farm tires" },
+    { file = "../tires/supersport_puller_rear.toml", cost_eur = 7900, label = "Puller tires" },
+]
+
+[[garage.choices]]
 slot = "driveline"
 name = "Final drive"
 alternatives = [
-    { file = "../drivelines/supersport_4500_stock.toml", cost_eur = 0, label = "Stock final drive" },
-    { file = "../drivelines/supersport_4500_pulling.toml", cost_eur = 10300, label = "Pulling final drive" },
+    { file = "../drivelines/supersport_4500_stock.toml", cost_eur = 0, label = "Stock final drive", suits = { "Rear tires" = "Modified farm tires" } },
+    { file = "../drivelines/supersport_4500_pulling.toml", cost_eur = 10300, label = "Pulling final drive", suits = { "Rear tires" = "Puller tires" } },
 ]
 
 [[garage.upgrades]]
@@ -144,16 +157,38 @@ levels = [
     { value = 3150.0, cost_eur = 4900, label = "Pulling governor, 3150 rpm, cut at 3200" },
 ]
 
-# The Supersport 3.6 t's puller tires, by name: the same 30.5L-32 tires.
+# The Supersport 3.6 t's tires, by name: the same 710/70R42 farm tires
+# and 30.5L-32 puller tires, their grip carried over.
+[[garage.upgrades]]
+part = "rear_traction"
+name = "Farm tire grip"
+choice = "Rear tires"
+alternative = "Modified farm tires"
+levels = [
+    { value = 0.68, cost_eur = 0, label = "Worn farm tires" },
+    { value = 0.71, cost_eur = 1800, label = "Farm tires, good tread" },
+    { value = 0.74, cost_eur = 2300, label = "New 710/70R42 tires" },
+    { value = 0.76, cost_eur = 2700, label = "Regrooved" },
+    { value = 0.78, cost_eur = 3200, label = "Regrooved, lugs sharpened" },
+    { value = 0.80, cost_eur = 3700, label = "Hand regrooved by a specialist" },
+]
+
+# The 3.6 t's stages, then two only the heavier tractor's tires take: the
+# bars cut for its load, then a matched pair (both tires the same round,
+# so neither scrubs the other through the differential).
 [[garage.upgrades]]
 part = "rear_traction"
 name = "Puller tire grip"
+choice = "Rear tires"
+alternative = "Puller tires"
 levels = [
     { value = 1.00, cost_eur = 0, label = "Used puller tires" },
     { value = 1.06, cost_eur = 2000, label = "Puller tires, good bars" },
     { value = 1.13, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
     { value = 1.19, cost_eur = 3300, label = "Bars sharpened" },
     { value = 1.25, cost_eur = 4000, label = "Bars hand cut by a specialist" },
+    { value = 1.28, cost_eur = 4600, label = "Bars cut for the 4.5 t's load" },
+    { value = 1.31, cost_eur = 5300, label = "A matched pair, cut by the specialist" },
 ]
 
 [[garage.upgrades]]

@@ -626,7 +626,7 @@ each a season with its own field of rivals, on the class's one tractor:
   its prize money pays € 4,090 for a promo win and € 5,710 at top (top
   pays about 30 % more since the class lost its belofte level's
   income); Sport 4.5 t's € 2,330 and € 3,120, for the same reason.
-- Supersport 4.5 t: as the 3.6 t, all on puller tires: a new tractor is
+- Supersport 4.5 t: as the 3.6 t, on farm tires as it comes, puller tires a choice (the 3.6 t's carried over, two grip stages more): a new tractor is
   at the back of promo, half its garage mid-field and about 70 % in the
   top three there, still on the 9.0 l; at top 60 % is at the back, about
   75 % in the low to middle range (with the ice tank now and then third
