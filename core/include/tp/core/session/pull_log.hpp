@@ -52,7 +52,8 @@ struct LogSample {
 /// from the green flag, and one where the pull ended, up to kLogCapacity
 /// samples: a minute, longer than any pull that moves the sled (a run's
 /// safety cut-off, run::Rules::max_duration_s, may be longer: such a pull's
-/// log ends after its first minute). Sampled in time,
+/// log holds its first minute less a sample, and where it ended). The
+/// first sample is 50 ms after the flag: the tractor stands at the flag. Sampled in time,
 /// not by distance, so the launch's wheelspin and the end's bog, while the
 /// sled hardly moves, keep their samples; a front end plots them against
 /// the distance or the time. Fixed size, filled without allocating.
@@ -64,6 +65,9 @@ public:
     void clear() noexcept { count_ = 0; }
     /// Adds `sample` if there is room; false once full.
     bool record(const LogSample& sample) noexcept;
+    /// Adds the pull's last sample, where it ended: in the last slot if
+    /// the log is full, so the log always ends at the result.
+    void record_end(const LogSample& sample) noexcept;
     [[nodiscard]] std::span<const LogSample> samples() const noexcept {
         return {samples_.data(), count_};
     }

@@ -11,4 +11,10 @@ bool PullLog::record(const LogSample& sample) noexcept {
     return true;
 }
 
+void PullLog::record_end(const LogSample& sample) noexcept {
+    if (!record(sample)) {
+        samples_.back() = sample;
+    }
+}
+
 }  // namespace tp::session

@@ -498,7 +498,7 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
         godot::PackedFloat32Array values;
         values.resize(size);
         for (std::int64_t i = 0; i < size; ++i) {
-            values.set(i, samples[static_cast<std::size_t>(i)].*field);
+            values.set(i, static_cast<double>(samples[static_cast<std::size_t>(i)].*field));
         }
         return values;
     };

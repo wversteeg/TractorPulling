@@ -74,6 +74,21 @@ TEST(PullLog, HoldsItsCapacityAndNoMore) {
     EXPECT_TRUE(log.samples().empty());
 }
 
+// Full, the log still ends where the pull ended: the last slot takes it.
+TEST(PullLog, AFullLogStillEndsAtTheEnd) {
+    PullLog log;
+    for (std::size_t i = 0; i < kLogCapacity; ++i) {
+        ASSERT_TRUE(log.record({.time_s = static_cast<float>(i)}));
+    }
+    constexpr float kEnd_s = 1e4F;
+    log.record_end({.time_s = kEnd_s});
+    EXPECT_EQ(log.samples().size(), kLogCapacity);
+    EXPECT_EQ(log.samples().back().time_s, kEnd_s);
+    PullLog room;
+    room.record_end({.time_s = kEnd_s});
+    EXPECT_EQ(room.samples().size(), 1U);
+}
+
 // A sample every 50 ms of the pull's clock from the green flag, none
 // before it, and the last where the pull ended: its time and distance.
 TEST(PullLog, SamplesThePullEveryFiftyMillisecondsAndWhereItEnded) {
