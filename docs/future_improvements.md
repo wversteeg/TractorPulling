@@ -370,6 +370,11 @@ for the big features; they are repeated at the end for completeness.
   that how much the air takes depends on its temperature and pressure. The
   water is a share of the air (a pump matched to the airflow), not a fixed
   flow that would be too much at low revs and too little at high.
+- **The ice-water tank lasts for ever.** A water-cooled intercooler
+  (garage coolant_k) starts every pull at its water's temperature: the
+  tank does not warm over an event, nor is ice used up or bought again.
+  Its 60 kg replace the tractor's own weight near its centre of gravity;
+  the tank itself and its pump are not modelled apart.
 - **Every pull starts with a cool intercooler.** The core's temperature
   is a pull's state: each pull, a pull-off too, starts with it at the
   ambient temperature, where a team pulling again soon after would start

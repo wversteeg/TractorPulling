@@ -119,6 +119,14 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
             .core_time_constant_s = reader.number("engine.charge_air.core_time_constant_s"),
             .water_share = reader.number("engine.charge_air.water_share"),
             .water_cooling_max_k = reader.number("engine.charge_air.water_cooling_max_k"),
+            .tank_water_kg =
+                reader.optional_number("engine.charge_air.tank_water_kg").value_or(0.0),
+            .core_heat_capacity_j_per_k =
+                reader.optional_number("engine.charge_air.core_heat_capacity_j_per_k")
+                    .value_or(0.0),
+            .water_cooled_effectiveness =
+                reader.optional_number("engine.charge_air.water_cooled_effectiveness")
+                    .value_or(0.0),
             .drowned_torque_per_water = reader.number("engine.charge_air.drowned_torque_per_water"),
         };
     }

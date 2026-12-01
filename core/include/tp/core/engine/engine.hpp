@@ -54,6 +54,20 @@ struct ChargeAir {
     /// The most the evaporating water cools the compressed air [K]: the
     /// water that would cool it further stays liquid (the air is saturated).
     double water_cooling_max_k = 0.0;
+    /// A water-cooled intercooler (garage::Part::kCoolant): the water in its
+    /// tank at a pull's start [K], ice water colder than the air, which the
+    /// core starts at; 0: an air-to-air intercooler, its core at the
+    /// ambient temperature.
+    double coolant_start_k = 0.0;
+    /// The tank's water [kg] and the core's own heat capacity [J/K]: with
+    /// the tank the core warms (1 + m c_water / C_core) times slower.
+    double tank_water_kg = 0.0;
+    double core_heat_capacity_j_per_k = 0.0;
+    /// The water-cooled intercooler's share of the heat, in [0, 1]: an
+    /// air-to-water core takes out more than an air-to-air one
+    /// (cooler_effectiveness, which the full-load curve's own charge air
+    /// keeps).
+    double water_cooled_effectiveness = 0.0;
     /// The torque lost per kg of water beyond that, per kg of air
     /// [1/(kg/kg)]; the water per kg of air is water_share times
     /// water_cooling_max_k × kAirHeatCapacity_j_per_kg_k /
@@ -65,6 +79,8 @@ struct ChargeAir {
 /// pressure [J/kg, J/(kg·K)].
 inline constexpr double kWaterEvaporation_j_per_kg = 2.26e6;
 inline constexpr double kAirHeatCapacity_j_per_kg_k = 1005.0;
+/// Liquid water's heat capacity [J/(kg·K)].
+inline constexpr double kWaterHeatCapacity_j_per_kg_k = 4186.0;
 
 struct Params {
     /// Full-load torque at full boost [N·m] against engine speed [rad/s].
@@ -266,7 +282,7 @@ struct ChargeAirAt {
                                         double core_k) noexcept;
 
 /// Running at idle speed, no boost; the intercooler's core at the ambient
-/// temperature.
+/// temperature, or at its coolant's (ChargeAir::coolant_start_k).
 [[nodiscard]] State initial_state(const Params& params) noexcept;
 
 /// Highest steady shaft power at full throttle and full boost, net of

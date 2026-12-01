@@ -61,6 +61,15 @@ core_time_constant_s = 15.0
 water_share = 1.0                  # of the most that evaporates
 water_cooling_max_k = 30.0
 drowned_torque_per_water = 4.0      # [1/(kg/kg)]: 5 % less torque at twice the right water
+# A water-cooled intercooler (the garage's coolant_k): its tank holds 60 kg
+# of water, the core of its own about 15 kJ/K (some 17 kg of aluminium), so
+# with the tank the core warms about 17 times slower; with ice in the
+# water it starts well below the air. An air-to-water core takes out more
+# of the heat than the air-to-air one: on ice the charge air stays at
+# about 50 °C on the top turbo, where the air-to-air cooler's is at 90.
+tank_water_kg = 60.0
+core_heat_capacity_j_per_k = 15000.0
+water_cooled_effectiveness = 0.85
 
 # Full-load torque at full boost: peak 4000 N·m at 2000 rpm, about 940 kW
 # (1260 hp) from 2400 to 2600 rpm; past the rated speed the engine's own

@@ -24,6 +24,7 @@ package "tp::garage" {
     kLoadDownshift
     kRatedSpeed
     kBoostPressure
+    kCoolant
   }
   class Level <<struct>> {
     +value : double

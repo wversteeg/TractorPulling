@@ -29,7 +29,7 @@ struct PartName {
     double to_si = 1.0;
 };
 
-constexpr std::array<PartName, 7> kParts = {{
+constexpr std::array<PartName, 8> kParts = {{
     {.key = "engine_torque", .part = garage::Part::kEngineTorque, .to_si = 1.0},
     {.key = "rear_traction", .part = garage::Part::kRearTraction, .to_si = 1.0},
     {.key = "ballast_kg", .part = garage::Part::kBallastMass, .to_si = 1.0},
@@ -37,6 +37,7 @@ constexpr std::array<PartName, 7> kParts = {{
     {.key = "load_downshift_gears", .part = garage::Part::kLoadDownshift, .to_si = 1.0},
     {.key = "rated_rpm", .part = garage::Part::kRatedSpeed, .to_si = units::rpm_to_rad_s(1.0)},
     {.key = "boost_bar", .part = garage::Part::kBoostPressure, .to_si = units::bar_to_pa(1.0)},
+    {.key = "coolant_k", .part = garage::Part::kCoolant, .to_si = 1.0},
 }};
 
 std::optional<PartName> part_named(std::string_view name) {

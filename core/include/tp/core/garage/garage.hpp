@@ -57,6 +57,13 @@ enum class Part : std::uint8_t {
     /// (engine::with_boost_pressure): a bigger turbo, more torque at the
     /// top, coming later and slower.
     kBoostPressure,
+    /// A water-cooled intercooler [K]: its tank's water at a pull's start
+    /// (engine::ChargeAir::coolant_start_k), colder with ice; 0 the
+    /// air-to-air intercooler as it comes. The tank (ChargeAir::
+    /// tank_water_kg) sits fixed at the front
+    /// (chassis::Params::coolant_tank_ahead_of_rear_axle_m), in place of as
+    /// much of the tractor's own weight (chassis::with_mass_moved).
+    kCoolant,
 };
 
 struct Level {

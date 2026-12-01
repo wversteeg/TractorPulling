@@ -1,15 +1,23 @@
 #include "tp/core/driver/driver.hpp"
 #include "tp/core/field/field.hpp"
 #include "tp/core/field/play.hpp"
+#include "tp/core/garage/garage.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
+#include "tp/core/vehicle/tuning.hpp"
 #include "tp/data/season/season_loader.hpp"
 #include "tp/data/session/run_setup.hpp"
 #include "tp/data/track/track_loader.hpp"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
+#include <limits>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -108,6 +116,71 @@ TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
         EXPECT_GT(pull.to_the_line_s, kQuickest_s) << on;
         EXPECT_LT(pull.to_the_line_s, kSlowest_s) << on;
         EXPECT_GT(pull.ground_kmh, kGround_kmh) << on;
+    }
+}
+
+// The intercooler from the garage (coolant_k), everything else fully
+// built: the tank fixed at the front weighs what it replaces and moves the
+// centre of gravity forward, and the colder charge air pulls further on
+// sleds heavy enough that no build full-pulls them, the weights set where
+// they pull furthest for each (a little: a built tractor mostly runs at its
+// governor with its wheels spinning, where more torque adds little).
+TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
+    const data::SeasonDefinition d = top_season();
+    const data::EventDefinition& e = d.event;
+    const garage::Catalogue& cat = d.garage.catalogue;
+    std::size_t cooler = cat.count;
+    for (std::size_t i = 0; i < cat.count; ++i) {
+        if (cat.upgrades.at(i).part == garage::Part::kCoolant) {
+            cooler = i;
+        }
+    }
+    ASSERT_LT(cooler, cat.count);
+    constexpr int kLevels = 3;
+    constexpr int kWeightSteps = 8;
+    constexpr double kGain_m = 0.2;
+    struct Day {
+        const char* track;
+        int heavier;
+    };
+    for (const Day day : {Day{.track = "ideal_clay_sand.toml", .heavier = 12},
+                          Day{.track = "dry_hard_clay.toml", .heavier = 14}}) {
+        const Venue venue = data::venue(e.sled, track(day.track));
+        const sled::Params sled = sled::heavier(venue.sled, day.heavier);
+        const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);
+        std::array<double, kLevels> pulled_m{};
+        vehicle::Params air_to_air = e.reference.tractor;
+        for (int level = 0; level < kLevels; ++level) {
+            garage::Career c = garage::new_career(cat);
+            for (std::size_t i = 0; i < cat.count; ++i) {
+                c.levels.at(i) = static_cast<int>(cat.upgrades.at(i).level_count) - 1;
+            }
+            c.levels.at(cooler) = level;
+            c.owned.fill(std::numeric_limits<std::uint8_t>::max());
+            const std::optional<vehicle::Params> built =
+                garage::equipped(e.reference.tractor, cat, c);
+            ASSERT_TRUE(built.has_value());
+            const vehicle::Params& tractor = built.value_or(e.reference.tractor);
+            if (level == 0) {
+                air_to_air = tractor;
+            } else {
+                EXPECT_EQ(tractor.chassis.mass_kg, air_to_air.chassis.mass_kg);
+                EXPECT_GT(tractor.chassis.cg_ahead_of_rear_axle_m,
+                          air_to_air.chassis.cg_ahead_of_rear_axle_m);
+            }
+            double best_m = 0.0;
+            for (int w = 0; w <= kWeightSteps; ++w) {
+                Puller p = e.reference;
+                vehicle::Tuning t = vehicle::as_built(tractor);
+                t.ballast_position = static_cast<double>(w) / kWeightSteps;
+                p.tractor = vehicle::tuned(tractor, t);
+                const auto trial = best_gear_trial(p, sled, venue.track, 3, 6, rules);
+                best_m = std::max(best_m, trial ? trial->distance_m : 0.0);
+            }
+            pulled_m.at(static_cast<std::size_t>(level)) = best_m;
+        }
+        EXPECT_GT(pulled_m[1], pulled_m[0] + kGain_m) << day.track;
+        EXPECT_GE(pulled_m[2], pulled_m[1]) << day.track;
     }
 }
 

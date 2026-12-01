@@ -67,6 +67,23 @@ std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part pa
             out.engine = *engine;
             break;
         }
+        case Part::kCoolant: {
+            if (value == 0.0) {
+                break;
+            }
+            if (value < 0.0 || !tractor.engine.charge_air ||
+                tractor.engine.charge_air->tank_water_kg <= 0.0) {
+                return std::nullopt;
+            }
+            out.engine.charge_air->coolant_start_k = value;
+            if (engine::validate(out.engine)) {
+                return std::nullopt;
+            }
+            out.chassis =
+                chassis::with_mass_moved(tractor.chassis, tractor.engine.charge_air->tank_water_kg,
+                                         tractor.chassis.coolant_tank_ahead_of_rear_axle_m);
+            break;
+        }
     }
     return out;
 }

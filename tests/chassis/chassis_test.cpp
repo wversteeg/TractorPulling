@@ -615,4 +615,23 @@ TEST(Chassis, TheWheelieBarTouchesDownAtItsPitch) {
 }
 
 }  // namespace
+// A tank moved to the front in place of as much of the tractor's own
+// weight: the same mass, the centre of gravity forward by m d / M, more on
+// the front tires at rest, the inertias up (a point mass further out); no
+// mass moved, the tractor as it is.
+TEST(Chassis, AMassMovedForwardShiftsTheBalance) {
+    const Params p = reference_params();
+    constexpr double kTank_kg = 60.0;
+    constexpr double kAt_m = 2.0;
+    const Params moved = with_mass_moved(p, kTank_kg, kAt_m);
+    EXPECT_EQ(moved.mass_kg, p.mass_kg);
+    EXPECT_NEAR(moved.cg_ahead_of_rear_axle_m - p.cg_ahead_of_rear_axle_m,
+                kTank_kg * (kAt_m - p.cg_ahead_of_rear_axle_m) / p.mass_kg, 1e-12);
+    EXPECT_GT(moved.pitch_inertia_kg_m2, p.pitch_inertia_kg_m2);
+    EXPECT_GT(axle_loads_at_rest(moved).front_n, axle_loads_at_rest(p).front_n);
+    const Params none = with_mass_moved(p, 0.0, kAt_m);
+    EXPECT_EQ(none.cg_ahead_of_rear_axle_m, p.cg_ahead_of_rear_axle_m);
+    EXPECT_EQ(none.pitch_inertia_kg_m2, p.pitch_inertia_kg_m2);
+}
+
 }  // namespace tp::chassis

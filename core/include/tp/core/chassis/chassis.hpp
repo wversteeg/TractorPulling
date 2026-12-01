@@ -127,6 +127,9 @@ struct Params {
     WheelieBar wheelie_bar;
     Ballast ballast;
     Protection protection = Protection::kCab;
+    /// Where a water-cooled intercooler's tank sits, ahead of the rear axle
+    /// (garage::Part::kCoolant): at the front, by the front weights [m].
+    double coolant_tank_ahead_of_rear_axle_m = 0.0;
 };
 
 /// The wheelie bar must touch down before the tractor pitches this far
@@ -180,6 +183,14 @@ enum class ParamError : std::uint8_t {
 /// free gives `params` unchanged, bit for bit; so does a mass that is not
 /// finite, below 0, or more than the weights it has.
 [[nodiscard]] Params with_free_weight(const Params& params, double free_kg) noexcept;
+
+/// The tractor with `mass_kg` of its own mass moved from its centre of
+/// gravity to `ahead_of_rear_axle_m`, fixed there (a tank of water at the
+/// front, in place of as much built-in weight: the whole mass the same).
+/// The centre of gravity and the inertias follow (parallel axes; a point
+/// at the centre of gravity's height). 0 gives `params` unchanged.
+[[nodiscard]] Params with_mass_moved(const Params& params, double mass_kg,
+                                     double ahead_of_rear_axle_m) noexcept;
 
 /// The pitch at which the wheelie bar's tip touches the ground [rad]: how
 /// far the nose may come up before it stands on the bar. Within

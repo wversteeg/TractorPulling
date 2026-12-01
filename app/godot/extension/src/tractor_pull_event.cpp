@@ -93,6 +93,8 @@ const char* part_name(garage::Part part) {
             return "rated_rpm";
         case garage::Part::kBoostPressure:
             return "boost_bar";
+        case garage::Part::kCoolant:
+            return "coolant_k";
     }
     return "";
 }

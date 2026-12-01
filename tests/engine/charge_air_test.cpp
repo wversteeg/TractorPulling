@@ -226,4 +226,33 @@ TEST(ChargeAir, OnlyAModelledEngineHashesItsCore) {
 }
 
 }  // namespace
+// A water-cooled intercooler: the core starts at the tank's water, colder
+// than the air with ice, and warms (1 + m c_w / C) times slower: colder
+// charge air, more torque at the start than the curve, and less fade.
+TEST(ChargeAir, IceWaterStartsColderAndSoaksSlower) {
+    ChargeAir iced = charge_air();
+    iced.coolant_start_k = kAmbient_k - 18.0;
+    iced.tank_water_kg = 60.0;
+    iced.core_heat_capacity_j_per_k = 15000.0;
+    iced.water_cooled_effectiveness = 0.85;
+    const Params air = with_charge_air();
+    const Params ice = with_charge_air(iced);
+    EXPECT_EQ(validate(ice), std::nullopt);
+    State a = initial_state(air);
+    State b = initial_state(ice);
+    EXPECT_EQ(b.cooler_core_k, iced.coolant_start_k);
+    const Output air_early = run_at(air, a, 1800.0, 8.0);
+    const Output ice_early = run_at(ice, b, 1800.0, 8.0);
+    EXPECT_LT(ice_early.charge_air_k, air_early.charge_air_k);
+    EXPECT_GT(ice_early.combustion_torque_nm, air_early.combustion_torque_nm);
+    const double air_warmed_k = a.cooler_core_k - kAmbient_k;
+    const double ice_warmed_k = b.cooler_core_k - iced.coolant_start_k;
+    EXPECT_GT(air_warmed_k, 0.0);
+    EXPECT_LT(ice_warmed_k, air_warmed_k / 5.0) << "the tank's water slows it";
+    // Without its tank and core it is no water-cooled intercooler.
+    ChargeAir no_tank = iced;
+    no_tank.tank_water_kg = 0.0;
+    EXPECT_EQ(validate(with_charge_air(no_tank)), ParamError::kChargeAirInvalid);
+}
+
 }  // namespace tp::engine
