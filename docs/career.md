@@ -645,7 +645,7 @@ each a season with its own field of rivals, on the class's one tractor:
   the wheels spinning at 50 to 73 km/h through the middle of the track.
   The puller tires' grip is still worth the most (45 to 55 m from used
   to hand cut). A player bringing a built 3.6 t's tires, weights and
-  hitch finishes second, then first at promo, and at top 12th, 7th and,
+  hitch finishes second, then first at promo, and at top 12th, 9th and,
   fully built, champion in the third season. The best front weight is
   where the front just floats (under 1° on average, a few degrees at
   most): 30 kg either side costs 0.2 to 1 m.
