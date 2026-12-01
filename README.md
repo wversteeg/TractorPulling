@@ -164,7 +164,8 @@ the Netherlands: 12.5 m long and 12 t empty, on eight wide tires (dual
 tandems), its weight box holding up to 14 t. Each class's sled file names
 it as its base and sets the box's weight, where the push-down starts and
 how much of the sled it puts on the pan (the light class 5.6 t in the box,
-Sport 2.5 t 6 t, Sport 4.5 t 14 t and Supersport 3.6 t 3 t, for about
+Sport 2.5 t 6 t, Sport 4.5 t 14 t, Supersport 3.6 t 3 t and Supersport
+4.5 t 5 t, for about
 15 t in all). Its own rolling is most of what a tractor pulls at the start; the
 box starts behind the wheels (4 m on the light class's sled, at the
 frame's tail), which takes weight off the pan, so a new tractor on its
@@ -445,8 +446,8 @@ offers "Move up" before the next season's first pull too. The money and
 every upgrade carry up, by the upgrade's name. For testing a class, the
 settings' "Start" picks the rung a new career starts on.
 
-The tractor path holds the standard class, Sport 2.5 t, Sport 4.5 t and
-Supersport 3.6 t.
+The tractor path holds the standard class, Sport 2.5 t, Sport 4.5 t,
+Supersport 3.6 t and Supersport 4.5 t.
 A new class is a new tractor: Sport's (`data/tractors/sport_2500.toml`) is smaller, pulls
 under a roll bar instead of a cab, in tall close gears with a powershift
 (see docs/career.md, "How the Sport classes pull"), and its engine
@@ -462,8 +463,17 @@ engine at 2700 rpm or a 6.06 l one at 3200 rpm, modified farm tires or
 puller tires, and a short, middle or tall final drive to suit them and
 the engine's build (either engine about 1000 hp fully built), pulled after building boost on
 the launch ("optoeren"; `data/garages/supersport_3600.toml`, € 98,200).
-Supersport 3.4 and 4.5 t, Pro Stock, Limited Super Stock and Super Stock
-follow, a class at a time, each with its NTTO and ETPC rules.
+Supersport 4.5 t's (`data/tractors/supersport_4500.toml`) is the 3.6 t's
+made bigger: a 9.0 l engine at 2700 rpm or an 8.36 l one at 3200 rpm
+(fully built about 1070 and 1310 hp on the stock turbo, 1260 and 1620 hp
+on the top one), puller tires from the start and a stock or pulling final
+drive, its own turbo; the puller tires, the free weight and the hitch
+carry over from a 3.6 t by name (`data/garages/supersport_4500.toml`). Fully
+built it full-pulls its sled in about 12 s from the sled moving, as the
+class's best do. Its engine tuning and data log come next
+(docs/plans/supersport_4500.md). Supersport 3.4 t, Pro Stock, Limited
+Super Stock and Super Stock follow, a class at a time, each with its NTTO
+and ETPC rules.
 
 ### Playing a run from a game
 

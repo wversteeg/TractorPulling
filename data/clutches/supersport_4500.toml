@@ -1,0 +1,13 @@
+# The Supersport 4.5 t tractor's clutch: a certified pulling clutch to the
+# ETPC Pro Stock specification (ETPC FS 2026, Level 3), holding half as
+# much again as the big engine's peak torque on the top turbo
+# (engines/supersport_4500_9l.toml: 4000 N·m on 3 bar, about 4700 N·m on
+# 7 bar), as the other classes' clutches do.
+
+[clutch]
+static_torque_capacity_nm = 7000.0
+kinetic_ratio = 0.8                 # sliding friction / static friction
+
+[clutch.engagement]
+pedal    = [0.0, 0.3, 0.45, 0.55, 0.7, 1.0]
+fraction = [1.0, 1.0, 0.6,  0.15, 0.0, 0.0]

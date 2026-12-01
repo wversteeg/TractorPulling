@@ -355,11 +355,27 @@ for the big features; they are repeated at the end for completeness.
 - **Pull distances run short of real ones.** The NTTO's pull-offs reach
   about 105 to 122 m (Supersport 4.5 t; the Supersport 3.6 t videos
   about 115 m), the game's about 10 to 20 m less in every class from
-  Sport up: the sled operator sets the sled for the field's average, and
-  a pull-off's heavier sled stops the tractors sooner. Tuning the sleds,
+  Sport up, and more in the Supersport 4.5 t (its top pull-offs about 65
+  to 95 m): the sled operator sets the sled for the field's average, and
+  the first pull-off's sled is set so the strongest full pull stops at
+  the main round's line, short of the pull-off line. Tuning the sleds,
   the operator's target and the pull-off step against real results would
-  bring them closer.
+  bring them closer; it is a change to the shared operator rule (R-5), so
+  for every class at once.
 
+- **The teams set their weights coarsely.** A team's trial (K-14) tries
+  the weights a quarter of their range apart (125 kg of the Supersport
+  4.5 t's 500), but the furthest pull lies where the front just floats,
+  often between two of those, and 30 kg either side of it is worth 0.2 to
+  1 m (a Supersport 4.5 t bench). A finer search near the best (15 kg, as
+  the player moves them) would let the rivals set up as well as a
+  careful player. Next, for every class.
+- **The wheels spin slower than real pullers'.** Teams gear the
+  Supersport 4.5 t for 85 to 100 km/h at the wheel; in the simulation
+  the best gear keeps them at 50 to 73 km/h through the middle of a heavy
+  pull (the governor caps them), and a taller final drive gains only 1
+  to 2 m. To be judged in the game with the data log (step 4 of
+  docs/plans/supersport_4500.md).
 - **Rivals don't upgrade.** The field is drawn once a season and stays as
   it is; the player climbs through it by upgrading. Rivals buying parts
   over a career, or a field that follows the player's progress, would keep
@@ -637,14 +653,13 @@ for the big features; they are repeated at the end for completeness.
 - **Ballast at the centre of gravity's height.** Weights bought sit where
   the tractor's weights sit, at the height of its centre of gravity, so the
   centre of gravity moves along the tractor only.
-- **Three classes on the ladder.** The tractor path's career has the
-  standard 3.5 t class (one level), Sport 2.5 t (promo and top) and
-  Sport 4.5 t (its three levels) so far; the classes above come a class at a time (docs/career.md).
-  Supersport 3.6 t comes next (docs/plans/garage_choices.md): the
-  engine choice (7.0 l at 2700 rpm or 6.06 l at 3200 rpm, each with its
-  own build) and the tires and gearbox choice (traction or wheelspin), on
-  the garage's choices; then Supersport 4.5 t with engine tuning.
-  Supersport 3.4 t is left out for now.
+- **Five classes on the ladder.** The tractor path's career has the
+  standard 3.5 t class (one level), Sport 2.5 t, Sport 4.5 t, Supersport
+  3.6 t and Supersport 4.5 t (promo and top each) so far; the classes
+  above come a class at a time (docs/career.md). The Supersport 4.5 t's
+  engine tuning and data log come next (docs/plans/supersport_4500.md);
+  then Pro Stock. Supersport 3.4 t and Limited Super Stock are left out
+  for now.
 - **Sport's engine rules are not checked.** Sport and up limit the
   engine's build (cylinders, displacement, valves, the turbo's inlet, no
   intercooler at 2500 kg), not its power; the class rules have no PTO
