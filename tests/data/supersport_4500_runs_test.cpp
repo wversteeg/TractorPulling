@@ -119,7 +119,7 @@ TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
     }
 }
 
-// The intercooler from the garage (coolant_k), everything else fully
+// The intercooler from the garage (coolant_c), everything else fully
 // built on the puller tires: the tank fixed at the front weighs what it
 // replaces and moves the centre of gravity forward, and the colder charge
 // air pulls further on a firm track on a sled heavy enough that no build

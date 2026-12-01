@@ -26,7 +26,12 @@ namespace {
 struct PartName {
     std::string_view key;
     garage::Part part = garage::Part::kEngineTorque;
+    /// A level's SI value: the file's value times to_si, plus offset_si.
     double to_si = 1.0;
+    double offset_si = 0.0;
+    /// A level may leave out its value: the part's none (0 in SI; the
+    /// intercooler's air-to-air cooler, no water tank).
+    bool value_optional = false;
 };
 
 constexpr std::array<PartName, 8> kParts = {{
@@ -37,7 +42,13 @@ constexpr std::array<PartName, 8> kParts = {{
     {.key = "load_downshift_gears", .part = garage::Part::kLoadDownshift, .to_si = 1.0},
     {.key = "rated_rpm", .part = garage::Part::kRatedSpeed, .to_si = units::rpm_to_rad_s(1.0)},
     {.key = "boost_bar", .part = garage::Part::kBoostPressure, .to_si = units::bar_to_pa(1.0)},
-    {.key = "coolant_k", .part = garage::Part::kCoolant, .to_si = 1.0},
+    // The tank's water at a pull's start, in °C; a level without a value
+    // is the air-to-air cooler.
+    {.key = "coolant_c",
+     .part = garage::Part::kCoolant,
+     .to_si = 1.0,
+     .offset_si = units::kZeroCelsius_k,
+     .value_optional = true},
 }};
 
 std::optional<PartName> part_named(std::string_view name) {
@@ -49,24 +60,31 @@ std::optional<PartName> part_named(std::string_view name) {
     return std::nullopt;
 }
 
-// One level: {value, cost_eur, label}; nothing if one is missing.
-std::optional<std::pair<garage::Level, std::string>> read_level(const toml::node& node) {
+// One level: {value, cost_eur, label}, its value in SI (`part`'s
+// conversion; 0 where the part allows none and the level gives none);
+// nothing if one is missing.
+std::optional<std::pair<garage::Level, std::string>> read_level(const toml::node& node,
+                                                                const PartName& part) {
     const toml::table* level = node.as_table();
     if (level == nullptr) {
         return std::nullopt;
     }
-    const std::optional<double> value = level->at_path("value").value<double>();
+    const toml::node* value_node = level->get("value");
+    const std::optional<double> value =
+        value_node != nullptr ? value_node->value<double>() : std::nullopt;
     const std::optional<std::int64_t> cost = level->at_path("cost_eur").value<std::int64_t>();
     const std::optional<std::string> label = level->at_path("label").value<std::string>();
-    if (!value || !cost || !label || label->empty()) {
+    const bool none = value_node == nullptr && part.value_optional;
+    if ((!value && !none) || !cost || !label || label->empty()) {
         return std::nullopt;
     }
-    return std::pair{garage::Level{.value = *value, .cost_eur = *cost}, *label};
+    const double si = none ? 0.0 : (*value * part.to_si) + part.offset_si;
+    return std::pair{garage::Level{.value = si, .cost_eur = *cost}, *label};
 }
 
 // The levels of upgrade `name` into `upgrade` and `text`; the error if any.
 std::optional<LoadError> read_levels(const toml::array& levels, const std::string& name,
-                                     double to_si, std::string_view source,
+                                     const PartName& part, std::string_view source,
                                      garage::Upgrade& upgrade, UpgradeText& text) {
     if (levels.empty() || levels.size() > garage::kMaxLevels) {
         return detail::make_error(
@@ -74,7 +92,7 @@ std::optional<LoadError> read_levels(const toml::array& levels, const std::strin
             name + ": must list 1 to " + std::to_string(garage::kMaxLevels) + " levels");
     }
     for (const toml::node& node : levels) {
-        const auto level = read_level(node);
+        const auto level = read_level(node, part);
         if (!level) {
             return detail::make_error(source, "garage.upgrades.levels",
                                       name + ": every level needs a value, cost_eur and label");
@@ -83,8 +101,7 @@ std::optional<LoadError> read_levels(const toml::array& levels, const std::strin
             return detail::make_error(source, "garage.upgrades.levels",
                                       name + ": a cost must not be negative");
         }
-        upgrade.levels[upgrade.level_count] = {.value = level->first.value * to_si,
-                                               .cost_eur = level->first.cost_eur};
+        upgrade.levels[upgrade.level_count] = level->first;
         ++upgrade.level_count;
         text.level_labels.push_back(level->second);
     }
@@ -401,7 +418,7 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
             source, "garage.upgrades.part",
             "unknown part '" + *part_name +
                 "' (engine_torque, rear_traction, ballast_kg, "
-                "hitch_height_m, load_downshift_gears, rated_rpm or boost_bar)");
+                "hitch_height_m, load_downshift_gears, rated_rpm, boost_bar or coolant_c)");
     }
     const toml::array* levels = table->at_path("levels").as_array();
     if (levels == nullptr) {
@@ -422,7 +439,7 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
     }
     UpgradeText text{.name = *name, .level_labels = {}, .former_names = {}};
     if (std::optional<LoadError> error =
-            read_levels(*levels, *name, part->to_si, source, upgrade, text)) {
+            read_levels(*levels, *name, *part, source, upgrade, text)) {
         return error;
     }
     if (const toml::node* formerly = table->get("formerly")) {
@@ -457,7 +474,7 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
         std::ranges::any_of(
             before, [](const garage::Upgrade& u) { return u.part == garage::Part::kCoolant; })) {
         return detail::make_error(source, "garage.upgrades.part",
-                                  "'ballast_kg' must be listed before 'coolant_k': the "
+                                  "'ballast_kg' must be listed before 'coolant_c': the "
                                   "intercooler's tank takes its mass from the free weights");
     }
     out.catalogue.upgrades[out.catalogue.count] = upgrade;

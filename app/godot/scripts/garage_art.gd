@@ -65,7 +65,7 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 			_lock(ci, centre, s, w, colour)
 		"save":
 			_floppy(ci, centre, s, w, colour)
-		"coolant_k":
+		"coolant_c":
 			_drop(ci, centre, s, colour)
 		_:
 			ci.draw_arc(centre, s * 0.8, 0.0, TAU, 24, colour, w)

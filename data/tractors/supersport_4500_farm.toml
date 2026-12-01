@@ -57,7 +57,7 @@ hitch_height_m = 0.5              # the class's limit, not above the rear axle
 hitch_behind_rear_axle_m = 0.45   # the class's shortest drawbar
 hitch_min_height_m = 0.40         # a pulling hitch with holes from 0.40 m up to hitch_height_m
 protection = "roll_bar"           # no cab: a roll cage (drawn as the roll bar for now)
-# A water-cooled intercooler's tank (the garage's coolant_k), fixed just
+# A water-cooled intercooler's tank (the garage's coolant_c), fixed just
 # behind the front weights, as top pullers carry their ice water.
 coolant_tank_ahead_of_rear_axle_m = 3.4
 

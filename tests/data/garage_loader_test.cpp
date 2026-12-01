@@ -125,6 +125,28 @@ TEST(GarageLoader, ReadsTheTurboInBar) {
     EXPECT_EQ(turbo.levels[1].value, units::bar_to_pa(6.0));
 }
 
+// The intercooler's water in °C, read into kelvin; its air-to-air level
+// has no water, and no value (0 in the core: no tank). Only that part may
+// leave a level's value out.
+TEST(GarageLoader, ReadsTheIntercoolersWaterInCelsius) {
+    const std::string text = std::string{kGarage} +
+                             "\n[[garage.upgrades]]\npart = \"coolant_c\"\nname = "
+                             "\"Intercooler\"\nlevels = [\n    { cost_eur = 0, label = \"Air\" },\n"
+                             "    { value = 15.0, cost_eur = 100, label = \"Tap\" },\n"
+                             "    { value = 2.0, cost_eur = 50, label = \"Ice\" },\n]\n";
+    const auto result = parse_garage(text, "garage.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    const garage::Upgrade& cooler = result.value().catalogue.upgrades.at(2);
+    EXPECT_EQ(cooler.part, garage::Part::kCoolant);
+    ASSERT_EQ(cooler.level_count, 3U);
+    EXPECT_EQ(cooler.levels[0].value, 0.0);
+    EXPECT_DOUBLE_EQ(cooler.levels[1].value, 288.15);
+    EXPECT_DOUBLE_EQ(cooler.levels[2].value, 275.15);
+    EXPECT_NE(error_of(with("{ value = 0.50, cost_eur = 300", "{ cost_eur = 300"))
+                  .find("every level needs a value"),
+              std::string::npos);
+}
+
 TEST(GarageLoader, RefusesNonsense) {
     EXPECT_EQ(error_of(kGarage), "");
     EXPECT_NE(error_of(with("start_money_eur = 500", "start_money_eur = -1"))
@@ -137,10 +159,10 @@ TEST(GarageLoader, RefusesNonsense) {
     // The intercooler's tank takes its mass from the free weights: listed
     // after them.
     const std::string tank_first =
-        with("part = \"hitch_height_m\"", "part = \"coolant_k\"") +
+        with("part = \"hitch_height_m\"", "part = \"coolant_c\"") +
         "\n[[garage.upgrades]]\npart = \"ballast_kg\"\nname = \"Weights\"\n"
         "levels = [{ value = 0.0, cost_eur = 0, label = \"None\" }]\n";
-    EXPECT_NE(error_of(tank_first).find("'ballast_kg' must be listed before 'coolant_k'"),
+    EXPECT_NE(error_of(tank_first).find("'ballast_kg' must be listed before 'coolant_c'"),
               std::string::npos);
     EXPECT_NE(error_of(with("cost_eur = 0, label = \"Farm drawbar\"",
                             "cost_eur = 10, label = \"Farm drawbar\""))

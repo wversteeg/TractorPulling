@@ -375,7 +375,7 @@ for the big features; they are repeated at the end for completeness.
   along the tractor only: its pitch inertia leaves out the tank sitting
   higher or lower than the centre of gravity (a few kg·m² at most).
 - **The ice-water tank lasts for ever.** A water-cooled intercooler
-  (garage coolant_k) starts every pull at its water's temperature: the
+  (garage coolant_c) starts every pull at its water's temperature: the
   tank does not warm over an event, nor is ice used up or bought again.
   Its 60 kg take the place of as much of the free weights (how much weight
   a real Supersport 4.5 t carries is not known; the class's 500 kg is an

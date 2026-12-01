@@ -60,7 +60,7 @@ core_time_constant_s = 15.0
 water_share = 1.0                  # of the most that evaporates
 water_cooling_max_k = 30.0
 drowned_torque_per_water = 4.0      # [1/(kg/kg)]: 5 % less torque at twice the right water
-# A water-cooled intercooler (the garage's coolant_k): its tank holds 60 kg
+# A water-cooled intercooler (the garage's coolant_c): its tank holds 60 kg
 # of water, the core of its own about 15 kJ/K (some 17 kg of aluminium), so
 # with the tank the core warms about 17 times slower; with ice in the
 # water it starts well below the air. An air-to-water core takes out more

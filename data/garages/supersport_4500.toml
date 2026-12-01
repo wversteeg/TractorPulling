@@ -40,7 +40,7 @@
 #   than the 3.6 t sells, for the heavier tractor.
 # - ballast_kg: the free weight, up to the class's 4500 kg with the driver.
 # - hitch_height_m: the pulling hitch's top hole, up to the class's 0.5 m.
-# - coolant_k: the intercooler, air to air, water-cooled, then iced.
+# - coolant_c: the intercooler, air to air, water-cooled, then iced.
 #
 # The two levels of the class (promo, top;
 # seasons/supersport_4500_*.toml) share this garage.
@@ -209,17 +209,16 @@ levels = [
 # still weighs 4500 kg; listed after the free weight, which it takes from:
 # the loader refuses it before), the water from the tap at 15 °C; then
 # ice in it, the water at 2 °C. The value is the water's temperature at a
-# pull's start in kelvin, as the part's SI unit (288.15 K = 15 °C,
-# 275.15 K = 2 °C); 0 the air-to-air cooler. Cold water makes the charge
-# air colder than the engine's curve assumes (a few % more torque at the
-# launch) and the core hardly warms over a pull.
+# pull's start [°C]; the air-to-air cooler has none. Cold water makes the
+# charge air colder than the engine's curve assumes (a few % more torque
+# at the launch) and the core hardly warms over a pull.
 [[garage.upgrades]]
-part = "coolant_k"
+part = "coolant_c"
 name = "Intercooler"
 levels = [
-    { value = 0.0, cost_eur = 0, label = "Air-to-air intercooler" },
-    { value = 288.15, cost_eur = 12000, label = "Water-cooled, a 60 l tank at the front" },
-    { value = 275.15, cost_eur = 6000, label = "Ice in the tank" },
+    { cost_eur = 0, label = "Air-to-air intercooler" },
+    { value = 15.0, cost_eur = 12000, label = "Water-cooled, a 60 l tank at the front" },
+    { value = 2.0, cost_eur = 6000, label = "Ice in the tank" },
 ]
 
 [[garage.upgrades]]

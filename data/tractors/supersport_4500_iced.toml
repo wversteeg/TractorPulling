@@ -1,6 +1,6 @@
 # The Supersport 4.5 t tractor as top teams run it: an ice-water
 # intercooler, its 60 kg tank fixed at 3.4 m in place of 60 kg of its
-# weights (the garage's coolant_k at its top level, here as data): the
+# weights (the garage's coolant_c at its top level, here as data): the
 # engine with ice in the tank (engines/supersport_4500_9l_iced.toml), the
 # weights 440 kg, the centre of gravity and the inertias as
 # chassis::with_tank gives them (the weights halfway as built). For the top level's
@@ -74,7 +74,7 @@ hitch_height_m = 0.5              # the class's limit, not above the rear axle
 hitch_behind_rear_axle_m = 0.45   # the class's shortest drawbar
 hitch_min_height_m = 0.40         # a pulling hitch with holes from 0.40 m up to hitch_height_m
 protection = "roll_bar"           # no cab: a roll cage (drawn as the roll bar for now)
-# A water-cooled intercooler's tank (the garage's coolant_k), fixed just
+# A water-cooled intercooler's tank (the garage's coolant_c), fixed just
 # behind the front weights, as top pullers carry their ice water.
 coolant_tank_ahead_of_rear_axle_m = 3.4
 
