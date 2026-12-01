@@ -45,10 +45,10 @@ spin_ease_slip = 0.75
 # Supersport pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/supersport_4500_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.70, 0.88]
+torque_scale = [0.78, 0.92]
 boost_bar = [3.0, 4.5]                 # some on a bigger turbo already
 mass_kg = [4350.0, 4500.0]
-traction_limit = [1.000, 1.150]
+traction_limit = [1.050, 1.220]
 hitch_height_m = [0.44, 0.50]
 rated_rpm = [2300.0, 2520.0]
 gears = [3, 6]
