@@ -170,8 +170,8 @@ part = "coolant_k"
 name = "Intercooler"
 levels = [
     { value = 0.0, cost_eur = 0, label = "Air-to-air intercooler" },
-    { value = 288.15, cost_eur = 6500, label = "Water-cooled, a 60 l tank at the front" },
-    { value = 275.15, cost_eur = 2500, label = "Ice in the tank" },
+    { value = 288.15, cost_eur = 12000, label = "Water-cooled, a 60 l tank at the front" },
+    { value = 275.15, cost_eur = 6000, label = "Ice in the tank" },
 ]
 
 [[garage.upgrades]]

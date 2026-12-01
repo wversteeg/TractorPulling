@@ -54,6 +54,11 @@ rated_rpm = [2300.0, 2520.0]
 gears = [3, 6]
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.5, 0.9]
+# Some promo teams already cool their intercooler with ice water (the
+# garage's top intercooler).
+alternate_tractor = "../tractors/supersport_4500_iced.toml"
+alternate_share = 0.4
+alternate_traction_limit = [1.000, 1.150]   # as the rest
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
