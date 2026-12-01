@@ -237,6 +237,7 @@ void Session::log_step() noexcept {
         .engine_power_w =
             f((engine.combustion_torque_nm - engine.friction_torque_nm) * omega_rad_s),
         .boost_pa = f(tractor.engine.boost * params.engine.full_boost_pressure_pa),
+        .charge_air_k = f(engine.charge_air_k),
         .chain_tension_n = f(output_.chain.tension_n),
         .drawbar_power_w = f(output_.chain.tension_n * pull.sled.velocity_m_s),
         .front_axle_load_n = f(loads.front_n),

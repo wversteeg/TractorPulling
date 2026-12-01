@@ -510,6 +510,7 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     out["engine_omega_rad_s"] = channel(&session::LogSample::engine_omega_rad_s);
     out["engine_power_w"] = channel(&session::LogSample::engine_power_w);
     out["boost_pa"] = channel(&session::LogSample::boost_pa);
+    out["charge_air_k"] = channel(&session::LogSample::charge_air_k);
     out["chain_tension_n"] = channel(&session::LogSample::chain_tension_n);
     out["drawbar_power_w"] = channel(&session::LogSample::drawbar_power_w);
     out["front_axle_load_n"] = channel(&session::LogSample::front_axle_load_n);

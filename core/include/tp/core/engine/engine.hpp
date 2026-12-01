@@ -22,6 +22,43 @@ namespace tp::engine {
 ///
 /// The turbo is a first-order lag. Without boost the engine makes
 /// `na_torque_fraction` of full-load torque; boost raises that towards 1.
+///
+/// The charge air (optional, ChargeAir): the compressor heats the air it
+/// boosts, water injected before it cools the air by evaporating, and the
+/// intercooler takes out a share of the heat, less as its core soaks up
+/// heat over a pull. Hotter air is thinner (ideal gas), so the engine's
+/// torque scales with T_nominal / T_charge, where T_nominal is the charge
+/// air's temperature at the same boost with the core at the ambient
+/// temperature and the most water that still evaporates: the full-load
+/// curve's own conditions. Water beyond that does not evaporate: it takes
+/// the place of air and slows the burn.
+struct ChargeAir {
+    /// The air at the intake, and the atmosphere's pressure [K, Pa].
+    double ambient_k = 0.0;
+    double atmosphere_pa = 0.0;
+    /// The compressor's isentropic efficiency, in (0, 1].
+    double compressor_efficiency = 0.0;
+    /// The share of the compressor's heat the intercooler takes out of the
+    /// air: (T_out - T_charge) / (T_out - T_core), in [0, 1].
+    double cooler_effectiveness = 0.0;
+    /// How far the core warms towards the compressor's outlet temperature
+    /// over a long pull, in [0, 1], and how quickly [s].
+    double core_soak_share = 0.0;
+    double core_time_constant_s = 0.0;
+    /// Water injected before the compressor, per kg of air [kg/kg].
+    double water_per_air = 0.0;
+    /// The most the evaporating water cools the air [K]: the water that
+    /// would cool it further stays liquid (the air is saturated).
+    double water_cooling_max_k = 0.0;
+    /// The torque lost per kg of water beyond that, per kg of air [1/(kg/kg)].
+    double drowned_torque_per_water = 0.0;
+};
+
+/// Water's heat of evaporation, and air's heat capacity at constant
+/// pressure [J/kg, J/(kg·K)].
+inline constexpr double kWaterEvaporation_j_per_kg = 2.26e6;
+inline constexpr double kAirHeatCapacity_j_per_kg_k = 1005.0;
+
 struct Params {
     /// Full-load torque at full boost [N·m] against engine speed [rad/s].
     math::Curve full_load_torque_nm;
@@ -71,6 +108,9 @@ struct Params {
     /// For the engine's sound only: a four-stroke fires cylinders / 2 times
     /// a turn. 0 when not known.
     int cylinders = 0;
+    /// The charge air's temperature (ChargeAir); none: the full-load curve
+    /// as it is, whatever the boost and however long the pull.
+    std::optional<ChargeAir> charge_air = std::nullopt;
 };
 
 /// The most cylinders an engine may have.
@@ -96,6 +136,9 @@ enum class ParamError : std::uint8_t {
     kCylindersOutOfRange,
     kTorqueCurveNegative,
     kTorqueCurveDoesNotCoverRange,
+    /// A charge air model without the boost pressure it needs, or with a
+    /// value out of its range.
+    kChargeAirInvalid,
 };
 
 /// The shortest droop a governor may have [rad/s] (25 rpm). The governor's
@@ -149,6 +192,9 @@ struct State {
     /// Turbo boost, from 0 (none) to 1 (full).
     double boost = 0.0;
     bool running = false;
+    /// The intercooler's core (ChargeAir) [K]; 0 for an engine without a
+    /// charge air model.
+    double cooler_core_k = 0.0;
 };
 
 struct Input {
@@ -166,13 +212,21 @@ struct Output {
     double combustion_torque_nm = 0.0;
     /// Friction and pumping losses at the start of the step [N·m].
     double friction_torque_nm = 0.0;
+    /// The charge air's temperature behind the intercooler [K]; 0 without
+    /// a charge air model.
+    double charge_air_k = 0.0;
 };
 
 /// Feeds every field of `state` into `hash`, for replay and determinism tests.
+/// The intercooler's core only for an engine with a charge air model, so
+/// every other engine's hash stays as it was.
 constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(state.omega_rad_s);
     hash.add(state.boost);
     hash.add(state.running);
+    if (state.cooler_core_k != 0.0) {
+        hash.add(state.cooler_core_k);
+    }
 }
 
 /// First half of a step: everything that does not depend on the load torque.
@@ -182,6 +236,8 @@ struct Prediction {
     Output output;
     /// Turbo boost at the end of the step.
     double boost_next = 0.0;
+    /// The intercooler's core at the end of the step [K].
+    double cooler_core_next_k = 0.0;
     // Terms of the semi-implicit speed update, kept so advance() reproduces
     // the step bit for bit.
     double omega_rad_s = 0.0;
@@ -190,7 +246,20 @@ struct Prediction {
     double viscous_divisor = 1.0;
 };
 
-/// Running at idle speed, no boost.
+/// The charge air for `charge_air` at `pressure_ratio` (the compressor's
+/// outlet over its inlet pressure), with the intercooler's core at
+/// `core_k`: its temperature behind the intercooler [K], the compressor's
+/// outlet temperature [K], and the share of torque the excess water leaves.
+struct ChargeAirAt {
+    double charge_k = 0.0;
+    double compressor_out_k = 0.0;
+    double drowned_share = 1.0;
+};
+[[nodiscard]] ChargeAirAt charge_air_at(const ChargeAir& charge_air, double pressure_ratio,
+                                        double core_k) noexcept;
+
+/// Running at idle speed, no boost; the intercooler's core at the ambient
+/// temperature.
 [[nodiscard]] State initial_state(const Params& params) noexcept;
 
 /// Highest steady shaft power at full throttle and full boost, net of

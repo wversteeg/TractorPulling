@@ -1,0 +1,187 @@
+#include "tp/core/engine/engine.hpp"
+#include "tp/core/hash/fnv1a.hpp"
+#include "tp/core/units/conversions.hpp"
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <optional>
+
+#include "reference_engine.hpp"
+
+namespace tp::engine {
+namespace {
+
+using testing::reference_params;
+using units::rpm_to_rad_s;
+
+constexpr double kDt_s = 0.001;
+constexpr double kAmbient_k = 293.15;
+constexpr double kAtmosphere_pa = 101325.0;
+// The most water that still evaporates, per kg of air, at kCooling_k.
+constexpr double kCooling_k = 30.0;
+constexpr double kRightWater =
+    kCooling_k * kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
+
+ChargeAir charge_air() {
+    return {.ambient_k = kAmbient_k,
+            .atmosphere_pa = kAtmosphere_pa,
+            .compressor_efficiency = 0.75,
+            .cooler_effectiveness = 0.75,
+            .core_soak_share = 0.3,
+            .core_time_constant_s = 10.0,
+            .water_per_air = kRightWater,
+            .water_cooling_max_k = kCooling_k,
+            .drowned_torque_per_water = 5.0};
+}
+
+Params with_charge_air(const ChargeAir& c = charge_air()) {
+    Params p = reference_params();
+    p.full_boost_pressure_pa = units::bar_to_pa(3.0);
+    p.charge_air = c;
+    return p;
+}
+
+// Held at a speed (an engine of huge inertia), full throttle, for `s`
+// seconds; the last step's output.
+Output run_at(const Params& p, State& state, double rpm, double s) {
+    state.omega_rad_s = rpm_to_rad_s(rpm);
+    Output out;
+    for (int i = 0; i < static_cast<int>(std::lround(s / kDt_s)); ++i) {
+        out = step(state, p, {.throttle = 1.0}, kDt_s);
+        state.omega_rad_s = rpm_to_rad_s(rpm);
+    }
+    return out;
+}
+
+TEST(ChargeAir, IsValidatedWithTheBoostItNeeds) {
+    EXPECT_EQ(validate(with_charge_air()), std::nullopt);
+    Params no_pressure = with_charge_air();
+    no_pressure.full_boost_pressure_pa = 0.0;
+    EXPECT_EQ(validate(no_pressure), ParamError::kChargeAirInvalid);
+    for (const auto& spoil : {+[](ChargeAir& c) { c.compressor_efficiency = 0.0; },
+                              +[](ChargeAir& c) { c.cooler_effectiveness = 1.5; },
+                              +[](ChargeAir& c) { c.core_time_constant_s = 0.0; },
+                              +[](ChargeAir& c) { c.water_per_air = -0.01; },
+                              +[](ChargeAir& c) { c.water_cooling_max_k = 400.0; },
+                              +[](ChargeAir& c) { c.ambient_k = NAN; }}) {
+        ChargeAir c = charge_air();
+        spoil(c);
+        EXPECT_EQ(validate(with_charge_air(c)), ParamError::kChargeAirInvalid);
+    }
+}
+
+// The compressor heats the air the more it boosts it, by the ideal gas's
+// isentropic rise over its efficiency: at a pressure ratio of 4 the air
+// leaves at (4^(2/7) - 1) / 0.75 more than it came in.
+TEST(ChargeAir, TheCompressorHeatsTheAirWithTheBoost) {
+    ChargeAir dry = charge_air();
+    dry.water_per_air = 0.0;
+    const ChargeAirAt at4 = charge_air_at(dry, 4.0, kAmbient_k);
+    EXPECT_NEAR(at4.compressor_out_k,
+                kAmbient_k * (1.0 + ((std::pow(4.0, 2.0 / 7.0) - 1.0) / 0.75)), 1e-9);
+    EXPECT_DOUBLE_EQ(charge_air_at(dry, 1.0, kAmbient_k).compressor_out_k, kAmbient_k);
+    double last_k = 0.0;
+    for (double ratio = 1.0; ratio <= 9.0; ratio += 0.5) {
+        const double out_k = charge_air_at(dry, ratio, kAmbient_k).compressor_out_k;
+        EXPECT_GT(out_k, last_k) << ratio;
+        last_k = out_k;
+    }
+}
+
+// Water cools the air as it evaporates, to the most it can take and no
+// further; past that it drowns the burn.
+TEST(ChargeAir, WaterCoolsToAFloorThenDrowns) {
+    ChargeAir c = charge_air();
+    double last_k = INFINITY;
+    for (double water = 0.0; water <= kRightWater; water += kRightWater / 10.0) {
+        c.water_per_air = water;
+        const ChargeAirAt at = charge_air_at(c, 3.0, kAmbient_k);
+        EXPECT_LT(at.charge_k, last_k) << water;
+        EXPECT_DOUBLE_EQ(at.drowned_share, 1.0);
+        last_k = at.charge_k;
+    }
+    c.water_per_air = 2.0 * kRightWater;
+    const ChargeAirAt drowned = charge_air_at(c, 3.0, kAmbient_k);
+    EXPECT_NEAR(drowned.charge_k, last_k, 1e-6) << "no cooler than the floor";
+    EXPECT_LT(drowned.drowned_share, 1.0);
+}
+
+// The full-load curve is the cool core's with the water right: at the
+// pull's start the engine makes the torque it makes without the model.
+TEST(ChargeAir, ACoolCoreAndTheRightWaterGiveTheCurvesTorque) {
+    const Params plain = [] {
+        Params p = with_charge_air();
+        p.charge_air.reset();
+        return p;
+    }();
+    const Params modelled = with_charge_air();
+    State a = initial_state(plain);
+    State b = initial_state(modelled);
+    EXPECT_EQ(b.cooler_core_k, kAmbient_k);
+    a.omega_rad_s = b.omega_rad_s = rpm_to_rad_s(1800.0);
+    a.boost = b.boost = 1.0;
+    const Prediction pa = predict(a, plain, 1.0, kDt_s);
+    const Prediction pb = predict(b, modelled, 1.0, kDt_s);
+    EXPECT_NEAR(pb.output.combustion_torque_nm, pa.output.combustion_torque_nm,
+                1e-9 * pa.output.combustion_torque_nm);
+}
+
+// Over a long pull at full boost the core soaks up heat: the charge air
+// warms, settles, and the torque falls with its density.
+TEST(ChargeAir, TheCoreSoaksUpHeatAndTheTorqueFades) {
+    const Params p = with_charge_air();
+    State state = initial_state(p);
+    // The turbo spooled up first: the boost the same early and late.
+    const Output early = run_at(p, state, 1800.0, 8.0);
+    const double core_early_k = state.cooler_core_k;
+    const Output late = run_at(p, state, 1800.0, 20.0);
+    const double core_late_k = state.cooler_core_k;
+    const Output settled = run_at(p, state, 1800.0, 60.0);
+    EXPECT_GT(core_early_k, kAmbient_k);
+    EXPECT_GT(core_late_k, core_early_k);
+    EXPECT_GT(late.charge_air_k, early.charge_air_k);
+    EXPECT_LT(late.combustion_torque_nm, early.combustion_torque_nm);
+    EXPECT_NEAR(settled.charge_air_k, run_at(p, state, 1800.0, 1.0).charge_air_k, 0.05)
+        << "settles";
+    // Density: torque in proportion to the charge air's temperature.
+    EXPECT_NEAR(late.combustion_torque_nm / early.combustion_torque_nm,
+                early.charge_air_k / late.charge_air_k, 1e-4);
+}
+
+// Without water the air is hotter and the engine weaker; too much water
+// costs power too.
+TEST(ChargeAir, TooLittleOrTooMuchWaterCostsTorque) {
+    const auto torque_with = [](double water) {
+        ChargeAir c = charge_air();
+        c.water_per_air = water;
+        const Params p = with_charge_air(c);
+        State state = initial_state(p);
+        return run_at(p, state, 1800.0, 5.0).combustion_torque_nm;
+    };
+    const double right = torque_with(kRightWater);
+    EXPECT_LT(torque_with(0.0), right);
+    EXPECT_LT(torque_with(0.5 * kRightWater), right);
+    EXPECT_LT(torque_with(2.0 * kRightWater), right);
+}
+
+// The core is hashed only for an engine with the model: every other
+// engine's hash is as it was.
+TEST(ChargeAir, OnlyAModelledEngineHashesItsCore) {
+    const Params plain = reference_params();
+    hash::Fnv1a with_field;
+    hash::Fnv1a without_field;
+    const State s = initial_state(plain);
+    hash_append(with_field, s);
+    without_field.add(s.omega_rad_s);
+    without_field.add(s.boost);
+    without_field.add(s.running);
+    EXPECT_EQ(with_field.value(), without_field.value());
+    const State modelled = initial_state(with_charge_air());
+    hash::Fnv1a h;
+    hash_append(h, modelled);
+    EXPECT_NE(h.value(), with_field.value());
+}
+
+}  // namespace
+}  // namespace tp::engine

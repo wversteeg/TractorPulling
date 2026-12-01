@@ -75,11 +75,25 @@ skinparam classAttributeIconSize 0
       +turbo_spool_omega_per_bar_rad_s
       +turbo_lag_s_per_bar
       +cylinders : int, for the sound
+      +charge_air : optional<ChargeAir>
+    }
+    class ChargeAir <<struct>> {
+      +ambient_k, atmosphere_pa
+      +compressor_efficiency
+      +cooler_effectiveness
+      +core_soak_share, core_time_constant_s
+      +water_per_air, water_cooling_max_k
+      +drowned_torque_per_water
+    }
+    class ChargeAirAt <<struct>> {
+      +charge_k, compressor_out_k : double
+      +drowned_share : double
     }
     class State <<struct>> {
       +omega_rad_s : double
       +boost : double
       +running : bool
+      +cooler_core_k : double, 0 without a charge air model\n  (hashed only when not 0)
     }
     class Input <<struct>> {
       +throttle : double
@@ -89,11 +103,13 @@ skinparam classAttributeIconSize 0
       +fuel : double
       +combustion_torque_nm : double
       +friction_torque_nm : double
+      +charge_air_k : double
     }
     enum ParamError
     class Prediction <<struct>> {
       +output : Output
       +boost_next : double
+      +cooler_core_next_k : double
       +omega_rad_s, drive_torque_nm,
        dt_over_inertia, viscous_divisor
     }
@@ -103,6 +119,7 @@ skinparam classAttributeIconSize 0
       +with_torque_scale(const Params&, scale) : optional<Params>
       +with_rated_speed(const Params&, rated_omega_rad_s) : optional<Params>
       +with_boost_pressure(const Params&, pressure_pa) : optional<Params>
+      +charge_air_at(const ChargeAir&, pressure_ratio, core_k) : ChargeAirAt
       +initial_state(const Params&) : State
       +max_net_power_w(const Params&) : double
       +full_throttle_net_torque_nm(const Params&, omega_rad_s) : double
@@ -117,6 +134,8 @@ skinparam classAttributeIconSize 0
     Prediction *-- Output
     EngineFns ..> Prediction
     Params *-- Curve
+    Params *-- ChargeAir
+    EngineFns ..> ChargeAirAt
     EngineFns ..> Params
     EngineFns ..> State
     EngineFns ..> Input

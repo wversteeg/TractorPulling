@@ -21,6 +21,7 @@ const KMH_PER_M_S := 3.6
 const W_PER_METRIC_HP := 735.49875
 const PA_PER_BAR := 100000.0
 const PERCENT := 100.0
+const ZERO_CELSIUS_K := 273.15
 
 # What each trace shows, from the log's SI channels: its label, colour and
 # unit (the axis it is drawn on).
@@ -38,13 +39,16 @@ const TRACES := {
 	"throttle_pct": {"label": "Throttle", "colour": GarageArt.GREEN, "unit": "%"},
 	"clutch_pct": {"label": "Clutch in", "colour": GarageArt.BLUE_LIGHT, "unit": "%"},
 	"boost_bar": {"label": "Boost", "colour": GarageArt.ORANGE, "unit": "bar"},
+	"charge_c": {"label": "Charge air", "colour": GarageArt.RED, "unit": "°C"},
+	"gear": {"label": "Gear", "colour": GarageArt.ORANGE, "unit": ""},
 }
 # The pages: the traces on the left axis, and on the right.
 const PAGES := [
 	{"name": "Speed", "left": ["wheel_kmh", "ground_kmh"], "right": ["slip_pct"]},
 	{"name": "Power", "left": ["engine_hp", "drawbar_hp"], "right": ["rpm"]},
 	{"name": "Weight", "left": ["front_pct", "rear_pct", "bar_pct"], "right": ["pitch_deg"]},
-	{"name": "Driver", "left": ["throttle_pct", "clutch_pct"], "right": ["boost_bar"]},
+	{"name": "Turbo", "left": ["boost_bar"], "right": ["charge_c"]},
+	{"name": "Driver", "left": ["throttle_pct", "clutch_pct"], "right": ["gear"]},
 ]
 
 var page := 0
@@ -126,6 +130,12 @@ static func _value(data: Dictionary, trace: String, i: int, weight_n: float) -> 
 			return (1.0 - data["clutch_pedal"][i]) * PERCENT
 		"boost_bar":
 			return data["boost_pa"][i] / PA_PER_BAR
+		"charge_c":
+			var k: float = (data.get("charge_air_k", PackedFloat32Array()) as PackedFloat32Array)[i] \
+					if data.has("charge_air_k") else 0.0
+			return k - ZERO_CELSIUS_K if k > 0.0 else 0.0
+		"gear":
+			return float((data["gear"] as PackedInt32Array)[i])
 	return 0.0
 
 
@@ -144,7 +154,7 @@ func reading() -> String:
 	var p: Dictionary = PAGES[page]
 	for trace: String in (p["left"] as Array) + (p["right"] as Array):
 		var t: Dictionary = TRACES[trace]
-		parts.append("%s %.0f %s" % [t["label"], values(_log, trace)[i], t["unit"]])
+		parts.append(("%s %.0f %s" % [t["label"], values(_log, trace)[i], t["unit"]]).strip_edges())
 	return " · ".join(parts)
 
 
@@ -265,7 +275,8 @@ func _draw() -> void:
 	if legend.is_empty():
 		var names: Array[String] = []
 		for trace: String in left + right:
-			names.append("%s (%s)" % [TRACES[trace]["label"], TRACES[trace]["unit"]])
+			var unit: String = TRACES[trace]["unit"]
+			names.append(String(TRACES[trace]["label"]) + (" (%s)" % unit if not unit.is_empty() else ""))
 		legend = " · ".join(names)
 		if sample_count(_previous) > 0:
 			legend += " · dashed: the pull before"

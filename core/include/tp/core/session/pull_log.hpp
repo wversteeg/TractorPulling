@@ -31,6 +31,9 @@ struct LogSample {
     /// The turbo's boost above the atmosphere [Pa]: 0 for an engine whose
     /// full boost pressure is not known.
     float boost_pa = 0.0F;
+    /// The charge air behind the intercooler [K]: 0 for an engine without
+    /// a charge air model (engine::ChargeAir).
+    float charge_air_k = 0.0F;
     /// The pull on the chain [N], and that times the sled's speed: the
     /// power that moves the sled [W].
     float chain_tension_n = 0.0F;

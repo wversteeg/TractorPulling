@@ -41,6 +41,26 @@ torque_gain_per_bar = 0.045
 spool_rpm_per_bar = 125
 lag_s_per_bar = 0.12
 
+# The charge air (engine::ChargeAir): the compressor heats the air it
+# boosts (at 7 bar to about 280 °C before the intercooler), water before it
+# cools the air as it evaporates, and the intercooler takes out three
+# quarters of the heat, less as its core soaks up heat over a pull: by the
+# end of a 15 s pull on the top turbo the engine has lost about 5 % of its
+# torque. The torque curve below is the cool core's with the water right
+# (water_per_air the most that evaporates: 30 K × 1005 J/(kg·K) / 2.26 MJ/kg);
+# the free water injection of the class (ETPC FS 2026 3.2.2) is set here,
+# later by the player.
+[engine.charge_air]
+ambient_c = 20.0
+atmosphere_pa = 101325.0
+compressor_efficiency = 0.72
+cooler_effectiveness = 0.75
+core_soak_share = 0.15
+core_time_constant_s = 15.0
+water_per_air = 0.01334            # kg of water per kg of air
+water_cooling_max_k = 30.0
+drowned_torque_per_water = 4.0      # 5 % less torque at twice the right water
+
 # Full-load torque at full boost: peak 4000 N·m at 2000 rpm, about 940 kW
 # (1260 hp) from 2400 to 2600 rpm; past the rated speed the engine's own
 # fall-off.

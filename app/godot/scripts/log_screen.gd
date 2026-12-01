@@ -9,11 +9,11 @@ extends MenuPanel
 signal back_requested
 signal save_requested
 
-const LOG_SIZE := Vector2(1180.0, 660.0)
+const LOG_SIZE := Vector2(1220.0, 660.0)
 const CHART_HEIGHT := 380.0
 const TITLE_SIZE := 30
-const PAGE_BUTTON_SIZE := Vector2(136.0, 64.0)
-const PAGE_FONT_SIZE := 24
+const PAGE_BUTTON_SIZE := Vector2(118.0, 64.0)
+const PAGE_FONT_SIZE := 22
 const SAVED_SIZE := 18
 
 var chart := LogChart.new()
