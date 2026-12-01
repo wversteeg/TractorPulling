@@ -182,6 +182,24 @@ std::optional<ParamError> upgrade_error(const Catalogue& catalogue, std::size_t 
     return std::nullopt;
 }
 
+// Whether upgrade `i` carries from nothing, or from another upgrade of the
+// same part, back zero levels or more, and belongs to an alternative it is
+// bought with.
+bool carry_valid(const Catalogue& catalogue, std::size_t i) noexcept {
+    const Upgrade& upgrade = catalogue.upgrades[i];
+    if (upgrade.carries_from == kNoUpgrade) {
+        return true;
+    }
+    if (upgrade.carries_from < 0 ||
+        static_cast<std::size_t>(upgrade.carries_from) >= catalogue.count ||
+        static_cast<std::size_t>(upgrade.carries_from) == i) {
+        return false;
+    }
+    const Upgrade& from = catalogue.upgrades[static_cast<std::size_t>(upgrade.carries_from)];
+    return from.part == upgrade.part && upgrade.carry_back_levels >= 0 &&
+           upgrade.choice != kNoChoice;
+}
+
 // Whether every alternative made for another choice's alternative names
 // one there is, in another choice.
 bool suits_valid(const Catalogue& catalogue) noexcept {
@@ -308,6 +326,11 @@ std::optional<ParamError> validate(const Catalogue& catalogue, const vehicle::Pa
     for (std::size_t i = 0; i < catalogue.count; ++i) {
         if (const std::optional<ParamError> error = upgrade_error(catalogue, i)) {
             return error;
+        }
+    }
+    for (std::size_t i = 0; i < catalogue.count; ++i) {
+        if (!carry_valid(catalogue, i)) {
+            return ParamError::kCarry;
         }
     }
     // Every combination of alternatives, each owned so that it is fitted.
@@ -545,6 +568,29 @@ std::optional<BuyError> buy(Career& career, const Catalogue& catalogue,
     return std::nullopt;
 }
 
+namespace {
+
+// Each upgrade of alternative `alternative` of choice `choice` that carries
+// from another starts from that one's level less its carry_back_levels.
+void carry_levels(Career& career, const Catalogue& catalogue, std::size_t choice,
+                  std::size_t alternative) noexcept {
+    for (std::size_t i = 0; i < catalogue.count && i < kMaxUpgrades; ++i) {
+        const Upgrade& upgrade = catalogue.upgrades[i];
+        if (upgrade.carries_from < 0 ||
+            static_cast<std::size_t>(upgrade.carries_from) >= catalogue.count ||
+            upgrade.choice != static_cast<int>(choice) ||
+            upgrade.alternative != static_cast<int>(alternative)) {
+            continue;
+        }
+        const int from = career.levels[static_cast<std::size_t>(upgrade.carries_from)];
+        const int top = static_cast<int>(upgrade.level_count) - 1;
+        const int carried = std::clamp(from - upgrade.carry_back_levels, 0, top);
+        career.levels[i] = std::max(career.levels[i], carried);
+    }
+}
+
+}  // namespace
+
 std::optional<BuyError> buy_alternative(Career& career, const Catalogue& catalogue,
                                         std::size_t choice, std::size_t alternative) noexcept {
     if (choice >= catalogue.choice_count || choice >= kMaxChoices ||
@@ -562,6 +608,7 @@ std::optional<BuyError> buy_alternative(Career& career, const Catalogue& catalog
     career.money_eur -= cost_eur;
     career.owned[choice] = static_cast<std::uint8_t>(career.owned[choice] | (1U << alternative));
     career.fitted[choice] = static_cast<int>(alternative);
+    carry_levels(career, catalogue, choice, alternative);
     return std::nullopt;
 }
 

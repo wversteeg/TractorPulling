@@ -330,6 +330,46 @@ TEST(GarageLoader, RefusesNonsenseInChoices) {
               std::string::npos);
 }
 
+// An alternative's build may start, when it is bought, from another's
+// level less some (`carries_from`, `carry_back_levels`).
+TEST(GarageLoader, ReadsWhatABuildCarriesFrom) {
+    const std::string carry = "alternative = \"Big turbo\"\ncarries_from = \"Small build\"\n";
+    std::string text{kChoiceGarage};
+    text.replace(text.find("alternative = \"Big turbo\"\n"), 26, carry + "carry_back_levels = 3\n");
+    const auto result = parse_choices(text);
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_EQ(result.value().catalogue.upgrades[1].carries_from, 0);
+    EXPECT_EQ(result.value().catalogue.upgrades[1].carry_back_levels, 3);
+    EXPECT_EQ(result.value().catalogue.upgrades[0].carries_from, garage::kNoUpgrade);
+}
+
+TEST(GarageLoader, RefusesACarryThereIsNot) {
+    const std::string big = "alternative = \"Big turbo\"\n";
+    const auto with = [&](std::string_view lines) {
+        return choice_error_of(big, big + std::string{lines});
+    };
+    EXPECT_EQ(with("carries_from = \"Small build\"\ncarry_back_levels = 3\n"), "");
+    EXPECT_NE(with("carries_from = \"Small build\"\n").find("or neither"), std::string::npos);
+    EXPECT_NE(with("carries_from = \"Small build\"\ncarry_back_levels = -1\n").find("or neither"),
+              std::string::npos);
+    EXPECT_NE(with("carries_from = \"Weights\"\ncarry_back_levels = 1\n").find("listed before it"),
+              std::string::npos)
+        << "listed after it";
+    EXPECT_NE(with("carries_from = \"Pump\"\ncarry_back_levels = 1\n").find("no upgrade 'Pump'"),
+              std::string::npos);
+    // From another part; and on an upgrade of no alternative.
+    EXPECT_NE(choice_error_of("name = \"Weights\"\n",
+                              "name = \"Weights\"\nchoice = \"Turbo\"\nalternative = \"Small "
+                              "turbo\"\ncarries_from = \"Big build\"\ncarry_back_levels = 1\n")
+                  .find("another part"),
+              std::string::npos);
+    EXPECT_NE(choice_error_of("name = \"Weights\"\n",
+                              "name = \"Weights\"\ncarries_from = \"Big build\"\n"
+                              "carry_back_levels = 1\n")
+                  .find("only an upgrade of a choice's alternative"),
+              std::string::npos);
+}
+
 // The pulling hitch's holes are 2 cm apart, counted from the drawbar bought
 // down to the farm drawbar's height (the setup screen's HITCH_STEP_M), so
 // every drawbar the garages sell sits a whole number of holes above the

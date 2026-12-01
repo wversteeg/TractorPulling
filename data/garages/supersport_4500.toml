@@ -17,7 +17,8 @@
 #   (about 1310 hp against 1070 on the stock turbo, 1620 against 1260 on
 #   the top one), higher up, on a lighter crankshaft.
 #   Each engine has its own build and governor below; a stage bought for
-#   one stays when the other is fitted.
+#   one stays when the other is fitted. Bought, the 8.36 l starts from the
+#   9.0 l's build less three stages and its governor less one.
 # - Final drive: the stock one a stock engine spins the puller tires up
 #   best on, or the pulling one for a built engine, which runs out of gears
 #   on the stock one (drivelines/supersport_4500_*.toml).
@@ -86,6 +87,11 @@ part = "engine_torque"
 name = "Eight-litre build"
 choice = "Engine"
 alternative = "8.36 l six, 3200 rpm"
+# Bought, the 8.36 l comes built as far as the team got the 9.0 l, less
+# three stages (what it learned on one six it does again on the other);
+# not again later.
+carries_from = "Nine-litre build"
+carry_back_levels = 3
 levels = [
     { value = 0.45, cost_eur = 0, label = "As bought, built for revs" },
     { value = 0.53, cost_eur = 3400, label = "Bigger injectors" },
@@ -128,6 +134,9 @@ part = "rated_rpm"
 name = "Eight-litre governor"
 choice = "Engine"
 alternative = "8.36 l six, 3200 rpm"
+# Bought, its governor set as the 9.0 l's, less a step.
+carries_from = "Nine-litre governor"
+carry_back_levels = 1
 levels = [
     { value = 2600.0, cost_eur = 0, label = "As bought, full fuel to 2600 rpm" },
     { value = 2800.0, cost_eur = 2600, label = "Turned up, 2800 rpm" },

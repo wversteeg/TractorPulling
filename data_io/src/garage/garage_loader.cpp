@@ -128,6 +128,46 @@ std::optional<LoadError> read_owner(const toml::table& table, const std::string&
     return std::nullopt;
 }
 
+// The upgrade listed before that upgrade `name` starts from when its
+// alternative is bought, and how many levels back, if it names one
+// (`carries_from`, `carry_back_levels`), into `upgrade`.
+std::optional<LoadError> read_carry(const toml::table& table, const std::string& name,
+                                    std::string_view source, const GarageDefinition& out,
+                                    garage::Upgrade& upgrade) {
+    const std::optional<std::string> from = table.at_path("carries_from").value<std::string>();
+    const std::optional<std::int64_t> back =
+        table.at_path("carry_back_levels").value<std::int64_t>();
+    if (!from && !back) {
+        return std::nullopt;
+    }
+    if (!from || !back || *back < 0 || *back >= static_cast<std::int64_t>(garage::kMaxLevels)) {
+        return detail::make_error(source, "garage.upgrades.carries_from",
+                                  name +
+                                      ": names the upgrade it carries from and "
+                                      "carry_back_levels (0 or more), or neither");
+    }
+    if (upgrade.choice == garage::kNoChoice) {
+        return detail::make_error(source, "garage.upgrades.carries_from",
+                                  name +
+                                      ": only an upgrade of a choice's alternative carries "
+                                      "from another, when the alternative is bought");
+    }
+    const auto u =
+        std::ranges::find_if(out.texts, [&](const UpgradeText& t) { return t.name == *from; });
+    if (u == out.texts.end()) {
+        return detail::make_error(source, "garage.upgrades.carries_from",
+                                  name + ": no upgrade '" + *from + "' listed before it");
+    }
+    const auto index = static_cast<std::size_t>(u - out.texts.begin());
+    if (out.catalogue.upgrades[index].part != upgrade.part) {
+        return detail::make_error(source, "garage.upgrades.carries_from",
+                                  name + ": '" + *from + "' upgrades another part");
+    }
+    upgrade.carries_from = static_cast<int>(index);
+    upgrade.carry_back_levels = static_cast<int>(*back);
+    return std::nullopt;
+}
+
 // Where a choice's alternatives go, and the name of each in the file.
 struct SlotName {
     std::string_view key;
@@ -371,6 +411,9 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
     }
     garage::Upgrade upgrade{.part = part->part, .levels = {}, .level_count = 0};
     if (std::optional<LoadError> error = read_owner(*table, *name, source, out, upgrade)) {
+        return error;
+    }
+    if (std::optional<LoadError> error = read_carry(*table, *name, source, out, upgrade)) {
         return error;
     }
     if (std::ranges::any_of(out.texts, [&](const UpgradeText& t) { return t.name == *name; })) {

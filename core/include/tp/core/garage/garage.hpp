@@ -23,6 +23,8 @@ inline constexpr std::size_t kMaxModels = 8;
 inline constexpr std::size_t kMaxPaints = 12;
 /// An upgrade that belongs to no choice's alternative: it always counts.
 inline constexpr int kNoChoice = -1;
+/// An upgrade that starts from no other's level when bought (Upgrade::carries_from).
+inline constexpr int kNoUpgrade = -1;
 /// A career whose tractor is not bought yet (Career::model).
 inline constexpr int kNoModel = -1;
 
@@ -84,6 +86,14 @@ struct Upgrade {
     /// levels stay bought while it is not. kNoChoice: it always counts.
     int choice = kNoChoice;
     int alternative = 0;
+    /// The upgrade of the same part whose experience this one starts from
+    /// when its alternative is bought (the 8.36 l's build from the 9.0 l's:
+    /// the team knows the work): that upgrade's level less
+    /// `carry_back_levels`, if higher than its own, held to the levels there
+    /// are. Only at buying: fitting either alternative later changes nothing.
+    /// kNoUpgrade: it starts from its own level.
+    int carries_from = kNoUpgrade;
+    int carry_back_levels = 0;
 };
 
 /// What a choice swaps on the tractor: a whole component, for one of the
@@ -198,6 +208,10 @@ enum class ParamError : std::uint8_t {
     /// A dealer with more than kMaxModels models or kMaxPaints paints,
     /// models without paints, or a cost below 0.
     kDealer,
+    /// An upgrade carries from one there is not, from itself, from another
+    /// part, or back a negative number of levels; or it belongs to no
+    /// choice's alternative (it is never bought as one).
+    kCarry,
 };
 
 /// Whether, with every combination of the choices' alternatives fitted,
@@ -281,7 +295,9 @@ std::optional<BuyError> buy(Career& career, const Catalogue& catalogue,
                             std::size_t upgrade) noexcept;
 
 /// Buys alternative `alternative` of choice `choice`, paying its cost, and
-/// fits it; the career is unchanged if that cannot be done
+/// fits it; each upgrade belonging to it that carries from another
+/// (Upgrade::carries_from) starts from that one's level less its
+/// carry_back_levels. The career is unchanged if that cannot be done
 /// (kNoSuchUpgrade: no such choice or alternative).
 std::optional<BuyError> buy_alternative(Career& career, const Catalogue& catalogue,
                                         std::size_t choice, std::size_t alternative) noexcept;
