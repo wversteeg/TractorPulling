@@ -453,6 +453,13 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
                                       "' is listed twice (allowed only for different "
                                       "alternatives of one choice)");
     }
+    if (upgrade.part == garage::Part::kBallastMass &&
+        std::ranges::any_of(
+            before, [](const garage::Upgrade& u) { return u.part == garage::Part::kCoolant; })) {
+        return detail::make_error(source, "garage.upgrades.part",
+                                  "'ballast_kg' must be listed before 'coolant_k': the "
+                                  "intercooler's tank takes its mass from the free weights");
+    }
     out.catalogue.upgrades[out.catalogue.count] = upgrade;
     ++out.catalogue.count;
     out.texts.push_back(std::move(text));

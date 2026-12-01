@@ -134,6 +134,14 @@ TEST(GarageLoader, RefusesNonsense) {
               std::string::npos);
     EXPECT_NE(error_of(with("\"load_downshift_gears\"", "\"hitch_height_m\"")).find("twice"),
               std::string::npos);
+    // The intercooler's tank takes its mass from the free weights: listed
+    // after them.
+    const std::string tank_first =
+        with("part = \"hitch_height_m\"", "part = \"coolant_k\"") +
+        "\n[[garage.upgrades]]\npart = \"ballast_kg\"\nname = \"Weights\"\n"
+        "levels = [{ value = 0.0, cost_eur = 0, label = \"None\" }]\n";
+    EXPECT_NE(error_of(tank_first).find("'ballast_kg' must be listed before 'coolant_k'"),
+              std::string::npos);
     EXPECT_NE(error_of(with("cost_eur = 0, label = \"Farm drawbar\"",
                             "cost_eur = 10, label = \"Farm drawbar\""))
                   .find("the first level"),

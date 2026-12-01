@@ -206,9 +206,11 @@ levels = [
 
 # The intercooler: as it comes, air to air; then cooled by a 60 l tank of
 # water fixed at the front, in place of 60 kg of the free weights (so it
-# still weighs 4500 kg; listed after the free weight, which it takes from), the water from the tap at 15 °C; then
+# still weighs 4500 kg; listed after the free weight, which it takes from:
+# the loader refuses it before), the water from the tap at 15 °C; then
 # ice in it, the water at 2 °C. The value is the water's temperature at a
-# pull's start [K]; 0 the air-to-air cooler. Cold water makes the charge
+# pull's start in kelvin, as the part's SI unit (288.15 K = 15 °C,
+# 275.15 K = 2 °C); 0 the air-to-air cooler. Cold water makes the charge
 # air colder than the engine's curve assumes (a few % more torque at the
 # launch) and the core hardly warms over a pull.
 [[garage.upgrades]]

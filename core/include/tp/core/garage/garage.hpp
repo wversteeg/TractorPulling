@@ -212,6 +212,10 @@ enum class ParamError : std::uint8_t {
     /// part, or back a negative number of levels; or it belongs to no
     /// choice's alternative (it is never bought as one).
     kCarry,
+    /// An intercooler's tank (Part::kCoolant) listed before the free
+    /// weight (Part::kBallastMass): the tank takes its mass from the
+    /// weights, so it must come after them.
+    kTankBeforeWeights,
 };
 
 /// Whether, with every combination of the choices' alternatives fitted,

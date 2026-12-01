@@ -376,7 +376,10 @@ Prediction predict(const State& state, const Params& params, double throttle,
         p.output.combustion_torque_nm *= (nominal_k / now.charge_k) * now.drowned_share;
         p.output.charge_air_k = now.charge_k;
         // The core soaks up heat towards a share of the compressor's outlet
-        // temperature: a first-order lag, backward Euler as the turbo's.
+        // temperature: a first-order lag, backward Euler as the turbo's. A
+        // water-cooled core heads for the same temperature, above the
+        // ambient air, from its colder start, only slower: the tank's water
+        // warms with it (intended; the tank is not cooled again in a pull).
         const double core_target_k =
             c.ambient_k + (c.core_soak_share * (now.compressor_out_k - c.ambient_k));
         // A water-cooled core warms with its tank's water too.

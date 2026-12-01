@@ -370,6 +370,10 @@ for the big features; they are repeated at the end for completeness.
   that how much the air takes depends on its temperature and pressure. The
   water is a share of the air (a pump matched to the airflow), not a fixed
   flow that would be too much at low revs and too little at high.
+- **The tank as a point at the centre of gravity's height.** The
+  intercooler's tank (`chassis::with_tank`, `with_mass_moved`) moves mass
+  along the tractor only: its pitch inertia leaves out the tank sitting
+  higher or lower than the centre of gravity (a few kg·m² at most).
 - **The ice-water tank lasts for ever.** A water-cooled intercooler
   (garage coolant_k) starts every pull at its water's temperature: the
   tank does not warm over an event, nor is ice used up or bought again.

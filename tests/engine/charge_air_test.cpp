@@ -137,6 +137,25 @@ TEST(ChargeAir, TheWaterCoolsTheCompressedAir) {
     }
 }
 
+// At low boost the compressor hardly heats the air: the water cools it by
+// no more than that, never below the ambient air, however much is injected
+// (shared physics: every engine with water injection).
+TEST(ChargeAir, AtLowBoostTheWaterCoolsOnlyWhatTheCompressorHeated) {
+    ChargeAir dry = charge_air();
+    dry.water_share = 0.0;
+    for (const double share : {0.5, 1.0, 2.0}) {
+        ChargeAir wet = charge_air();
+        wet.water_share = share;
+        EXPECT_DOUBLE_EQ(charge_air_at(wet, 1.0, kAmbient_k).compressor_out_k, kAmbient_k) << share;
+        for (const double ratio : {1.02, 1.1, 1.3}) {
+            const double dry_out_k = charge_air_at(dry, ratio, kAmbient_k).compressor_out_k;
+            const double wet_out_k = charge_air_at(wet, ratio, kAmbient_k).compressor_out_k;
+            EXPECT_GE(wet_out_k, kAmbient_k - 1e-9) << share << " " << ratio;
+            EXPECT_LE(wet_out_k, dry_out_k) << share << " " << ratio;
+        }
+    }
+}
+
 // Water cools the air as it evaporates, to the most it can take and no
 // further; past that it drowns the burn.
 TEST(ChargeAir, WaterCoolsToAFloorThenDrowns) {

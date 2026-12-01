@@ -223,6 +223,10 @@ TEST(GarageChoice, RefusesACarryThereIsNot) {
               ParamError::kCarry);
     EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[0].part = Part::kBallastMass; }),
               ParamError::kCarry);
+    EXPECT_EQ(error_with([](Catalogue& c) {
+                  c.upgrades[1].carry_back_levels = static_cast<int>(kMaxLevels);
+              }),
+              ParamError::kCarry);
 }
 
 // A career that says it fits an alternative it does not own (or one there

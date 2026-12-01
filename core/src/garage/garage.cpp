@@ -179,6 +179,10 @@ std::optional<ParamError> upgrade_error(const Catalogue& catalogue, std::size_t 
         })) {
         return ParamError::kPartTwice;
     }
+    if (upgrade.part == Part::kBallastMass &&
+        std::ranges::any_of(before, [](const Upgrade& u) { return u.part == Part::kCoolant; })) {
+        return ParamError::kTankBeforeWeights;
+    }
     return std::nullopt;
 }
 
@@ -197,7 +201,7 @@ bool carry_valid(const Catalogue& catalogue, std::size_t i) noexcept {
     }
     const Upgrade& from = catalogue.upgrades[static_cast<std::size_t>(upgrade.carries_from)];
     return from.part == upgrade.part && upgrade.carry_back_levels >= 0 &&
-           upgrade.choice != kNoChoice;
+           upgrade.carry_back_levels < static_cast<int>(kMaxLevels) && upgrade.choice != kNoChoice;
 }
 
 // Whether every alternative made for another choice's alternative names
