@@ -119,6 +119,10 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
             .core_time_constant_s = reader.number("engine.charge_air.core_time_constant_s"),
             .water_share = reader.number("engine.charge_air.water_share"),
             .water_cooling_max_k = reader.number("engine.charge_air.water_cooling_max_k"),
+            .coolant_start_k = reader.has("engine.charge_air.coolant_start_c")
+                                   ? reader.number("engine.charge_air.coolant_start_c") +
+                                         units::kZeroCelsius_k
+                                   : 0.0,
             .tank_water_kg =
                 reader.optional_number("engine.charge_air.tank_water_kg").value_or(0.0),
             .core_heat_capacity_j_per_k =
