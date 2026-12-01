@@ -420,9 +420,11 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersport45TractorWinsAtTop) {
     expect_level("supersport_4500_top.toml",
                  {{.share = 0.6, .places = {.best = 7, .worst = 15}},
                   // The intercooler's ice tank (bought by then: its three
-                  // levels round up) lifts it to the podium at an event now
-                  // and then.
-                  {.share = 0.75, .places = {.best = 3, .worst = 14}},
+                  // levels round up) and the puller tires cut for the
+                  // heavier tractor lift it to the podium at an event now
+                  // and then, second on the watered start, wet only where a
+                  // tractor gets its sled going.
+                  {.share = 0.75, .places = {.best = 2, .worst = 14}},
                   {.share = 0.9, .places = {.best = 1, .worst = 2}},
                   {.share = 1.0, .places = {.best = 1, .worst = 2}}},
                  kSupersportGears);

@@ -629,13 +629,18 @@ each a season with its own field of rivals, on the class's one tractor:
 - Supersport 4.5 t: as the 3.6 t, on farm tires as it comes, puller tires a choice (the 3.6 t's carried over, two grip stages more): a new tractor is
   at the back of promo, half its garage mid-field and about 70 % in the
   top three there, still on the 9.0 l; at top 60 % is at the back, about
-  75 % in the low to middle range (with the ice tank now and then third
-  at an event), and a nearly or fully built tractor wins. Its garage
-  costs about € 247,500 for both engines and their builds, both final
-  drives and its own turbo; the puller tires, the free weight and the
-  hitch carry over from a built 3.6 t by name, so its prize money pays
-  as the 3.6 t's at promo (€ 4,090 for a win) and about 10 % more at top
-  (€ 6,280). Fully built on the stock turbo it full-pulls its top
+  75 % in the low to middle range (now and then on the podium at an
+  event, second on the watered start), and a nearly or fully built
+  tractor wins. Its garage costs about € 251,800 beyond what a built
+  3.6 t brings: both engines (the 8.36 l € 28,000, dearer than any
+  upgrade, as it comes built as far as the 9.0 l less three stages) and
+  their builds, both final drives, its own turbo, the intercooler's ice
+  tank and the puller tires' two extra stages; the rear tires (farm or
+  puller, and their grip), the free weight and the hitch carry over from
+  a built 3.6 t by name, so its prize money pays as the 3.6 t's at promo
+  (€ 4,090 for a win) and more at top (€ 7,000 for a win down to € 3,100
+  for the last, so a player at the back saves for the 8.36 l in about
+  nine events). Fully built on the stock turbo it full-pulls its top
   sled in about 12 s from the sled moving (a top tractor's video: about
   12 to 13 s), the front tires nearly unloaded all the way. Its drivers
   let the tires spin to 75 % slip before easing the throttle (the
@@ -645,7 +650,7 @@ each a season with its own field of rivals, on the class's one tractor:
   the wheels spinning at 50 to 73 km/h through the middle of the track.
   The puller tires' grip is still worth the most (45 to 55 m from used
   to hand cut). A player bringing a built 3.6 t's tires, weights and
-  hitch finishes seventh, then first at promo, and at top 12th, 12th and,
+  hitch finishes third, then first at promo, and at top 12th, 12th and,
   fully built, champion in the third season. The best front weight is
   where the front just floats (under 1° on average, a few degrees at
   most): 30 kg either side costs 0.2 to 1 m.
