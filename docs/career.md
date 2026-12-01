@@ -615,8 +615,8 @@ each a season with its own field of rivals, on the class's one tractor:
   only a fully built tractor is sure to win; its governor comes in six
   small stages, since each 75 rpm is worth a metre or more there.
 - Supersport 3.6 t: a new tractor, on farm tires, is at the back of
-  promo's mixed field and about 70 % of its garage wins it, still on the
-  7.0 l; the 6.06 l pays at top, on its heavy tracks; at top
+  promo's mixed field and about 70 % of its garage is in the top three
+  there, still on the 7.0 l; the 6.06 l pays at top, on its heavy tracks; at top
   60 % is at the back, about 70 to 75 % in the low to middle range, and a
   nearly or fully built tractor wins. The shares are of the best possible
   tractor, not of the whole garage: the 6.06 l on puller tires needs
@@ -628,8 +628,9 @@ each a season with its own field of rivals, on the class's one tractor:
   income); Sport 4.5 t's € 2,330 and € 3,120, for the same reason.
 - Supersport 4.5 t: as the 3.6 t, all on puller tires: a new tractor is
   at the back of promo, half its garage mid-field and about 70 % in the
-  top three there, still on the 9.0 l; at top 60 % is at the back, about 75 % in the low
-  to middle range, and a nearly or fully built tractor wins. Its garage
+  top three there, still on the 9.0 l; at top 60 % is at the back, about
+  75 % in the low to middle range, and a nearly or fully built tractor
+  wins. Its garage
   costs about € 229,500 for both engines and their builds, both final
   drives and its own turbo; the puller tires, the free weight and the
   hitch carry over from a built 3.6 t by name, so its prize money pays

@@ -1,0 +1,285 @@
+# The pull's data log as a chart (TractorPullRun.get_pull_log()): a page
+# of traces against the distance pulled or the time, the left axis for
+# one unit and the right for another, the previous pull dashed and dimmed
+# under it. Drag a finger along it to read every trace at that point.
+class_name LogChart
+extends Control
+
+const MARGIN_LEFT := 58.0
+const MARGIN_RIGHT := 58.0
+const MARGIN_TOP := 60.0
+const MARGIN_BOTTOM := 28.0
+const LABEL_SIZE := 14
+const LEGEND_SIZE := 16
+const GRID := Color(0.17, 0.19, 0.24)
+const BACKGROUND := Color(0.07, 0.08, 0.1, 0.6)
+const CURSOR := Color(0.93, 0.94, 0.96, 0.6)
+const DASH := 8.0
+const PREVIOUS_ALPHA := 0.45
+const GRID_LINES := 4
+const KMH_PER_M_S := 3.6
+const W_PER_METRIC_HP := 735.49875
+const PA_PER_BAR := 100000.0
+const PERCENT := 100.0
+
+# What each trace shows, from the log's SI channels: its label, colour and
+# unit (the axis it is drawn on).
+const TRACES := {
+	"wheel_kmh": {"label": "Wheels", "colour": GarageArt.ORANGE, "unit": "km/h"},
+	"ground_kmh": {"label": "Ground", "colour": GarageArt.BLUE_LIGHT, "unit": "km/h"},
+	"slip_pct": {"label": "Slip", "colour": GarageArt.RED, "unit": "%"},
+	"engine_hp": {"label": "Engine", "colour": GarageArt.ORANGE, "unit": "hp"},
+	"drawbar_hp": {"label": "To the sled", "colour": GarageArt.GREEN, "unit": "hp"},
+	"rpm": {"label": "Engine speed", "colour": GarageArt.BLUE_LIGHT, "unit": "rpm"},
+	"front_pct": {"label": "Front", "colour": GarageArt.BLUE_LIGHT, "unit": "%"},
+	"rear_pct": {"label": "Rear", "colour": GarageArt.ORANGE, "unit": "%"},
+	"bar_pct": {"label": "Wheelie bar", "colour": GarageArt.RED, "unit": "%"},
+	"pitch_deg": {"label": "Nose", "colour": GarageArt.GREEN, "unit": "°"},
+	"throttle_pct": {"label": "Throttle", "colour": GarageArt.GREEN, "unit": "%"},
+	"clutch_pct": {"label": "Clutch in", "colour": GarageArt.BLUE_LIGHT, "unit": "%"},
+	"boost_bar": {"label": "Boost", "colour": GarageArt.ORANGE, "unit": "bar"},
+}
+# The pages: the traces on the left axis, and on the right.
+const PAGES := [
+	{"name": "Speed", "left": ["wheel_kmh", "ground_kmh"], "right": ["slip_pct"]},
+	{"name": "Power", "left": ["engine_hp", "drawbar_hp"], "right": ["rpm"]},
+	{"name": "Weight", "left": ["front_pct", "rear_pct", "bar_pct"], "right": ["pitch_deg"]},
+	{"name": "Driver", "left": ["throttle_pct", "clutch_pct"], "right": ["boost_bar"]},
+]
+
+var page := 0
+# Against the time instead of the distance.
+var by_time := false
+var _log := {}
+var _previous := {}
+# Where the finger is, 0 to 1 across the chart; < 0 for none.
+var _cursor := -1.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	resized.connect(queue_redraw)
+
+
+# `data` the pull's log (TractorPullRun.get_pull_log()), `previous` the one
+# before it to lay under it ({} for none).
+func show_log(data: Dictionary, previous: Dictionary = {}) -> void:
+	_log = data
+	_previous = previous
+	_cursor = -1.0
+	queue_redraw()
+
+
+func show_page(index: int) -> void:
+	page = clampi(index, 0, PAGES.size() - 1)
+	queue_redraw()
+
+
+func set_by_time(on: bool) -> void:
+	by_time = on
+	queue_redraw()
+
+
+# How many samples the log has.
+static func sample_count(data: Dictionary) -> int:
+	return (data.get("time_s", PackedFloat32Array()) as PackedFloat32Array).size()
+
+
+# A trace's values from the log's SI channels, in its unit.
+static func values(data: Dictionary, trace: String) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var n := sample_count(data)
+	if n == 0:
+		return out
+	out.resize(n)
+	var weight_n := maxf(float(data.get("tractor_weight_n", 1.0)), 1.0)
+	for i in n:
+		out[i] = _value(data, trace, i, weight_n)
+	return out
+
+
+static func _value(data: Dictionary, trace: String, i: int, weight_n: float) -> float:
+	match trace:
+		"wheel_kmh":
+			return data["wheel_speed_m_s"][i] * KMH_PER_M_S
+		"ground_kmh":
+			return data["ground_speed_m_s"][i] * KMH_PER_M_S
+		"slip_pct":
+			return data["slip_ratio"][i] * PERCENT
+		"engine_hp":
+			return data["engine_power_w"][i] / W_PER_METRIC_HP
+		"drawbar_hp":
+			return data["drawbar_power_w"][i] / W_PER_METRIC_HP
+		"rpm":
+			return data["engine_omega_rad_s"][i] * 60.0 / TAU
+		"front_pct":
+			return data["front_axle_load_n"][i] / weight_n * PERCENT
+		"rear_pct":
+			return data["rear_axle_load_n"][i] / weight_n * PERCENT
+		"bar_pct":
+			return data["wheelie_bar_load_n"][i] / weight_n * PERCENT
+		"pitch_deg":
+			return rad_to_deg(data["pitch_rad"][i])
+		"throttle_pct":
+			return data["throttle"][i] * PERCENT
+		"clutch_pct":
+			return (1.0 - data["clutch_pedal"][i]) * PERCENT
+		"boost_bar":
+			return data["boost_pa"][i] / PA_PER_BAR
+	return 0.0
+
+
+# The x of every sample: the distance or the time.
+func _xs(data: Dictionary) -> PackedFloat32Array:
+	return data.get("time_s" if by_time else "pulled_m", PackedFloat32Array())
+
+
+# A line read at the finger: where, and each trace's value; "" without one.
+func reading() -> String:
+	var n := sample_count(_log)
+	if _cursor < 0.0 or n == 0:
+		return ""
+	var i := _index_at(_cursor)
+	var parts: Array[String] = ["%.1f m, %.2f s" % [_log["pulled_m"][i], _log["time_s"][i]]]
+	var p: Dictionary = PAGES[page]
+	for trace: String in (p["left"] as Array) + (p["right"] as Array):
+		var t: Dictionary = TRACES[trace]
+		parts.append("%s %.0f %s" % [t["label"], values(_log, trace)[i], t["unit"]])
+	return " · ".join(parts)
+
+
+func _index_at(across: float) -> int:
+	var xs := _xs(_log)
+	var low := _x_range().x
+	var high := _x_range().y
+	var x := low + across * (high - low)
+	var best := 0
+	for i in xs.size():
+		if absf(xs[i] - x) < absf(xs[best] - x):
+			best = i
+	return best
+
+
+func _x_range() -> Vector2:
+	var high := 1.0
+	for data: Dictionary in [_log, _previous]:
+		for x in _xs(data):
+			high = maxf(high, x)
+	return Vector2(0.0, high)
+
+
+func _area() -> Rect2:
+	return Rect2(Vector2(MARGIN_LEFT, MARGIN_TOP),
+			size - Vector2(MARGIN_LEFT + MARGIN_RIGHT, MARGIN_TOP + MARGIN_BOTTOM))
+
+
+func _gui_input(event: InputEvent) -> void:
+	var at := Vector2.INF
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		at = (event as InputEventScreenTouch).position
+	elif event is InputEventScreenDrag:
+		at = (event as InputEventScreenDrag).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		at = (event as InputEventMouseButton).position
+	elif event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask != 0:
+		at = (event as InputEventMouseMotion).position
+	if at == Vector2.INF:
+		return
+	var area := _area()
+	_cursor = clampf((at.x - area.position.x) / area.size.x, 0.0, 1.0)
+	queue_redraw()
+	accept_event()
+
+
+# The highest value of `traces` in either data, rounded up to a tidy step.
+func _top(traces: Array) -> float:
+	var top := 1.0
+	for data: Dictionary in [_log, _previous]:
+		for trace: String in traces:
+			for v in values(data, trace):
+				top = maxf(top, v)
+	var step := pow(10.0, floorf(log(top) / log(10.0)))
+	return ceilf(top / step) * step
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND)
+	if sample_count(_log) == 0:
+		return
+	var area := _area()
+	var font := get_theme_default_font()
+	var p: Dictionary = PAGES[page]
+	var left: Array = p["left"]
+	var right: Array = p["right"]
+	var left_top := _top(left)
+	var right_top := _top(right)
+	var x_range := _x_range()
+	for i in GRID_LINES + 1:
+		var y := area.position.y + area.size.y * i / GRID_LINES
+		draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), GRID, 1.0)
+		var share := float(GRID_LINES - i) / GRID_LINES
+		draw_string(font, Vector2(4.0, y + 5.0), "%.0f" % (left_top * share),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+		draw_string(font, Vector2(area.end.x + 6.0, y + 5.0), "%.0f" % (right_top * share)
+				if right_top >= 10.0 else "%.1f" % (right_top * share),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+	draw_string(font, Vector2(4.0, area.position.y - 6.0), TRACES[left[0]]["unit"],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+	draw_string(font, Vector2(area.end.x + 6.0, area.position.y - 6.0),
+			TRACES[right[0]]["unit"], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+	var x_step := 1.0 if by_time else 10.0
+	var x := 0.0
+	while x <= x_range.y:
+		var px := area.position.x + x / x_range.y * area.size.x
+		draw_line(Vector2(px, area.position.y), Vector2(px, area.end.y), GRID, 1.0)
+		if int(roundf(x / x_step)) % (5 if by_time else 2) == 0:
+			draw_string(font, Vector2(px - 10.0, area.end.y + 18.0), "%d" % roundi(x),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+		x += x_step
+	draw_string(font, Vector2(area.end.x - 6.0, area.end.y + 18.0), "s" if by_time else "m",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+	for previous in [true, false]:
+		var data: Dictionary = _previous if previous else _log
+		if sample_count(data) == 0:
+			continue
+		var xs := _xs(data)
+		for side: Array in [left, right]:
+			var top := left_top if side == left else right_top
+			for trace: String in side:
+				var colour: Color = TRACES[trace]["colour"]
+				var vs := values(data, trace)
+				var points := PackedVector2Array()
+				for i in vs.size():
+					points.append(Vector2(area.position.x + xs[i] / x_range.y * area.size.x,
+							area.end.y - clampf(vs[i] / top, 0.0, 1.0) * area.size.y))
+				if points.size() < 2:
+					continue
+				if previous:
+					var dim := Color(colour, PREVIOUS_ALPHA)
+					for i in points.size() - 1:
+						draw_dashed_line(points[i], points[i + 1], dim, 2.0, DASH)
+				else:
+					draw_polyline(points, colour, 2.5, true)
+	# The legend, or the reading at the finger.
+	var legend := reading()
+	if legend.is_empty():
+		var names: Array[String] = []
+		for trace: String in left + right:
+			names.append("%s (%s)" % [TRACES[trace]["label"], TRACES[trace]["unit"]])
+		legend = " · ".join(names)
+		if sample_count(_previous) > 0:
+			legend += " · dashed: the pull before"
+	draw_string(font, Vector2(area.position.x, 20.0), legend, HORIZONTAL_ALIGNMENT_LEFT,
+			area.size.x + MARGIN_RIGHT, LEGEND_SIZE, GarageArt.TEXT)
+	if _cursor >= 0.0:
+		var cx := area.position.x + _cursor * area.size.x
+		draw_line(Vector2(cx, area.position.y), Vector2(cx, area.end.y), CURSOR, 1.5)
+	# A colour key under the legend.
+	var key_x := area.position.x
+	for trace: String in left + right:
+		var colour: Color = TRACES[trace]["colour"]
+		draw_line(Vector2(key_x, 40.0), Vector2(key_x + 18.0, 40.0), colour, 3.0)
+		draw_string(font, Vector2(key_x + 22.0, 45.0), TRACES[trace]["label"],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE - 2, colour)
+		key_x += 30.0 + font.get_string_size(TRACES[trace]["label"], HORIZONTAL_ALIGNMENT_LEFT,
+				-1, LABEL_SIZE - 2).x

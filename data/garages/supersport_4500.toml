@@ -40,6 +40,10 @@
 
 [garage]
 start_money_eur = 44000
+# The class's lesson is reading the pulls (docs/plans/supersport_4500.md):
+# its tractors come with a data logger, and the game offers each pull's
+# log after it.
+data_logger = true
 
 [[garage.choices]]
 slot = "engine"

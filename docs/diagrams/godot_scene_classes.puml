@@ -52,6 +52,10 @@ package "GDScript (app/godot/scripts)" {
     -_process(delta)
     -_advance_rivals()
     -_show_result()
+    +has_data_logger() : bool, the class's garage\n  has one, or the debug line is on
+    -_show_log(), the last pull's and the one before
+    +save_pull() : String, where RunSave wrote it
+    +pull_context() : Dictionary, class, level, event,\n  garage and settings
     -_show_event(), _show_event_end(), _show_season()
     -_read_controls()
     -_show(delta)
@@ -455,11 +459,40 @@ package "GDScript (app/godot/scripts)" {
   }
   class ResultScreen {
     +again_button, menu_button : TouchButton
-    +continue_button, replay_button : TouchButton
-    +show_result(title, result, entry, can_replay)
+    +continue_button, replay_button, log_button : TouchButton
+    +save_button : TouchButton, a floppy disk, without a logger
+    +show_result(title, result, entry, can_replay, can_log)
+    +show_saved(where)
     ..signals..
     again_requested, menu_requested,
-    continue_requested, replay_requested
+    continue_requested, replay_requested, log_requested,
+    save_requested
+  }
+  class LogScreen {
+    +chart : LogChart
+    +page_buttons : Array[TouchButton]
+    +axis_button, save_button, back_button : TouchButton
+    +show_log(title, data, previous)
+    +show_page(index), set_by_time(on)
+    +show_saved(where)
+    ..signals..
+    back_requested, save_requested
+  }
+  class RunSave {
+    +{static} build(run, context, previous_log) : Dictionary
+    +{static} plain(value) : Variant, packed arrays as Arrays
+    +{static} to_json(save) : String
+    +{static} file_name() : String
+    +{static} write(text, name) : String, the browser's download,\n  Downloads/TractorPulling or user://runs
+    +{static} describe(where) : String, what the player is told
+  class LogChart {
+    +page : int
+    +by_time : bool
+    +show_log(data, previous)
+    +show_page(index), set_by_time(on)
+    +reading() : String, every trace at the finger
+    +{static} sample_count(data) : int
+    +{static} values(data, trace) : PackedFloat32Array, in its unit
   }
   class PullReplay {
     +record(snapshot, delta)
@@ -610,6 +643,11 @@ TouchButton <|-- GearButton
 MenuPanel <|-- SettingsScreen
 DriveControls *-- TiltSteering : steering by tilt,\ncentred at the pull's start
 Pull *-- ResultScreen
+Pull *-- LogScreen : the result's Log, where the\ntractor has a data logger
+MenuPanel <|-- LogScreen
+LogScreen *-- LogChart
+Pull ..> RunSave : the log's Save, the\nresult's floppy disk
+Control <|-- LogChart
 Pull *-- PullReplay : the pull's snapshots, from just\nbefore the flag to just after;\nplayed back from beside the track
 Pull *-- ReplayOverlay : over the replay
 Control <|-- ReplayOverlay

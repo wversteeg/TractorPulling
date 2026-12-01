@@ -133,7 +133,10 @@ Not a sandbox: the information is scarce, as at a real event.
 ## How it is built
 
 Each step is one PR with its tests, diagrams and requirements. The class
-is playable after step 1; the tuning comes after.
+is playable after step 1; the tuning comes after. The data log comes
+first (the owner's choice): the owner tests the class's wheelspin with
+it before the tuning is built. Steps 2 to 5 are merged only once the
+owner has tested each.
 
 ### 1. The class without tuning (data and look)
 
@@ -152,7 +155,32 @@ is playable after step 1; the tuning comes after.
 - Tests: `RivalDifficulty.*` and `CareerLoader.*` for the new rung,
   the class rules refusing an out-of-class engine.
 
-### 2. Core: charge air temperature and water injection (`tp::engine`)
+### 2. The data log (core, `tp_pull`, game), first: the owner tests the wheelspin with it
+
+- `session::PullLog`: samples in time, every 50 ms up to 60 s (1200
+  samples, a fixed array in the session), each the time, the sled's
+  distance, the ground and wheel speeds, slip, engine speed and power,
+  boost, chain pull and the power to the sled, the front, rear and
+  wheelie bar loads, pitch, throttle, clutch and gear, so the launch's
+  slip spike and the end's bog, while the sled barely moves, keep their
+  samples. Recorded by `tp::session` as the pull runs; output only:
+  nothing in it feeds back into the state, and it is not hashed. No
+  allocation in the step (`tp_alloc_tests`).
+- `tp_pull run --log log.csv` writes it, in the screen's units.
+- The extension gives it (`get_pull_log()`); the garage says whether the
+  class's tractors have a logger (`[garage] data_logger`, the
+  Supersport 4.5 t's), and the settings' debug line offers it in every
+  class, for testing.
+- Result screen: **Log**, the chart (drawn in GDScript from the
+  samples): pages for speed, power, weight and the driver, against the
+  distance or the time, the previous pull dashed under it, a finger
+  dragged along it reading every trace.
+- Tests: `PullLog.*` (the samples' times, as the snapshot shows the pull,
+  the same however the time is split into frames, a restart afresh),
+  `GarageLoader.ReadsWhetherTheTractorsHaveADataLogger`, `flow_test.gd`.
+- Later, with step 5: the last log per track kept in the save.
+
+### 3. Core: charge air temperature and water injection (`tp::engine`)
 
 A first-order model of the charge air behind the intercooler:
 
@@ -187,7 +215,7 @@ A first-order model of the charge air behind the intercooler:
   torque falls with temperature and with excess water; an engine without
   the section is unchanged; a benchmark for the step's cost.
 
-### 3. Core and data: the engine settings (`vehicle::Tuning`, `tp::garage`)
+### 4. Core, data and game: the engine settings (`vehicle::Tuning`, `tp::garage`)
 
 - `vehicle::Tuning` gains `fuel_curve` (-1 low end to 1 top end),
   `wastegate_pa` (a cap on the boost) and `water_kg_s`; `as_built()`
@@ -214,39 +242,23 @@ A first-order model of the charge air behind the intercooler:
   what it adds to an event and to `tp_pull career`, and shares the
   trials between teams on the same tractor if it is too slow.
 - `tp_pull run` gains `--fuel-curve`, `--boost`, `--water`.
+- Pit board: the Engine card, shown when the garage has bought any of
+  its parts; the settings through the tuning as the weights.
 - Tests: no setting is best on every track (K-17 below), each setting
-  held to its range, the rivals' choice.
+  held to its range, the rivals' choice; `flow_test.gd` (the settings
+  kept between pulls and in the save).
 
-### 4. Core: the pull log and the crew chief's reading
+### 5. Core and game: the crew chief's reading of the log
 
-- `pull::Log`: samples in time, every 50 ms up to 60 s (1200 samples, a
-  fixed array sized at setup), each the time, the sled's distance, rpm,
-  boost, slip, ground speed, charge air temperature and throttle, so the
-  launch's slip spike and the end's bog, while the sled barely moves,
-  keep their samples; the screen plots them against the distance.
-  Recorded by `tp::session` as the pull runs; output only: nothing in it
-  feeds back into the state, and it is not hashed. No allocation in the
-  step (`tp_alloc_tests`).
 - `crew::read_log`: finds the marks of the table above (a slip spike at
   the launch, an rpm sag with its boost, heat fade, a flat drowned pull,
   the governor with slip) with where they start, and names the setting
   to try. Thresholds in data (`data/crew/log_reading.toml`).
-- `tp_pull run --log log.csv` writes it.
+- The extension gives it (`get_log_reading()`); the log screen marks the
+  traces where the crew chief sees something, in words.
+- The last log per track kept in the save, laid under the next pull's.
 - Tests: scripted pulls with each wrong setting give the mark the table
   says, at about the right distance; a well-set pull gives none.
-
-### 5. The game: the engine card and the log screen
-
-- The extension gives the log and the crew chief's reading
-  (`get_pull_log()`, `get_log_reading()`); the settings through the
-  tuning as the weights.
-- Pit board: the Engine card, shown when the garage has bought any of
-  its parts.
-- Result screen: **Log**, the chart (drawn in GDScript from the samples),
-  the traces swiped, the overlay of the previous pull, the crew chief's
-  marks; the last log per track kept in the save.
-- Tests: `flow_test.gd` (log after a pull, the overlay, the settings
-  kept between pulls and in the save), screenshots.
 
 ## Requirements to add
 
@@ -262,9 +274,10 @@ A first-order model of the charge air behind the intercooler:
   the boost and over the pull; water injection cools it to a floor, too
   much costs power; hotter charge air gives less torque. An engine
   without it is unchanged.
-- **U-34** After each pull the player can open its data log: rpm, boost,
-  slip, speed, charge air temperature and throttle over the distance,
-  the previous pull laid over it.
+- **U-34** (step 2) After each pull the player can open its data log
+  where the class's tractors have a logger: speeds, slip, engine,
+  power, weight and the driver over the distance or the time, the
+  previous pull laid under it.
 - **U-35** The crew chief marks the log where the pull was lost and, at
   promo level, says which setting to try.
 

@@ -8,7 +8,8 @@
 //               [--steer-deg A] [--brake-left P] [--brake-right P]
 //               [--easy <easy.toml> | --pro <pro.toml>] [--stick S] [--hash]
 //               [--ballast B] [--pressure BAR] [--hitch M] [--downshift S]
-//               [--launch-hold S] [--feather F] [--start-y M] [-o <out.csv>]
+//               [--launch-hold S] [--feather F] [--start-y M] [--log <log.csv>]
+//               [-o <out.csv>]
 //   tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...
 //                          [--gear N] [--dump] [--ballast B] [--pressure BAR]
 //                          [--hitch M]
@@ -45,6 +46,10 @@
 // --start-y puts the sled (and the tractor in line with it) M metres to the
 // left of the lane's middle at the start (negative to the right), as far as
 // the lane allows (run::max_start_offset_m).
+//
+// --log writes each pull's data log (session::PullLog): a row every 50 ms
+// of the pull from the green flag and one where it ended, in the units the
+// game's log screen shows (km/h, rpm, hp, bar, kN, degrees).
 //
 // --hash prints each run's state hash at its end, to compare with another
 // front end playing the same inputs (the Godot extension's headless test).
@@ -250,6 +255,9 @@ struct PullOptions {
     /// run: where the sled starts across the lane, to the left of the
     /// middle [m].
     double start_y_m = 0.0;
+    /// run --log: each pull's data log (session::PullLog), as the game's
+    /// log screen shows it, written here as CSV rows tagged with the round.
+    std::ostream* log = nullptr;
 };
 
 // The tractor as --ballast, --pressure and --hitch tune it; nothing (with a message)
@@ -477,6 +485,34 @@ struct RunOutcome {
     std::uint64_t hash = 0;
 };
 
+// The data log's CSV header and rows, in the units the game's log screen
+// shows.
+void write_log_header(std::ostream& log) {
+    log << "round,time_s,distance_m,ground_kmh,wheel_kmh,slip_pct,engine_rpm,engine_hp,boost_bar,"
+           "chain_kn,drawbar_hp,front_load_kn,rear_load_kn,wheelie_bar_kn,pitch_deg,throttle,"
+           "clutch_pedal,gear\n";
+}
+
+void write_log(const tp::session::PullLog& pull_log, int round, std::ostream& log) {
+    // The log's floats widened for the sums.
+    const auto d = [](float value) { return static_cast<double>(value); };
+    for (const tp::session::LogSample& s : pull_log.samples()) {
+        log << round << ',' << s.time_s << ',' << s.pulled_m << ','
+            << d(s.ground_speed_m_s) * kMetersPerSecondToKmh << ','
+            << d(s.wheel_speed_m_s) * kMetersPerSecondToKmh << ',' << d(s.slip_ratio) * kPercent
+            << ',' << rad_s_to_rpm(d(s.engine_omega_rad_s)) << ','
+            << tp::units::w_to_metric_hp(d(s.engine_power_w)) << ','
+            << tp::units::pa_to_bar(d(s.boost_pa)) << ','
+            << d(s.chain_tension_n) / kNewtonsPerKilonewton << ','
+            << tp::units::w_to_metric_hp(d(s.drawbar_power_w)) << ','
+            << d(s.front_axle_load_n) / kNewtonsPerKilonewton << ','
+            << d(s.rear_axle_load_n) / kNewtonsPerKilonewton << ','
+            << d(s.wheelie_bar_load_n) / kNewtonsPerKilonewton << ',' << rad_to_deg(d(s.pitch_rad))
+            << ',' << s.throttle << ',' << s.clutch_pedal << ',' << static_cast<int>(s.gear)
+            << '\n';
+    }
+}
+
 // One run of `setup` through the game's session, a step at a time, writing
 // CSV rows tagged with the pull-off `round`.
 std::optional<RunOutcome> one_run(const tp::session::Setup& setup, const PullOptions& options,
@@ -584,6 +620,9 @@ std::optional<RunOutcome> one_run(const tp::session::Setup& setup, const PullOpt
     const std::optional<tp::run::Result>& result = session->result();
     if (!result) {
         return std::nullopt;
+    }
+    if (options.log != nullptr) {
+        write_log(session->pull_log(), round, *options.log);
     }
     return RunOutcome{.result = *result, .hash = session->hash()};
 }
@@ -933,6 +972,8 @@ struct Options {
     std::optional<std::string_view> class_name;
     std::optional<std::string_view> easy_path;
     std::optional<std::string_view> pro_path;
+    /// run --log: where the pulls' data logs go.
+    std::optional<std::string_view> log_path;
     bool stick_given = false;
     bool steer_deg_given = false;
     PullOptions pull;
@@ -1047,6 +1088,10 @@ Parsed parse_valued_option(std::string_view arg, std::string_view value, Options
         options.easy_path = value;
         return Parsed::kOk;
     }
+    if (arg == "--log") {
+        options.log_path = value;
+        return Parsed::kOk;
+    }
     if (arg == "--pro") {
         options.pro_path = value;
         return Parsed::kOk;
@@ -1109,7 +1154,7 @@ int usage() {
                  "                   [--easy <easy.toml> | --pro <pro.toml>] [--stick S]\n"
                  "                   [--hash] [--ballast B] [--pressure BAR] [--hitch M]\n"
                  "                   [--downshift S] [--launch-hold S] [--start-y M]\n"
-                 "                   [-o <out.csv>]\n"
+                 "                   [--log <log.csv>] [-o <out.csv>]\n"
                  "       tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...\n"
                  "                              [--gear N] [--dump] [--ballast B]\n"
                  "                              [--pressure BAR] [--hitch M]\n"
@@ -1211,6 +1256,16 @@ int run_command(const Options& options) {
         if (!pull.easy) {
             return EXIT_FAILURE;
         }
+    }
+    std::ofstream log;
+    if (options.log_path) {
+        log.open(std::string{*options.log_path});
+        if (!log) {
+            std::cerr << "cannot write " << *options.log_path << '\n';
+            return EXIT_FAILURE;
+        }
+        write_log_header(log);
+        pull.log = &log;
     }
     return with_output(options,
                        [&](std::ostream& csv) { return run(*tractor, *sled, *track, pull, csv); });

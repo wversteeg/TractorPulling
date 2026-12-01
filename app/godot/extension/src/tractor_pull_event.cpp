@@ -1070,6 +1070,7 @@ godot::Dictionary TractorPullEvent::get_garage() const {
     out["money_eur"] = career_->money_eur;
     out["can_buy"] = season_->player_may_change_tractor();
     out["fully_upgraded"] = garage::fully_upgraded(garage.catalogue, *career_);
+    out["data_logger"] = garage.data_logger;
     godot::Array upgrades;
     for (std::size_t i = 0; i < garage.catalogue.count; ++i) {
         const garage::Upgrade& upgrade = garage.catalogue.upgrades.at(i);

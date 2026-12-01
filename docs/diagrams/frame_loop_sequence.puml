@@ -21,13 +21,17 @@ loop every rendered frame
     Controls --> Session : vehicle::Input
     Session -> Run : step(state, model, rules, input, dt_s = 0.001)
     Run --> Session : pull::Output
+    opt every 50 ms of the pull's clock, and where it ended
+      Session -> Session : log_.record(LogSample)\n(output only, not hashed)
+    end
     note right of Session : snapshots are taken before\nand after the last step only
   end
   Session --> Frontend : Frame {steps, dropped_ns}
   Frontend -> Session : previous(), current(), alpha()
   Frontend -> Frontend : draw blend(previous, current, alpha)
   opt result()
-    Frontend -> Frontend : show the result; after a full pull,\na new Session on sled::heavier()
+    Frontend -> Session : pull_log()
+    Frontend -> Frontend : show the result (and its data log); after a\nfull pull, a new Session on sled::heavier()
   end
 end
 @enduml

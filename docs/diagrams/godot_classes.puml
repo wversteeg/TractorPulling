@@ -20,6 +20,7 @@ package "tp::godot_binding" {
     -controls_ : session::Controls
     -parking_ : optional<ParkingBesideLane>
     -dropped_ns_ : int64
+    -frames_ : vector<RecordedFrame{kind, elapsed_ns, Controls}>
     +setup(tractor_path, sled_path, track_path, controls_path) : String
     +setup_event_pull(event : TractorPullEvent, controls_path) : String
     +setup_practice(event : TractorPullEvent, controls_path, track_path = "") : String
@@ -36,6 +37,9 @@ package "tp::godot_binding" {
     +may_restart() : bool
     +restart() / decline_restart()
     +get_result() : Dictionary
+    +get_pull_log() : Dictionary, a PackedFloat32Array per channel
+    +get_run_setup() : Dictionary, the whole Setup in SI units
+    +get_frames() : Dictionary, every advance's controls,\n  the restarts between them
     +get_state_hash() : String
     ..C++ only..
     +session() : const session::Session*

@@ -47,7 +47,7 @@
 extends Node3D
 
 enum Screen { START, SETTINGS, HAPTICS, GARAGE, EVENT, SETUP, PULLING, RESULT, EVENT_END,
-		SEASON, CAREER, DEALER, REPLAY }
+		SEASON, CAREER, DEALER, REPLAY, LOG }
 # The menus drawn over the backdrop (MenuBackdrop), not over the venue;
 # the 3D world is not drawn behind it.
 # A whole turn's stages up to and through the pull: no result yet.
@@ -159,6 +159,12 @@ var dealer_screen := DealerScreen.new()
 # Where "Back" on the career screen goes: the screen it was opened from.
 var _career_back := Screen.START
 var result_screen := ResultScreen.new()
+# The pull's data log, from the result ("Log").
+var log_screen := LogScreen.new()
+# The last pull's data log, and the one before it to lay under it; kept
+# while the game runs.
+var _pull_log := {}
+var _previous_pull_log := {}
 var restart_screen := RestartScreen.new()
 var flagman := Flagman.new()
 var end_flagman := Flagman.new()
@@ -234,12 +240,16 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
-			restart_screen, replay_overlay]:
+			log_screen, restart_screen, replay_overlay]:
 		layer.add_child(node)
 	add_child(layer)
 	add_child(_replay_camera)
 	_replay_camera.far = REPLAY_CAMERA_FAR_M
 	result_screen.replay_requested.connect(_start_replay)
+	result_screen.log_requested.connect(_show_log)
+	log_screen.back_requested.connect(func() -> void: _set_screen(Screen.RESULT))
+	log_screen.save_requested.connect(func() -> void: log_screen.show_saved(save_pull()))
+	result_screen.save_requested.connect(func() -> void: result_screen.show_saved(save_pull()))
 	replay_overlay.back_requested.connect(_end_replay)
 	controls.camera_requested.connect(cameras.next)
 	controls.restart_requested.connect(func() -> void:
@@ -818,6 +828,7 @@ func _set_screen(next: Screen) -> void:
 	setup_screen.visible = screen == Screen.SETUP
 	board.visible = screen in [Screen.EVENT, Screen.EVENT_END, Screen.SEASON]
 	result_screen.visible = screen == Screen.RESULT
+	log_screen.visible = screen == Screen.LOG
 	replay_overlay.visible = screen == Screen.REPLAY
 	restart_screen.visible = false
 	_choosing = false
@@ -836,6 +847,7 @@ func _set_screen(next: Screen) -> void:
 	setup_screen.release_sliders()
 	board.release_buttons()
 	result_screen.release_buttons()
+	log_screen.release_buttons()
 	restart_screen.release_buttons()
 	replay_overlay.release_buttons()
 	controls.reset_fingers()
@@ -1001,7 +1013,10 @@ func _show_result() -> void:
 		entry = event.move_back()
 	if not practice and entry.is_empty():
 		entry = event.record_pull(run)
-	result_screen.show_result(_title, run.get_result(), entry, replay.has_pull())
+	_previous_pull_log = _pull_log
+	_pull_log = run.get_pull_log()
+	result_screen.show_result(_title, run.get_result(), entry, replay.has_pull(),
+			has_data_logger())
 	# The standings again, now with this pull in them.
 	_show_screen_standings()
 	_set_screen(Screen.RESULT)
@@ -1338,6 +1353,46 @@ func _show_replay_shot() -> void:
 	_replay_camera.fov = float(shot["fov"])
 	_replay_camera.position = TrackSpace.point(from.x, from.y, from.z)
 	_replay_camera.look_at(TrackSpace.point(at.x, at.y, at.z), Vector3.UP)
+
+
+# The tractor has a data logger (its class's garage says so), or the
+# settings' debug line is on: the result offers the pull's log.
+func has_data_logger() -> bool:
+	if hud.debug:
+		return true
+	return bool(event.get_garage().get("data_logger", false))
+
+
+# The pull's data log (the result's "Log").
+func _show_log() -> void:
+	log_screen.show_log(_title, _pull_log, _previous_pull_log)
+	_set_screen(Screen.LOG)
+
+
+# The last pull saved for diagnosis (the log's "Save", RunSave): where it
+# went, "" if nowhere.
+func save_pull() -> String:
+	var save := RunSave.build(run, pull_context(), _previous_pull_log)
+	return RunSave.write(RunSave.to_json(save), RunSave.file_name())
+
+
+# What the game knows of where the last pull was pulled and how it is
+# played, for a saved pull.
+func pull_context() -> Dictionary:
+	var career := event.get_career()
+	return {
+		"title": _title,
+		"practice": practice,
+		"practice_track": _practice_track_path() if practice else "",
+		"autoplay": autoplay,
+		"class_name": career.get("class_name", ""),
+		"level_name": career.get("level_name", ""),
+		"rung": career.get("rung", -1),
+		"season": event.get_season(),
+		"garage": event.get_garage(),
+		"settings": {"pro": pro, "tilt": tilt, "debug": hud.debug},
+		"layout": run.get_layout(),
+	}
 
 
 # The pull again from beside the track (the result's "Replay").

@@ -4,6 +4,7 @@
 #include "tp/core/engine/engine.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/turn/turn.hpp"
+#include "tp/core/units/constants.hpp"
 #include "tp/core/units/conversions.hpp"
 #include "tp/data/controls/controls_loader.hpp"
 #include "tp/data/files.hpp"
@@ -25,6 +26,11 @@
 #include "tractor_pull_event.hpp"
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/char_string.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 
 namespace tp::godot_binding {
 
@@ -173,6 +179,7 @@ godot::String TractorPullRun::setup_practice(const godot::Ref<TractorPullEvent>&
 
 void TractorPullRun::reset() {
     session_.reset();
+    frames_.clear();
     setup_.reset();
     event_pull_.reset();
     dropped_ns_ = 0;
@@ -200,6 +207,7 @@ godot::String TractorPullRun::start(session::Setup setup, const godot::String& c
         return describe(*error);
     }
     session_ = session::Session::create(setup);
+    frames_.clear();
     if (session_) {
         setup_ = setup;
     }
@@ -230,6 +238,8 @@ std::int64_t TractorPullRun::advance(std::int64_t elapsed_ns) {
     if (!session_) {
         return 0;
     }
+    frames_.push_back(
+        {.kind = FrameKind::kAdvance, .elapsed_ns = elapsed_ns, .controls = controls_});
     const session::Frame frame = session_->advance(controls_, elapsed_ns);
     dropped_ns_ = frame.dropped_ns;
     return frame.steps;
@@ -402,14 +412,59 @@ bool TractorPullRun::may_restart() const {
 
 void TractorPullRun::restart() {
     if (session_) {
+        frames_.push_back({.kind = FrameKind::kRestart, .elapsed_ns = 0, .controls = {}});
         session_->restart();
     }
 }
 
 void TractorPullRun::decline_restart() {
     if (session_) {
+        frames_.push_back({.kind = FrameKind::kDeclineRestart, .elapsed_ns = 0, .controls = {}});
         session_->decline_restart();
     }
+}
+
+const char* TractorPullRun::frame_kind_name(FrameKind kind) {
+    switch (kind) {
+        case FrameKind::kAdvance:
+            return "advance";
+        case FrameKind::kRestart:
+            return "restart";
+        case FrameKind::kDeclineRestart:
+            return "decline_restart";
+    }
+    return "";
+}
+
+godot::Dictionary TractorPullRun::get_frames() const {
+    godot::PackedStringArray kinds;
+    godot::PackedInt64Array elapsed_ns;
+    godot::PackedInt32Array gears;
+    godot::PackedFloat64Array throttle;
+    godot::PackedFloat64Array clutch_pedal;
+    godot::PackedFloat64Array steering;
+    godot::PackedFloat64Array brake_left;
+    godot::PackedFloat64Array brake_right;
+    for (const RecordedFrame& frame : frames_) {
+        kinds.push_back(frame_kind_name(frame.kind));
+        elapsed_ns.push_back(frame.elapsed_ns);
+        gears.push_back(frame.controls.gear);
+        throttle.push_back(frame.controls.throttle);
+        clutch_pedal.push_back(frame.controls.clutch_pedal);
+        steering.push_back(frame.controls.steering);
+        brake_left.push_back(frame.controls.brake_left);
+        brake_right.push_back(frame.controls.brake_right);
+    }
+    godot::Dictionary out;
+    out["kind"] = kinds;
+    out["elapsed_ns"] = elapsed_ns;
+    out["gear"] = gears;
+    out["throttle"] = throttle;
+    out["clutch_pedal"] = clutch_pedal;
+    out["steering"] = steering;
+    out["brake_left"] = brake_left;
+    out["brake_right"] = brake_right;
+    return out;
 }
 
 godot::Dictionary TractorPullRun::get_result() const {
@@ -428,6 +483,225 @@ godot::Dictionary TractorPullRun::get_result() const {
     out["time_s"] = result->time_s;
     out["top_speed_m_s"] = result->top_speed_m_s;
     out["out_of_bounds_at_m"] = result->out_of_bounds_at_m;
+    return out;
+}
+
+godot::Dictionary TractorPullRun::get_pull_log() const {
+    godot::Dictionary out;
+    if (!session_ || !setup_) {
+        return out;
+    }
+    const auto samples = session_->pull_log().samples();
+    const auto size = static_cast<std::int64_t>(samples.size());
+    // A channel: the member `field` of every sample.
+    const auto channel = [&](float session::LogSample::*field) {
+        godot::PackedFloat32Array values;
+        values.resize(size);
+        for (std::int64_t i = 0; i < size; ++i) {
+            values.set(i, static_cast<double>(samples[static_cast<std::size_t>(i)].*field));
+        }
+        return values;
+    };
+    out["time_s"] = channel(&session::LogSample::time_s);
+    out["pulled_m"] = channel(&session::LogSample::pulled_m);
+    out["ground_speed_m_s"] = channel(&session::LogSample::ground_speed_m_s);
+    out["wheel_speed_m_s"] = channel(&session::LogSample::wheel_speed_m_s);
+    out["slip_ratio"] = channel(&session::LogSample::slip_ratio);
+    out["engine_omega_rad_s"] = channel(&session::LogSample::engine_omega_rad_s);
+    out["engine_power_w"] = channel(&session::LogSample::engine_power_w);
+    out["boost_pa"] = channel(&session::LogSample::boost_pa);
+    out["chain_tension_n"] = channel(&session::LogSample::chain_tension_n);
+    out["drawbar_power_w"] = channel(&session::LogSample::drawbar_power_w);
+    out["front_axle_load_n"] = channel(&session::LogSample::front_axle_load_n);
+    out["rear_axle_load_n"] = channel(&session::LogSample::rear_axle_load_n);
+    out["wheelie_bar_load_n"] = channel(&session::LogSample::wheelie_bar_load_n);
+    out["pitch_rad"] = channel(&session::LogSample::pitch_rad);
+    out["throttle"] = channel(&session::LogSample::throttle);
+    out["clutch_pedal"] = channel(&session::LogSample::clutch_pedal);
+    godot::PackedInt32Array gears;
+    gears.resize(size);
+    for (std::int64_t i = 0; i < size; ++i) {
+        gears.set(i, samples[static_cast<std::size_t>(i)].gear);
+    }
+    out["gear"] = gears;
+    out["tractor_weight_n"] = setup_->tractor.chassis.mass_kg * units::kStandardGravity_m_s2;
+    return out;
+}
+
+namespace {
+
+godot::Dictionary curve_of(const math::Curve& curve) {
+    godot::PackedFloat64Array xs;
+    godot::PackedFloat64Array ys;
+    for (const math::CurvePoint& point : curve.points()) {
+        xs.push_back(point.x);
+        ys.push_back(point.y);
+    }
+    godot::Dictionary out;
+    out["x"] = xs;
+    out["y"] = ys;
+    return out;
+}
+
+godot::Dictionary engine_of(const engine::Params& e) {
+    godot::Dictionary out;
+    out["full_load_torque_nm_by_omega_rad_s"] = curve_of(e.full_load_torque_nm);
+    out["inertia_kg_m2"] = e.inertia_kg_m2;
+    out["idle_omega_rad_s"] = e.idle_omega_rad_s;
+    out["rated_omega_rad_s"] = e.rated_omega_rad_s;
+    out["high_idle_omega_rad_s"] = e.high_idle_omega_rad_s;
+    out["max_high_idle_omega_rad_s"] = e.max_high_idle_omega_rad_s;
+    out["stall_omega_rad_s"] = e.stall_omega_rad_s;
+    out["friction_torque_nm"] = e.friction_torque_nm;
+    out["viscous_friction_nm_s_rad"] = e.viscous_friction_nm_s_rad;
+    out["na_torque_fraction"] = e.na_torque_fraction;
+    out["turbo_time_constant_s"] = e.turbo_time_constant_s;
+    out["boost_onset_omega_rad_s"] = e.boost_onset_omega_rad_s;
+    out["full_boost_omega_rad_s"] = e.full_boost_omega_rad_s;
+    out["full_boost_pressure_pa"] = e.full_boost_pressure_pa;
+    out["turbo_torque_gain_per_bar"] = e.turbo_torque_gain_per_bar;
+    out["turbo_spool_omega_per_bar_rad_s"] = e.turbo_spool_omega_per_bar_rad_s;
+    out["turbo_lag_s_per_bar"] = e.turbo_lag_s_per_bar;
+    out["cylinders"] = e.cylinders;
+    return out;
+}
+
+godot::Dictionary tire_of(const tire::Params& t) {
+    godot::Dictionary out;
+    out["radius_m"] = t.size.radius_m;
+    out["section_width_m"] = t.size.section_width_m;
+    out["section_height_m"] = t.size.section_height_m;
+    out["deflection_m"] = t.size.deflection_m;
+    out["tread"] = TractorPullRun::tread_name(t.tread);
+    out["traction_limit"] = t.traction.limit;
+    out["mobility_rate"] = t.traction.mobility_rate;
+    out["slip_rate"] = t.traction.slip_rate;
+    out["load_sensitivity"] = t.traction.load_sensitivity;
+    out["reference_load_n"] = t.traction.reference_load_n;
+    out["slow_spin_grip"] = t.traction.slow_spin_grip;
+    out["fast_spin_grip"] = t.traction.fast_spin_grip;
+    out["spin_speed_m_s"] = t.traction.spin_speed_m_s;
+    out["fall_speed_m_s"] = t.traction.fall_speed_m_s;
+    out["wheel_inertia_kg_m2"] = t.wheel_inertia_kg_m2;
+    out["pressure_reference_bar"] = t.pressure.reference_bar;
+    out["pressure_min_bar"] = t.pressure.min_bar;
+    out["pressure_max_bar"] = t.pressure.max_bar;
+    out["lug_squirm"] = t.pressure.lug_squirm;
+    out["carcass_resistance"] = t.carcass_resistance;
+    return out;
+}
+
+godot::Dictionary tractor_of(const vehicle::Params& v) {
+    godot::Dictionary out;
+    out["engine"] = engine_of(v.engine);
+    godot::Dictionary clutch;
+    clutch["static_torque_capacity_nm"] = v.clutch.static_torque_capacity_nm;
+    clutch["kinetic_ratio"] = v.clutch.kinetic_ratio;
+    clutch["engagement_by_pedal"] = curve_of(v.clutch.engagement);
+    out["clutch"] = clutch;
+    godot::Dictionary driveline;
+    godot::PackedFloat64Array ratios;
+    for (std::size_t i = 0; i < v.driveline.gear_count; ++i) {
+        ratios.push_back(v.driveline.gear_ratios.at(i));
+    }
+    driveline["gear_ratios"] = ratios;
+    driveline["reverse_ratio"] = v.driveline.reverse_ratio;
+    driveline["final_drive_ratio"] = v.driveline.final_drive_ratio;
+    driveline["efficiency"] = v.driveline.efficiency;
+    driveline["input_inertia_kg_m2"] = v.driveline.input_inertia_kg_m2;
+    driveline["output_inertia_kg_m2"] = v.driveline.output_inertia_kg_m2;
+    driveline["drag_torque_nm"] = v.driveline.drag_torque_nm;
+    driveline["viscous_drag_nm_s_rad"] = v.driveline.viscous_drag_nm_s_rad;
+    driveline["load_downshift_gears"] = v.driveline.load_downshift_gears;
+    out["driveline"] = driveline;
+    out["rear_tire"] = tire_of(v.rear_tire);
+    out["rear_tire_count"] = v.rear_tire_count;
+    godot::Dictionary front;
+    front["radius_m"] = v.front_tire.radius_m;
+    front["section_width_m"] = v.front_tire.section_width_m;
+    out["front_tire"] = front;
+    out["brakes_max_torque_nm"] = v.brakes.max_torque_nm;
+    out["differential_coupling_nm_s_per_rad"] = v.differential.coupling_nm_s_per_rad;
+    out["differential_coupling_limit_nm"] = v.differential.coupling_limit_nm;
+    out["steering_max_angle_rad"] = v.steering.max_angle_rad;
+    const chassis::Params& c = v.chassis;
+    godot::Dictionary body;
+    body["mass_kg"] = c.mass_kg;
+    body["wheelbase_m"] = c.wheelbase_m;
+    body["cg_ahead_of_rear_axle_m"] = c.cg_ahead_of_rear_axle_m;
+    body["cg_height_m"] = c.cg_height_m;
+    body["pitch_inertia_kg_m2"] = c.pitch_inertia_kg_m2;
+    body["yaw_inertia_kg_m2"] = c.yaw_inertia_kg_m2;
+    body["rear_axle_height_m"] = c.rear_axle_height_m;
+    body["rear_track_m"] = c.rear_track_m;
+    body["hitch_height_m"] = c.hitch_height_m;
+    body["hitch_behind_rear_axle_m"] = c.hitch_behind_rear_axle_m;
+    body["hitch_min_height_m"] = c.hitch_min_height_m;
+    body["ballast_mass_kg"] = c.ballast.mass_kg;
+    body["ballast_position"] = c.ballast.position;
+    body["ballast_rear_ahead_of_rear_axle_m"] = c.ballast.rear_ahead_of_rear_axle_m;
+    body["ballast_front_ahead_of_rear_axle_m"] = c.ballast.front_ahead_of_rear_axle_m;
+    body["wheelie_bar_behind_rear_axle_m"] = c.wheelie_bar.behind_rear_axle_m;
+    body["wheelie_bar_tip_height_m"] = c.wheelie_bar.tip_height_m;
+    out["chassis"] = body;
+    out["pto_efficiency"] = v.pto_efficiency;
+    return out;
+}
+
+godot::Dictionary sled_of(const sled::Params& s) {
+    godot::Dictionary out;
+    out["frame_mass_kg"] = s.frame_mass_kg;
+    out["box_mass_kg"] = s.box_mass_kg;
+    out["box_start_ahead_of_wheels_m"] = s.box_start_ahead_of_wheels_m;
+    out["box_end_ahead_of_wheels_m"] = s.box_end_ahead_of_wheels_m;
+    out["box_travel_distance_m"] = s.box_travel_distance_m;
+    out["pushdown_start_m"] = s.pushdown_start_m;
+    out["pushdown_ramp_m"] = s.pushdown_ramp_m;
+    out["pushdown_most_pan_share"] = s.pushdown_most_pan_share;
+    out["pan_held_share"] = s.pan_held_share;
+    out["breakaway_ratio"] = s.breakaway_ratio;
+    out["pan_friction_coefficient"] = s.pan_friction_coefficient;
+    out["pan_plough_coefficient"] = s.pan_plough_coefficient;
+    out["knives"] = s.knives.count;
+    out["knife_depth_m"] = s.knives.depth_m;
+    out["hook_height_m"] = s.hook_height_m;
+    out["wheel_rolling_losses"] = s.wheel_rolling_losses;
+    return out;
+}
+
+}  // namespace
+
+godot::Dictionary TractorPullRun::get_run_setup() const {
+    godot::Dictionary out;
+    if (!setup_) {
+        return out;
+    }
+    const session::Setup& s = *setup_;
+    out["tractor"] = tractor_of(s.tractor);
+    out["sled"] = sled_of(s.sled);
+    godot::Dictionary ground;
+    ground["clay_fraction"] = s.ground.soil.clay_fraction;
+    ground["moisture"] = s.ground.soil.moisture;
+    ground["compaction"] = s.ground.soil.compaction;
+    ground["grip_scale"] = s.ground.grip_scale;
+    if (s.ground.moisture_along_m) {
+        ground["moisture_along_m"] = curve_of(*s.ground.moisture_along_m);
+    }
+    if (s.ground.compaction_along_m) {
+        ground["compaction_along_m"] = curve_of(*s.ground.compaction_along_m);
+    }
+    ground["hard_spots"] = s.ground.hard_spots.has_value();
+    ground["weak_spots"] = s.ground.weak_spots.has_value();
+    out["ground"] = ground;
+    godot::Dictionary rules;
+    rules["track_length_m"] = s.rules.track_length_m;
+    rules["max_duration_s"] = s.rules.max_duration_s;
+    rules["lane_width_m"] = s.rules.lane_width_m;
+    rules["full_pull_line_m"] = s.rules.full_pull_line_m;
+    out["rules"] = rules;
+    out["layout"] = s.layout == session::Layout::kEasy ? "easy" : "pro";
+    out["start_y_m"] = s.start_y_m;
+    out["from_the_parking"] = s.parking.has_value();
     return out;
 }
 
@@ -473,6 +747,9 @@ void TractorPullRun::_bind_methods() {
     ClassDB::bind_method(D_METHOD("is_finished"), &TractorPullRun::is_finished);
     ClassDB::bind_method(D_METHOD("is_over"), &TractorPullRun::is_over);
     ClassDB::bind_method(D_METHOD("get_result"), &TractorPullRun::get_result);
+    ClassDB::bind_method(D_METHOD("get_pull_log"), &TractorPullRun::get_pull_log);
+    ClassDB::bind_method(D_METHOD("get_run_setup"), &TractorPullRun::get_run_setup);
+    ClassDB::bind_method(D_METHOD("get_frames"), &TractorPullRun::get_frames);
     ClassDB::bind_method(D_METHOD("may_restart"), &TractorPullRun::may_restart);
     ClassDB::bind_method(D_METHOD("restart"), &TractorPullRun::restart);
     ClassDB::bind_method(D_METHOD("decline_restart"), &TractorPullRun::decline_restart);

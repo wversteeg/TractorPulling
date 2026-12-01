@@ -26,6 +26,7 @@ add_executable(tp_core_tests
     rules/class_rules_test.cpp
     run/run_test.cpp
     season/season_test.cpp
+    session/pull_log_test.cpp
     session/session_test.cpp
     turn/turn_test.cpp
     sled/sled_test.cpp

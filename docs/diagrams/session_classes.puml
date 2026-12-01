@@ -64,6 +64,23 @@ package "tp::session" {
     +chain_slack_m : double
     +flag_progress : double
   }
+  class LogSample <<struct>> {
+    +time_s, pulled_m : float
+    +ground_speed_m_s, wheel_speed_m_s, slip_ratio : float
+    +engine_omega_rad_s, engine_power_w, boost_pa : float
+    +chain_tension_n, drawbar_power_w : float
+    +front_axle_load_n, rear_axle_load_n, wheelie_bar_load_n : float
+    +pitch_rad, throttle, clutch_pedal : float
+    +gear : int8
+  }
+  class PullLog {
+    -samples_ : array<LogSample, kLogCapacity = 1200>
+    -count_ : size_t
+    +clear()
+    +record(const LogSample&) : bool, false once full
+    +samples() : span<const LogSample>
+  }
+  PullLog *-- LogSample
   class Frame <<struct>> {
     +steps : uint32
     +dropped_ns : int64
@@ -81,6 +98,7 @@ package "tp::session" {
     -input_ : vehicle::Input
     -output_ : pull::Output
     -previous_, current_ : Snapshot
+    -log_ : PullLog
     +{static} create(const Setup&) : optional<Session>
     +advance(const Controls&, elapsed_ns) : Frame
     +previous() / current() : const Snapshot&
@@ -90,6 +108,7 @@ package "tp::session" {
     +restart() / decline_restart()
     +over() : bool
     +hash() : uint64
+    +pull_log() : const PullLog&
   }
   class Inspector <<tools and tests>> {
     +{static} model(const Session&) : const pull::Model&
@@ -109,6 +128,7 @@ package "tp::session" {
   Session ..> Controls : advance
   Session ..> Frame : returns
   Session *-- Snapshot : previous, current
+  Session *-- PullLog : a sample every 50 ms of the pull\nand where it ended; output only,\nnot hashed
   SessionFns ..> Setup
   SessionFns ..> SetupError
   SessionFns ..> Snapshot

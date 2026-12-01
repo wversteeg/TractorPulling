@@ -183,8 +183,9 @@ public:
     /// [EUR] (garage::prize_eur); 0 before an event.
     [[nodiscard]] std::int64_t get_event_prize() const;
 
-    /// The garage: {money_eur, can_buy, fully_upgraded, power_hp, upgrades,
-    /// choices}, each upgrade {name, part, level, levels, label, labels,
+    /// The garage: {money_eur, can_buy, fully_upgraded, data_logger,
+    /// power_hp, upgrades, choices} (`data_logger`: the class's tractors
+    /// have one, data::GarageDefinition), each upgrade {name, part, level, levels, label, labels,
     /// costs, next_label, next_cost_eur, counts, for} (`part` as the garage
     /// files name it, `labels` and `costs` every level's, the next ones ""
     /// and 0 at the top level; `for` the alternative it belongs to, "" for

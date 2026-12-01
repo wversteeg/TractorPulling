@@ -271,6 +271,109 @@ func _check_replay(result: ResultScreen) -> void:
 			% [marks.point_counts(), replayed_marks])
 
 
+# The result's Log: not on the standard class's tractor (no data logger)
+# unless the settings' debug line is on; then the pull's data log, a
+# sample every 50 ms, and "Back" to the result. The chart's traces in
+# their units.
+func _check_log(result: ResultScreen) -> void:
+	_expect(not result.log_button.visible, "no data logger on the standard class's tractor")
+	_expect(result.save_button.visible and result.save_button.icon == "save",
+			"without a data logger, a floppy disk saves the pull")
+	await _check_save(result, result.save_button)
+	var hud: Hud = _pull.get("hud")
+	hud.debug = true
+	_expect(_pull.call("has_data_logger"), "the debug line offers the log")
+	hud.debug = false
+	_pull.call("_show_log")
+	await _frames(2)
+	var screen: LogScreen = _pull.get("log_screen")
+	_expect(screen.visible and not result.visible, "the log over the result")
+	var data: Dictionary = _pull.get("_pull_log")
+	var samples := LogChart.sample_count(data)
+	var time_s: PackedFloat32Array = data.get("time_s", PackedFloat32Array())
+	_expect(samples > 20 and absf(time_s[1] - time_s[0] - 0.05) < 0.001,
+			"a sample every 50 ms: %d samples" % samples)
+	var wheels := LogChart.values(data, "wheel_kmh")
+	var ground := LogChart.values(data, "ground_kmh")
+	var spun := false
+	for i in samples:
+		spun = spun or wheels[i] > ground[i] + 1.0
+	_expect(spun, "the wheels turn faster than the ground at times")
+	for i in LogChart.PAGES.size():
+		_tap(screen.page_buttons[i])
+		await _frames(1)
+		_expect(screen.chart.page == i and screen.page_buttons[i].selected, "the log's page %d" % i)
+	_tap(screen.axis_button)
+	await _frames(1)
+	_expect(screen.chart.by_time, "the log against the time")
+	await _shot("3_log")
+	await _check_save(screen, screen.save_button)
+	_tap(screen.back_button)
+	await _frames(2)
+	_expect(result.visible and not screen.visible, "Back: the result again")
+	# The traces from the SI channels.
+	var one := {"time_s": PackedFloat32Array([0.05]), "pulled_m": PackedFloat32Array([1.0]),
+			"wheel_speed_m_s": PackedFloat32Array([20.0]),
+			"ground_speed_m_s": PackedFloat32Array([10.0]),
+			"slip_ratio": PackedFloat32Array([0.5]), "engine_omega_rad_s": PackedFloat32Array([TAU * 50.0]),
+			"engine_power_w": PackedFloat32Array([735.49875 * 1000.0]),
+			"drawbar_power_w": PackedFloat32Array([0.0]), "boost_pa": PackedFloat32Array([300000.0]),
+			"front_axle_load_n": PackedFloat32Array([1000.0]),
+			"rear_axle_load_n": PackedFloat32Array([9000.0]),
+			"wheelie_bar_load_n": PackedFloat32Array([0.0]), "pitch_rad": PackedFloat32Array([PI / 36.0]),
+			"throttle": PackedFloat32Array([0.8]), "clutch_pedal": PackedFloat32Array([0.25]),
+			"tractor_weight_n": 10000.0}
+	var expected := {"wheel_kmh": 72.0, "ground_kmh": 36.0, "slip_pct": 50.0, "rpm": 3000.0,
+			"engine_hp": 1000.0, "boost_bar": 3.0, "front_pct": 10.0, "rear_pct": 90.0,
+			"pitch_deg": 5.0, "throttle_pct": 80.0, "clutch_pct": 75.0}
+	for trace: String in expected:
+		var got: float = LogChart.values(one, trace)[0]
+		_expect(absf(got - float(expected[trace])) < 0.01 * maxf(1.0, absf(float(expected[trace]))),
+				"the log's %s: %f" % [trace, got])
+
+
+# The log's Save: one JSON file with everything to study the pull again:
+# the setup as the run had it, every frame's controls, the result and its
+# hash, and the log.
+func _check_save(screen: Control, button: TouchButton) -> void:
+	_tap(button)
+	await _frames(1)
+	var label := screen.find_children("*", "Label", true, false)
+	var saved := ""
+	for l: Label in label:
+		if l.text.begins_with("Saved to "):
+			saved = l.text.trim_prefix("Saved to ")
+	_expect(not saved.is_empty() and FileAccess.file_exists(saved), "the pull saved: %s" % saved)
+	if saved.is_empty():
+		return
+	var json := JSON.new()
+	_expect(json.parse(FileAccess.get_file_as_string(saved)) == OK, "the save is JSON")
+	var data: Dictionary = json.data
+	var run: TractorPullRun = _pull.get("run")
+	_expect(data.get("format", "") == RunSave.FORMAT and int(data.get("version", 0)) == 1,
+			"the save's format: %s %s" % [data.get("format"), data.get("version")])
+	_expect(String(data.get("state_hash", "")) == run.get_state_hash() and
+			not String(data["state_hash"]).is_empty(), "the save's hash is the run's")
+	var setup: Dictionary = data.get("setup", {})
+	for part: String in ["tractor", "sled", "ground", "rules", "layout"]:
+		_expect(setup.has(part), "the save's setup has the %s" % part)
+	var engine: Dictionary = setup.get("tractor", {}).get("engine", {})
+	_expect((engine.get("full_load_torque_nm_by_omega_rad_s", {}).get("y", []) as Array).size() >= 2,
+			"the save has the engine's torque curve")
+	var frames: Dictionary = data.get("frames", {})
+	var elapsed: Array = frames.get("elapsed_ns", [])
+	_expect(elapsed.size() > 100 and (frames.get("throttle", []) as Array).size() == elapsed.size(),
+			"the save has every frame's controls: %d" % elapsed.size())
+	var saved_log: Dictionary = data.get("log", {})
+	_expect((saved_log.get("time_s", []) as Array).size() == LogChart.sample_count(_pull.get("_pull_log")),
+			"the save has the whole log")
+	_expect(not String(data.get("context", {}).get("class_name", "")).is_empty(),
+			"the save says which class: %s" % data.get("context", {}).get("class_name", ""))
+	# Kept with TP_KEEP_SAVE set, to try scripts/run_summary.py on it.
+	if not OS.has_environment("TP_KEEP_SAVE"):
+		DirAccess.remove_absolute(saved)
+
+
 func _play() -> void:
 	Engine.time_scale = TIME_SCALE
 	await _frames(2)
@@ -555,6 +658,7 @@ func _play() -> void:
 			await _shot("3_result_%d" % my_pulls)
 			if my_pulls == 0:
 				await _check_replay(result)
+				await _check_log(result)
 			my_pulls += 1
 			_tap(result.continue_button)
 			await _frames(2)

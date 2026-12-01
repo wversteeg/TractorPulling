@@ -541,6 +541,13 @@ Result<GarageDefinition> read_garage(const toml::table& root, std::string_view s
     if (out.catalogue.start_money_eur < 0) {
         return detail::make_error(source, "garage.start_money_eur", "must not be negative");
     }
+    if (const toml::node_view<const toml::node> logger = root.at_path("garage.data_logger")) {
+        const std::optional<bool> fitted = logger.value<bool>();
+        if (!fitted || !logger.is_boolean()) {
+            return detail::make_error(source, "garage.data_logger", "must be true or false");
+        }
+        out.data_logger = *fitted;
+    }
     if (std::optional<LoadError> error = read_choices(root, source, base, read, out)) {
         return *error;
     }
