@@ -52,7 +52,8 @@ struct ChargeAir {
     /// air is hotter, above it the rest drowns the burn.
     double water_share = 0.0;
     /// The most the evaporating water cools the compressed air [K]: the
-    /// water that would cool it further stays liquid (the air is saturated).
+    /// water that would cool it further stays liquid (the air is saturated);
+    /// never more than the compressor heated it.
     double water_cooling_max_k = 0.0;
     /// A water-cooled intercooler (garage::Part::kCoolant): the water in its
     /// tank at a pull's start [K], ice water colder than the air, which the
