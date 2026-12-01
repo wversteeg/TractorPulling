@@ -217,6 +217,11 @@ double isentropic_ratio(double pressure_ratio) noexcept {
 
 namespace {
 
+// The air leaving the intercooler, from the compressor's outlet at `out_k`.
+double cooled_k(const ChargeAir& c, double out_k, double core_k) noexcept {
+    return out_k - (c.cooler_effectiveness * (out_k - core_k));
+}
+
 ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double core_k) noexcept {
     // The compressor heats the air it boosts; the water injected before it
     // evaporates in the hot compressed air, as far as the air takes it, and
@@ -226,7 +231,7 @@ ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double core_k
     const double excess_per_air = std::max(c.water_share - 1.0, 0.0) * c.water_cooling_max_k *
                                   kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
     const double out_k = dry_out_k - (evaporated_share * c.water_cooling_max_k);
-    return {.charge_k = out_k - (c.cooler_effectiveness * (out_k - core_k)),
+    return {.charge_k = cooled_k(c, out_k, core_k),
             .compressor_out_k = out_k,
             .drowned_share = std::max(1.0 - (c.drowned_torque_per_water * excess_per_air), 0.0)};
 }
@@ -341,8 +346,7 @@ Prediction predict(const State& state, const Params& params, double throttle,
         // all the water that evaporates (water_share 1).
         const double nominal_out_k =
             now.compressor_out_k + ((std::min(c.water_share, 1.0) - 1.0) * c.water_cooling_max_k);
-        const double nominal_k =
-            nominal_out_k - (c.cooler_effectiveness * (nominal_out_k - c.ambient_k));
+        const double nominal_k = cooled_k(c, nominal_out_k, c.ambient_k);
         p.output.combustion_torque_nm *= (nominal_k / now.charge_k) * now.drowned_share;
         p.output.charge_air_k = now.charge_k;
         // The core soaks up heat towards a share of the compressor's outlet

@@ -112,6 +112,23 @@ TEST(ChargeAir, TheCompressorHeatsTheAirWithTheBoost) {
     }
 }
 
+// The water cools the compressed air, after the compression: by its share
+// of the most it can, the same at any boost (before the compression, the
+// compression would multiply it).
+TEST(ChargeAir, TheWaterCoolsTheCompressedAir) {
+    ChargeAir dry = charge_air();
+    dry.water_share = 0.0;
+    ChargeAir wet = charge_air();
+    constexpr double kShare = 0.6;
+    wet.water_share = kShare;
+    for (const double ratio : {1.0, 3.0, 8.0}) {
+        EXPECT_NEAR(charge_air_at(wet, ratio, kAmbient_k).compressor_out_k,
+                    charge_air_at(dry, ratio, kAmbient_k).compressor_out_k - (kShare * kCooling_k),
+                    1e-9)
+            << ratio;
+    }
+}
+
 // Water cools the air as it evaporates, to the most it can take and no
 // further; past that it drowns the burn.
 TEST(ChargeAir, WaterCoolsToAFloorThenDrowns) {
