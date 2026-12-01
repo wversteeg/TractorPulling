@@ -60,16 +60,34 @@ TEST(ChargeAir, IsValidatedWithTheBoostItNeeds) {
     Params no_pressure = with_charge_air();
     no_pressure.full_boost_pressure_pa = 0.0;
     EXPECT_EQ(validate(no_pressure), ParamError::kChargeAirInvalid);
-    for (const auto& spoil :
-         {+[](ChargeAir& c) { c.compressor_efficiency = 0.0; },
-          +[](ChargeAir& c) { c.cooler_effectiveness = 1.5; },
-          +[](ChargeAir& c) { c.core_time_constant_s = 0.0; },
-          +[](ChargeAir& c) { c.water_per_air = -0.01; },
-          +[](ChargeAir& c) { c.water_cooling_max_k = 400.0; },
-          +[](ChargeAir& c) { c.ambient_k = std::numeric_limits<double>::quiet_NaN(); }}) {
+    // Each a charge air with one value out of its range.
+    const auto spoilt = [](int which) {
         ChargeAir c = charge_air();
-        spoil(c);
-        EXPECT_EQ(validate(with_charge_air(c)), ParamError::kChargeAirInvalid);
+        switch (which) {
+            case 0:
+                c.compressor_efficiency = 0.0;
+                break;
+            case 1:
+                c.cooler_effectiveness = 1.5;
+                break;
+            case 2:
+                c.core_time_constant_s = 0.0;
+                break;
+            case 3:
+                c.water_per_air = -0.01;
+                break;
+            case 4:
+                c.water_cooling_max_k = 400.0;
+                break;
+            default:
+                c.ambient_k = std::numeric_limits<double>::quiet_NaN();
+                break;
+        }
+        return c;
+    };
+    constexpr int kSpoilt = 6;
+    for (int which = 0; which < kSpoilt; ++which) {
+        EXPECT_EQ(validate(with_charge_air(spoilt(which))), ParamError::kChargeAirInvalid) << which;
     }
 }
 
@@ -84,7 +102,10 @@ TEST(ChargeAir, TheCompressorHeatsTheAirWithTheBoost) {
                 kAmbient_k * (1.0 + ((std::pow(4.0, 2.0 / 7.0) - 1.0) / 0.75)), 1e-9);
     EXPECT_DOUBLE_EQ(charge_air_at(dry, 1.0, kAmbient_k).compressor_out_k, kAmbient_k);
     double last_k = 0.0;
-    for (double ratio = 1.0; ratio <= 9.0; ratio += 0.5) {
+    // Pressure ratios 1 to 9 in halves.
+    constexpr int kRatios = 17;
+    for (int i = 0; i < kRatios; ++i) {
+        const double ratio = 1.0 + (0.5 * i);
         const double out_k = charge_air_at(dry, ratio, kAmbient_k).compressor_out_k;
         EXPECT_GT(out_k, last_k) << ratio;
         last_k = out_k;
@@ -96,7 +117,9 @@ TEST(ChargeAir, TheCompressorHeatsTheAirWithTheBoost) {
 TEST(ChargeAir, WaterCoolsToAFloorThenDrowns) {
     ChargeAir c = charge_air();
     double last_k = std::numeric_limits<double>::infinity();
-    for (double water = 0.0; water <= kRightWater; water += kRightWater / 10.0) {
+    constexpr int kTenths = 10;
+    for (int i = 0; i <= kTenths; ++i) {
+        const double water = kRightWater * i / kTenths;
         c.water_per_air = water;
         const ChargeAirAt at = charge_air_at(c, 3.0, kAmbient_k);
         EXPECT_LT(at.charge_k, last_k) << water;
