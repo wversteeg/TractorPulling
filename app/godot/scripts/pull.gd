@@ -252,11 +252,13 @@ func _ready() -> void:
 	result_screen.save_requested.connect(func() -> void: result_screen.show_saved(save_pull()))
 	replay_overlay.back_requested.connect(_end_replay)
 	controls.camera_requested.connect(cameras.next)
+	# Again in a practice pull: the pit board first, to set the tractor and
+	# the sled for the next (its Back to the menu).
 	controls.restart_requested.connect(func() -> void:
 		if autoplay:
 			_start_autoplay()
 		elif practice:
-			_start_practice())
+			_show_setup(true))
 	controls.menu_requested.connect(func() -> void:
 		if practice and not autoplay:
 			show_start())
