@@ -363,13 +363,17 @@ for the big features; they are repeated at the end for completeness.
   bring them closer; it is a change to the shared operator rule (R-5), so
   for every class at once.
 
-- **Water only cools before the compressor.** The charge air model
-  (engine::ChargeAir) lets water injected before the compressor cool the
-  air by evaporating, to a floor; water there also takes work off the
-  compressor and lowers its outlet temperature further, which the
-  first-order floor leaves out. The water rate is per kg of air (a pump
-  matched to the airflow), not a fixed flow that would be too much at
-  low revs and too little at high.
+- **The charge air's water is first-order.** The charge air model
+  (engine::ChargeAir) takes the water's heat of evaporation off the
+  compressed air, up to a fixed most (the air saturated); it leaves out
+  that water evaporating inside the compressor also takes work off it, and
+  that how much the air takes depends on its temperature and pressure. The
+  water is a share of the air (a pump matched to the airflow), not a fixed
+  flow that would be too much at low revs and too little at high.
+- **Every pull starts with a cool intercooler.** The core's temperature
+  is a pull's state: each pull, a pull-off too, starts with it at the
+  ambient temperature, where a team pulling again soon after would start
+  with it still warm.
 - **The teams set their weights coarsely.** A team's trial (K-14) tries
   the weights a quarter of their range apart (125 kg of the Supersport
   4.5 t's 500), but the furthest pull lies where the front just floats,

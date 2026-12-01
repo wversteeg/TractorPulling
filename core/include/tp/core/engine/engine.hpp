@@ -24,7 +24,9 @@ namespace tp::engine {
 /// `na_torque_fraction` of full-load torque; boost raises that towards 1.
 ///
 /// The charge air (optional, ChargeAir): the compressor heats the air it
-/// boosts, water injected before it cools the air by evaporating, and the
+/// boosts; water injected before it evaporates in the hot, compressed air
+/// and cools it by its heat of evaporation (taken off after the
+/// compression: before it, the compression would multiply it), and the
 /// intercooler takes out a share of the heat, less as its core soaks up
 /// heat over a pull. Hotter air is thinner (ideal gas), so the engine's
 /// torque scales with T_nominal / T_charge, where T_nominal is the charge
@@ -45,12 +47,17 @@ struct ChargeAir {
     /// over a long pull, in [0, 1], and how quickly [s].
     double core_soak_share = 0.0;
     double core_time_constant_s = 0.0;
-    /// Water injected before the compressor, per kg of air [kg/kg].
-    double water_per_air = 0.0;
-    /// The most the evaporating water cools the air [K]: the water that
-    /// would cool it further stays liquid (the air is saturated).
+    /// Water injected before the compressor, as a share of the most that
+    /// evaporates (water_cooling_max_k's worth): 1 is right, below it the
+    /// air is hotter, above it the rest drowns the burn.
+    double water_share = 0.0;
+    /// The most the evaporating water cools the compressed air [K]: the
+    /// water that would cool it further stays liquid (the air is saturated).
     double water_cooling_max_k = 0.0;
-    /// The torque lost per kg of water beyond that, per kg of air [1/(kg/kg)].
+    /// The torque lost per kg of water beyond that, per kg of air
+    /// [1/(kg/kg)]; the water per kg of air is water_share times
+    /// water_cooling_max_k × kAirHeatCapacity_j_per_kg_k /
+    /// kWaterEvaporation_j_per_kg.
     double drowned_torque_per_water = 0.0;
 };
 

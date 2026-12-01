@@ -485,9 +485,6 @@ struct RunOutcome {
     std::uint64_t hash = 0;
 };
 
-// 0 °C [K].
-constexpr double kZeroCelsius_k = 273.15;
-
 // The data log's CSV header and rows, in the units the game's log screen
 // shows.
 void write_log_header(std::ostream& log) {
@@ -507,7 +504,7 @@ void write_log(const tp::session::PullLog& pull_log, int round, std::ostream& lo
             << ',' << rad_s_to_rpm(d(s.engine_omega_rad_s)) << ','
             << tp::units::w_to_metric_hp(d(s.engine_power_w)) << ','
             << tp::units::pa_to_bar(d(s.boost_pa)) << ','
-            << (s.charge_air_k > 0.0F ? d(s.charge_air_k) - kZeroCelsius_k : 0.0) << ','
+            << (s.charge_air_k > 0.0F ? d(s.charge_air_k) - tp::units::kZeroCelsius_k : 0.0) << ','
             << d(s.chain_tension_n) / kNewtonsPerKilonewton << ','
             << tp::units::w_to_metric_hp(d(s.drawbar_power_w)) << ','
             << d(s.front_axle_load_n) / kNewtonsPerKilonewton << ','

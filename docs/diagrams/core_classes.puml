@@ -82,7 +82,7 @@ skinparam classAttributeIconSize 0
       +compressor_efficiency
       +cooler_effectiveness
       +core_soak_share, core_time_constant_s
-      +water_per_air, water_cooling_max_k
+      +water_share, water_cooling_max_k
       +drowned_torque_per_water
     }
     class ChargeAirAt <<struct>> {

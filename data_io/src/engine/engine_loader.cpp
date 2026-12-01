@@ -26,9 +26,6 @@ struct FieldError {
     std::string_view reason;
 };
 
-// 0 °C [K].
-constexpr double kZeroCelsius_k = 273.15;
-
 FieldError describe(engine::ParamError error) {
     using engine::ParamError;
     switch (error) {
@@ -114,13 +111,13 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
     std::optional<engine::ChargeAir> charge_air;
     if (reader.has("engine.charge_air")) {
         charge_air = engine::ChargeAir{
-            .ambient_k = reader.number("engine.charge_air.ambient_c") + kZeroCelsius_k,
+            .ambient_k = reader.number("engine.charge_air.ambient_c") + units::kZeroCelsius_k,
             .atmosphere_pa = reader.number("engine.charge_air.atmosphere_pa"),
             .compressor_efficiency = reader.number("engine.charge_air.compressor_efficiency"),
             .cooler_effectiveness = reader.number("engine.charge_air.cooler_effectiveness"),
             .core_soak_share = reader.number("engine.charge_air.core_soak_share"),
             .core_time_constant_s = reader.number("engine.charge_air.core_time_constant_s"),
-            .water_per_air = reader.number("engine.charge_air.water_per_air"),
+            .water_share = reader.number("engine.charge_air.water_share"),
             .water_cooling_max_k = reader.number("engine.charge_air.water_cooling_max_k"),
             .drowned_torque_per_water = reader.number("engine.charge_air.drowned_torque_per_water"),
         };

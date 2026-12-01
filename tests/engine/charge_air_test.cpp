@@ -19,10 +19,10 @@ using units::rpm_to_rad_s;
 constexpr double kDt_s = 0.001;
 constexpr double kAmbient_k = 293.15;
 constexpr double kAtmosphere_pa = 101325.0;
-// The most water that still evaporates, per kg of air, at kCooling_k.
+// The most the evaporating water cools the air, and the right water: all
+// of it evaporating.
 constexpr double kCooling_k = 30.0;
-constexpr double kRightWater =
-    kCooling_k * kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
+constexpr double kRightWater = 1.0;
 
 ChargeAir charge_air() {
     return {.ambient_k = kAmbient_k,
@@ -31,7 +31,7 @@ ChargeAir charge_air() {
             .cooler_effectiveness = 0.75,
             .core_soak_share = 0.3,
             .core_time_constant_s = 10.0,
-            .water_per_air = kRightWater,
+            .water_share = kRightWater,
             .water_cooling_max_k = kCooling_k,
             .drowned_torque_per_water = 5.0};
 }
@@ -74,7 +74,7 @@ TEST(ChargeAir, IsValidatedWithTheBoostItNeeds) {
                 c.core_time_constant_s = 0.0;
                 break;
             case 3:
-                c.water_per_air = -0.01;
+                c.water_share = -0.01;
                 break;
             case 4:
                 c.water_cooling_max_k = 400.0;
@@ -96,7 +96,7 @@ TEST(ChargeAir, IsValidatedWithTheBoostItNeeds) {
 // leaves at (4^(2/7) - 1) / 0.75 more than it came in.
 TEST(ChargeAir, TheCompressorHeatsTheAirWithTheBoost) {
     ChargeAir dry = charge_air();
-    dry.water_per_air = 0.0;
+    dry.water_share = 0.0;
     const ChargeAirAt at4 = charge_air_at(dry, 4.0, kAmbient_k);
     EXPECT_NEAR(at4.compressor_out_k,
                 kAmbient_k * (1.0 + ((std::pow(4.0, 2.0 / 7.0) - 1.0) / 0.75)), 1e-9);
@@ -120,13 +120,13 @@ TEST(ChargeAir, WaterCoolsToAFloorThenDrowns) {
     constexpr int kTenths = 10;
     for (int i = 0; i <= kTenths; ++i) {
         const double water = kRightWater * i / kTenths;
-        c.water_per_air = water;
+        c.water_share = water;
         const ChargeAirAt at = charge_air_at(c, 3.0, kAmbient_k);
         EXPECT_LT(at.charge_k, last_k) << water;
         EXPECT_DOUBLE_EQ(at.drowned_share, 1.0);
         last_k = at.charge_k;
     }
-    c.water_per_air = 2.0 * kRightWater;
+    c.water_share = 2.0 * kRightWater;
     const ChargeAirAt drowned = charge_air_at(c, 3.0, kAmbient_k);
     EXPECT_NEAR(drowned.charge_k, last_k, 1e-6) << "no cooler than the floor";
     EXPECT_LT(drowned.drowned_share, 1.0);
@@ -179,7 +179,7 @@ TEST(ChargeAir, TheCoreSoaksUpHeatAndTheTorqueFades) {
 TEST(ChargeAir, TooLittleOrTooMuchWaterCostsTorque) {
     const auto torque_with = [](double water) {
         ChargeAir c = charge_air();
-        c.water_per_air = water;
+        c.water_share = water;
         const Params p = with_charge_air(c);
         State state = initial_state(p);
         return run_at(p, state, 1800.0, 5.0).combustion_torque_nm;

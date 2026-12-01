@@ -23,6 +23,9 @@ inline constexpr double kWattsPerMetricHorsepower = 735.49875;
     return power_w / kWattsPerMetricHorsepower;
 }
 
+/// 0 °C: temperatures as data files and screens give them [K].
+inline constexpr double kZeroCelsius_k = 273.15;
+
 /// The bar: boost pressure as gauges and tuners give it.
 inline constexpr double kPascalsPerBar = 100'000.0;
 

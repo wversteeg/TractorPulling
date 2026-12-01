@@ -88,7 +88,7 @@ compressor_efficiency = 0.72
 cooler_effectiveness = 0.75
 core_soak_share = 0.15
 core_time_constant_s = 15.0
-water_per_air = 0.0133
+water_share = 1.0
 water_cooling_max_k = 30.0
 drowned_torque_per_water = 4.0)";
     const auto read = parse_engine(with("full_boost_rpm = 1600", section), "test.toml");

@@ -79,12 +79,12 @@ bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
     const auto share = [](double v) { return v >= 0.0 && v <= 1.0; };
     const bool in_range = c.compressor_efficiency > 0.0 && c.compressor_efficiency <= 1.0 &&
                           share(c.cooler_effectiveness) && share(c.core_soak_share) &&
-                          c.water_per_air >= 0.0 && c.water_cooling_max_k >= 0.0 &&
+                          c.water_share >= 0.0 && c.water_cooling_max_k >= 0.0 &&
                           c.water_cooling_max_k < c.ambient_k && c.drowned_torque_per_water >= 0.0;
     const bool finite = std::isfinite(c.ambient_k) && std::isfinite(c.atmosphere_pa) &&
                         std::isfinite(c.compressor_efficiency) &&
                         std::isfinite(c.cooler_effectiveness) && std::isfinite(c.core_soak_share) &&
-                        std::isfinite(c.core_time_constant_s) && std::isfinite(c.water_per_air) &&
+                        std::isfinite(c.core_time_constant_s) && std::isfinite(c.water_share) &&
                         std::isfinite(c.water_cooling_max_k) &&
                         std::isfinite(c.drowned_torque_per_water);
     return positive && in_range && finite;
@@ -218,18 +218,17 @@ double isentropic_ratio(double pressure_ratio) noexcept {
 namespace {
 
 ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double core_k) noexcept {
-    // The water evaporates into the air ahead of the compressor, as far as
-    // the air takes it; the rest stays liquid.
-    const double evaporating_per_air =
-        c.water_cooling_max_k * kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
-    const double evaporated = std::min(c.water_per_air, evaporating_per_air);
-    const double excess = c.water_per_air - evaporated;
-    const double inlet_k =
-        c.ambient_k - (evaporated * kWaterEvaporation_j_per_kg / kAirHeatCapacity_j_per_kg_k);
-    const double out_k = inlet_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
+    // The compressor heats the air it boosts; the water injected before it
+    // evaporates in the hot compressed air, as far as the air takes it, and
+    // takes its heat of evaporation off there; the rest stays liquid.
+    const double dry_out_k = c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
+    const double evaporated_share = std::min(c.water_share, 1.0);
+    const double excess_per_air = std::max(c.water_share - 1.0, 0.0) * c.water_cooling_max_k *
+                                  kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
+    const double out_k = dry_out_k - (evaporated_share * c.water_cooling_max_k);
     return {.charge_k = out_k - (c.cooler_effectiveness * (out_k - core_k)),
             .compressor_out_k = out_k,
-            .drowned_share = std::max(1.0 - (c.drowned_torque_per_water * excess), 0.0)};
+            .drowned_share = std::max(1.0 - (c.drowned_torque_per_water * excess_per_air), 0.0)};
 }
 
 }  // namespace
@@ -338,11 +337,12 @@ Prediction predict(const State& state, const Params& params, double throttle,
             1.0 + (p.boost_next * params.full_boost_pressure_pa / c.atmosphere_pa);
         const double isentropic = isentropic_ratio(pressure_ratio);
         const ChargeAirAt now = charge_air_with(c, isentropic, state.cooler_core_k);
-        // The curve's own charge air: the core cool, the water evaporating.
-        ChargeAir nominal = c;
-        nominal.water_per_air =
-            c.water_cooling_max_k * kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
-        const double nominal_k = charge_air_with(nominal, isentropic, c.ambient_k).charge_k;
+        // The curve's own charge air: the core at the ambient temperature,
+        // all the water that evaporates (water_share 1).
+        const double nominal_out_k =
+            now.compressor_out_k + ((std::min(c.water_share, 1.0) - 1.0) * c.water_cooling_max_k);
+        const double nominal_k =
+            nominal_out_k - (c.cooler_effectiveness * (nominal_out_k - c.ambient_k));
         p.output.combustion_torque_nm *= (nominal_k / now.charge_k) * now.drowned_share;
         p.output.charge_air_k = now.charge_k;
         // The core soaks up heat towards a share of the compressor's outlet
