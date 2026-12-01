@@ -125,7 +125,10 @@ jobs:
       - name: Run the club event
         run: ./build/${{ matrix.preset }}/tools/tp_pull event data/events/club_pull.toml
 
+      # A whole season: ten minutes unoptimised, so the debug jobs leave it to
+      # the release and sanitizer jobs, as they do the balance tests.
       - name: Run the club season
+        if: matrix.preset != 'debug'
         run: ./build/${{ matrix.preset }}/tools/tp_pull season data/seasons/club_season.toml
 
       - name: Run pulls in every gear
