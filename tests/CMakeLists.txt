@@ -61,7 +61,6 @@ if(TP_BUILD_DATA_IO)
         data/driveline_loader_test.cpp
         data/engine_loader_test.cpp
         data/event_loader_test.cpp
-        data/field_spread_test.cpp
         data/files_test.cpp
         data/garage_loader_test.cpp
         data/run_setup_test.cpp
@@ -70,7 +69,6 @@ if(TP_BUILD_DATA_IO)
         data/live_event_test.cpp
         data/live_season_test.cpp
         data/good_buy_test.cpp
-        data/rival_difficulty_test.cpp
         data/load_downshift_runs_test.cpp
         data/shipped_tracks_test.cpp
         data/sled_loader_test.cpp
@@ -78,7 +76,6 @@ if(TP_BUILD_DATA_IO)
         data/tire_loader_test.cpp
         data/track_loader_test.cpp
         data/tractor_loader_test.cpp
-        data/track_setup_test.cpp
         data/tuning_runs_test.cpp
         data/turbo_choice_test.cpp
         data/rev_limit_runs_test.cpp
@@ -92,6 +89,20 @@ if(TP_BUILD_DATA_IO)
         TP_DATA_DIR="${TP_DATA_DIR}")
     tp_configure_target(tp_data_tests)
     gtest_discover_tests(tp_data_tests DISCOVERY_MODE PRE_TEST)
+
+    # The balance tests play whole events and seasons, thousands of pulls:
+    # minutes each without optimisation. Labelled `balance`, the debug and
+    # sanitizer test presets leave them out; the release builds run them.
+    add_executable(tp_balance_tests
+        data/field_spread_test.cpp
+        data/rival_difficulty_test.cpp
+        data/track_setup_test.cpp)
+    target_link_libraries(tp_balance_tests PRIVATE tp::data GTest::gtest_main)
+    target_compile_definitions(tp_balance_tests PRIVATE
+        TP_DATA_DIR="${TP_DATA_DIR}")
+    tp_configure_target(tp_balance_tests)
+    gtest_discover_tests(tp_balance_tests DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS balance)
 endif()
 
 # tp_pull's command line itself, where the tool runs on the build machine:

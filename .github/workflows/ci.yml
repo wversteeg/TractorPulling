@@ -78,7 +78,8 @@ jobs:
 
       # Each test is its own ctest test (gtest discovery), so they run in
       # parallel on all the runner's cores: the debug and sanitizer runs are
-      # the slowest jobs otherwise.
+      # the slowest jobs otherwise. Their presets leave out the balance tests
+      # (label `balance`, whole events and seasons): the release jobs run them.
       - name: Test
         run: ctest --preset ${{ matrix.preset }} -j "$(nproc)"
 
