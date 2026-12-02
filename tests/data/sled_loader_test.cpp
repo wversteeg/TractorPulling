@@ -327,6 +327,22 @@ TEST(SledLoader, ReadsAndChecksTheGearbox) {
     }
 }
 
+// The push-down's knives: optional, none by default, and checked.
+TEST(SledLoader, ReadsAndChecksThePushdownKnives) {
+    EXPECT_EQ(parse_sled(kValidSled, "sled.toml").value().pushdown_knives.count, 0);
+    std::string text{kValidSled};
+    text += "\n[sled.pushdown_knives]\ncount = 6\ndepth_m = 0.06\nwidth_m = 0.05\n";
+    const auto result = parse_sled(text, "sled.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_EQ(result.value().pushdown_knives.count, 6);
+    EXPECT_DOUBLE_EQ(result.value().pushdown_knives.depth_m, 0.06);
+    text.replace(text.find("depth_m = 0.06"), 14, "depth_m = 0.60");
+    const auto refused = parse_sled(text, "sled.toml");
+    ASSERT_FALSE(refused.ok());
+    EXPECT_NE(refused.error().message.find("sled.pushdown_knives"), std::string::npos)
+        << refused.error().message;
+}
+
 // Where the box trips the held pan down: optional, none by default, and
 // checked.
 TEST(SledLoader, ReadsAndChecksThePansTrip) {

@@ -199,6 +199,10 @@ struct Params {
     /// The point is fixed on the sled, so the box gear sets where on the
     /// track the pan drops. 0: no trip, the pan drops with the push-down.
     double pan_trip_share = 0.0;
+    /// Knives the push-down's cylinders press into the track as it comes
+    /// on, cutting in proportion to how far it is engaged, on top of the
+    /// fixed knives. None by default.
+    Knives pushdown_knives;
     /// At rest the sled holds against this many times what it drags moving
     /// with the chain pulling as it pulls now (static friction: its wheels
     /// sunk in, its pan settled in the soil), every time it starts from a

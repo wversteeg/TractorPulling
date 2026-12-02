@@ -16,3 +16,10 @@ start_ahead_of_wheels_m = -1.0
 pan_held_share = 0.5
 pan_trip_share = 0.6
 start_m = 70.0
+
+# Knives the push-down presses into the track as it comes on, behind the
+# fixed ones: the sled lets the tractors get going and then brakes hard.
+[sled.pushdown_knives]
+count = 6
+depth_m = 0.05
+width_m = 0.05

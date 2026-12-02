@@ -174,6 +174,8 @@ std::optional<ParamError> validate(const Params& params) noexcept {
                                 params.chain.damping_n_s_per_m,
                                 params.knives.depth_m,
                                 params.knives.width_m,
+                                params.pushdown_knives.depth_m,
+                                params.pushdown_knives.width_m,
                                 params.berm.collected_share,
                                 params.berm.spill_distance_m,
                                 params.berm.friction_coefficient,
@@ -199,7 +201,7 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (params.pan_plough_coefficient < 0.0) {
         return ParamError::kPanPloughNegative;
     }
-    if (!knives_valid(params.knives)) {
+    if (!knives_valid(params.knives) || !knives_valid(params.pushdown_knives)) {
         return ParamError::kKnivesOutOfRange;
     }
     if (!within(params.berm.collected_share, 0.0, 1.0) || params.berm.spill_distance_m <= 0.0 ||
@@ -413,10 +415,16 @@ Loads loads(const Params& params, const State& state, const HookForce& hook,
     const Split shared = split(params, box_m, hook.up_n, pushdown, dropped, tow_n);
     const double rolling = rolling_of(shared.wheels_n);
 
-    // On a hard spot the pan and the knives drag harder.
+    // On a hard spot the pan and the knives drag harder. The fixed knives
+    // sit at the pan's back: held up, they are out of the soil, and they
+    // cut as it comes down. The push-down's knives cut as it engages.
     const double friction = pan_friction(params, shared.pan_n, ground.pan) * ground.pan.drag_scale;
-    const double cutting_n =
-        shared.pan_n > 0.0 ? knives_n(params.knives, ground.pan) * ground.pan.drag_scale : 0.0;
+    const double back_down = params.pan_held_share > 0.0 ? std::max(pushdown, dropped) : 1.0;
+    const double cutting_n = shared.pan_n > 0.0
+                                 ? (back_down * knives_n(params.knives, ground.pan) +
+                                    pushdown * knives_n(params.pushdown_knives, ground.pan)) *
+                                       ground.pan.drag_scale
+                                 : 0.0;
     const double berm_n = params.berm.friction_coefficient * state.berm_kg * kStandardGravity_m_s2;
     const double moving_n =
         (friction * shared.pan_n) + cutting_n + berm_n + (rolling * shared.wheels_n);
