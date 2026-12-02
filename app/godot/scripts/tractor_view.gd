@@ -212,10 +212,12 @@ const SMOKE_SIZE_MAX := 3.5
 # How black the smoke burns (soot, 0 to 1) at full fuel: a pulling
 # engine's full fuel is rich, so mostly black already; blacker still
 # while the turbo lags behind the fuel (too little air) and as the load
-# pulls the engine down to where it burns worst.
+# pulls the engine down to where it burns worst. The two share what is
+# left above the base (SOOT_RICH + SOOT_LUGGING = 1), so each still
+# darkens it, together up to all black.
 const SOOT_BASE := 0.7
-const SOOT_RICH := 0.5
-const SOOT_LUGGING := 0.35
+const SOOT_RICH := 0.6
+const SOOT_LUGGING := 0.4
 # Soot is the fuel burnt in all, not its share: an engine of the reference
 # power (the farm stock class's) burns little, so its smoke stays grey
 # (this share of the soot); the most powerful engines' (SMOKE_SIZE_MAX)
@@ -1404,8 +1406,13 @@ static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true,
 	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
 	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0,
 			clampf(inverse_lerp(1.0, SMOKE_SIZE_MAX, size), 0.0, 1.0))
-	return clampf(clampf(fuel, 0.0, 1.0) * (SOOT_BASE + SOOT_RICH * lagging
-			+ SOOT_LUGGING * clampf(lugging, 0.0, 1.0)), 0.0, 1.0) * engine
+	var worse := SOOT_RICH * lagging + SOOT_LUGGING * clampf(lugging, 0.0, 1.0)
+	return clampf(fuel, 0.0, 1.0) * (SOOT_BASE + (1.0 - SOOT_BASE) * worse) * engine
+
+
+# The smoke's colour as black as `black` (soot(), 0 to 1).
+static func smoke_colour(black: float) -> Color:
+	return SMOKE_CLEAN.lerp(SMOKE_SOOTY, clampf(black, 0.0, 1.0))
 
 
 func _add_dirt(side_m: float, axle_height_m: float) -> void:
@@ -1592,7 +1599,7 @@ func _show_smoke(s: Dictionary) -> void:
 	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
-	_smoke.color = Color(SMOKE_CLEAN.lerp(SMOKE_SOOTY, black), thick)
+	_smoke.color = Color(TractorView.smoke_colour(black), thick)
 	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * pow(smoke_size, SMOKE_PRESSURE_POWER)
 
 
