@@ -216,6 +216,15 @@ const SMOKE_SIZE_MAX := 3.5
 const SOOT_BASE := 0.7
 const SOOT_RICH := 0.5
 const SOOT_LUGGING := 0.35
+# Soot is the fuel burnt in all, not its share: an engine of the reference
+# power (the farm stock class's) burns little, so its smoke stays grey
+# (this share of the soot); the most powerful engines' (SMOKE_SIZE_MAX)
+# all of it. Between them as the smoke's size (smoke_size_of()).
+const SOOT_SMALL_ENGINE := 0.25
+# A bigger engine blows its smoke out harder, so higher: the puffs leave
+# the stack this much faster per unit of the smoke's size (as a power of
+# it), a pulling engine's column standing high over the track.
+const SMOKE_PRESSURE_POWER := 1.0
 # The smoke's colour from clean (light grey, little fuel) to sooty (jet
 # black, as a pulling engine on full fuel blows); and below this fuel the
 # stack shows nothing. Each puff thins out (to clear) as it rises, its
@@ -1373,7 +1382,7 @@ func _size_smoke(size: float) -> void:
 	var grow := sqrt(size)
 	_smoke.scale_amount_min = 0.7 * grow
 	_smoke.scale_amount_max = 1.1 * grow
-	_smoke.initial_velocity_min = 1.5 * grow
+	_smoke.initial_velocity_min = 1.5 * pow(size, SMOKE_PRESSURE_POWER)
 
 
 # How much more smoke than the reference engine's an engine of
@@ -1384,14 +1393,19 @@ static func smoke_size_of(max_net_power_w: float) -> float:
 			SMOKE_SIZE_MAX)
 
 
-# How black the smoke is, 0 (clean) to 1: the fuel burnt, the more so with
-# too little boost for it (an engine with a `turbo` only: one without
+# How black the smoke is, 0 (clean) to 1: the fuel burnt (its share, `fuel`,
+# of an engine `size` times the reference's, smoke_size_of()), the more so
+# with too little boost for it (an engine with a `turbo` only: one without
 # never had more air to wait for) and the engine lugging (0 to 1, from its
-# rated speed down to the stall).
-static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true) -> float:
+# rated speed down to the stall). A small engine's smoke stays grey, a big
+# pulling engine's goes jet black.
+static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true,
+		size: float = SMOKE_SIZE_MAX) -> float:
 	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
+	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0,
+			clampf(inverse_lerp(1.0, SMOKE_SIZE_MAX, size), 0.0, 1.0))
 	return clampf(clampf(fuel, 0.0, 1.0) * (SOOT_BASE + SOOT_RICH * lagging
-			+ SOOT_LUGGING * clampf(lugging, 0.0, 1.0)), 0.0, 1.0)
+			+ SOOT_LUGGING * clampf(lugging, 0.0, 1.0)), 0.0, 1.0) * engine
 
 
 func _add_dirt(side_m: float, axle_height_m: float) -> void:
@@ -1574,12 +1588,12 @@ func _show_smoke(s: Dictionary) -> void:
 	var running: bool = s["engine_running"]
 	var omega: float = s["engine_omega_rad_s"]
 	var lugging := clampf((_rated_rad_s - omega) / maxf(_rated_rad_s - _stall_rad_s, 1.0), 0.0, 1.0)
-	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo)
+	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo, smoke_size)
 	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
 	_smoke.color = Color(SMOKE_CLEAN.lerp(SMOKE_SOOTY, black), thick)
-	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * sqrt(smoke_size)
+	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * pow(smoke_size, SMOKE_PRESSURE_POWER)
 
 
 static func _box_mesh(size: Vector3) -> BoxMesh:

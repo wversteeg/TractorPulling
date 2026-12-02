@@ -865,10 +865,16 @@ func _check_smoke() -> void:
 			and TractorView.soot(1.0, 0.0, 1.0) <= 1.0
 			and TractorView.soot(1.0, 0.0, 0.0, false) == TractorView.soot(1.0, 1.0, 0.0),
 			"the smoke blacker with the fuel, the turbo lagging and the engine lugging")
-	# Full fuel, the boost up: jet black, as a pulling engine blows.
-	var full_fuel := TractorView.SMOKE_CLEAN.lerp(TractorView.SMOKE_SOOTY,
-			TractorView.soot(1.0, 1.0, 0.0))
-	_expect(full_fuel.v < 0.15, "full fuel smokes black: %.2f" % full_fuel.v)
+	# Full fuel, the boost up: jet black from the biggest engines, grey from
+	# the farm stock class's, and between them by the engine's size.
+	var black := func(size: float) -> float:
+		return TractorView.SMOKE_CLEAN.lerp(TractorView.SMOKE_SOOTY,
+				TractorView.soot(1.0, 1.0, 0.0, true, size)).v
+	var farm: float = black.call(1.0)
+	var sport: float = black.call(2.0)
+	var biggest: float = black.call(TractorView.SMOKE_SIZE_MAX)
+	_expect(biggest < 0.15 and farm > 0.3 and sport < farm and sport > biggest,
+			"black by the fuel burnt: farm %.2f, sport %.2f, biggest %.2f" % [farm, sport, biggest])
 	_expect(TractorView.smoke_size_of(0.0) == 1.0
 			and TractorView.smoke_size_of(68000.0) == 1.0
 			and TractorView.smoke_size_of(585000.0) > 2.5
