@@ -20,9 +20,8 @@
 # The weights' and the hitch's sliders go in steps, each marked.
 #
 # For a practice pull a strip along the bottom sets how heavy the sled
-# is, in steps (show_sled()): each step heavier more weight in the box,
-# more knives and the push-down earlier, the three things a sled operator
-# changes, all together (event::practice_sled()).
+# is, in the sled operator's steps (show_sled(), event::practice_sled()):
+# heavier as for a pull-off, lighter as after a short test pull.
 #
 # Tapping the lane opens the track screen (TrackScreen): the lane big,
 # the ground along the track and the crew's spots listed; its start slider

@@ -679,15 +679,19 @@ std::array<int, kMaxPullers> running_order(int count, std::uint64_t seed) noexce
 }
 
 sled::Params practice_sled(const sled::Params& sled, const Rules& rules, int steps) noexcept {
-    sled::Adjustment step = sled.pull_off_step;
-    step.pushdown_earlier_m = rules.step_m;
-    return sled::adjusted(sled, step, steps);
+    if (steps >= 0) {
+        return sled::heavier(sled, steps);
+    }
+    // A field that reaches the push-down wherever it is: it moves later,
+    // as the operator moves it for a field that stops short.
+    return lighter(sled, -steps, rules.step_m, rules.max_distance_m, rules.max_distance_m);
 }
 
 PracticeSteps practice_steps(const sled::Params& sled, const Rules& rules) noexcept {
     // Every step is looked at, not only up to the first that changes
-    // nothing: a push-down past the furthest distance comes into play a
-    // few steps heavier.
+    // nothing: lighter, a step that only moves a push-down already past
+    // the furthest distance changes nothing, yet the steps after it take
+    // weight out of the box.
     PracticeSteps out;
     for (int step = 1; step <= kMostPracticeSteps; ++step) {
         if (!pulls_alike(practice_sled(sled, rules, step - 1), practice_sled(sled, rules, step),
