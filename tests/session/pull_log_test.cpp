@@ -1,5 +1,6 @@
 #include "tp/core/session/pull_log.hpp"
 
+#include "tp/core/session/inspect.hpp"
 #include "tp/core/session/session.hpp"
 #include "tp/core/units/constants.hpp"
 
@@ -29,10 +30,10 @@ constexpr run::Rules kRules{.track_length_m = 100.0,
                             .full_pull_line_m = 100.0};
 constexpr int kMostSteps = 200000;
 
-Session make() {
+Session make(const sled::Params& sled = sled::testing::reference_params()) {
     std::optional<Session> session =
         Session::create({.tractor = vehicle::testing::reference_params(),
-                         .sled = sled::testing::reference_params(),
+                         .sled = sled,
                          .ground = track::testing::reference_params(),
                          .rules = kRules,
                          .layout = Layout::kPro,
@@ -193,6 +194,44 @@ TEST(PullLog, ARestartedPullLogsAfresh) {
     ASSERT_EQ(again.size(), first.size());
     EXPECT_EQ(again.back().pulled_m, first.back().pulled_m);
     EXPECT_EQ(again.back().time_s, first.back().time_s);
+}
+
+// In a whole turn a full pull's sled rolls on past the line until it
+// stops: the log goes on with it, on the same clock, and ends where the
+// sled stopped, not at the line.
+TEST(PullLog, AWholeTurnsFullPullLogsOnUntilTheSledStops) {
+    sled::Params light = sled::testing::reference_params();
+    light.box_mass_kg = 0.0;
+    light.knives.count = 0;
+    light.pushdown_start_m = kRules.track_length_m;
+    Session session = make(light);
+    // As if the turn had come from the parking: past the line the sled
+    // rolls on (turn::Stage::kReleasing) rather than the run standing.
+    turn::State from_the_parking = Inspector::turn_state(session);
+    from_the_parking.from_the_parking = true;
+    Inspector::set_turn_state(session, from_the_parking);
+    int i = 0;
+    for (; !session.result() && i < kMostSteps; ++i) {
+        session.advance(driving(i * kDt_s), kStep_ns);
+    }
+    const run::Result result = session.result().value_or(run::Result{});
+    ASSERT_EQ(result.ending, run::Ending::kFullPull);
+    const std::size_t at_the_line = session.pull_log().samples().size();
+    // Off the throttle, the clutch pressed: the sled stops by itself.
+    for (int more = 0; more < kMostSteps && session.current().sled_speed_m_s > 0.0; ++more) {
+        session.advance({.throttle = 0.0, .clutch_pedal = 1.0, .gear = 6}, kStep_ns);
+    }
+    const auto samples = session.pull_log().samples();
+    ASSERT_GT(samples.size(), at_the_line);
+    for (std::size_t k = 0; k + 1 < samples.size(); ++k) {
+        EXPECT_NEAR(samples[k].time_s, static_cast<double>(k + 1) * kLogInterval_s, 1e-5) << k;
+    }
+    EXPECT_GT(samples.back().time_s, static_cast<float>(result.time_s));
+    EXPECT_GT(samples.back().pulled_m, static_cast<float>(result.distance_m));
+    // Ended: steps after the sled stopped log nothing more.
+    const std::size_t ended = samples.size();
+    session.advance({.throttle = 0.0, .clutch_pedal = 1.0, .gear = 6}, 100 * kStep_ns);
+    EXPECT_EQ(session.pull_log().samples().size(), ended);
 }
 
 }  // namespace

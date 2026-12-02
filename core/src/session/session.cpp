@@ -174,6 +174,7 @@ void Session::restart() noexcept {
     assist_ = {};
     input_ = {};
     log_.clear();
+    log_steps_ = 0;
     log_ended_ = false;
     show_at_rest();
 }
@@ -207,15 +208,24 @@ void Session::step(const Controls& controls) noexcept {
         }
     }
     const std::uint64_t pull_steps = turn_.run.steps;
+    const bool rolling_on = turn_.run.result.has_value() && sled_rolls_on();
     output_ = turn::step(turn_, model_, rules_, parking_, input_, dt_s);
-    if (turn_.run.steps != pull_steps) {
+    // The log runs with the pull's clock and on past its result while the
+    // sled still rolls on the chain (a whole turn's full pull), until it
+    // stops.
+    if (turn_.run.steps != pull_steps || rolling_on) {
+        ++log_steps_;
         log_step();
     }
 }
 
+bool Session::sled_rolls_on() const noexcept {
+    return turn::pull_rules_apply(turn_) && turn_.run.pull.sled.velocity_m_s > 0.0;
+}
+
 void Session::log_step() noexcept {
-    const bool ended = turn_.run.result.has_value();
-    if (log_ended_ || (!ended && turn_.run.steps % log_every_steps_ != 0)) {
+    const bool ended = turn_.run.result.has_value() && !sled_rolls_on();
+    if (log_ended_ || (!ended && log_steps_ % log_every_steps_ != 0)) {
         return;
     }
     log_ended_ = ended;
@@ -228,7 +238,7 @@ void Session::log_step() noexcept {
     // Float is plenty for a log that is only read back.
     const auto f = [](double value) { return static_cast<float>(value); };
     const LogSample sample{
-        .time_s = f(static_cast<double>(turn_.run.steps) * clock_.step_s()),
+        .time_s = f(static_cast<double>(log_steps_) * clock_.step_s()),
         .pulled_m = f(pull.sled.position_m - model_.sled_start_m()),
         .ground_speed_m_s = f(tractor.chassis.velocity_m_s),
         .wheel_speed_m_s = f(tractor.driveline.output_omega_rad_s * params.rear_tire.size.radius_m),

@@ -245,7 +245,8 @@ public:
     /// or to save and restore a session.
     [[nodiscard]] std::uint64_t hash() const noexcept;
     /// The pull's data log (PullLog): from the green flag to where the pull
-    /// ended, a restarted pull's afresh. Output only: not in the hash.
+    /// ended, and in a whole turn on past a full pull's line until the sled
+    /// stops; a restarted pull's afresh. Output only: not in the hash.
     [[nodiscard]] const PullLog& pull_log() const noexcept { return log_; }
 
 private:
@@ -259,9 +260,13 @@ private:
     /// The output and both snapshots as the state stands, before any step.
     void show_at_rest() noexcept;
     [[nodiscard]] Snapshot snapshot() const noexcept;
-    /// After a step of the pull: a log sample every log_every_steps_ of its
-    /// clock, and one where it ended.
+    /// After a step of the pull, or of the sled rolling on past its result:
+    /// a log sample every log_every_steps_ of the log's clock, and one where
+    /// the sled stopped (or the pull ended, where it rolls no further).
     void log_step() noexcept;
+    /// The sled still moves on the chain, its pull's rules holding: past a
+    /// full pull's line in a whole turn, until it stops.
+    [[nodiscard]] bool sled_rolls_on() const noexcept;
 
     pull::Model model_;
     run::Rules rules_;
@@ -277,6 +282,8 @@ private:
     Snapshot previous_;
     Snapshot current_;
     std::uint64_t log_every_steps_ = 1;
+    /// Steps logged: the pull's, then the sled's rolling on.
+    std::uint64_t log_steps_ = 0;
     bool log_ended_ = false;
     PullLog log_;
 };
