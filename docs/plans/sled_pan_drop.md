@@ -48,10 +48,14 @@ the rear wheels.
    Supersport 3.6/4.5 t) and the rivals' bands and season sims, as was done
    for #168. Re-pin all hashes (tests, `tp_pull --hash`, Godot runs).
 6. **Game and docs.** Data log: pan load and wheel load columns. The scene
-   shows the pan dropping. Requirements (sled entries), the sled class and
+   shows the pan's back in the air until it drops; the trip point itself
+   is not shown. Requirements (sled entries), the sled class and
    sequence diagrams, `docs/future_improvements.md`.
 
 ## Decided
 
 - The trip point is fixed on the sled, about 60 % of the box's travel from
   the back; where the pan drops on the track depends on the box gear.
+- The player sees only the pan's back lifted, then down; not the trip
+  point.
+- The push-down comes on when the box reaches the front of its travel.
