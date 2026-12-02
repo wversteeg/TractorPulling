@@ -36,7 +36,7 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 spin_ease_slip = 0.75
 
 # The field: Supersport 4.5 t tractors from about a new one to about two
-# thirds of the class's garage (garages/supersport_4500.toml), all on
+# thirds of the class's garage (garages/supersport_4500.toml), most on
 # puller tires: a new tractor starts at the back; about two thirds wins,
 # still on the 9.0 l.
 # Each driver picks a gear between `gears` for the day's track, the best
@@ -45,15 +45,23 @@ spin_ease_slip = 0.75
 # Supersport pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/supersport_4500_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.60, 0.88]
+torque_scale = [0.78, 0.92]
 boost_bar = [3.0, 4.5]                 # some on a bigger turbo already
 mass_kg = [4350.0, 4500.0]
-traction_limit = [1.000, 1.150]
+traction_limit = [1.050, 1.220]
 hitch_height_m = [0.44, 0.50]
 rated_rpm = [2300.0, 2520.0]
 gears = [3, 6]
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.5, 0.9]
+# Four in ten of the field still pull on the modified farm tires and the
+# stock final drive they came in on (the farm-tire tractor, its grip as a
+# well kept pair), the rest already on puller tires, as at the Supersport
+# 3.6 t's promo level.
+alternate_tractor = "../tractors/supersport_4500_farm.toml"
+alternate_share = 0.4
+alternate_traction_limit = [0.750, 0.800]
+alternate_spin_fuel = 0.0                # farm tires smear spun: right off the fuel
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s

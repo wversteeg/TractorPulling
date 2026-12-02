@@ -615,4 +615,46 @@ TEST(Chassis, TheWheelieBarTouchesDownAtItsPitch) {
 }
 
 }  // namespace
+// A tank moved to the front in place of as much of the tractor's own
+// weight: the same mass, the centre of gravity forward by m d / M, more on
+// the front tires at rest, the inertias up (a point mass further out); no
+// mass moved, the tractor as it is.
+TEST(Chassis, AMassMovedForwardShiftsTheBalance) {
+    const Params p = reference_params();
+    constexpr double kTank_kg = 60.0;
+    constexpr double kAt_m = 2.0;
+    const Params moved = with_mass_moved(p, kTank_kg, kAt_m);
+    EXPECT_EQ(moved.mass_kg, p.mass_kg);
+    EXPECT_NEAR(moved.cg_ahead_of_rear_axle_m - p.cg_ahead_of_rear_axle_m,
+                kTank_kg * (kAt_m - p.cg_ahead_of_rear_axle_m) / p.mass_kg, 1e-12);
+    EXPECT_GT(moved.pitch_inertia_kg_m2, p.pitch_inertia_kg_m2);
+    EXPECT_GT(axle_loads_at_rest(moved).front_n, axle_loads_at_rest(p).front_n);
+    const Params none = with_mass_moved(p, 0.0, kAt_m);
+    EXPECT_EQ(none.cg_ahead_of_rear_axle_m, p.cg_ahead_of_rear_axle_m);
+    EXPECT_EQ(none.pitch_inertia_kg_m2, p.pitch_inertia_kg_m2);
+}
+
+// A tank in place of as much of the free weights: the whole mass the same,
+// the free weights that much less, the centre of gravity as with the
+// weights moved there; past the free weights, the rest from the tractor's
+// own mass.
+TEST(Chassis, ATankTakesThePlaceOfFreeWeights) {
+    Params p = reference_params();
+    p.ballast = {.mass_kg = 100.0,
+                 .rear_ahead_of_rear_axle_m = -0.5,
+                 .front_ahead_of_rear_axle_m = 2.5,
+                 .position = 0.5};
+    constexpr double kTank_kg = 60.0;
+    constexpr double kAt_m = 2.2;
+    const Params tank = with_tank(p, kTank_kg, kAt_m);
+    EXPECT_EQ(tank.mass_kg, p.mass_kg);
+    EXPECT_DOUBLE_EQ(tank.ballast.mass_kg, p.ballast.mass_kg - kTank_kg);
+    const double weights_at_m = -0.5 + (0.5 * 3.0);
+    EXPECT_NEAR(tank.cg_ahead_of_rear_axle_m - p.cg_ahead_of_rear_axle_m,
+                kTank_kg * (kAt_m - weights_at_m) / p.mass_kg, 1e-12);
+    const Params bigger = with_tank(p, 150.0, kAt_m);
+    EXPECT_DOUBLE_EQ(bigger.ballast.mass_kg, 0.0);
+    EXPECT_GT(bigger.cg_ahead_of_rear_axle_m, tank.cg_ahead_of_rear_axle_m);
+}
+
 }  // namespace tp::chassis

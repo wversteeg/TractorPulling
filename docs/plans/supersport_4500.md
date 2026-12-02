@@ -1,6 +1,7 @@
 # Plan: Supersport 4.5 t, the tuning class
 
-Status: approved; open questions answered as assumed. Step 1 built.
+Status: approved; open questions answered as assumed. Steps 1 to 3
+built (2 and 3 waiting for the owner's test).
 Remove this file once it is built (or move what is left to
 `docs/future_improvements.md`).
 

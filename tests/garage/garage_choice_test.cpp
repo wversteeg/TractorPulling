@@ -152,6 +152,83 @@ TEST(GarageChoice, UpgradesWorkOnTheFittedAlternative) {
               kTractor.engine.boost_onset_omega_rad_s);
 }
 
+// The early turbo's build carries from the first engine's: bought, it
+// starts three stages behind (none below the fourth), its own top the most;
+// fitting either again later changes nothing.
+Catalogue carrying_catalogue() {
+    Catalogue c = choice_catalogue();
+    c.start_money_eur = 100000;
+    c.upgrades[0].level_count = 8;
+    c.upgrades[1].level_count = 4;
+    for (std::size_t i = 0; i < 8; ++i) {
+        c.upgrades[0].levels[i] = {.value = 0.65 + 0.05 * static_cast<double>(i),
+                                   .cost_eur = i == 0 ? 0 : 100};
+    }
+    for (std::size_t i = 0; i < 4; ++i) {
+        c.upgrades[1].levels[i] = {.value = 0.7 + 0.1 * static_cast<double>(i),
+                                   .cost_eur = i == 0 ? 0 : 100};
+    }
+    c.upgrades[1].carries_from = 0;
+    c.upgrades[1].carry_back_levels = 3;
+    return c;
+}
+
+TEST(GarageChoice, ABoughtAlternativeStartsFromTheOthersBuild) {
+    const Catalogue catalogue = carrying_catalogue();
+    ASSERT_EQ(validate(catalogue, kTractor, kClass), std::nullopt);
+    const auto bought_at = [&](int first_level) {
+        Career career = new_career(catalogue);
+        career.levels[0] = first_level;
+        EXPECT_EQ(buy_alternative(career, catalogue, 0, 1), std::nullopt);
+        return career.levels[1];
+    };
+    EXPECT_EQ(bought_at(0), 0);
+    EXPECT_EQ(bought_at(2), 0);
+    EXPECT_EQ(bought_at(3), 0);
+    EXPECT_EQ(bought_at(4), 1);
+    EXPECT_EQ(bought_at(6), 3);
+    EXPECT_EQ(bought_at(7), 3);  // held to its own top
+}
+
+TEST(GarageChoice, TheCarryIsOnlyAtBuying) {
+    const Catalogue catalogue = carrying_catalogue();
+    Career career = new_career(catalogue);
+    career.levels[0] = 4;
+    ASSERT_EQ(buy_alternative(career, catalogue, 0, 1), std::nullopt);
+    ASSERT_EQ(career.levels[1], 1);
+    ASSERT_EQ(fit(career, catalogue, 0, 0), std::nullopt);
+    ASSERT_EQ(buy(career, catalogue, 0), std::nullopt);
+    ASSERT_EQ(buy(career, catalogue, 0), std::nullopt);
+    ASSERT_EQ(fit(career, catalogue, 0, 1), std::nullopt);
+    EXPECT_EQ(career.levels[1], 1);
+    // A build already further than the carry keeps its own level.
+    Career ahead = new_career(catalogue);
+    ahead.levels[0] = 4;
+    ahead.levels[1] = 2;
+    ASSERT_EQ(buy_alternative(ahead, catalogue, 0, 1), std::nullopt);
+    EXPECT_EQ(ahead.levels[1], 2);
+}
+
+TEST(GarageChoice, RefusesACarryThereIsNot) {
+    const auto error_with = [](auto change) {
+        Catalogue c = carrying_catalogue();
+        change(c);
+        return validate(c, kTractor, kClass);
+    };
+    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].carries_from = 1; }), ParamError::kCarry);
+    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].carries_from = 2; }), ParamError::kCarry);
+    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].carries_from = -2; }),
+              ParamError::kCarry);
+    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].carry_back_levels = -1; }),
+              ParamError::kCarry);
+    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[0].part = Part::kBallastMass; }),
+              ParamError::kCarry);
+    EXPECT_EQ(error_with([](Catalogue& c) {
+                  c.upgrades[1].carry_back_levels = static_cast<int>(kMaxLevels);
+              }),
+              ParamError::kCarry);
+}
+
 // A career that says it fits an alternative it does not own (or one there
 // is not) has the first fitted.
 TEST(GarageChoice, AnAlternativeNotOwnedIsNotFitted) {

@@ -65,6 +65,8 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 			_lock(ci, centre, s, w, colour)
 		"save":
 			_floppy(ci, centre, s, w, colour)
+		"coolant_c":
+			_drop(ci, centre, s, colour)
 		_:
 			ci.draw_arc(centre, s * 0.8, 0.0, TAU, 24, colour, w)
 
@@ -91,6 +93,15 @@ static func _floppy(ci: CanvasItem, c: Vector2, s: float, w: float, colour: Colo
 	ci.draw_rect(Rect2(p.call(-0.5, 0.08), Vector2(1.0, 0.58) * s), hole)
 	ci.draw_line(p.call(-0.36, 0.28), p.call(0.36, 0.28), colour, w * 0.6)
 	ci.draw_line(p.call(-0.36, 0.46), p.call(0.36, 0.46), colour, w * 0.6)
+
+
+# A drop of water: the water-cooled intercooler.
+static func _drop(ci: CanvasItem, c: Vector2, s: float, colour: Color) -> void:
+	var points := PackedVector2Array([c + Vector2(0.0, -0.85) * s])
+	for i in 13:
+		var a := PI * (1.0 + i / 12.0) - PI
+		points.append(c + Vector2(0.0, 0.25) * s + Vector2(cos(a + PI), -sin(a + PI)) * 0.5 * s)
+	ci.draw_colored_polygon(points, colour)
 
 
 # The menus' icons.

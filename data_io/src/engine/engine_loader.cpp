@@ -66,6 +66,12 @@ FieldError describe(engine::ParamError error) {
         case ParamError::kTorqueCurveDoesNotCoverRange:
             return {"engine.torque_curve.rpm",
                     "must span idle_rpm to high_idle_rpm and max_high_idle_rpm"};
+        case ParamError::kChargeAirInvalid:
+            return {"engine.charge_air",
+                    "needs turbo.full_boost_bar > 0, a positive ambient temperature, "
+                    "atmosphere and core_time_constant_s, compressor_efficiency in (0, 1], "
+                    "cooler_effectiveness and core_soak_share in [0, 1], water and its "
+                    "cooling and loss not negative, the cooling below the ambient"};
     }
     return {"engine", "invalid"};
 }
@@ -101,6 +107,33 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         reader.optional_number("engine.turbo.bigger.lag_s_per_bar").value_or(0.0);
     // Optional, for the engine's sound only.
     const double cylinders = reader.optional_number("engine.cylinders").value_or(0.0);
+    // The charge air (engine::ChargeAir): temperatures in °C in the file.
+    std::optional<engine::ChargeAir> charge_air;
+    if (reader.has("engine.charge_air")) {
+        charge_air = engine::ChargeAir{
+            .ambient_k = reader.number("engine.charge_air.ambient_c") + units::kZeroCelsius_k,
+            .atmosphere_pa = reader.number("engine.charge_air.atmosphere_pa"),
+            .compressor_efficiency = reader.number("engine.charge_air.compressor_efficiency"),
+            .cooler_effectiveness = reader.number("engine.charge_air.cooler_effectiveness"),
+            .core_soak_share = reader.number("engine.charge_air.core_soak_share"),
+            .core_time_constant_s = reader.number("engine.charge_air.core_time_constant_s"),
+            .water_share = reader.number("engine.charge_air.water_share"),
+            .water_cooling_max_k = reader.number("engine.charge_air.water_cooling_max_k"),
+            .coolant_start_k =
+                reader.has("engine.charge_air.coolant_start_c")
+                    ? reader.number("engine.charge_air.coolant_start_c") + units::kZeroCelsius_k
+                    : 0.0,
+            .tank_water_kg =
+                reader.optional_number("engine.charge_air.tank_water_kg").value_or(0.0),
+            .core_heat_capacity_j_per_k =
+                reader.optional_number("engine.charge_air.core_heat_capacity_j_per_k")
+                    .value_or(0.0),
+            .water_cooled_effectiveness =
+                reader.optional_number("engine.charge_air.water_cooled_effectiveness")
+                    .value_or(0.0),
+            .drowned_torque_per_water = reader.number("engine.charge_air.drowned_torque_per_water"),
+        };
+    }
     if (const std::optional<LoadError>& error = reader.error()) {
         return *error;
     }
@@ -134,6 +167,7 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         .turbo_spool_omega_per_bar_rad_s = rpm_to_rad_s(spool_rpm_per_bar),
         .turbo_lag_s_per_bar = lag_s_per_bar,
         .cylinders = whole_cylinders,
+        .charge_air = charge_air,
     };
     if (const auto error = engine::validate(params)) {
         const FieldError field_error = describe(*error);

@@ -206,6 +206,9 @@ Result<vehicle::Params> read_tractor(const toml::table& root, std::string_view s
             },
         .ballast = read_ballast(reader),
         .protection = chassis::Protection::kCab,
+        .coolant_tank_ahead_of_rear_axle_m =
+            reader.optional_number("tractor.chassis.coolant_tank_ahead_of_rear_axle_m")
+                .value_or(0.0),
     };
     // A farm cab unless the tractor says otherwise.
     if (reader.has("tractor.chassis.protection")) {

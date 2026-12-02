@@ -126,6 +126,28 @@ TEST(GarageLoader, ReadsTheTurboInBar) {
     EXPECT_EQ(turbo.levels[1].value, units::bar_to_pa(6.0));
 }
 
+// The intercooler's water in °C, read into kelvin; its air-to-air level
+// has no water, and no value (0 in the core: no tank). Only that part may
+// leave a level's value out.
+TEST(GarageLoader, ReadsTheIntercoolersWaterInCelsius) {
+    const std::string text = std::string{kGarage} +
+                             "\n[[garage.upgrades]]\npart = \"coolant_c\"\nname = "
+                             "\"Intercooler\"\nlevels = [\n    { cost_eur = 0, label = \"Air\" },\n"
+                             "    { value = 15.0, cost_eur = 100, label = \"Tap\" },\n"
+                             "    { value = 2.0, cost_eur = 50, label = \"Ice\" },\n]\n";
+    const auto result = parse_garage(text, "garage.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    const garage::Upgrade& cooler = result.value().catalogue.upgrades.at(2);
+    EXPECT_EQ(cooler.part, garage::Part::kCoolant);
+    ASSERT_EQ(cooler.level_count, 3U);
+    EXPECT_EQ(cooler.levels[0].value, 0.0);
+    EXPECT_DOUBLE_EQ(cooler.levels[1].value, 288.15);
+    EXPECT_DOUBLE_EQ(cooler.levels[2].value, 275.15);
+    EXPECT_NE(error_of(with("{ value = 0.50, cost_eur = 300", "{ cost_eur = 300"))
+                  .find("every level needs a value"),
+              std::string::npos);
+}
+
 TEST(GarageLoader, RefusesNonsense) {
     EXPECT_EQ(error_of(kGarage), "");
     EXPECT_NE(error_of(with("start_money_eur = 500", "start_money_eur = -1"))
@@ -134,6 +156,14 @@ TEST(GarageLoader, RefusesNonsense) {
     EXPECT_NE(error_of(with("\"hitch_height_m\"", "\"turbo\"")).find("unknown part 'turbo'"),
               std::string::npos);
     EXPECT_NE(error_of(with("\"load_downshift_gears\"", "\"hitch_height_m\"")).find("twice"),
+              std::string::npos);
+    // The intercooler's tank takes its mass from the free weights: listed
+    // after them.
+    const std::string tank_first =
+        with("part = \"hitch_height_m\"", "part = \"coolant_c\"") +
+        "\n[[garage.upgrades]]\npart = \"ballast_kg\"\nname = \"Weights\"\n"
+        "levels = [{ value = 0.0, cost_eur = 0, label = \"None\" }]\n";
+    EXPECT_NE(error_of(tank_first).find("'ballast_kg' must be listed before 'coolant_c'"),
               std::string::npos);
     EXPECT_NE(error_of(with("cost_eur = 0, label = \"Farm drawbar\"",
                             "cost_eur = 10, label = \"Farm drawbar\""))
@@ -328,6 +358,46 @@ TEST(GarageLoader, RefusesNonsenseInChoices) {
               std::string::npos);
     EXPECT_NE(choice_error_of("name = \"Weights\"", "name = \"Big build\"")
                   .find("'Big build' is listed twice"),
+              std::string::npos);
+}
+
+// An alternative's build may start, when it is bought, from another's
+// level less some (`carries_from`, `carry_back_levels`).
+TEST(GarageLoader, ReadsWhatABuildCarriesFrom) {
+    const std::string carry = "alternative = \"Big turbo\"\ncarries_from = \"Small build\"\n";
+    std::string text{kChoiceGarage};
+    text.replace(text.find("alternative = \"Big turbo\"\n"), 26, carry + "carry_back_levels = 3\n");
+    const auto result = parse_choices(text);
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_EQ(result.value().catalogue.upgrades[1].carries_from, 0);
+    EXPECT_EQ(result.value().catalogue.upgrades[1].carry_back_levels, 3);
+    EXPECT_EQ(result.value().catalogue.upgrades[0].carries_from, garage::kNoUpgrade);
+}
+
+TEST(GarageLoader, RefusesACarryThereIsNot) {
+    const std::string big = "alternative = \"Big turbo\"\n";
+    const auto with = [&](std::string_view lines) {
+        return choice_error_of(big, big + std::string{lines});
+    };
+    EXPECT_EQ(with("carries_from = \"Small build\"\ncarry_back_levels = 3\n"), "");
+    EXPECT_NE(with("carries_from = \"Small build\"\n").find("or neither"), std::string::npos);
+    EXPECT_NE(with("carries_from = \"Small build\"\ncarry_back_levels = -1\n").find("or neither"),
+              std::string::npos);
+    EXPECT_NE(with("carries_from = \"Weights\"\ncarry_back_levels = 1\n").find("listed before it"),
+              std::string::npos)
+        << "listed after it";
+    EXPECT_NE(with("carries_from = \"Pump\"\ncarry_back_levels = 1\n").find("no upgrade 'Pump'"),
+              std::string::npos);
+    // From another part; and on an upgrade of no alternative.
+    EXPECT_NE(choice_error_of("name = \"Weights\"\n",
+                              "name = \"Weights\"\nchoice = \"Turbo\"\nalternative = \"Small "
+                              "turbo\"\ncarries_from = \"Big build\"\ncarry_back_levels = 1\n")
+                  .find("another part"),
+              std::string::npos);
+    EXPECT_NE(choice_error_of("name = \"Weights\"\n",
+                              "name = \"Weights\"\ncarries_from = \"Big build\"\n"
+                              "carry_back_levels = 1\n")
+                  .find("only an upgrade of a choice's alternative"),
               std::string::npos);
 }
 

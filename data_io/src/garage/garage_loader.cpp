@@ -26,10 +26,15 @@ namespace {
 struct PartName {
     std::string_view key;
     garage::Part part = garage::Part::kEngineTorque;
+    /// A level's SI value: the file's value times to_si, plus offset_si.
     double to_si = 1.0;
+    double offset_si = 0.0;
+    /// A level may leave out its value: the part's none (0 in SI; the
+    /// intercooler's air-to-air cooler, no water tank).
+    bool value_optional = false;
 };
 
-constexpr std::array<PartName, 7> kParts = {{
+constexpr std::array<PartName, 8> kParts = {{
     {.key = "engine_torque", .part = garage::Part::kEngineTorque, .to_si = 1.0},
     {.key = "rear_traction", .part = garage::Part::kRearTraction, .to_si = 1.0},
     {.key = "ballast_kg", .part = garage::Part::kBallastMass, .to_si = 1.0},
@@ -37,6 +42,13 @@ constexpr std::array<PartName, 7> kParts = {{
     {.key = "load_downshift_gears", .part = garage::Part::kLoadDownshift, .to_si = 1.0},
     {.key = "rated_rpm", .part = garage::Part::kRatedSpeed, .to_si = units::rpm_to_rad_s(1.0)},
     {.key = "boost_bar", .part = garage::Part::kBoostPressure, .to_si = units::bar_to_pa(1.0)},
+    // The tank's water at a pull's start, in °C; a level without a value
+    // is the air-to-air cooler.
+    {.key = "coolant_c",
+     .part = garage::Part::kCoolant,
+     .to_si = 1.0,
+     .offset_si = units::kZeroCelsius_k,
+     .value_optional = true},
 }};
 
 std::optional<PartName> part_named(std::string_view name) {
@@ -48,24 +60,31 @@ std::optional<PartName> part_named(std::string_view name) {
     return std::nullopt;
 }
 
-// One level: {value, cost_eur, label}; nothing if one is missing.
-std::optional<std::pair<garage::Level, std::string>> read_level(const toml::node& node) {
+// One level: {value, cost_eur, label}, its value in SI (`part`'s
+// conversion; 0 where the part allows none and the level gives none);
+// nothing if one is missing.
+std::optional<std::pair<garage::Level, std::string>> read_level(const toml::node& node,
+                                                                const PartName& part) {
     const toml::table* level = node.as_table();
     if (level == nullptr) {
         return std::nullopt;
     }
-    const std::optional<double> value = level->at_path("value").value<double>();
+    const toml::node* value_node = level->get("value");
+    const std::optional<double> value =
+        value_node != nullptr ? value_node->value<double>() : std::nullopt;
     const std::optional<std::int64_t> cost = level->at_path("cost_eur").value<std::int64_t>();
     const std::optional<std::string> label = level->at_path("label").value<std::string>();
-    if (!value || !cost || !label || label->empty()) {
+    const bool none = value_node == nullptr && part.value_optional;
+    if ((!value && !none) || !cost || !label || label->empty()) {
         return std::nullopt;
     }
-    return std::pair{garage::Level{.value = *value, .cost_eur = *cost}, *label};
+    const double si = none ? 0.0 : (*value * part.to_si) + part.offset_si;
+    return std::pair{garage::Level{.value = si, .cost_eur = *cost}, *label};
 }
 
 // The levels of upgrade `name` into `upgrade` and `text`; the error if any.
 std::optional<LoadError> read_levels(const toml::array& levels, const std::string& name,
-                                     double to_si, std::string_view source,
+                                     const PartName& part, std::string_view source,
                                      garage::Upgrade& upgrade, UpgradeText& text) {
     if (levels.empty() || levels.size() > garage::kMaxLevels) {
         return detail::make_error(
@@ -73,7 +92,7 @@ std::optional<LoadError> read_levels(const toml::array& levels, const std::strin
             name + ": must list 1 to " + std::to_string(garage::kMaxLevels) + " levels");
     }
     for (const toml::node& node : levels) {
-        const auto level = read_level(node);
+        const auto level = read_level(node, part);
         if (!level) {
             return detail::make_error(source, "garage.upgrades.levels",
                                       name + ": every level needs a value, cost_eur and label");
@@ -82,8 +101,7 @@ std::optional<LoadError> read_levels(const toml::array& levels, const std::strin
             return detail::make_error(source, "garage.upgrades.levels",
                                       name + ": a cost must not be negative");
         }
-        upgrade.levels[upgrade.level_count] = {.value = level->first.value * to_si,
-                                               .cost_eur = level->first.cost_eur};
+        upgrade.levels[upgrade.level_count] = level->first;
         ++upgrade.level_count;
         text.level_labels.push_back(level->second);
     }
@@ -124,6 +142,46 @@ std::optional<LoadError> read_owner(const toml::table& table, const std::string&
     }
     upgrade.choice = static_cast<int>(c - out.choice_texts.begin());
     upgrade.alternative = static_cast<int>(a - c->alternative_labels.begin());
+    return std::nullopt;
+}
+
+// The upgrade listed before that upgrade `name` starts from when its
+// alternative is bought, and how many levels back, if it names one
+// (`carries_from`, `carry_back_levels`), into `upgrade`.
+std::optional<LoadError> read_carry(const toml::table& table, const std::string& name,
+                                    std::string_view source, const GarageDefinition& out,
+                                    garage::Upgrade& upgrade) {
+    const std::optional<std::string> from = table.at_path("carries_from").value<std::string>();
+    const std::optional<std::int64_t> back =
+        table.at_path("carry_back_levels").value<std::int64_t>();
+    if (!from && !back) {
+        return std::nullopt;
+    }
+    if (!from || !back || *back < 0 || *back >= static_cast<std::int64_t>(garage::kMaxLevels)) {
+        return detail::make_error(source, "garage.upgrades.carries_from",
+                                  name +
+                                      ": names the upgrade it carries from and "
+                                      "carry_back_levels (0 or more), or neither");
+    }
+    if (upgrade.choice == garage::kNoChoice) {
+        return detail::make_error(source, "garage.upgrades.carries_from",
+                                  name +
+                                      ": only an upgrade of a choice's alternative carries "
+                                      "from another, when the alternative is bought");
+    }
+    const auto u =
+        std::ranges::find_if(out.texts, [&](const UpgradeText& t) { return t.name == *from; });
+    if (u == out.texts.end()) {
+        return detail::make_error(source, "garage.upgrades.carries_from",
+                                  name + ": no upgrade '" + *from + "' listed before it");
+    }
+    const auto index = static_cast<std::size_t>(u - out.texts.begin());
+    if (out.catalogue.upgrades[index].part != upgrade.part) {
+        return detail::make_error(source, "garage.upgrades.carries_from",
+                                  name + ": '" + *from + "' upgrades another part");
+    }
+    upgrade.carries_from = static_cast<int>(index);
+    upgrade.carry_back_levels = static_cast<int>(*back);
     return std::nullopt;
 }
 
@@ -360,7 +418,7 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
             source, "garage.upgrades.part",
             "unknown part '" + *part_name +
                 "' (engine_torque, rear_traction, ballast_kg, "
-                "hitch_height_m, load_downshift_gears, rated_rpm or boost_bar)");
+                "hitch_height_m, load_downshift_gears, rated_rpm, boost_bar or coolant_c)");
     }
     const toml::array* levels = table->at_path("levels").as_array();
     if (levels == nullptr) {
@@ -372,13 +430,16 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
     if (std::optional<LoadError> error = read_owner(*table, *name, source, out, upgrade)) {
         return error;
     }
+    if (std::optional<LoadError> error = read_carry(*table, *name, source, out, upgrade)) {
+        return error;
+    }
     if (std::ranges::any_of(out.texts, [&](const UpgradeText& t) { return t.name == *name; })) {
         return detail::make_error(source, "garage.upgrades.name",
                                   "'" + *name + "' is listed twice");
     }
     UpgradeText text{.name = *name, .level_labels = {}, .former_names = {}};
     if (std::optional<LoadError> error =
-            read_levels(*levels, *name, part->to_si, source, upgrade, text)) {
+            read_levels(*levels, *name, *part, source, upgrade, text)) {
         return error;
     }
     if (const toml::node* formerly = table->get("formerly")) {
@@ -408,6 +469,13 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
                                   "'" + *part_name +
                                       "' is listed twice (allowed only for different "
                                       "alternatives of one choice)");
+    }
+    if (upgrade.part == garage::Part::kBallastMass &&
+        std::ranges::any_of(
+            before, [](const garage::Upgrade& u) { return u.part == garage::Part::kCoolant; })) {
+        return detail::make_error(source, "garage.upgrades.part",
+                                  "'ballast_kg' must be listed before 'coolant_c': the "
+                                  "intercooler's tank takes its mass from the free weights");
     }
     out.catalogue.upgrades[out.catalogue.count] = upgrade;
     ++out.catalogue.count;

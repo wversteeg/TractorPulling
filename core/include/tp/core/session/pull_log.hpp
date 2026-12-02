@@ -31,6 +31,9 @@ struct LogSample {
     /// The turbo's boost above the atmosphere [Pa]: 0 for an engine whose
     /// full boost pressure is not known.
     float boost_pa = 0.0F;
+    /// The charge air behind the intercooler [K]: 0 for an engine without
+    /// a charge air model (engine::ChargeAir).
+    float charge_air_k = 0.0F;
     /// The pull on the chain [N], and that times the sled's speed: the
     /// power that moves the sled [W].
     float chain_tension_n = 0.0F;
@@ -52,7 +55,8 @@ struct LogSample {
 /// from the green flag, and one where the pull ended, up to kLogCapacity
 /// samples: a minute, longer than any pull that moves the sled (a run's
 /// safety cut-off, run::Rules::max_duration_s, may be longer: such a pull's
-/// log holds its first minute less a sample, and where it ended). The
+/// log holds its first minute less a sample, and where it ended: a gap
+/// in time a chart may draw as a straight line). The
 /// first sample is 50 ms after the flag: the tractor stands at the flag. Sampled in time,
 /// not by distance, so the launch's wheelspin and the end's bog, while the
 /// sled hardly moves, keep their samples; a front end plots them against

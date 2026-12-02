@@ -70,6 +70,59 @@ std::optional<Params> with_boost_pressure(const Params& params, double pressure_
     return out;
 }
 
+namespace {
+
+// A charge air model needs the turbo's pressure, and its own values in range.
+bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
+    const bool positive = c.ambient_k > 0.0 && c.atmosphere_pa > 0.0 &&
+                          c.core_time_constant_s > 0.0 && params.full_boost_pressure_pa > 0.0;
+    const auto share = [](double v) { return v >= 0.0 && v <= 1.0; };
+    const bool in_range = c.compressor_efficiency > 0.0 && c.compressor_efficiency <= 1.0 &&
+                          share(c.cooler_effectiveness) && share(c.core_soak_share) &&
+                          c.water_share >= 0.0 && c.water_cooling_max_k >= 0.0 &&
+                          c.water_cooling_max_k < c.ambient_k && c.drowned_torque_per_water >= 0.0;
+    const bool finite = std::isfinite(c.ambient_k) && std::isfinite(c.atmosphere_pa) &&
+                        std::isfinite(c.compressor_efficiency) &&
+                        std::isfinite(c.cooler_effectiveness) && std::isfinite(c.core_soak_share) &&
+                        std::isfinite(c.core_time_constant_s) && std::isfinite(c.water_share) &&
+                        std::isfinite(c.water_cooling_max_k) &&
+                        std::isfinite(c.drowned_torque_per_water);
+    // A water-cooled one needs its tank and core.
+    const bool tank =
+        c.coolant_start_k == 0.0 ||
+        (c.coolant_start_k > 0.0 && c.tank_water_kg > 0.0 && c.core_heat_capacity_j_per_k > 0.0 &&
+         c.water_cooled_effectiveness > 0.0 && c.water_cooled_effectiveness <= 1.0);
+    const bool tank_finite = std::isfinite(c.coolant_start_k) && std::isfinite(c.tank_water_kg) &&
+                             std::isfinite(c.core_heat_capacity_j_per_k) &&
+                             std::isfinite(c.water_cooled_effectiveness) &&
+                             c.tank_water_kg >= 0.0 && c.core_heat_capacity_j_per_k >= 0.0;
+    return positive && in_range && finite && tank && tank_finite;
+}
+
+// The turbo's own values, and its charge air's.
+std::optional<ParamError> turbo_error(const Params& params) noexcept {
+    if (params.turbo_time_constant_s <= 0.0) {
+        return ParamError::kTurboTimeConstantNotPositive;
+    }
+    if (params.boost_onset_omega_rad_s < 0.0 ||
+        params.boost_onset_omega_rad_s >= params.full_boost_omega_rad_s) {
+        return ParamError::kBoostRangeInvalid;
+    }
+    if (params.full_boost_pressure_pa < 0.0) {
+        return ParamError::kBoostPressureNegative;
+    }
+    if (params.turbo_torque_gain_per_bar < 0.0 || params.turbo_spool_omega_per_bar_rad_s < 0.0 ||
+        params.turbo_lag_s_per_bar < 0.0) {
+        return ParamError::kTurboUpgradeNegative;
+    }
+    if (params.charge_air && !charge_air_valid(*params.charge_air, params)) {
+        return ParamError::kChargeAirInvalid;
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
 std::optional<ParamError> validate(const Params& params) noexcept {
     const std::array scalars = {
         params.inertia_kg_m2,
@@ -120,19 +173,8 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (params.na_torque_fraction <= 0.0 || params.na_torque_fraction > 1.0) {
         return ParamError::kNaTorqueFractionOutOfRange;
     }
-    if (params.turbo_time_constant_s <= 0.0) {
-        return ParamError::kTurboTimeConstantNotPositive;
-    }
-    if (params.boost_onset_omega_rad_s < 0.0 ||
-        params.boost_onset_omega_rad_s >= params.full_boost_omega_rad_s) {
-        return ParamError::kBoostRangeInvalid;
-    }
-    if (params.full_boost_pressure_pa < 0.0) {
-        return ParamError::kBoostPressureNegative;
-    }
-    if (params.turbo_torque_gain_per_bar < 0.0 || params.turbo_spool_omega_per_bar_rad_s < 0.0 ||
-        params.turbo_lag_s_per_bar < 0.0) {
-        return ParamError::kTurboUpgradeNegative;
+    if (const std::optional<ParamError> error = turbo_error(params)) {
+        return error;
     }
     if (params.cylinders < 0 || params.cylinders > kMaxCylinders) {
         return ParamError::kCylindersOutOfRange;
@@ -150,7 +192,79 @@ std::optional<ParamError> validate(const Params& params) noexcept {
 }
 
 State initial_state(const Params& params) noexcept {
-    return State{.omega_rad_s = params.idle_omega_rad_s, .boost = 0.0, .running = true};
+    // The intercooler's core: at its coolant's temperature if water-cooled,
+    // else at the air's; none without a charge air model.
+    double core_k = 0.0;
+    if (params.charge_air) {
+        core_k = params.charge_air->coolant_start_k > 0.0 ? params.charge_air->coolant_start_k
+                                                          : params.charge_air->ambient_k;
+    }
+    return State{.omega_rad_s = params.idle_omega_rad_s,
+                 .boost = 0.0,
+                 .running = true,
+                 .cooler_core_k = core_k};
+}
+
+namespace {
+
+// Air's isentropic temperature ratio, (p2 / p1)^((γ - 1) / γ) with γ = 1.4,
+// so the exponent is 2/7: y with y^7 = x^2, by Newton's method with + × ÷
+// only, a fixed number of times: the same bits on every platform, where
+// std::pow is not bound to round alike. It starts from x^(1/4), two square
+// roots (correctly rounded everywhere), within 10 % for the pressure ratios
+// of a pulling turbo: from there y^7 - x^2, convex, converges quadratically
+// after the first step, to the last bit within six.
+constexpr int kNewtonSteps = 6;
+constexpr double kSevenths = 7.0;
+
+double isentropic_ratio(double pressure_ratio) noexcept {
+    const double x = std::max(pressure_ratio, 1.0);
+    const double square = x * x;
+    double y = std::sqrt(std::sqrt(x));
+    for (int i = 0; i < kNewtonSteps; ++i) {
+        const double y3 = y * y * y;
+        const double y6 = y3 * y3;
+        y -= ((y6 * y) - square) / (kSevenths * y6);
+    }
+    return y;
+}
+
+}  // namespace
+
+namespace {
+
+// The air leaving the intercooler, from the compressor's outlet at `out_k`.
+double cooled_k(double effectiveness, double out_k, double core_k) noexcept {
+    return out_k - (effectiveness * (out_k - core_k));
+}
+
+// The most the evaporating water cools the compressed air [K]: what the
+// air takes, and no more than the compressor heated it (with no boost the
+// water finds no hot air to evaporate in).
+double water_cooling_k(const ChargeAir& c, double dry_out_k) noexcept {
+    return std::min(c.water_cooling_max_k, dry_out_k - c.ambient_k);
+}
+
+ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double core_k) noexcept {
+    // The compressor heats the air it boosts; the water injected before it
+    // evaporates in the hot compressed air, as far as the air takes it, and
+    // takes its heat of evaporation off there; the rest stays liquid.
+    const double dry_out_k = c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
+    const double evaporated_share = std::min(c.water_share, 1.0);
+    const double excess_per_air = std::max(c.water_share - 1.0, 0.0) * c.water_cooling_max_k *
+                                  kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
+    const double out_k = dry_out_k - (evaporated_share * water_cooling_k(c, dry_out_k));
+    const double effectiveness =
+        c.coolant_start_k > 0.0 ? c.water_cooled_effectiveness : c.cooler_effectiveness;
+    return {.charge_k = cooled_k(effectiveness, out_k, core_k),
+            .compressor_out_k = out_k,
+            .drowned_share = std::max(1.0 - (c.drowned_torque_per_water * excess_per_air), 0.0)};
+}
+
+}  // namespace
+
+ChargeAirAt charge_air_at(const ChargeAir& c, double pressure_ratio, double core_k) noexcept {
+    return charge_air_with(c, isentropic_ratio(pressure_ratio), core_k);
 }
 
 namespace {
@@ -247,6 +361,36 @@ Prediction predict(const State& state, const Params& params, double throttle,
         params.na_torque_fraction + (1.0 - params.na_torque_fraction) * p.boost_next;
     p.output.combustion_torque_nm =
         p.output.fuel * params.full_load_torque_nm.evaluate(omega_rad_s) * boost_factor;
+    if (params.charge_air) {
+        const ChargeAir& c = *params.charge_air;
+        const double pressure_ratio =
+            1.0 + (p.boost_next * params.full_boost_pressure_pa / c.atmosphere_pa);
+        const double isentropic = isentropic_ratio(pressure_ratio);
+        const ChargeAirAt now = charge_air_with(c, isentropic, state.cooler_core_k);
+        // The curve's own charge air: the core at the ambient temperature,
+        // all the water that evaporates (water_share 1).
+        const double dry_out_k =
+            c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
+        const double nominal_out_k = dry_out_k - water_cooling_k(c, dry_out_k);
+        const double nominal_k = cooled_k(c.cooler_effectiveness, nominal_out_k, c.ambient_k);
+        p.output.combustion_torque_nm *= (nominal_k / now.charge_k) * now.drowned_share;
+        p.output.charge_air_k = now.charge_k;
+        // The core soaks up heat towards a share of the compressor's outlet
+        // temperature: a first-order lag, backward Euler as the turbo's. A
+        // water-cooled core heads for the same temperature, above the
+        // ambient air, from its colder start, only slower: the tank's water
+        // warms with it (intended; the tank is not cooled again in a pull).
+        const double core_target_k =
+            c.ambient_k + (c.core_soak_share * (now.compressor_out_k - c.ambient_k));
+        // A water-cooled core warms with its tank's water too.
+        const double time_constant_s =
+            c.coolant_start_k > 0.0
+                ? c.core_time_constant_s * (1.0 + (c.tank_water_kg * kWaterHeatCapacity_j_per_kg_k /
+                                                   c.core_heat_capacity_j_per_k))
+                : c.core_time_constant_s;
+        p.cooler_core_next_k = state.cooler_core_k + ((core_target_k - state.cooler_core_k) * dt_s /
+                                                      (time_constant_s + dt_s));
+    }
     p.output.friction_torque_nm =
         params.friction_torque_nm + params.viscous_friction_nm_s_rad * omega_rad_s;
 
@@ -270,6 +414,9 @@ coupling::ShaftPrediction shaft_prediction(const Prediction& p) noexcept {
 void advance(State& state, const Params& params, const Prediction& p,
              double load_torque_nm) noexcept {
     state.boost = p.boost_next;
+    if (params.charge_air) {
+        state.cooler_core_k = p.cooler_core_next_k;
+    }
     const double next_omega_rad_s =
         (p.omega_rad_s + p.dt_over_inertia * (p.drive_torque_nm - load_torque_nm)) /
         p.viscous_divisor;

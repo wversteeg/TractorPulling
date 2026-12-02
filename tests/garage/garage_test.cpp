@@ -217,6 +217,9 @@ TEST(Garage, RefusesNonsense) {
               ParamError::kFirstLevelNotFree);
     EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[2].part = Part::kEngineTorque; }),
               ParamError::kPartTwice);
+    // An intercooler's tank before the free weight it takes its mass from.
+    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].part = Part::kCoolant; }),
+              ParamError::kTankBeforeWeights);
     // More free weight than the tractor has weights.
     EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[2].levels[3].value = 450.0; }),
               ParamError::kValueInvalid);

@@ -72,6 +72,45 @@ TEST(EngineLoader, TheFullBoostPressureIsOptional) {
     EXPECT_EQ(result.value().full_boost_pressure_pa, 0.0);
 }
 
+// The charge air is optional; read with its temperatures in °C, it needs
+// the turbo's pressure; the shipped Supersport 4.5 t engines have it.
+TEST(EngineLoader, ReadsTheChargeAir) {
+    const auto plain = parse_engine(kValidEngine, "test.toml");
+    ASSERT_TRUE(plain.ok()) << plain.error().message;
+    EXPECT_FALSE(plain.value().charge_air.has_value());
+    const std::string section = R"(full_boost_rpm = 1600
+full_boost_bar = 3.0
+
+[engine.charge_air]
+ambient_c = 20.0
+atmosphere_pa = 101325.0
+compressor_efficiency = 0.72
+cooler_effectiveness = 0.75
+core_soak_share = 0.15
+core_time_constant_s = 15.0
+water_share = 1.0
+water_cooling_max_k = 30.0
+drowned_torque_per_water = 4.0)";
+    const auto read = parse_engine(with("full_boost_rpm = 1600", section), "test.toml");
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    ASSERT_TRUE(read.value().charge_air.has_value());
+    EXPECT_DOUBLE_EQ(read.value().charge_air.value_or(engine::ChargeAir{}).ambient_k, 293.15);
+    std::string no_pressure = section;
+    no_pressure.replace(no_pressure.find("full_boost_bar = 3.0"), 20, "");
+    EXPECT_NE(
+        error_of(with("full_boost_rpm = 1600", no_pressure)).find("test.toml: engine.charge_air"),
+        std::string::npos);
+    std::string spoilt = section;
+    spoilt.replace(spoilt.find("compressor_efficiency = 0.72"), 28, "compressor_efficiency = 1.5");
+    EXPECT_NE(error_of(with("full_boost_rpm = 1600", spoilt)).find("engine.charge_air"),
+              std::string::npos);
+    for (const char* name : {"supersport_4500_9l", "supersport_4500_8l"}) {
+        const auto shipped = load_engine(std::string{TP_DATA_DIR} + "/engines/" + name + ".toml");
+        ASSERT_TRUE(shipped.ok()) << shipped.error().message;
+        EXPECT_TRUE(shipped.value().charge_air.has_value()) << name;
+    }
+}
+
 // A bigger turbo's effect is optional (the engine takes no other turbo),
 // read in its units: rpm per bar into rad/s per bar.
 TEST(EngineLoader, ReadsWhatABiggerTurboDoes) {

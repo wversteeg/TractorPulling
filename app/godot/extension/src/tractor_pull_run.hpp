@@ -127,7 +127,8 @@ public:
     /// The pull's data log (session::PullLog): one PackedFloat32Array per
     /// channel, a value per sample, in SI units as LogSample names them
     /// (time_s, pulled_m, ground_speed_m_s, wheel_speed_m_s, slip_ratio,
-    /// engine_omega_rad_s, engine_power_w, boost_pa, chain_tension_n,
+    /// engine_omega_rad_s, engine_power_w, boost_pa, charge_air_k,
+    /// chain_tension_n,
     /// drawbar_power_w, front_axle_load_n, rear_axle_load_n,
     /// wheelie_bar_load_n, pitch_rad, throttle, clutch_pedal), gear as a
     /// PackedInt32Array, and the tractor's weight (tractor_weight_n) to

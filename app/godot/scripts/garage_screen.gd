@@ -47,6 +47,7 @@ const PIN_AT := {
 	"hitch_height_m": Vector2(40, 420),
 	"rear_tire": Vector2(40, 250),
 	"driveline": Vector2(380, 560),
+	"coolant_c": Vector2(700, 560),
 }
 const SKETCH_RECT := Rect2(150, 250, 830, 340)
 # What each part does, for its screen when there is no dyno to show.
@@ -58,6 +59,7 @@ const ABOUT := {
 	"ballast_kg": "Weights up to the class's limit. Where they sit you set before each pull.",
 	"hitch_height_m": "The pulling hitch's top hole: higher puts more of the sled's pull on the rear tires, and lifts the front sooner.",
 	"load_downshift_gears": "Shift down under load, the clutch in: it saves a pull that bogs at the end.",
+	"coolant_c": "The intercooler: cooled by a tank of water at the front, then iced: colder air, more power, and it stays cool to the end of the pull.",
 }
 
 # For the engine's dyno charts; without it the part screens show text only.

@@ -5,11 +5,11 @@
 # wheelbase of at most 2.9 m, nothing more than 4.0 m ahead of the rear
 # axle, the hitch at most 0.5 m high and at least 0.45 m behind the axle.
 # The garage (garages/supersport_4500.toml) builds it from a stock tractor
-# and chooses its engine and final drive; puller tires from the start.
+# and chooses its engine, rear tires and final drive.
 #
-# The parts here are the rivals' and tp_pull's: the 9 l engine and the
-# pulling final drive. The player's stock tractor comes with the stock
-# final drive instead.
+# The parts here are the rivals' and tp_pull's: the 9 l engine, puller
+# tires and the pulling final drive. The player's stock tractor comes with
+# the farm tires and the stock final drive instead.
 
 [tractor]
 engine = "../engines/supersport_4500_9l.toml"
@@ -65,6 +65,9 @@ hitch_height_m = 0.5              # the class's limit, not above the rear axle
 hitch_behind_rear_axle_m = 0.45   # the class's shortest drawbar
 hitch_min_height_m = 0.40         # a pulling hitch with holes from 0.40 m up to hitch_height_m
 protection = "roll_bar"           # no cab: a roll cage (drawn as the roll bar for now)
+# A water-cooled intercooler's tank (the garage's coolant_c), fixed just
+# behind the front weights, as top pullers carry their ice water.
+coolant_tank_ahead_of_rear_axle_m = 3.4
 
 # Weights the puller moves before a pull: from a weight carrier behind the
 # rear axle to the front bracket, 3.8 m ahead of it (the class allows

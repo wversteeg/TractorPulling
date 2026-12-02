@@ -33,4 +33,31 @@ void BM_EngineStep(benchmark::State& state) {
 }
 BENCHMARK(BM_EngineStep);
 
+constexpr double kBuilt_rad_s = 280.0;
+constexpr double kBuiltLoad_nm = 3000.0;
+
+// The same with the charge air model (the Supersport 4.5 t's 9.0 l): its
+// compressor heat (a fixed Newton iteration for the isentropic ratio, twice:
+// now and at the curve's own conditions) and the intercooler core's lag.
+void BM_EngineStepWithChargeAir(benchmark::State& state) {
+    const auto params =
+        tp::data::load_engine(std::string{TP_DATA_DIR} + "/engines/supersport_4500_9l.toml");
+    if (!params) {
+        state.SkipWithError(params.error().message);
+        return;
+    }
+    tp::engine::State engine = tp::engine::initial_state(params.value());
+    engine.omega_rad_s = kBuilt_rad_s;
+    engine.boost = 1.0;
+    const tp::engine::Input input{.throttle = 1.0, .load_torque_nm = kBuiltLoad_nm};
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(tp::engine::step(engine, params.value(), input, kDt_s));
+        benchmark::ClobberMemory();
+    }
+    if (!engine.running) {
+        state.SkipWithError("engine stalled: the benchmark would time a stopped engine");
+    }
+}
+BENCHMARK(BM_EngineStepWithChargeAir);
+
 }  // namespace
