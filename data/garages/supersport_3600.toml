@@ -50,6 +50,9 @@
 
 [garage]
 start_money_eur = 34000
+# Its tractors come with a data logger, as the Supersport 4.5 t's: the game
+# offers each pull's log after it.
+data_logger = true
 
 [[garage.choices]]
 slot = "engine"
