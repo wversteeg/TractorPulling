@@ -264,8 +264,8 @@ private:
     /// a log sample every log_every_steps_ of the log's clock, and one where
     /// the sled stopped (or the pull ended, where it rolls no further).
     void log_step() noexcept;
-    /// The sled still moves on the chain, its pull's rules holding: past a
-    /// full pull's line in a whole turn, until it stops.
+    /// A full pull's sled still moves on the chain, its pull's rules
+    /// holding: past the line in a whole turn, until it stops.
     [[nodiscard]] bool sled_rolls_on() const noexcept;
 
     pull::Model model_;

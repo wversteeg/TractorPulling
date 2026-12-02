@@ -220,7 +220,11 @@ void Session::step(const Controls& controls) noexcept {
 }
 
 bool Session::sled_rolls_on() const noexcept {
-    return turn::pull_rules_apply(turn_) && turn_.run.pull.sled.velocity_m_s > 0.0;
+    // A full pull's only: a disqualified pull's sled may roll on too, but
+    // its result is 0 m and its log ends where it was disqualified.
+    const std::optional<run::Result>& result = turn_.run.result;
+    return result && result->ending == run::Ending::kFullPull && turn::pull_rules_apply(turn_) &&
+           turn_.run.pull.sled.velocity_m_s > 0.0;
 }
 
 void Session::log_step() noexcept {

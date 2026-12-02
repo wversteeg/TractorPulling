@@ -228,10 +228,41 @@ TEST(PullLog, AWholeTurnsFullPullLogsOnUntilTheSledStops) {
     }
     EXPECT_GT(samples.back().time_s, static_cast<float>(result.time_s));
     EXPECT_GT(samples.back().pulled_m, static_cast<float>(result.distance_m));
+    // The last sample is where the sled stopped.
+    EXPECT_EQ(session.current().sled_speed_m_s, 0.0);
+    EXPECT_EQ(samples.back().pulled_m, static_cast<float>(session.current().pulled_m));
     // Ended: steps after the sled stopped log nothing more.
     const std::size_t ended = samples.size();
     session.advance({.throttle = 0.0, .clutch_pedal = 1.0, .gear = 6}, 100 * kStep_ns);
     EXPECT_EQ(session.pull_log().samples().size(), ended);
+}
+
+// A disqualified pull's log ends where it was disqualified, even in a whole
+// turn where its sled rolls on: its result is 0 m, and only a full pull's
+// log runs on past its result.
+TEST(PullLog, ADisqualifiedPullsLogEndsAtItsResult) {
+    sled::Params light = sled::testing::reference_params();
+    light.box_mass_kg = 0.0;
+    light.knives.count = 0;
+    light.pushdown_start_m = kRules.track_length_m;
+    Session session = make(light);
+    turn::State from_the_parking = Inspector::turn_state(session);
+    from_the_parking.from_the_parking = true;
+    Inspector::set_turn_state(session, from_the_parking);
+    // Steered hard left once under way: onto the chalk line.
+    const auto off_line = [](double t_s) {
+        constexpr double kSteerFrom_s = 6.0;
+        Controls controls = driving(t_s);
+        controls.steering = t_s < kSteerFrom_s ? 0.0 : 1.0;
+        return controls;
+    };
+    for (int i = 0; !session.result() && i < kMostSteps; ++i) {
+        session.advance(off_line(i * kDt_s), kStep_ns);
+    }
+    const run::Result result = session.result().value_or(run::Result{});
+    ASSERT_EQ(result.ending, run::Ending::kOutOfBounds);
+    session.advance({.throttle = 0.0, .clutch_pedal = 1.0, .gear = 6}, 100 * kStep_ns);
+    EXPECT_EQ(session.pull_log().samples().back().time_s, static_cast<float>(result.time_s));
 }
 
 }  // namespace
