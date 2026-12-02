@@ -10,10 +10,9 @@ base = "pulling_sled.toml"
 [sled.weight_box]
 mass_kg = 6000.0
 start_ahead_of_wheels_m = -0.65
-travel_distance_m = 85.0
+travel_distance_m = 75.0
 
-# The pan drops at 60 m and the push-down takes it to 55 % of the sled.
+# The box in its first gear: the pan drops at 45 m, the push-down at 75 m
+# takes it to 55 % of the sled.
 [sled.pushdown]
-pan_held_share = 0.5
-start_m = 60.0
 most_pan_share = 0.55

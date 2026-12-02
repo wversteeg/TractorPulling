@@ -12,11 +12,6 @@ start_ahead_of_wheels_m = -1.0
 # No push-down start: it comes on as the box reaches the end of its travel
 # (set by the box gear), quickly, taking the pan to half the sled.
 [sled.pushdown]
-# Until the box passes a bolt 60 % along its travel, the cylinders hold the
-# pan's back up and half its load rides on the wheels; then the pan drops.
-pan_held_share = 0.5
-pan_trip_share = 0.6
-ramp_m = 10.0
 
 # Knives the push-down presses into the track as it comes on, behind the
 # fixed ones: the sled lets the tractors get going and then brakes hard.
