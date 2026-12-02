@@ -21,7 +21,7 @@ loop every rendered frame
     Controls --> Session : vehicle::Input
     Session -> Run : step(state, model, rules, input, dt_s = 0.001)
     Run --> Session : pull::Output
-    opt every 50 ms of the pull's clock (in a whole turn on past a full pull\nwhile the sled rolls on), and where it stopped
+    opt every 50 ms of the pull's clock (in a whole turn on past the result\nwhile the sled rolls on), and where it stopped
       Session -> Session : log_.record(LogSample)\n(output only, not hashed)
     end
     note right of Session : snapshots are taken before\nand after the last step only

@@ -211,8 +211,8 @@ void Session::step(const Controls& controls) noexcept {
     const bool rolling_on = turn_.run.result.has_value() && sled_rolls_on();
     output_ = turn::step(turn_, model_, rules_, parking_, input_, dt_s);
     // The log runs with the pull's clock and on past its result while the
-    // sled still rolls on the chain (a whole turn's full pull), until it
-    // stops.
+    // sled still rolls on the chain (in a whole turn: past a full pull's
+    // line, past a disqualification), until it stops.
     if (turn_.run.steps != pull_steps || rolling_on) {
         ++log_steps_;
         log_step();
@@ -220,11 +220,9 @@ void Session::step(const Controls& controls) noexcept {
 }
 
 bool Session::sled_rolls_on() const noexcept {
-    // A full pull's only: a disqualified pull's sled may roll on too, but
-    // its result is 0 m and its log ends where it was disqualified.
-    const std::optional<run::Result>& result = turn_.run.result;
-    return result && result->ending == run::Ending::kFullPull && turn::pull_rules_apply(turn_) &&
-           turn_.run.pull.sled.velocity_m_s > 0.0;
+    // Whatever the result (a full pull, a disqualification): the run goes
+    // on while the sled still moves on the chain.
+    return turn::pull_rules_apply(turn_) && turn_.run.pull.sled.velocity_m_s > 0.0;
 }
 
 void Session::log_step() noexcept {

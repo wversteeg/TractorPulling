@@ -237,10 +237,10 @@ TEST(PullLog, AWholeTurnsFullPullLogsOnUntilTheSledStops) {
     EXPECT_EQ(session.pull_log().samples().size(), ended);
 }
 
-// A disqualified pull's log ends where it was disqualified, even in a whole
-// turn where its sled rolls on: its result is 0 m, and only a full pull's
-// log runs on past its result.
-TEST(PullLog, ADisqualifiedPullsLogEndsAtItsResult) {
+// A disqualified pull's log runs on past its result as well, while its
+// sled rolls on in a whole turn, and ends where the sled stopped: the
+// whole run, whatever its ending.
+TEST(PullLog, ADisqualifiedPullsLogRunsOnUntilTheSledStops) {
     sled::Params light = sled::testing::reference_params();
     light.box_mass_kg = 0.0;
     light.knives.count = 0;
@@ -261,8 +261,12 @@ TEST(PullLog, ADisqualifiedPullsLogEndsAtItsResult) {
     }
     const run::Result result = session.result().value_or(run::Result{});
     ASSERT_EQ(result.ending, run::Ending::kOutOfBounds);
-    session.advance({.throttle = 0.0, .clutch_pedal = 1.0, .gear = 6}, 100 * kStep_ns);
-    EXPECT_EQ(session.pull_log().samples().back().time_s, static_cast<float>(result.time_s));
+    for (int more = 0; more < kMostSteps && session.current().sled_speed_m_s > 0.0; ++more) {
+        session.advance({.throttle = 0.0, .clutch_pedal = 1.0, .gear = 6}, kStep_ns);
+    }
+    const auto samples = session.pull_log().samples();
+    EXPECT_GT(samples.back().time_s, static_cast<float>(result.time_s));
+    EXPECT_EQ(samples.back().pulled_m, static_cast<float>(session.current().pulled_m));
 }
 
 }  // namespace

@@ -128,7 +128,7 @@ package "tp::session" {
   Session ..> Controls : advance
   Session ..> Frame : returns
   Session *-- Snapshot : previous, current
-  Session *-- PullLog : a sample every 50 ms of the pull\n(on past a full pull until the sled stops)\nand where it ended; output only,\nnot hashed
+  Session *-- PullLog : a sample every 50 ms of the pull\n(on past the result until the sled stops)\nand where it ended; output only,\nnot hashed
   SessionFns ..> Setup
   SessionFns ..> SetupError
   SessionFns ..> Snapshot
