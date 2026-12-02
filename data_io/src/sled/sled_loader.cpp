@@ -209,8 +209,8 @@ Result<sled::Params> read_sled(const toml::table& root, std::string_view source)
         params.pushdown_knives = {.count = static_cast<int>(pushdown_knife_count),
                                   .depth_m = reader.number("sled.pushdown_knives.depth_m"),
                                   .width_m = reader.number("sled.pushdown_knives.width_m")};
-        if (reader.error()) {
-            return *reader.error();
+        if (const std::optional<LoadError>& error = reader.error()) {
+            return *error;
         }
     }
     if (step_knives < 0 || step_knives > sled::kMaxKnives) {
