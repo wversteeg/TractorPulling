@@ -122,6 +122,9 @@ std::optional<ParamError> pushdown_error(const Params& params) noexcept {
     if (params.pushdown_start_m < 0.0) {
         return ParamError::kPushdownStartNegative;
     }
+    if (params.pushdown_at_box_end && params.pushdown_start_m != params.box_travel_distance_m) {
+        return ParamError::kPushdownNotAtBoxEnd;
+    }
     if (params.pushdown_ramp_m <= 0.0) {
         return ParamError::kPushdownRampNotPositive;
     }
@@ -130,6 +133,10 @@ std::optional<ParamError> pushdown_error(const Params& params) noexcept {
     }
     if (params.pan_held_share < 0.0 || params.pan_held_share >= 1.0) {
         return ParamError::kPanHeldShareOutOfRange;
+    }
+    if (params.pan_trip_share < 0.0 || params.pan_trip_share > 1.0 ||
+        (params.pan_trip_share > 0.0 && params.pan_held_share <= 0.0)) {
+        return ParamError::kPanTripShareOutOfRange;
     }
     if (params.breakaway_ratio < 1.0) {
         return ParamError::kBreakawayOutOfRange;
@@ -159,6 +166,7 @@ std::optional<ParamError> validate(const Params& params) noexcept {
                                 params.pushdown_ramp_m,
                                 params.pushdown_most_pan_share,
                                 params.pan_held_share,
+                                params.pan_trip_share,
                                 params.breakaway_ratio,
                                 params.pan_friction_coefficient,
                                 params.pan_area_m2,
@@ -169,6 +177,8 @@ std::optional<ParamError> validate(const Params& params) noexcept {
                                 params.chain.damping_n_s_per_m,
                                 params.knives.depth_m,
                                 params.knives.width_m,
+                                params.pushdown_knives.depth_m,
+                                params.pushdown_knives.width_m,
                                 params.berm.collected_share,
                                 params.berm.spill_distance_m,
                                 params.berm.friction_coefficient,
@@ -194,7 +204,7 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (params.pan_plough_coefficient < 0.0) {
         return ParamError::kPanPloughNegative;
     }
-    if (!knives_valid(params.knives)) {
+    if (!knives_valid(params.knives) || !knives_valid(params.pushdown_knives)) {
         return ParamError::kKnivesOutOfRange;
     }
     if (!within(params.berm.collected_share, 0.0, 1.0) || params.berm.spill_distance_m <= 0.0 ||
@@ -235,9 +245,35 @@ double total_mass_kg(const Params& params) noexcept {
 
 Params with_conditions(const Params& params, const Conditions& conditions) noexcept {
     Params out = params;
-    out.pushdown_start_m = conditions.pushdown_start_m.value_or(params.pushdown_start_m);
     out.box_travel_distance_m =
         conditions.box_travel_distance_m.value_or(params.box_travel_distance_m);
+    if (params.pushdown_at_box_end) {
+        return conditions.box_travel_distance_m || !conditions.pushdown_start_m
+                   ? with_pushdown_at(out, out.box_travel_distance_m)
+                   : with_pushdown_at(out, *conditions.pushdown_start_m);
+    }
+    out.pushdown_start_m = conditions.pushdown_start_m.value_or(params.pushdown_start_m);
+    return out;
+}
+
+Params with_pushdown_at(const Params& params, double start_m) noexcept {
+    Params out = params;
+    if (!params.pushdown_at_box_end) {
+        out.pushdown_start_m = std::max(start_m, 0.0);
+        return out;
+    }
+    const BoxGearbox& gearbox = params.box_gearbox;
+    if (gearbox.gears > 0) {
+        // The last gear whose travel is at most start_m, with a hair of
+        // slack so a travel exactly on a gear keeps it.
+        constexpr double kSlack = 1e-9;
+        const double gear = std::floor((start_m - gearbox.first_m) / gearbox.step_m + kSlack);
+        const double clamped = std::clamp(gear, 0.0, static_cast<double>(gearbox.gears - 1));
+        out.box_travel_distance_m = gearbox.first_m + clamped * gearbox.step_m;
+    } else if (start_m > 0.0) {
+        out.box_travel_distance_m = start_m;
+    }
+    out.pushdown_start_m = out.box_travel_distance_m;
     return out;
 }
 
@@ -251,8 +287,7 @@ Params adjusted(const Params& params, const Adjustment& adjustment, int times) n
     out.knives.count = std::clamp(params.knives.count + times * adjustment.knives, 0, kMaxKnives);
     out.knives.depth_m =
         std::clamp(params.knives.depth_m + n * adjustment.knife_depth_m, 0.0, kMaxKnifeDepth_m);
-    out.pushdown_start_m =
-        std::max(params.pushdown_start_m - n * adjustment.pushdown_earlier_m, 0.0);
+    out = with_pushdown_at(out, params.pushdown_start_m - n * adjustment.pushdown_earlier_m);
     // A box made heavier behind the wheels starts no further back than the
     // sled balances on them: further, it would tip onto its tail.
     if (out.box_mass_kg > 0.0) {
@@ -306,6 +341,17 @@ double box_ahead_m(const Params& params, double distance_m) noexcept {
            travel * (params.box_end_ahead_of_wheels_m - params.box_start_ahead_of_wheels_m);
 }
 
+// How far the pan's back has dropped after `distance_m` of sled travel:
+// 0 held up, 1 on the track. A sled without a trip holds it until the
+// push-down.
+double pan_dropped(const Params& params, double distance_m) noexcept {
+    if (params.pan_trip_share <= 0.0) {
+        return 0.0;
+    }
+    const double trip_m = params.pan_trip_share * params.box_travel_distance_m;
+    return std::clamp((distance_m - trip_m) / kPanDrop_m, 0.0, 1.0);
+}
+
 // The centre of gravity, frame and box together [m ahead of the wheels].
 double cg_ahead_m(const Params& params, double box_m) noexcept {
     return (params.frame_mass_kg * params.frame_cg_ahead_of_wheels_m + params.box_mass_kg * box_m) /
@@ -323,7 +369,7 @@ struct Split {
     double cylinders_n = 0.0;
 };
 
-Split split(const Params& params, double box_m, double up_n, double pushdown,
+Split split(const Params& params, double box_m, double up_n, double pushdown, double dropped,
             double tow_n) noexcept {
     using units::kStandardGravity_m_s2;
     const double frame_n = params.frame_mass_kg * kStandardGravity_m_s2;
@@ -346,8 +392,9 @@ Split split(const Params& params, double box_m, double up_n, double pushdown,
     const double moved_n = std::min(pushdown * wheels_n, pushdown * room_n);
     // Until the push-down engages they hold the pan's back up instead,
     // pulling the other way: a share of the pan's load back on the wheels,
-    // dropped onto the pan as the push-down comes on.
-    const double held_n = params.pan_held_share * (1.0 - pushdown) * pan_n;
+    // dropped onto the pan when the box trips them or the push-down comes
+    // on, whichever is first.
+    const double held_n = params.pan_held_share * (1.0 - std::max(pushdown, dropped)) * pan_n;
     const double lever = 1.0 - params.cylinders_ahead_of_wheels_m / pivot_m;
     const double cylinders_n = (moved_n - held_n) / lever;
     pivot_n -= cylinders_n * params.cylinders_ahead_of_wheels_m / pivot_m;
@@ -376,6 +423,7 @@ Loads loads(const Params& params, const State& state, const HookForce& hook,
     const double box_m = box_ahead_m(params, state.distance_m);
     const double pushdown =
         std::clamp((state.distance_m - params.pushdown_start_m) / params.pushdown_ramp_m, 0.0, 1.0);
+    const double dropped = pan_dropped(params, state.distance_m);
 
     // The frame's tow is its wheels' rolling, which depends on their load,
     // which the tow's lever changes a little: one pass with no tow, then
@@ -389,16 +437,22 @@ Loads loads(const Params& params, const State& state, const HookForce& hook,
                                                     ground.wheels, params.wheel_rolling_losses)
                    : 0.0;
     };
-    const Split still = split(params, box_m, hook.up_n, pushdown, 0.0);
+    const Split still = split(params, box_m, hook.up_n, pushdown, dropped, 0.0);
     const double tow_n =
         std::min(rolling_of(still.wheels_n) * still.wheels_n, std::max(hook.forward_n, 0.0));
-    const Split shared = split(params, box_m, hook.up_n, pushdown, tow_n);
+    const Split shared = split(params, box_m, hook.up_n, pushdown, dropped, tow_n);
     const double rolling = rolling_of(shared.wheels_n);
 
-    // On a hard spot the pan and the knives drag harder.
+    // On a hard spot the pan and the knives drag harder. The fixed knives
+    // sit at the pan's back: held up, they are out of the soil, and they
+    // cut as it comes down. The push-down's knives cut as it engages.
     const double friction = pan_friction(params, shared.pan_n, ground.pan) * ground.pan.drag_scale;
-    const double cutting_n =
-        shared.pan_n > 0.0 ? knives_n(params.knives, ground.pan) * ground.pan.drag_scale : 0.0;
+    const double back_down = params.pan_held_share > 0.0 ? std::max(pushdown, dropped) : 1.0;
+    const double cutting_n = shared.pan_n > 0.0
+                                 ? (back_down * knives_n(params.knives, ground.pan) +
+                                    pushdown * knives_n(params.pushdown_knives, ground.pan)) *
+                                       ground.pan.drag_scale
+                                 : 0.0;
     const double berm_n = params.berm.friction_coefficient * state.berm_kg * kStandardGravity_m_s2;
     const double moving_n =
         (friction * shared.pan_n) + cutting_n + berm_n + (rolling * shared.wheels_n);

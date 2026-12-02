@@ -59,10 +59,15 @@ FieldError describe(sled::ParamError error) {
             return {"sled.hook", "position and height must be > 0"};
         case ParamError::kPushdownStartNegative:
             return {"sled.pushdown.start_m", "must not be negative"};
+        case ParamError::kPushdownNotAtBoxEnd:
+            return {"sled.pushdown.start_m", "must be the box's travel"};
         case ParamError::kPushdownRampNotPositive:
             return {"sled.pushdown.ramp_m", "must be > 0"};
         case ParamError::kPanHeldShareOutOfRange:
             return {"sled.pushdown.pan_held_share", "must be at least 0 and below 1"};
+        case ParamError::kPanTripShareOutOfRange:
+            return {"sled.pushdown.pan_trip_share",
+                    "must be from 0 to 1, and needs pan_held_share above 0"};
         case ParamError::kBreakawayOutOfRange:
             return {"sled.breakaway_ratio", "must be at least 1"};
         case ParamError::kPushdownShareOutOfRange:
@@ -75,7 +80,8 @@ FieldError describe(sled::ParamError error) {
             return {"sled.pan_plough_coefficient", "must not be negative"};
         case ParamError::kKnivesOutOfRange:
             return {"sled.knives",
-                    "count 0 to 24, depth 0 to 0.15 m, width >= 0 (> 0 with knives)"};
+                    "count 0 to 24, depth 0 to 0.15 m, width >= 0 (> 0 with knives); "
+                    "the same for sled.pushdown_knives"};
         case ParamError::kBermOutOfRange:
             return {"sled.berm",
                     "collected_share 0 to 1, spill_distance_m > 0, friction_coefficient >= 0"};
@@ -110,6 +116,9 @@ Result<sled::Params> read_sled(const toml::table& root, std::string_view source)
     const std::int64_t wheel_count = reader.integer("sled.wheels.count");
     const std::int64_t knife_count = reader.integer("sled.knives.count");
     const std::int64_t step_knives = reader.integer("sled.pull_off_step.knives");
+    const bool has_pushdown_knives = reader.has("sled.pushdown_knives");
+    const std::int64_t pushdown_knife_count =
+        has_pushdown_knives ? reader.integer("sled.pushdown_knives.count") : 0;
     // Optional: a sled without a gearbox lets its box take any travel.
     const bool has_gearbox = static_cast<bool>(root.at_path(kGearbox));
     const std::int64_t gears = has_gearbox ? reader.integer("sled.weight_box.gearbox.gears") : 0;
@@ -135,12 +144,17 @@ Result<sled::Params> read_sled(const toml::table& root, std::string_view source)
                 .step_m = has_gearbox ? reader.number("sled.weight_box.gearbox.step_m") : 0.0,
                 .gears = 0,  // checked below
             },
-        .pushdown_start_m = reader.number("sled.pushdown.start_m"),
+        // No start: the push-down comes on as the box reaches its end.
+        .pushdown_start_m = reader.optional_number("sled.pushdown.start_m")
+                                .value_or(reader.number("sled.weight_box.travel_distance_m")),
+        .pushdown_at_box_end = !reader.has("sled.pushdown.start_m"),
         .pushdown_ramp_m = reader.number("sled.pushdown.ramp_m"),
         .pushdown_most_pan_share =
             reader.optional_number("sled.pushdown.most_pan_share").value_or(1.0),
         // Optional: a pan held up at its back until the push-down.
         .pan_held_share = reader.optional_number("sled.pushdown.pan_held_share").value_or(0.0),
+        .pan_trip_share = reader.optional_number("sled.pushdown.pan_trip_share").value_or(0.0),
+        .pushdown_knives = {},
         // Optional: a sled that breaks away no harder than it rolls.
         .breakaway_ratio = reader.optional_number("sled.breakaway_ratio").value_or(1.0),
         .pan_friction_coefficient = reader.number("sled.pan_friction_coefficient"),
@@ -188,6 +202,17 @@ Result<sled::Params> read_sled(const toml::table& root, std::string_view source)
         return detail::make_error(source, "sled.knives.count", "must be 0 to 24");
     }
     params.knives.count = static_cast<int>(knife_count);
+    if (pushdown_knife_count < 0 || pushdown_knife_count > sled::kMaxKnives) {
+        return detail::make_error(source, "sled.pushdown_knives.count", "must be 0 to 24");
+    }
+    if (has_pushdown_knives) {
+        params.pushdown_knives = {.count = static_cast<int>(pushdown_knife_count),
+                                  .depth_m = reader.number("sled.pushdown_knives.depth_m"),
+                                  .width_m = reader.number("sled.pushdown_knives.width_m")};
+        if (const std::optional<LoadError>& error = reader.error()) {
+            return *error;
+        }
+    }
     if (step_knives < 0 || step_knives > sled::kMaxKnives) {
         return detail::make_error(source, "sled.pull_off_step.knives", "must be 0 to 24");
     }

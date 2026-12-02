@@ -27,6 +27,9 @@ package "tp::sled" {
     +pushdown_start_m, pushdown_ramp_m : double
     +pushdown_most_pan_share : double (the most of the sled it puts on the pan)
     +pan_held_share : double (of the pan's load held on the wheels until the push-down)
+    +pan_trip_share : double (of the box's travel where it trips the pan down)
+    +pushdown_at_box_end : bool (the push-down follows the box gear)
+    +pushdown_knives : Knives (cut as the push-down engages)
     +breakaway_ratio : double (at rest, times its drag moving)
     +pan_friction_coefficient : double
     +pan_area_m2 : double
@@ -113,6 +116,7 @@ package "tp::sled" {
     +validate(const Params&) : optional<ParamError>
     +total_mass_kg(const Params&) : double
     +with_conditions(const Params&, const Conditions&) : Params
+    +with_pushdown_at(const Params&, double start_m) : Params
     +adjusted(const Params&, const Adjustment&, times = 1) : Params
     +heavier(const Params&, steps = 1) : Params
     +loads(const Params&, const State&, const HookForce&, const Ground&) : Loads

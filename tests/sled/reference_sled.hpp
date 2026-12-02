@@ -26,6 +26,7 @@ inline Params reference_params() {
         .box_gearbox = {},
         .pushdown_start_m = 78.0,
         .pushdown_ramp_m = 10.0,
+        .pushdown_knives = {},
         .pan_friction_coefficient = 0.46,
         .pan_area_m2 = 1.8,
         .pan_plough_coefficient = 5.0,

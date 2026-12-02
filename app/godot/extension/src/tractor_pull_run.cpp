@@ -660,6 +660,7 @@ godot::Dictionary sled_of(const sled::Params& s) {
     out["pushdown_ramp_m"] = s.pushdown_ramp_m;
     out["pushdown_most_pan_share"] = s.pushdown_most_pan_share;
     out["pan_held_share"] = s.pan_held_share;
+    out["pan_trip_share"] = s.pan_trip_share;
     out["breakaway_ratio"] = s.breakaway_ratio;
     out["pan_friction_coefficient"] = s.pan_friction_coefficient;
     out["pan_plough_coefficient"] = s.pan_plough_coefficient;

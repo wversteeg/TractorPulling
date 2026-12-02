@@ -327,6 +327,51 @@ TEST(SledLoader, ReadsAndChecksTheGearbox) {
     }
 }
 
+// A sled without a push-down start has it come on at the box's end.
+TEST(SledLoader, NoPushdownStartMeansAtTheBoxsEnd) {
+    EXPECT_FALSE(parse_sled(kValidSled, "sled.toml").value().pushdown_at_box_end);
+    std::string text{kValidSled};
+    const std::size_t at = text.find("start_m", text.find("[sled.pushdown]"));
+    text.erase(at, text.find('\n', at) - at);
+    const auto result = parse_sled(text, "sled.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_TRUE(result.value().pushdown_at_box_end);
+    EXPECT_EQ(result.value().pushdown_start_m, result.value().box_travel_distance_m);
+}
+
+// The push-down's knives: optional, none by default, and checked.
+TEST(SledLoader, ReadsAndChecksThePushdownKnives) {
+    EXPECT_EQ(parse_sled(kValidSled, "sled.toml").value().pushdown_knives.count, 0);
+    std::string text{kValidSled};
+    text += "\n[sled.pushdown_knives]\ncount = 6\ndepth_m = 0.06\nwidth_m = 0.05\n";
+    const auto result = parse_sled(text, "sled.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_EQ(result.value().pushdown_knives.count, 6);
+    EXPECT_DOUBLE_EQ(result.value().pushdown_knives.depth_m, 0.06);
+    text.replace(text.find("depth_m = 0.06"), 14, "depth_m = 0.60");
+    const auto refused = parse_sled(text, "sled.toml");
+    ASSERT_FALSE(refused.ok());
+    EXPECT_NE(refused.error().message.find("sled.pushdown_knives"), std::string::npos)
+        << refused.error().message;
+}
+
+// Where the box trips the held pan down: optional, none by default, and
+// checked.
+TEST(SledLoader, ReadsAndChecksThePansTrip) {
+    EXPECT_EQ(parse_sled(kValidSled, "sled.toml").value().pan_trip_share, 0.0);
+    std::string trip{kValidSled};
+    trip.replace(trip.find("[sled.pushdown]\n"), 16,
+                 "[sled.pushdown]\npan_held_share = 0.5\npan_trip_share = 0.6\n");
+    const auto result = parse_sled(trip, "sled.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_DOUBLE_EQ(result.value().pan_trip_share, 0.6);
+    trip.replace(trip.find("pan_trip_share = 0.6"), 20, "pan_trip_share = 1.5");
+    const auto refused = parse_sled(trip, "sled.toml");
+    ASSERT_FALSE(refused.ok());
+    EXPECT_NE(refused.error().message.find("sled.pushdown.pan_trip_share"), std::string::npos)
+        << refused.error().message;
+}
+
 // The pan held up at its back until the push-down: optional, none by
 // default, and checked.
 TEST(SledLoader, ReadsAndChecksThePanHeldUp) {
@@ -375,7 +420,7 @@ TEST(SledLoader, RejectsNonsenseValues) {
         {"ramp_m = 1.5", "ramp_m = 1.5\nmost_pan_share = 1.5",
          "sled.pushdown.most_pan_share: must be > 0 and at most 1"},
         {"length_m = 1.2", "length_m = 0.0", "sled.chain: length and stiffness must be > 0"},
-        {"start_m = 80.0", "", "sled.pushdown.start_m: missing or not a number"},
+        {"start_m = 80.0", "start_m = -1.0", "sled.pushdown.start_m: must not be negative"},
     }};
     for (const Case& c : cases) {
         const auto result = parse_sled(with(c.from, c.to), "sled.toml");
