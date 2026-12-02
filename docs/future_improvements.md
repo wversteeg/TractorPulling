@@ -84,9 +84,7 @@ for the big features; they are repeated at the end for completeness.
   and drop it as the push-down ramps in, or when the box passes its trip
   point (`pan_trip_share`, so far on the Supersport 4.5 t sleds only): the
   pan's back does not rise or fall as a body, and its drag is not tied to
-  how high it is held. The push-down still starts at a set distance, not
-  when the box reaches its end, and the game does not yet show the pan's
-  back lifted (docs/plans/sled_pan_drop.md).
+  how high it is held. The game does not yet show the pan's back lifted (docs/plans/sled_pan_drop.md).
 - **Knife penetration.** Knives cut at their set depth up to a soil
   strength of 2 MPa and shallower beyond it; how deep a knife actually
   reaches could follow from the load on the pan and the blade's shape.

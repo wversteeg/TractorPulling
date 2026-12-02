@@ -122,6 +122,9 @@ std::optional<ParamError> pushdown_error(const Params& params) noexcept {
     if (params.pushdown_start_m < 0.0) {
         return ParamError::kPushdownStartNegative;
     }
+    if (params.pushdown_at_box_end && params.pushdown_start_m != params.box_travel_distance_m) {
+        return ParamError::kPushdownNotAtBoxEnd;
+    }
     if (params.pushdown_ramp_m <= 0.0) {
         return ParamError::kPushdownRampNotPositive;
     }
@@ -242,9 +245,35 @@ double total_mass_kg(const Params& params) noexcept {
 
 Params with_conditions(const Params& params, const Conditions& conditions) noexcept {
     Params out = params;
-    out.pushdown_start_m = conditions.pushdown_start_m.value_or(params.pushdown_start_m);
     out.box_travel_distance_m =
         conditions.box_travel_distance_m.value_or(params.box_travel_distance_m);
+    if (params.pushdown_at_box_end) {
+        return conditions.box_travel_distance_m || !conditions.pushdown_start_m
+                   ? with_pushdown_at(out, out.box_travel_distance_m)
+                   : with_pushdown_at(out, *conditions.pushdown_start_m);
+    }
+    out.pushdown_start_m = conditions.pushdown_start_m.value_or(params.pushdown_start_m);
+    return out;
+}
+
+Params with_pushdown_at(const Params& params, double start_m) noexcept {
+    Params out = params;
+    if (!params.pushdown_at_box_end) {
+        out.pushdown_start_m = std::max(start_m, 0.0);
+        return out;
+    }
+    const BoxGearbox& gearbox = params.box_gearbox;
+    if (gearbox.gears > 0) {
+        // The last gear whose travel is at most start_m, with a hair of
+        // slack so a travel exactly on a gear keeps it.
+        constexpr double kSlack = 1e-9;
+        const double gear = std::floor((start_m - gearbox.first_m) / gearbox.step_m + kSlack);
+        const double clamped = std::clamp(gear, 0.0, static_cast<double>(gearbox.gears - 1));
+        out.box_travel_distance_m = gearbox.first_m + clamped * gearbox.step_m;
+    } else if (start_m > 0.0) {
+        out.box_travel_distance_m = start_m;
+    }
+    out.pushdown_start_m = out.box_travel_distance_m;
     return out;
 }
 
@@ -258,8 +287,7 @@ Params adjusted(const Params& params, const Adjustment& adjustment, int times) n
     out.knives.count = std::clamp(params.knives.count + times * adjustment.knives, 0, kMaxKnives);
     out.knives.depth_m =
         std::clamp(params.knives.depth_m + n * adjustment.knife_depth_m, 0.0, kMaxKnifeDepth_m);
-    out.pushdown_start_m =
-        std::max(params.pushdown_start_m - n * adjustment.pushdown_earlier_m, 0.0);
+    out = with_pushdown_at(out, params.pushdown_start_m - n * adjustment.pushdown_earlier_m);
     // A box made heavier behind the wheels starts no further back than the
     // sled balances on them: further, it would tip onto its tail.
     if (out.box_mass_kg > 0.0) {

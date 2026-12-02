@@ -327,6 +327,18 @@ TEST(SledLoader, ReadsAndChecksTheGearbox) {
     }
 }
 
+// A sled without a push-down start has it come on at the box's end.
+TEST(SledLoader, NoPushdownStartMeansAtTheBoxsEnd) {
+    EXPECT_FALSE(parse_sled(kValidSled, "sled.toml").value().pushdown_at_box_end);
+    std::string text{kValidSled};
+    const std::size_t at = text.find("start_m", text.find("[sled.pushdown]"));
+    text.erase(at, text.find('\n', at) - at);
+    const auto result = parse_sled(text, "sled.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_TRUE(result.value().pushdown_at_box_end);
+    EXPECT_EQ(result.value().pushdown_start_m, result.value().box_travel_distance_m);
+}
+
 // The push-down's knives: optional, none by default, and checked.
 TEST(SledLoader, ReadsAndChecksThePushdownKnives) {
     EXPECT_EQ(parse_sled(kValidSled, "sled.toml").value().pushdown_knives.count, 0);
@@ -408,7 +420,7 @@ TEST(SledLoader, RejectsNonsenseValues) {
         {"ramp_m = 1.5", "ramp_m = 1.5\nmost_pan_share = 1.5",
          "sled.pushdown.most_pan_share: must be > 0 and at most 1"},
         {"length_m = 1.2", "length_m = 0.0", "sled.chain: length and stiffness must be > 0"},
-        {"start_m = 80.0", "", "sled.pushdown.start_m: missing or not a number"},
+        {"start_m = 80.0", "start_m = -1.0", "sled.pushdown.start_m: must not be negative"},
     }};
     for (const Case& c : cases) {
         const auto result = parse_sled(with(c.from, c.to), "sled.toml");

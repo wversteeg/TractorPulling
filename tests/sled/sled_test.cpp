@@ -392,6 +392,40 @@ TEST(Sled, KnivesCutOnlyWithThePansBackDownOrPressedDown) {
     EXPECT_NEAR(extra_full_n, 2.0 * extra_half_n, 1e-6 * extra_full_n);
 }
 
+// A push-down at the box's end follows the box gear: moving it takes the
+// gear that reaches its end there or before, and a heavier step one gear
+// earlier.
+TEST(Sled, APushdownAtTheBoxsEndFollowsTheBoxGear) {
+    Params sled = reference_params();
+    sled.box_gearbox = {.first_m = 75.0, .step_m = 5.0, .gears = 6};
+    sled.box_travel_distance_m = 90.0;
+    sled.pushdown_start_m = 90.0;
+    sled.pushdown_at_box_end = true;
+    sled.pull_off_step.pushdown_earlier_m = 5.0;
+    ASSERT_EQ(validate(sled), std::nullopt);
+    const Params moved = with_pushdown_at(sled, 83.0);
+    EXPECT_EQ(moved.box_travel_distance_m, 80.0);
+    EXPECT_EQ(moved.pushdown_start_m, 80.0);
+    EXPECT_EQ(with_pushdown_at(sled, 10.0).box_travel_distance_m, 75.0) << "first gear";
+    EXPECT_EQ(with_pushdown_at(sled, 300.0).box_travel_distance_m, 100.0) << "last gear";
+    const Params next = heavier(sled);
+    EXPECT_EQ(next.box_travel_distance_m, 85.0);
+    EXPECT_EQ(validate(next), std::nullopt);
+    EXPECT_EQ(
+        with_conditions(sled, {.pushdown_start_m = 77.0, .box_travel_distance_m = std::nullopt})
+            .pushdown_start_m,
+        75.0);
+    EXPECT_EQ(
+        with_conditions(sled, {.pushdown_start_m = std::nullopt, .box_travel_distance_m = 95.0})
+            .pushdown_start_m,
+        95.0);
+    Params wrong = sled;
+    wrong.pushdown_start_m = 70.0;
+    EXPECT_EQ(validate(wrong), ParamError::kPushdownNotAtBoxEnd);
+    EXPECT_EQ(at(sled, 89.9).pushdown, 0.0);
+    EXPECT_GT(at(sled, 91.0).pushdown, 0.0);
+}
+
 // Each pull-off step drags harder everywhere along the track, and several
 // steps more than one.
 TEST(Sled, PullOffStepsAreHeavierEverywhere) {

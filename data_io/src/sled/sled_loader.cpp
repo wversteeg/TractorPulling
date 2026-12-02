@@ -59,6 +59,8 @@ FieldError describe(sled::ParamError error) {
             return {"sled.hook", "position and height must be > 0"};
         case ParamError::kPushdownStartNegative:
             return {"sled.pushdown.start_m", "must not be negative"};
+        case ParamError::kPushdownNotAtBoxEnd:
+            return {"sled.pushdown.start_m", "must be the box's travel"};
         case ParamError::kPushdownRampNotPositive:
             return {"sled.pushdown.ramp_m", "must be > 0"};
         case ParamError::kPanHeldShareOutOfRange:
@@ -142,7 +144,10 @@ Result<sled::Params> read_sled(const toml::table& root, std::string_view source)
                 .step_m = has_gearbox ? reader.number("sled.weight_box.gearbox.step_m") : 0.0,
                 .gears = 0,  // checked below
             },
-        .pushdown_start_m = reader.number("sled.pushdown.start_m"),
+        // No start: the push-down comes on as the box reaches its end.
+        .pushdown_start_m = reader.optional_number("sled.pushdown.start_m")
+                                .value_or(reader.number("sled.weight_box.travel_distance_m")),
+        .pushdown_at_box_end = !reader.has("sled.pushdown.start_m"),
         .pushdown_ramp_m = reader.number("sled.pushdown.ramp_m"),
         .pushdown_most_pan_share =
             reader.optional_number("sled.pushdown.most_pan_share").value_or(1.0),
