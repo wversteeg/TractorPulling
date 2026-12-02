@@ -27,7 +27,6 @@ const WEIGHT := Color(0.9, 0.72, 0.1)
 # Nearly clear and colourless: the cab and the driver show through it.
 const GLASS := Color(0.92, 0.94, 0.94, 0.15)
 const LAMP := Color(1.0, 0.95, 0.75)
-const SMOKE := Color(0.16, 0.16, 0.16, 0.8)
 const DIRT := Color(0.45, 0.31, 0.19)
 const DUST := Color(0.66, 0.54, 0.42)
 # A pulling tractor's bonnet: the dark of its lower panels and grille
@@ -210,16 +209,19 @@ const DIRT_FULL_SLIP := 0.5
 const SMOKE_REFERENCE_POWER_W := 68000.0
 const SMOKE_PUFFS := 60
 const SMOKE_SIZE_MAX := 3.5
-# How black the smoke burns (soot, 0 to 1) at full fuel: some always, more
-# while the turbo lags behind the fuel (too little air), more as the load
+# How black the smoke burns (soot, 0 to 1) at full fuel: a pulling
+# engine's full fuel is rich, so mostly black already; blacker still
+# while the turbo lags behind the fuel (too little air) and as the load
 # pulls the engine down to where it burns worst.
-const SOOT_BASE := 0.3
+const SOOT_BASE := 0.7
 const SOOT_RICH := 0.5
 const SOOT_LUGGING := 0.35
-# The smoke's shade from clean (grey) to sooty (black), as a share of
-# SMOKE's; and below this fuel the stack shows nothing.
-const SMOKE_CLEAN_SHADE := 3.0
-const SMOKE_SOOTY_SHADE := 0.35
+# The smoke's colour from clean (light grey, little fuel) to sooty (jet
+# black, as a pulling engine on full fuel blows); and below this fuel the
+# stack shows nothing. Each puff thins out (to clear) as it rises, its
+# colour kept: it does not turn grey.
+const SMOKE_CLEAN := Color(0.42, 0.42, 0.43)
+const SMOKE_SOOTY := Color(0.015, 0.015, 0.015)
 const SMOKE_FROM_FUEL := 0.05
 # Speed from which the rolling tires raise dust [m/s].
 const DUST_FROM_SPEED_M_S := 0.3
@@ -1351,10 +1353,10 @@ func _add_smoke(wheelbase_m: float) -> void:
 	grow.add_point(Vector2(1.0, 3.8))
 	_smoke.scale_amount_curve = grow
 	var fade := Gradient.new()
-	fade.set_color(0, Color(SMOKE, 0.0))
-	fade.add_point(0.08, SMOKE)
-	fade.set_color(fade.get_point_count() - 1,
-			Color(SMOKE.r * 3.5, SMOKE.g * 3.5, SMOKE.b * 3.5, 0.0))
+	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+	fade.add_point(0.08, Color.WHITE)
+	fade.add_point(0.5, Color(1.0, 1.0, 1.0, 0.7))
+	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
 	_smoke.color_ramp = fade
 	_smoke.mesh = Art.puff_mesh(0.7)
 	_body.add_child(_smoke)
@@ -1576,8 +1578,7 @@ func _show_smoke(s: Dictionary) -> void:
 	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
-	var shade := lerpf(SMOKE_CLEAN_SHADE, SMOKE_SOOTY_SHADE, black)
-	_smoke.color = Color(shade, shade, shade, thick)
+	_smoke.color = Color(SMOKE_CLEAN.lerp(SMOKE_SOOTY, black), thick)
 	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * sqrt(smoke_size)
 
 

@@ -865,6 +865,10 @@ func _check_smoke() -> void:
 			and TractorView.soot(1.0, 0.0, 1.0) <= 1.0
 			and TractorView.soot(1.0, 0.0, 0.0, false) == TractorView.soot(1.0, 1.0, 0.0),
 			"the smoke blacker with the fuel, the turbo lagging and the engine lugging")
+	# Full fuel, the boost up: jet black, as a pulling engine blows.
+	var full_fuel := TractorView.SMOKE_CLEAN.lerp(TractorView.SMOKE_SOOTY,
+			TractorView.soot(1.0, 1.0, 0.0))
+	_expect(full_fuel.v < 0.15, "full fuel smokes black: %.2f" % full_fuel.v)
 	_expect(TractorView.smoke_size_of(0.0) == 1.0
 			and TractorView.smoke_size_of(68000.0) == 1.0
 			and TractorView.smoke_size_of(585000.0) > 2.5
