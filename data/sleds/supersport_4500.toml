@@ -7,8 +7,8 @@
 base = "pulling_sled.toml"
 
 [sled.weight_box]
-mass_kg = 5000.0
-start_ahead_of_wheels_m = -0.75
+mass_kg = 12000.0
+start_ahead_of_wheels_m = -0.3
 
 # No push-down start: it comes on as the box reaches the end of its travel
 # (set by the box gear), quickly, taking the pan to half the sled.
@@ -20,3 +20,7 @@ start_ahead_of_wheels_m = -0.75
 count = 6
 depth_m = 0.05
 width_m = 0.05
+
+# Set as heavy as the operator would make it after the test pulls.
+[sled.knives]
+count = 18

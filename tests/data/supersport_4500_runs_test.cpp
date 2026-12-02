@@ -56,14 +56,18 @@ constexpr double kLine_m = 100.0;
 constexpr double kMiddleFrom_m = 40.0;
 constexpr double kMiddleUntil_m = 60.0;
 
-// The class's reference tractor (fully built on the stock turbo, the 9.0 l
-// on the pulling final drive) in `gear`, as the reference driver drives
-// it, pulling the top level's sled on `on`.
+// The class's reference tractor (fully built, the 9.0 l on the pulling
+// final drive) on a top rival's 6 bar turbo, in `gear`, as the reference
+// driver drives it, pulling the top level's sled on `on`.
 TopPull top_pull(const char* on, int gear) {
+    constexpr double kTopBoost_pa = 6.0e5;
     const data::SeasonDefinition d = top_season();
     const data::EventDefinition& e = d.event;
     Puller puller = e.reference;
     puller.driver.gear = gear;
+    const auto boosted = engine::with_boost_pressure(puller.tractor.engine, kTopBoost_pa);
+    EXPECT_TRUE(boosted.has_value());
+    puller.tractor.engine = boosted.value_or(puller.tractor.engine);
     const Venue venue = data::venue(e.sled, track(on));
     const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);
     const auto model =
@@ -104,10 +108,10 @@ TopPull top_pull(const char* on, int gear) {
 // A top Supersport 4.5 t pull, as a video of the class's strongest tractor
 // shows it: a full pull about 12 to 13 s after the sled first moved, over
 // 30 km/h through the middle of the track. The class's fully built
-// reference tractor, on its stock turbo, full-pulls the top level's sled
-// on the clay-sand and the firm loam in 5th about as quickly.
+// reference tractor, on a top rival's turbo, full-pulls the top level's sled
+// on the clay-sand and the firm loam in 6th about as quickly.
 TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
-    constexpr int kGear = 5;
+    constexpr int kGear = 6;
     constexpr double kQuickest_s = 10.5;
     constexpr double kSlowest_s = 14.0;
     constexpr double kGround_kmh = 30.0;
