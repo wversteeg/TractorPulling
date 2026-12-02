@@ -27,7 +27,6 @@ const WEIGHT := Color(0.9, 0.72, 0.1)
 # Nearly clear and colourless: the cab and the driver show through it.
 const GLASS := Color(0.92, 0.94, 0.94, 0.15)
 const LAMP := Color(1.0, 0.95, 0.75)
-const SMOKE := Color(0.16, 0.16, 0.16, 0.8)
 const DIRT := Color(0.45, 0.31, 0.19)
 const DUST := Color(0.66, 0.54, 0.42)
 # A pulling tractor's bonnet: the dark of its lower panels and grille
@@ -210,16 +209,30 @@ const DIRT_FULL_SLIP := 0.5
 const SMOKE_REFERENCE_POWER_W := 68000.0
 const SMOKE_PUFFS := 60
 const SMOKE_SIZE_MAX := 3.5
-# How black the smoke burns (soot, 0 to 1) at full fuel: some always, more
-# while the turbo lags behind the fuel (too little air), more as the load
-# pulls the engine down to where it burns worst.
-const SOOT_BASE := 0.3
-const SOOT_RICH := 0.5
-const SOOT_LUGGING := 0.35
-# The smoke's shade from clean (grey) to sooty (black), as a share of
-# SMOKE's; and below this fuel the stack shows nothing.
-const SMOKE_CLEAN_SHADE := 3.0
-const SMOKE_SOOTY_SHADE := 0.35
+# How black the smoke burns (soot, 0 to 1) at full fuel: a pulling
+# engine's full fuel is rich, so mostly black already; blacker still
+# while the turbo lags behind the fuel (too little air) and as the load
+# pulls the engine down to where it burns worst. The two share what is
+# left above the base (SOOT_RICH + SOOT_LUGGING = 1), so each still
+# darkens it, together up to all black.
+const SOOT_BASE := 0.7
+const SOOT_RICH := 0.6
+const SOOT_LUGGING := 0.4
+# Soot is the fuel burnt in all, not its share: an engine of the reference
+# power (the farm stock class's) burns little, so its smoke stays grey
+# (this share of the soot); the most powerful engines' (SMOKE_SIZE_MAX)
+# all of it. Between them as the smoke's size (smoke_size_of()).
+const SOOT_SMALL_ENGINE := 0.25
+# A bigger engine blows its smoke out harder, so higher: the puffs leave
+# the stack this much faster per unit of the smoke's size (as a power of
+# it), a pulling engine's column standing high over the track.
+const SMOKE_PRESSURE_POWER := 1.0
+# The smoke's colour from clean (light grey, little fuel) to sooty (jet
+# black, as a pulling engine on full fuel blows); and below this fuel the
+# stack shows nothing. Each puff thins out (to clear) as it rises, its
+# colour kept: it does not turn grey.
+const SMOKE_CLEAN := Color(0.42, 0.42, 0.43)
+const SMOKE_SOOTY := Color(0.015, 0.015, 0.015)
 const SMOKE_FROM_FUEL := 0.05
 # Speed from which the rolling tires raise dust [m/s].
 const DUST_FROM_SPEED_M_S := 0.3
@@ -1351,10 +1364,10 @@ func _add_smoke(wheelbase_m: float) -> void:
 	grow.add_point(Vector2(1.0, 3.8))
 	_smoke.scale_amount_curve = grow
 	var fade := Gradient.new()
-	fade.set_color(0, Color(SMOKE, 0.0))
-	fade.add_point(0.08, SMOKE)
-	fade.set_color(fade.get_point_count() - 1,
-			Color(SMOKE.r * 3.5, SMOKE.g * 3.5, SMOKE.b * 3.5, 0.0))
+	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+	fade.add_point(0.08, Color.WHITE)
+	fade.add_point(0.5, Color(1.0, 1.0, 1.0, 0.7))
+	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
 	_smoke.color_ramp = fade
 	_smoke.mesh = Art.puff_mesh(0.7)
 	_body.add_child(_smoke)
@@ -1371,7 +1384,7 @@ func _size_smoke(size: float) -> void:
 	var grow := sqrt(size)
 	_smoke.scale_amount_min = 0.7 * grow
 	_smoke.scale_amount_max = 1.1 * grow
-	_smoke.initial_velocity_min = 1.5 * grow
+	_smoke.initial_velocity_min = 1.5 * pow(size, SMOKE_PRESSURE_POWER)
 
 
 # How much more smoke than the reference engine's an engine of
@@ -1382,14 +1395,24 @@ static func smoke_size_of(max_net_power_w: float) -> float:
 			SMOKE_SIZE_MAX)
 
 
-# How black the smoke is, 0 (clean) to 1: the fuel burnt, the more so with
-# too little boost for it (an engine with a `turbo` only: one without
+# How black the smoke is, 0 (clean) to 1: the fuel burnt (its share, `fuel`,
+# of an engine `size` times the reference's, smoke_size_of()), the more so
+# with too little boost for it (an engine with a `turbo` only: one without
 # never had more air to wait for) and the engine lugging (0 to 1, from its
-# rated speed down to the stall).
-static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true) -> float:
+# rated speed down to the stall). A small engine's smoke stays grey, a big
+# pulling engine's goes jet black.
+static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true,
+		size: float = SMOKE_SIZE_MAX) -> float:
 	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
-	return clampf(clampf(fuel, 0.0, 1.0) * (SOOT_BASE + SOOT_RICH * lagging
-			+ SOOT_LUGGING * clampf(lugging, 0.0, 1.0)), 0.0, 1.0)
+	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0,
+			clampf(inverse_lerp(1.0, SMOKE_SIZE_MAX, size), 0.0, 1.0))
+	var worse := SOOT_RICH * lagging + SOOT_LUGGING * clampf(lugging, 0.0, 1.0)
+	return clampf(fuel, 0.0, 1.0) * (SOOT_BASE + (1.0 - SOOT_BASE) * worse) * engine
+
+
+# The smoke's colour as black as `black` (soot(), 0 to 1).
+static func smoke_colour(black: float) -> Color:
+	return SMOKE_CLEAN.lerp(SMOKE_SOOTY, clampf(black, 0.0, 1.0))
 
 
 func _add_dirt(side_m: float, axle_height_m: float) -> void:
@@ -1572,13 +1595,12 @@ func _show_smoke(s: Dictionary) -> void:
 	var running: bool = s["engine_running"]
 	var omega: float = s["engine_omega_rad_s"]
 	var lugging := clampf((_rated_rad_s - omega) / maxf(_rated_rad_s - _stall_rad_s, 1.0), 0.0, 1.0)
-	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo)
+	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo, smoke_size)
 	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
-	var shade := lerpf(SMOKE_CLEAN_SHADE, SMOKE_SOOTY_SHADE, black)
-	_smoke.color = Color(shade, shade, shade, thick)
-	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * sqrt(smoke_size)
+	_smoke.color = Color(TractorView.smoke_colour(black), thick)
+	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * pow(smoke_size, SMOKE_PRESSURE_POWER)
 
 
 static func _box_mesh(size: Vector3) -> BoxMesh:
