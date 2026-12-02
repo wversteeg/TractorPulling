@@ -338,6 +338,29 @@ TEST(Sled, AHeldPanStartsLighterAndDropsAtThePushdown) {
     EXPECT_NEAR(at(held, full_m).pan_n, at(flat, full_m).pan_n, 1e-6) << "dropped";
 }
 
+// With a trip set, the box passing it drops the pan before the push-down:
+// held until the trip, on the track kPanDrop_m later; the box gear moves
+// where on the track that is.
+TEST(Sled, TheBoxTripsTheHeldPanDown) {
+    const Params flat = pivot_on_the_track();
+    Params held = flat;
+    held.pan_held_share = 0.4;
+    held.pan_trip_share = 0.5;
+    ASSERT_EQ(validate(held), std::nullopt);
+    const double trip_m = held.pan_trip_share * held.box_travel_distance_m;
+    ASSERT_LT(trip_m + kPanDrop_m, held.pushdown_start_m);
+    EXPECT_NEAR(at(held, trip_m).pan_n, 0.6 * at(flat, trip_m).pan_n, 1e-6) << "held";
+    const double after_m = trip_m + kPanDrop_m;
+    EXPECT_NEAR(at(held, after_m).pan_n, at(flat, after_m).pan_n, 1e-6) << "dropped";
+    EXPECT_GT(at(held, after_m).resistance_n, at(held, trip_m).resistance_n);
+    Params slower_box = held;
+    slower_box.box_travel_distance_m += 10.0;
+    EXPECT_LT(at(slower_box, after_m).pan_n, at(held, after_m).pan_n) << "not yet tripped";
+    Params wrong = held;
+    wrong.pan_trip_share = 1.1;
+    EXPECT_EQ(validate(wrong), ParamError::kPanTripShareOutOfRange);
+}
+
 // Each pull-off step drags harder everywhere along the track, and several
 // steps more than one.
 TEST(Sled, PullOffStepsAreHeavierEverywhere) {

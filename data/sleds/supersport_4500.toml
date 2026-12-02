@@ -12,4 +12,8 @@ start_ahead_of_wheels_m = -0.75
 
 # The push-down from 70 m takes the pan to half the sled (the base's).
 [sled.pushdown]
+# Until the box passes a bolt 60 % along its travel, the cylinders hold the
+# pan's back up and half its load rides on the wheels; then the pan drops.
+pan_held_share = 0.5
+pan_trip_share = 0.6
 start_m = 70.0

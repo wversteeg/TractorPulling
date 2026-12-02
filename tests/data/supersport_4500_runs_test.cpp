@@ -145,8 +145,8 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
         const char* track;
         int heavier;
     };
-    for (const Day day : {Day{.track = "firm_loam.toml", .heavier = 16},
-                          Day{.track = "dry_hard_clay.toml", .heavier = 17}}) {
+    for (const Day day : {Day{.track = "firm_loam.toml", .heavier = 17},
+                          Day{.track = "dry_hard_clay.toml", .heavier = 19}}) {
         const Venue venue = data::venue(e.sled, track(day.track));
         const sled::Params sled = sled::heavier(venue.sled, day.heavier);
         const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);

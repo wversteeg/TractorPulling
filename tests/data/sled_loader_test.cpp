@@ -327,6 +327,22 @@ TEST(SledLoader, ReadsAndChecksTheGearbox) {
     }
 }
 
+// Where the box trips the held pan down: optional, none by default, and
+// checked.
+TEST(SledLoader, ReadsAndChecksThePansTrip) {
+    EXPECT_EQ(parse_sled(kValidSled, "sled.toml").value().pan_trip_share, 0.0);
+    std::string trip{kValidSled};
+    trip.replace(trip.find("[sled.pushdown]\n"), 16, "[sled.pushdown]\npan_trip_share = 0.6\n");
+    const auto result = parse_sled(trip, "sled.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_DOUBLE_EQ(result.value().pan_trip_share, 0.6);
+    trip.replace(trip.find("pan_trip_share = 0.6"), 20, "pan_trip_share = 1.5");
+    const auto refused = parse_sled(trip, "sled.toml");
+    ASSERT_FALSE(refused.ok());
+    EXPECT_NE(refused.error().message.find("sled.pushdown.pan_trip_share"), std::string::npos)
+        << refused.error().message;
+}
+
 // The pan held up at its back until the push-down: optional, none by
 // default, and checked.
 TEST(SledLoader, ReadsAndChecksThePanHeldUp) {

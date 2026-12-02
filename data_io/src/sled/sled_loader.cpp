@@ -63,6 +63,8 @@ FieldError describe(sled::ParamError error) {
             return {"sled.pushdown.ramp_m", "must be > 0"};
         case ParamError::kPanHeldShareOutOfRange:
             return {"sled.pushdown.pan_held_share", "must be at least 0 and below 1"};
+        case ParamError::kPanTripShareOutOfRange:
+            return {"sled.pushdown.pan_trip_share", "must be from 0 to 1"};
         case ParamError::kBreakawayOutOfRange:
             return {"sled.breakaway_ratio", "must be at least 1"};
         case ParamError::kPushdownShareOutOfRange:
@@ -141,6 +143,7 @@ Result<sled::Params> read_sled(const toml::table& root, std::string_view source)
             reader.optional_number("sled.pushdown.most_pan_share").value_or(1.0),
         // Optional: a pan held up at its back until the push-down.
         .pan_held_share = reader.optional_number("sled.pushdown.pan_held_share").value_or(0.0),
+        .pan_trip_share = reader.optional_number("sled.pushdown.pan_trip_share").value_or(0.0),
         // Optional: a sled that breaks away no harder than it rolls.
         .breakaway_ratio = reader.optional_number("sled.breakaway_ratio").value_or(1.0),
         .pan_friction_coefficient = reader.number("sled.pan_friction_coefficient"),

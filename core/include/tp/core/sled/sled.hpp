@@ -66,6 +66,10 @@ struct BoxGearbox {
 
 inline constexpr int kMaxBoxGears = 16;
 
+/// Sled travel over which the pan's back drops once tripped: the
+/// hydraulics let go at once; a short ramp keeps the step stable [m].
+inline constexpr double kPanDrop_m = 1.0;
+
 inline constexpr int kMaxKnives = 24;
 /// Knives deeper than this would dig the pan in: a data error [m].
 inline constexpr double kMaxKnifeDepth_m = 0.15;
@@ -189,6 +193,12 @@ struct Params {
     /// push-down engages the pan drops onto the track ("de sleepvoet
     /// valt"). 0 holds nothing.
     double pan_held_share = 0.0;
+    /// Where the box trips the cylinders' hold, a share of its travel from
+    /// its start: a bolt under the box opens the hydraulics as it passes,
+    /// and the pan's back drops onto the track over kPanDrop_m of travel.
+    /// The point is fixed on the sled, so the box gear sets where on the
+    /// track the pan drops. 0: no trip, the pan drops with the push-down.
+    double pan_trip_share = 0.0;
     /// At rest the sled holds against this many times what it drags moving
     /// with the chain pulling as it pulls now (static friction: its wheels
     /// sunk in, its pan settled in the soil), every time it starts from a
@@ -253,6 +263,7 @@ enum class ParamError : std::uint8_t {
     /// The share of the pan's load held up until the push-down is not in
     /// [0, 1).
     kPanHeldShareOutOfRange,
+    kPanTripShareOutOfRange,
     /// The breakaway ratio below 1.
     kBreakawayOutOfRange,
     kPanFrictionOutOfRange,
