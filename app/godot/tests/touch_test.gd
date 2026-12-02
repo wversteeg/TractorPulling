@@ -264,9 +264,13 @@ func _play() -> void:
 	_expect(time_s > 1.0 and float(run.get_snapshot()["time_s"]) >= time_s,
 			"a touch slid off again does nothing")
 
-	# Again: back to the start, in neutral with the throttle closed.
+	# Again: the pit board first, its Back to the menu; Pull from it
+	# starts again, in neutral with the throttle closed.
 	_tap(controls.restart_button)
 	await _frames(2)
+	_expect(setup.visible and setup.back_button.visible and not controls.visible,
+			"again: the pit board, with Back")
+	await _pull_again()
 	s = run.get_snapshot()
 	_expect(float(s["time_s"]) < 0.1, "a new run: %s s" % s["time_s"])
 	_expect(controls.gear == 0 and controls.throttle() == 0.0, "the controls are reset")
@@ -649,6 +653,7 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	_gravity = Vector3(0.0, 0.0, G_M_S2)
 	_tap(controls.restart_button)
 	await _frames(2)
+	await _pull_again()
 	_expect(absf(controls.steering()) < 1e-6, "flat at Pull: straight ahead")
 	_gravity = _tilted(20.0)
 	_expect(absf(controls.steering()) < 1e-6, "lifted to 20°: still straight ahead: %s"
@@ -670,3 +675,9 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	_tap(setup.pull_button)
 	await _frames(2)
 	_expect(not controls.tilt and controls.steering_slider.visible, "back to the slider")
+
+
+# From the pit board "Again" opened: Pull, a new practice pull.
+func _pull_again() -> void:
+	_tap((_pull.get("setup_screen") as SetupScreen).pull_button)
+	await _frames(2)

@@ -129,6 +129,8 @@ First get something working, then give it more possibilities. In order:
 ## Build and test
 
 ```bash
+# The debug and asan-ubsan test presets leave out the balance tests (label
+# `balance`: whole events and seasons); release runs them
 cmake --preset debug && cmake --build --preset debug
 ctest --preset debug --output-on-failure
 

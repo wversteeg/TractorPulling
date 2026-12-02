@@ -24,10 +24,10 @@ readonly root
 # shellcheck source=scripts/android_device.sh
 source "${root}/scripts/android_device.sh"
 
-push_to_device "${build}" tests/tp_core_tests tests/tp_data_tests tests/tp_alloc_tests tools/tp_pull
+push_to_device "${build}" tests/tp_core_tests tests/tp_data_tests tests/tp_balance_tests tests/tp_alloc_tests tools/tp_pull
 
 status=0
-for suite in tp_core_tests tp_data_tests tp_alloc_tests; do
+for suite in tp_core_tests tp_data_tests tp_balance_tests tp_alloc_tests; do
     echo "== ${suite}"
     run_on_device "./${suite} --gtest_brief=1" || status=1
 done
