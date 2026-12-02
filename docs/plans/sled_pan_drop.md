@@ -22,8 +22,10 @@ the rear wheels.
 ## Steps (one PR, each a commit with tests)
 
 1. **Pan held up until the trip point (core `sled`).** Replace
-   `pan_held_share` with a trip point in the box's travel,
-   `pan_trip_box_m` (data in m). Before the trip the rear wheels carry the
+   `pan_held_share` with a trip point fixed on the sled, at a share of the
+   box's travel from the back (`pan_trip_share`, about 0.6). The distance
+   pulled when the pan drops follows from the box gear (the box reaches the
+   trip point sooner in a faster gear). Before the trip the rear wheels carry the
    pan's back and only the pan's front rests on the track, with no knives
    in the soil. After the trip the pan's load ramps in over `pan_drop_m`
    (about 1 m, a short ramp so the step stays stable). Physics test: drag
@@ -34,8 +36,8 @@ the rear wheels.
    reach the whole sled, so the rear wheels lift and carry nothing (the
    wheel load is clamped at 0). Remove `pushdown_most_pan_share` or let it
    reach 1.
-3. **The operator's settings in data:** trip point, box gear, box start
-   position (the start stops). The sled operator in events uses them in
+3. **The operator's settings in data:** box gear and box start position
+   (the start stops); the trip point is part of the sled. The sled operator in events uses them in
    place of today's push-down distance.
 4. **Wheelspin on wet ground (core `tire`).** Moist soil smears sooner:
    scale the puller tire's `fall_speed_m_s` down with moisture, so on wet
@@ -49,8 +51,7 @@ the rear wheels.
    shows the pan dropping. Requirements (sled entries), the sled class and
    sequence diagrams, `docs/future_improvements.md`.
 
-## Open points for the owner
+## Decided
 
-- The default trip point: halfway through the box's travel (about 45 m)?
-- Should the player see or set the trip point (it is the operator's
-  setting, normally not the puller's)?
+- The trip point is fixed on the sled, about 60 % of the box's travel from
+  the back; where the pan drops on the track depends on the box gear.
