@@ -355,10 +355,16 @@ TEST(Sled, TheBoxTripsTheHeldPanDown) {
     EXPECT_GT(at(held, after_m).resistance_n, at(held, trip_m).resistance_n);
     Params slower_box = held;
     slower_box.box_travel_distance_m += 10.0;
-    EXPECT_LT(at(slower_box, after_m).pan_n, at(held, after_m).pan_n) << "not yet tripped";
+    Params slower_flat = flat;
+    slower_flat.box_travel_distance_m = slower_box.box_travel_distance_m;
+    EXPECT_NEAR(at(slower_box, after_m).pan_n, 0.6 * at(slower_flat, after_m).pan_n, 1e-6)
+        << "not yet tripped";
     Params wrong = held;
     wrong.pan_trip_share = 1.1;
     EXPECT_EQ(validate(wrong), ParamError::kPanTripShareOutOfRange);
+    wrong = flat;
+    wrong.pan_trip_share = 0.5;
+    EXPECT_EQ(validate(wrong), ParamError::kPanTripShareOutOfRange) << "a trip holding nothing";
 }
 
 // Each pull-off step drags harder everywhere along the track, and several

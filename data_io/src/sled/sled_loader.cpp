@@ -64,7 +64,8 @@ FieldError describe(sled::ParamError error) {
         case ParamError::kPanHeldShareOutOfRange:
             return {"sled.pushdown.pan_held_share", "must be at least 0 and below 1"};
         case ParamError::kPanTripShareOutOfRange:
-            return {"sled.pushdown.pan_trip_share", "must be from 0 to 1"};
+            return {"sled.pushdown.pan_trip_share",
+                    "must be from 0 to 1, and needs pan_held_share above 0"};
         case ParamError::kBreakawayOutOfRange:
             return {"sled.breakaway_ratio", "must be at least 1"};
         case ParamError::kPushdownShareOutOfRange:

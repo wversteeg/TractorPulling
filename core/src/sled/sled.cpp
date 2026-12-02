@@ -131,7 +131,8 @@ std::optional<ParamError> pushdown_error(const Params& params) noexcept {
     if (params.pan_held_share < 0.0 || params.pan_held_share >= 1.0) {
         return ParamError::kPanHeldShareOutOfRange;
     }
-    if (params.pan_trip_share < 0.0 || params.pan_trip_share > 1.0) {
+    if (params.pan_trip_share < 0.0 || params.pan_trip_share > 1.0 ||
+        (params.pan_trip_share > 0.0 && params.pan_held_share <= 0.0)) {
         return ParamError::kPanTripShareOutOfRange;
     }
     if (params.breakaway_ratio < 1.0) {

@@ -332,7 +332,8 @@ TEST(SledLoader, ReadsAndChecksTheGearbox) {
 TEST(SledLoader, ReadsAndChecksThePansTrip) {
     EXPECT_EQ(parse_sled(kValidSled, "sled.toml").value().pan_trip_share, 0.0);
     std::string trip{kValidSled};
-    trip.replace(trip.find("[sled.pushdown]\n"), 16, "[sled.pushdown]\npan_trip_share = 0.6\n");
+    trip.replace(trip.find("[sled.pushdown]\n"), 16,
+                 "[sled.pushdown]\npan_held_share = 0.5\npan_trip_share = 0.6\n");
     const auto result = parse_sled(trip, "sled.toml");
     ASSERT_TRUE(result.ok()) << result.error().message;
     EXPECT_DOUBLE_EQ(result.value().pan_trip_share, 0.6);

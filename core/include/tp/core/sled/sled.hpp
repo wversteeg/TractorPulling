@@ -263,6 +263,8 @@ enum class ParamError : std::uint8_t {
     /// The share of the pan's load held up until the push-down is not in
     /// [0, 1).
     kPanHeldShareOutOfRange,
+    /// The trip's share of the box's travel is not in [0, 1], or a trip is
+    /// set on a sled that holds none of the pan up.
     kPanTripShareOutOfRange,
     /// The breakaway ratio below 1.
     kBreakawayOutOfRange,
