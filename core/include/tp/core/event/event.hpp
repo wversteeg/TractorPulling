@@ -331,7 +331,9 @@ inline constexpr int kMostPracticeSteps = 15;
 /// event: heavier as for a pull-off (sled::heavier(): the pull-off step's
 /// weight in the box and knives), lighter as after a short test pull (the
 /// knives out and the push-down a step's worth, Rules::step_m, later;
-/// once those are used up, weight out of the box).
+/// once those are used up, weight out of the box, as much a share each
+/// step as the operator takes, with no floor). Always taken from the
+/// operator's setting: a step heavier and one lighter are not inverses.
 [[nodiscard]] sled::Params practice_sled(const sled::Params& sled, const Rules& rules,
                                          int steps) noexcept;
 
