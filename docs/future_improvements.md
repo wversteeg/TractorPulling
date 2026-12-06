@@ -792,3 +792,10 @@ The breakaway (`sled::Params::breakaway_ratio`) is a fixed ratio of the
 sled's drag moving; real static friction differs between the pan, the
 knives and the sunk wheels. It drops to the rolling resistance in one step
 once the sled moves (stick-slip).
+
+- **Planetary hub reduction.** A component tractor (the Supersport 4.5 t's
+  8.36 l on puller tires) has its final reduction in the wheel hubs: the
+  axle shafts carry less torque and spin faster. The driveline lumps the
+  final drive's ratio and inertia at the wheel (`final_drive_ratio`,
+  `output_inertia_kg_m2`), which is the same for the pull; shaft loads and
+  a broken axle are not modelled.

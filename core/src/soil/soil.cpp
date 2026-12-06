@@ -43,6 +43,12 @@ constexpr double kSandDigFallOff = 0.15;
 constexpr double kSmearStartMoisture = 0.18;
 constexpr double kSmearMoistureRange = 0.10;
 constexpr double kMaxSmearFallOff = 0.3;
+// How the track holds grip at high slip speed (Surface::spin_hold): its
+// clay, once moist enough to be plastic, binds it; sand and dry, crumbling
+// clay hold kLooseSpinHold of the tread's own fall.
+constexpr double kLooseSpinHold = 0.3;
+constexpr double kBindingMoisture = 0.06;
+constexpr double kBindingMoistureRange = 0.08;
 
 double lerp(double from, double to, double t) noexcept {
     return from + t * (to - from);
@@ -97,9 +103,13 @@ Surface surface(const Composition& composition) noexcept {
     const double fall_off =
         kBaseFallOff + kSandDigFallOff * (1.0 - clay) + kMaxSmearFallOff * clay * smear;
 
+    const double binding = clay * ramp(moisture, kBindingMoisture, kBindingMoistureRange);
+    const double hold = kLooseSpinHold + ((1.0 - kLooseSpinHold) * binding);
+
     return {.cone_index_pa = std::min(strength_pa, kMaxConeIndex_pa),
             .grip_factor = grip,
-            .spin_fall_off = fall_off};
+            .spin_fall_off = fall_off,
+            .spin_hold = hold};
 }
 
 }  // namespace tp::soil

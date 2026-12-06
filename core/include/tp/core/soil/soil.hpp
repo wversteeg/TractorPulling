@@ -43,6 +43,12 @@ struct Surface {
     /// Share of grip lost at full wheelspin: tires smear wet clay and dig
     /// into sand.
     double spin_fall_off = 0.0;
+    /// How well the track holds a tread's grip at high slip speed, in
+    /// (0, 1]: a tough, moist clay holds together under the bars (1: the
+    /// tread's own fall, TractionCurve::fall_speed_m_s); a loose or
+    /// crumbling one lets the bars mill through and throw it out, so the
+    /// grip falls away over a shorter slip speed (that times this).
+    double spin_hold = 1.0;
     /// Scale on what the sled's pan and knives drag through it, 1 where
     /// the soil is as its make-up says: above 1 on a hard spot along the
     /// track (track::HardSpots), a firmer seam or clods the knives bite
