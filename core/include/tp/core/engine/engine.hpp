@@ -74,6 +74,13 @@ struct ChargeAir {
     /// water_cooling_max_k × kAirHeatCapacity_j_per_kg_k /
     /// kWaterEvaporation_j_per_kg.
     double drowned_torque_per_water = 0.0;
+    /// The fuel map's charge-air limit: a map tuned for this much power
+    /// holds it only while the charge air stays below map_limit_k; above,
+    /// the exhaust would run too hot, and the map takes back
+    /// map_derate_per_k of the torque per kelvin over. A colder intake (an
+    /// ice-water intercooler) lets a stronger map run. 0: no limit [K, 1/K].
+    double map_limit_k = 0.0;
+    double map_derate_per_k = 0.0;
 };
 
 /// Water's heat of evaporation, and air's heat capacity at constant

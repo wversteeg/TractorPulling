@@ -61,6 +61,12 @@ core_time_constant_s = 15.0
 water_share = 1.0                  # of the most that evaporates
 water_cooling_max_k = 30.0
 drowned_torque_per_water = 4.0      # [1/(kg/kg)]: 5 % less torque at twice the right water
+# The fuel map is tuned for this power with charge air up to 60 °C; hotter,
+# the exhaust would run too hot and the map backs off 0.4 % a kelvin. On
+# 7 bar an air-to-air intercooler runs the air to about 110 °C, a fifth less
+# torque; ice water keeps it near 50 °C, so the full map runs.
+map_limit_c = 60.0
+map_derate_per_k = 0.004
 # A water-cooled intercooler (the garage's coolant_c): its tank holds 60 kg
 # of water, the core of its own about 15 kJ/K (some 17 kg of aluminium), so
 # with the tank the core warms about 17 times slower; with ice in the

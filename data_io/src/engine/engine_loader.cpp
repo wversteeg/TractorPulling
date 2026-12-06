@@ -132,6 +132,12 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
                 reader.optional_number("engine.charge_air.water_cooled_effectiveness")
                     .value_or(0.0),
             .drowned_torque_per_water = reader.number("engine.charge_air.drowned_torque_per_water"),
+            .map_limit_k =
+                reader.has("engine.charge_air.map_limit_c")
+                    ? reader.number("engine.charge_air.map_limit_c") + units::kZeroCelsius_k
+                    : 0.0,
+            .map_derate_per_k =
+                reader.optional_number("engine.charge_air.map_derate_per_k").value_or(0.0),
         };
     }
     if (const std::optional<LoadError>& error = reader.error()) {
