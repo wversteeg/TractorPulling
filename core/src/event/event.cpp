@@ -44,8 +44,13 @@ sled::Params lighter(const sled::Params& sled, int steps, double step_m, double 
     sled::Params out = sled;
     for (int i = 0; i < steps; ++i) {
         const bool knives_left = step.knives > 0 && out.knives.count > 0;
+        // A push-down at the box's end moves a gear at a time: none past
+        // the last gear.
+        const bool pushdown_moves =
+            sled::with_pushdown_at(out, out.pushdown_start_m + step_m).pushdown_start_m >
+            out.pushdown_start_m;
         const bool pushdown_in_play =
-            out.pushdown_start_m < end_m && field_stops_m >= out.pushdown_start_m;
+            pushdown_moves && out.pushdown_start_m < end_m && field_stops_m >= out.pushdown_start_m;
         if (knives_left || pushdown_in_play) {
             // The push-down moves only where the field gets to it.
             out = sled::adjusted(

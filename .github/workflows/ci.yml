@@ -482,8 +482,9 @@ jobs:
   export:
     name: export
     needs: [godot, android, windows-build, web]
-    # Also when a test fails elsewhere: every job keeps its extension
-    # before testing, so a pull request always has a game to try.
+    # Also when the Android or web tests fail (those jobs keep their
+    # extensions before testing), so a pull request has a game to try; the
+    # Linux and Windows builds must pass, the Linux one with its Godot runs.
     if: ${{ !cancelled() && needs.godot.result == 'success' && needs.windows-build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20

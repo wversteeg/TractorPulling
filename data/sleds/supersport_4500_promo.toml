@@ -11,7 +11,7 @@ mass_kg = 7000.0
 start_ahead_of_wheels_m = -0.4
 
 # No push-down start: it comes on as the box reaches the end of its travel
-# (set by the box gear), quickly, taking the pan to half the sled.
+# (set by the box gear), quickly, taking the pan to 65 % of the sled.
 [sled.pushdown]
 most_pan_share = 0.65
 

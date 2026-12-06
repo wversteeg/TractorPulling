@@ -263,8 +263,6 @@ ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double core_k
             .drowned_share = std::max(1.0 - (c.drowned_torque_per_water * excess_per_air), 0.0)};
 }
 
-}  // namespace
-
 // The share of its torque the fuel map holds at this charge air: all of it
 // below the map's limit, less per kelvin above it.
 double map_share(const ChargeAir& c, double charge_k) noexcept {
@@ -273,6 +271,8 @@ double map_share(const ChargeAir& c, double charge_k) noexcept {
     }
     return std::clamp(1.0 - (c.map_derate_per_k * (charge_k - c.map_limit_k)), 0.0, 1.0);
 }
+
+}  // namespace
 
 ChargeAirAt charge_air_at(const ChargeAir& c, double pressure_ratio, double core_k) noexcept {
     return charge_air_with(c, isentropic_ratio(pressure_ratio), core_k);

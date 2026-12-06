@@ -273,8 +273,11 @@ Traction traction(const Params& params, const Footing& footing, double wheel_sur
                 1.0);
             const double fast_spin_grip =
                 curve.fast_spin_grip + ((1.0 - curve.fast_spin_grip) * spared);
-            const SpinShare spin = rise_and_fall(curve, curve.fall_speed_m_s * surface.spin_hold,
-                                                 fast_spin_grip, slip_speed_m_s);
+            // A surface holds at least as loosely as kLooseSpinHold: the
+            // fall's length never reaches 0.
+            const SpinShare spin = rise_and_fall(
+                curve, curve.fall_speed_m_s * std::max(surface.spin_hold, soil::kLooseSpinHold),
+                fast_spin_grip, slip_speed_m_s);
             share = spin.share;
             change_n_per_m_s = std::abs(unscaled_n) * spin.per_slip_speed;
         } else {

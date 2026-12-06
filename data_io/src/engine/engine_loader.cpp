@@ -146,6 +146,13 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
     if (!torque_curve) {
         return detail::make_error(source, "engine.torque_curve", "invalid");
     }
+    // The map's limit and what it gives back above it go together: either
+    // alone would be silently ignored.
+    if (reader.has("engine.charge_air.map_limit_c") !=
+        reader.has("engine.charge_air.map_derate_per_k")) {
+        return detail::make_error(source, "engine.charge_air.map_limit_c",
+                                  "needs map_derate_per_k with it, and the other way round");
+    }
     // Out of range or not whole: validate() names it, from a value it
     // rejects.
     const int whole_cylinders =

@@ -104,6 +104,20 @@ drowned_torque_per_water = 4.0)";
     spoilt.replace(spoilt.find("compressor_efficiency = 0.72"), 28, "compressor_efficiency = 1.5");
     EXPECT_NE(error_of(with("full_boost_rpm = 1600", spoilt)).find("engine.charge_air"),
               std::string::npos);
+    const auto map_limit = parse_engine(
+        with("full_boost_rpm = 1600", section + "\nmap_limit_c = 60.0\nmap_derate_per_k = 0.006"),
+        "test.toml");
+    ASSERT_TRUE(map_limit.ok()) << map_limit.error().message;
+    EXPECT_DOUBLE_EQ(map_limit.value().charge_air.value_or(engine::ChargeAir{}).map_limit_k,
+                     333.15);
+    EXPECT_NE(error_of(with("full_boost_rpm = 1600", section + "\nmap_limit_c = 60.0"))
+                  .find("engine.charge_air.map_limit_c"),
+              std::string::npos)
+        << "a limit without what it gives back";
+    EXPECT_NE(error_of(with("full_boost_rpm = 1600", section + "\nmap_derate_per_k = 0.006"))
+                  .find("engine.charge_air.map_limit_c"),
+              std::string::npos)
+        << "what it gives back without a limit";
     for (const char* name : {"supersport_4500_9l", "supersport_4500_8l"}) {
         const auto shipped = load_engine(std::string{TP_DATA_DIR} + "/engines/" + name + ".toml");
         ASSERT_TRUE(shipped.ok()) << shipped.error().message;
