@@ -109,7 +109,7 @@ TopPull top_pull(const char* on, int gear) {
 
 // A top Supersport 4.5 t pull, as a video of the class's strongest tractor
 // shows it: a full pull about 12 to 13 s after the sled first moved (here
-// up to 17 s: the sled is set as heavy as its operator sets it for the
+// up to 14 s: the sled is set as heavy as its operator sets it for the
 // field, and the reference driver is no top driver), over
 // 30 km/h through the middle of the track. A top rival's tractor, on a
 // 6 bar turbo, full-pulls the top level's sled
@@ -117,7 +117,7 @@ TopPull top_pull(const char* on, int gear) {
 TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
     constexpr int kGear = 6;
     constexpr double kQuickest_s = 10.5;
-    constexpr double kSlowest_s = 17.0;
+    constexpr double kSlowest_s = 14.0;
     constexpr double kGround_kmh = 30.0;
     for (const char* on : {"ideal_clay_sand.toml", "firm_loam.toml"}) {
         const TopPull pull = top_pull(on, kGear);

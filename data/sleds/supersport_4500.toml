@@ -8,19 +8,19 @@ base = "pulling_sled.toml"
 
 [sled.weight_box]
 travel_distance_m = 75.0             # first gear: the pan drops at 45 m, the push-down at 75 m
-mass_kg = 9500.0
+mass_kg = 6000.0
 start_ahead_of_wheels_m = -0.3
 
 # No push-down start: it comes on as the box reaches the end of its travel
 # (set by the box gear), quickly, taking the pan to half the sled.
 [sled.pushdown]
-most_pan_share = 0.65
+most_pan_share = 0.85
 
 # Knives the push-down presses into the track as it comes on, behind the
 # fixed ones: the sled lets the tractors get going and then brakes hard.
 [sled.pushdown_knives]
-count = 10
-depth_m = 0.06
+count = 16
+depth_m = 0.10
 width_m = 0.05
 
 # Set as heavy as the operator would make it after the test pulls.
