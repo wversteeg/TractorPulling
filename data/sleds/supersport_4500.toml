@@ -8,7 +8,7 @@ base = "pulling_sled.toml"
 
 [sled.weight_box]
 travel_distance_m = 75.0             # first gear: the pan drops at 45 m, the push-down at 75 m
-mass_kg = 8000.0
+mass_kg = 9500.0
 start_ahead_of_wheels_m = -0.3
 
 # No push-down start: it comes on as the box reaches the end of its travel
@@ -25,4 +25,4 @@ width_m = 0.05
 
 # Set as heavy as the operator would make it after the test pulls.
 [sled.knives]
-count = 10
+count = 12

@@ -49,13 +49,13 @@ torque_scale = [0.97, 1.0]
 mass_kg = [4440.0, 4498.0]
 traction_limit = [1.300, 1.320]
 hitch_height_m = [0.48, 0.5]
-rated_rpm = [2600.0, 2650.0]           # from a governor turned up part way to a pulling one
-boost_bar = [6.0, 7.0]                 # the top tractors' bigger turbos (engines/supersport_4500_9l.toml)
+boost_bar = [6.0, 7.0]                 # the top tractors' bigger turbos (engines/supersport_4500_8l_iced.toml)
 gears = [4, 5]                         # geared for wheel speed on the tall drive, a gear lower for the heavy pull-off sled
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.9, 1.0]
-# Top teams cool their intercooler with ice water (the garage's top
-# intercooler): their tractors start from the iced one.
+# Top teams run the 8.36 l on a pulling governor and cool its
+# intercooler with ice water (the garage's top intercooler): their
+# tractors start from the iced one, on its own governor.
 alternate_tractor = "../tractors/supersport_4500_iced.toml"
 alternate_share = 1.0
 alternate_traction_limit = [1.300, 1.320]   # as the rest

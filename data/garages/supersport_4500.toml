@@ -32,7 +32,9 @@
 #   curve on its stock turbo's 3 bar: the 9.0 l to 85 % (about 1070 hp),
 #   the 8.36 l to all of it (about 1310 hp).
 # - boost_bar: the turbo, for either engine: 3 bar as it comes, up to
-#   7 bar (fully built about 1260 hp on the 9.0 l, 1620 hp on the 8.36 l).
+#   7 bar (fully built about 1500 hp on the 9.0 l, 2000 hp on the 8.36 l);
+#   each stage about as much power per euro as an engine stage, so a team
+#   buys them in turn.
 # - rated_rpm: the governor, full fuel up to it and cut off at the
 #   engine's stop (9.0 l: 2700 rpm; 8.36 l: 3200 rpm).
 # - rear_traction: each rear tire's traction limit: the farm tires' as the
@@ -126,10 +128,10 @@ part = "boost_bar"
 name = "Big-six turbo"
 levels = [
     { value = 3.0, cost_eur = 0, label = "Stock turbo, 3 bar" },
-    { value = 4.0, cost_eur = 7900, label = "Bigger turbo, 4 bar" },
-    { value = 5.0, cost_eur = 14300, label = "Pulling turbo, 5 bar" },
-    { value = 6.0, cost_eur = 15500, label = "Big pulling turbo, 6 bar" },
-    { value = 7.0, cost_eur = 18000, label = "Top turbo, 7 bar" },
+    { value = 4.0, cost_eur = 6500, label = "Bigger turbo, 4 bar" },
+    { value = 5.0, cost_eur = 8500, label = "Pulling turbo, 5 bar" },
+    { value = 6.0, cost_eur = 10500, label = "Big pulling turbo, 6 bar" },
+    { value = 7.0, cost_eur = 12500, label = "Top turbo, 7 bar" },
 ]
 
 [[garage.upgrades]]

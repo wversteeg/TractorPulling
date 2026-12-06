@@ -36,7 +36,7 @@ full_boost_bar = 3.0          # above the atmosphere, for the boost gauge
 # A bigger turbo (the garage's boost_bar): per bar more boost, this share
 # more torque at full boost, the boost coming this much later and slower.
 [engine.turbo.bigger]
-torque_gain_per_bar = 0.06
+torque_gain_per_bar = 0.13
 spool_rpm_per_bar = 125
 lag_s_per_bar = 0.12
 

@@ -1,7 +1,7 @@
 # The Supersport 4.5 t tractor as top teams run it: an ice-water
 # intercooler, its 60 kg tank fixed at 3.4 m in place of 60 kg of its
 # weights (the garage's coolant_c at its top level, here as data): the
-# engine with ice in the tank (engines/supersport_4500_9l_iced.toml), the
+# engine with ice in the tank (engines/supersport_4500_8l_iced.toml), the
 # weights 440 kg, the centre of gravity and the inertias as
 # chassis::with_tank gives them (the weights halfway as built). For the top level's
 # rivals (events/supersport_4500_top.toml, alternate_tractor). Otherwise
@@ -16,12 +16,12 @@
 # The garage (garages/supersport_4500.toml) builds it from a stock tractor
 # and chooses its engine and final drive; puller tires from the start.
 #
-# The parts here are the rivals' and tp_pull's: the 9 l engine and the
+# The parts here are the rivals' and tp_pull's: the 8.36 l engine and the
 # pulling final drive. The player's stock tractor comes with the stock
 # final drive instead.
 
 [tractor]
-engine = "../engines/supersport_4500_9l_iced.toml"
+engine = "../engines/supersport_4500_8l_iced.toml"
 clutch = "../clutches/supersport_4500.toml"
 driveline = "../drivelines/supersport_4500_pulling.toml"
 rear_tire = "../tires/supersport_puller_rear.toml"
