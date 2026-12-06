@@ -147,8 +147,8 @@ the shipped tracks:
 Pulling tracks are clay mixes, prepared and covered when it rains, so they
 differ by a metre or so for this light tractor: on the grippy loam and the
 heavy clay its engine gives out first, elsewhere its tires; the sled
-operator evens out the rest with the push-down and the knives on the day.
-On the fast dry clay the operator brings the push-down earlier. For the
+operator evens out the rest with the box, the knives and the box's gear
+(which sets where the push-down comes on) on the day. For the
 heavier, stronger classes the setup matters more: each track has its own
 best place for a fully built Sport 4.5 t's weights (forward on the grippy
 firm loam, dry clay and heavy clay, a quarter on the loose sandy clay, in

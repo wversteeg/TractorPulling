@@ -52,12 +52,12 @@ struct FrontLoads {
     run::Result result;
 };
 
-// The middle ends before the push-down (from 60 m on the Sport 2.5 t's
-// sled); the end is well into it.
+// The middle ends before the pan drops (at 45 m on the class sleds, the
+// box in its first gear); the end is in the push-down (from 75 m).
 constexpr double kLaunchUntil_m = 10.0;
-constexpr double kMiddleFrom_m = 35.0;
-constexpr double kMiddleUntil_m = 58.0;
-constexpr double kEndFrom_m = 90.0;
+constexpr double kMiddleFrom_m = 32.0;
+constexpr double kMiddleUntil_m = 44.0;
+constexpr double kEndFrom_m = 78.0;
 
 // A pull on `track_file` with `tractor_file` tuned to `ballast_position`
 // (0 rearmost, 1 foremost) and the class's sled, driven as `plan` says.
@@ -177,7 +177,7 @@ TEST(WheelieRuns, PressingTheClutchAfterThePullLetsTheFrontDown) {
     const sled::Params sled = loaded(load_sled(data("sleds/sport_2500.toml")));
     const Track track = loaded(load_track(data("tracks/firm_loam.toml")));
     session::Setup setup = run_setup(vehicle::tuned(built, tuning), sled, track, 0);
-    setup.sled.pushdown_start_m = setup.rules.full_pull_line_m;
+    setup.sled = sled::with_pushdown_at(setup.sled, setup.rules.full_pull_line_m);
     const std::optional<pull::Model> model =
         pull::Model::create({.tractor = setup.tractor, .sled = setup.sled, .track = setup.ground});
     if (!model) {
@@ -378,7 +378,7 @@ struct Nose {
 
 // The class's tractor as built (tractors/supersport_3600.toml: the 7 l,
 // puller tires, the middle final drive) on `track_file` in 5th, its weights
-// at `ballast_position` and the hitch at `hitch_m`, on a sled twelve steps
+// at `ballast_position` and the hitch at `hitch_m`, on a sled two steps
 // heavier than the class's so that it stops short of the line on the
 // clay-sand, as at the end of a pull-off; the launch held while the turbo
 // comes up ("optoeren").
@@ -388,7 +388,7 @@ Nose supersport_nose(double ballast_position, double hitch_m,
     vehicle::Tuning tuning = vehicle::as_built(built);
     tuning.ballast_position = ballast_position;
     tuning.hitch_height_m = hitch_m;
-    constexpr int kHeavier = 12;
+    constexpr int kHeavier = 2;
     const sled::Params sled =
         sled::heavier(loaded(load_sled(data("sleds/supersport_3600.toml"))), kHeavier);
     const Track track = loaded(load_track(data("tracks/" + track_file)));

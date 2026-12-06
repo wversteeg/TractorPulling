@@ -277,7 +277,7 @@ TEST(ShippedEvent, PlaysOutLikeAClubEvent) {
     EXPECT_EQ(log.standings[0].place, 1);
     EXPECT_GT(log.standings[0].pull_off_rounds, 0);
     for (std::size_t i = 0; i < log.standing_count; ++i) {
-        EXPECT_GE(log.standings[i].distance_m, 80.0) << "everyone gets past 80 m";
+        EXPECT_GE(log.standings[i].distance_m, 60.0) << "everyone gets well past the pan's drop";
     }
 }
 
@@ -290,7 +290,7 @@ TEST(ShippedEvent, ReplayMatchesRegression) {
     const EventLog again = run(definition.value());
     EXPECT_EQ(again.hash, first.hash);
     EXPECT_EQ(first.pulls, 20);
-    EXPECT_EQ(first.hash, 0x1de6dcb48f8d6512ULL);
+    EXPECT_EQ(first.hash, 0xf3bf880a8fca0773ULL);
 }
 
 // An event's field may run bigger turbos than the reference engine's:

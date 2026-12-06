@@ -55,7 +55,7 @@ double heading_after_a_brake(const std::string& tire_file, const std::string& dr
     }
     // Lighter than the class's, as the sled operator sets it for a field on
     // farm tires: the brake is what counts here, not the distance.
-    constexpr int kLighter = -4;
+    constexpr int kLighter = -14;
     const sled::Params sled =
         sled::heavier(loaded(load_sled(data("sleds/supersport_3600.toml"))), kLighter);
     const Track track = loaded(load_track(data("tracks/ideal_clay_sand.toml")));

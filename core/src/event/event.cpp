@@ -52,7 +52,9 @@ sled::Params lighter(const sled::Params& sled, int steps, double step_m, double 
                 out, {.knives = step.knives, .pushdown_earlier_m = pushdown_in_play ? step_m : 0.0},
                 -1);
         } else {
-            out.box_mass_kg *= 1.0 - kBoxShareALighterStep;
+            // Through adjusted(): a lighter box starts no further back
+            // than the sled balances on its wheels.
+            out = sled::adjusted(out, {.box_mass_kg = out.box_mass_kg * kBoxShareALighterStep}, -1);
         }
     }
     return out;
@@ -292,8 +294,11 @@ Outcome Event::judge_test(int puller, double reached_m) noexcept {
     // set for it alone, too heavy for everyone else.
     const double average_m = reached_m + gap_to_average_m(puller);
     if (reached_m >= line_m_) {
-        if (rules_.strong_full_pull_from && strength(puller) >= *rules_.strong_full_pull_from) {
-            // One of the strongest pulled it the whole way: as meant.
+        if (rules_.strong_full_pull_from && strength(puller) >= *rules_.strong_full_pull_from &&
+            average_m < line_m_) {
+            // One of the strongest pulled it the whole way, the field's
+            // average would not: as meant. If even the average would get
+            // there, the sled is too light for the class.
             return outcome;
         }
         // Too easy: heavier, so that the average stops at the target.

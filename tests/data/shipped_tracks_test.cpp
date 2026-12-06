@@ -54,7 +54,7 @@ run::Result pull_on(const std::string& track_file) {
 }
 
 // Every shipped track is pullable: in its pulling gear the reference
-// tractor gets past the push-down on all of them, stalling the engine or,
+// tractor gets well past the pan's drop (45 m) on all of them, stalling the engine or,
 // where the track grips less, spinning the wheels; the tracks differ by
 // metres, not tens.
 TEST(ShippedTracks, EveryTrackIsPullable) {
@@ -67,7 +67,7 @@ TEST(ShippedTracks, EveryTrackIsPullable) {
         EXPECT_TRUE(result.ending == run::Ending::kStalled ||
                     result.ending == run::Ending::kSpunOut)
             << name;
-        EXPECT_GT(result.distance_m, 80.0) << name;
+        EXPECT_GT(result.distance_m, 60.0) << name;
         EXPECT_LT(result.distance_m, 100.0) << name;
         shortest_m = std::min(shortest_m, result.distance_m);
         longest_m = std::max(longest_m, result.distance_m);

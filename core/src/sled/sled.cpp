@@ -291,9 +291,14 @@ Params adjusted(const Params& params, const Adjustment& adjustment, int times) n
     // A box made heavier behind the wheels starts no further back than the
     // sled balances on them: further, it would tip onto its tail.
     if (out.box_mass_kg > 0.0) {
-        out.box_start_ahead_of_wheels_m =
-            std::max(out.box_start_ahead_of_wheels_m,
-                     -params.frame_mass_kg * params.frame_cg_ahead_of_wheels_m / out.box_mass_kg);
+        const double frame_moment_kg_m = params.frame_mass_kg * params.frame_cg_ahead_of_wheels_m;
+        double balance_m = -frame_moment_kg_m / out.box_mass_kg;
+        // The quotient may round a hair too far back; validate() checks
+        // the moments themselves.
+        while (frame_moment_kg_m + out.box_mass_kg * balance_m < 0.0) {
+            balance_m = std::nextafter(balance_m, 0.0);
+        }
+        out.box_start_ahead_of_wheels_m = std::max(out.box_start_ahead_of_wheels_m, balance_m);
     }
     return out;
 }

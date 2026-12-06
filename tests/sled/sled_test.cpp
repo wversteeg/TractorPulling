@@ -818,5 +818,23 @@ TEST(Sled, BreaksAwayHarderThanItRolls) {
     EXPECT_EQ(validate(params), ParamError::kBreakawayOutOfRange);
 }
 
+// A box made heavier or lighter behind the wheels is moved only as far
+// forward as the sled balances; however the masses round, it never tips.
+TEST(SledParams, ABoxChangedBehindTheWheelsNeverTipsTheSled) {
+    Params sled = reference_params();
+    sled.box_start_ahead_of_wheels_m = -0.65;
+    sled.box_max_mass_kg = 40000.0;
+    constexpr int kBoxes = 300;
+    for (int i = 0; i < kBoxes; ++i) {
+        const double box_kg = 500.0 + 97.3 * i;
+        Params changed = sled;
+        changed.box_mass_kg = box_kg;
+        changed = adjusted(changed, {.box_mass_kg = 0.0}, 1);
+        ASSERT_EQ(validate(changed), std::nullopt) << box_kg;
+        ASSERT_EQ(validate(adjusted(changed, {.box_mass_kg = box_kg * 0.1}, -1)), std::nullopt)
+            << box_kg;
+    }
+}
+
 }  // namespace
 }  // namespace tp::sled

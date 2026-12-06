@@ -9,8 +9,11 @@ base = "pulling_sled.toml"
 
 [sled.weight_box]
 travel_distance_m = 75.0
-mass_kg = 3000.0
+mass_kg = 8000.0
 start_ahead_of_wheels_m = -0.75
 
 # The box in its first gear: the push-down comes on at 75 m (the base's).
 [sled.pushdown]
+
+[sled.knives]
+count = 14

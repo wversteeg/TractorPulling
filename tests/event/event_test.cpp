@@ -418,8 +418,12 @@ TEST(Event, TheOperatorWeighsATestPullByItsTractor) {
     std::vector<int> strongest_first = order;
     std::swap(strongest_first[0], strongest_first[5]);
     Event strong = made(strongest_first);
+    strong.expect(5, 125.0);  // far stronger than the rest
     EXPECT_EQ(strong.record(112.0).change, SledChange::kNone)
-        << "the strongest's full pull: the sled is right";
+        << "the strongest's full pull, the average about 81 m: the sled is right";
+    Event far_past = made(strongest_first);
+    EXPECT_EQ(far_past.record(112.0).change, SledChange::kHeavier)
+        << "the strongest only 10 m ahead of the average: it would full-pull too";
 
     Event trouble = made(order);
     EXPECT_EQ(trouble.record(40.0).change, SledChange::kTroubleSuspected)

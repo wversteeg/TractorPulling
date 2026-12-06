@@ -1,0 +1,21 @@
+# The pulling sled (pulling_sled.toml) set for the Sport 2.5 t class at the
+# promo level: a lighter box and no fixed knives, for a field of newer
+# tractors.
+[sled]
+base = "pulling_sled.toml"
+
+# At the start the box stands just behind the wheels and the pan's back
+# half is held up off the track: a new Sport tractor gets the sled
+# going on a loose or wet track too.
+[sled.weight_box]
+mass_kg = 5200.0
+start_ahead_of_wheels_m = -0.65
+travel_distance_m = 75.0
+
+# The box in its first gear: the pan drops at 45 m, the push-down at 75 m
+# takes it to 55 % of the sled (40 % at promo).
+[sled.pushdown]
+most_pan_share = 0.4                 # less than the top level's: the field spreads out
+
+[sled.knives]
+count = 0

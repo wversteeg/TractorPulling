@@ -20,8 +20,7 @@ struct Loaded {
     Track track;
 };
 
-// The shipped tractor and sled on a track whose push-down differs from the
-// sled's own.
+// The shipped tractor and sled on a shipped track.
 std::optional<Loaded> load() {
     const auto tractor = load_tractor(kDataDir / "tractors/farm_stock_light.toml");
     const auto sled = load_sled(kDataDir / "sleds/light_class.toml");
@@ -41,12 +40,9 @@ TEST(RunSetup, IsTheClassSledOnTheTrack) {
     }
     const auto& [tractor, class_sled, track] = *loaded;
     const session::Setup setup = run_setup(tractor, class_sled, track);
-    const std::optional<double>& pushdown_start_m = track.sled.pushdown_start_m;
-    if (!pushdown_start_m) {
-        FAIL() << "the track sets no push-down";
-    }
-    EXPECT_EQ(setup.sled.pushdown_start_m, *pushdown_start_m);
-    EXPECT_NE(setup.sled.pushdown_start_m, class_sled.pushdown_start_m);
+    const sled::Params on_the_track = sled::with_conditions(class_sled, track.sled);
+    EXPECT_EQ(setup.sled.pushdown_start_m, on_the_track.pushdown_start_m);
+    EXPECT_EQ(setup.sled.box_travel_distance_m, on_the_track.box_travel_distance_m);
     EXPECT_EQ(setup.sled.box_mass_kg, class_sled.box_mass_kg);
     EXPECT_EQ(setup.rules.lane_width_m, track.rules.lane_width_m);
     EXPECT_EQ(setup.rules.track_length_m, track.rules.track_length_m);
