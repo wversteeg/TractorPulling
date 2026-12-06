@@ -442,6 +442,10 @@ TEST(TireSpin, ALooseTrackLetsTheGripFallAwaySpunFast) {
     constexpr double kFast_m_s = 15.0;
     EXPECT_LT(force(loose, kFast_m_s), 0.85 * force(tough, kFast_m_s));
     EXPECT_NEAR(force(loose, 0.01), force(tough, 0.01), 1e-2 * force(tough, 0.01));
+    // A track that holds together fully spares the fall: spun very fast
+    // the tread keeps its grip.
+    constexpr double kVeryFast_m_s = 200.0;
+    EXPECT_GT(force(tough, kVeryFast_m_s), 1.5 * force(loose, kVeryFast_m_s));
 }
 
 // The tread's grip share (k(v)) holds across the tire as along it: the
@@ -528,7 +532,9 @@ TEST(TireSpin, LinearizationIncludesTheSquirm) {
 // fast_spin_grip of the unspun tire's; the slope the solve uses follows
 // both sides.
 TEST(TireSpin, ARisingAndFallingTreadBitesThenEases) {
-    const soil::Surface surface = reference_surface();
+    // A loose track, which lets the tread's grip fall all the way.
+    soil::Surface surface = reference_surface();
+    surface.spin_hold = soil::kLooseSpinHold;
     Params bars = unspun();
     bars.traction.slow_spin_grip = 0.6;
     bars.traction.spin_speed_m_s = 3.0;

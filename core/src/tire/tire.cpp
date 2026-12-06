@@ -32,14 +32,14 @@ struct SpinShare {
     double per_slip_speed = 0.0;  // [per m/s]
 };
 
-SpinShare rise_and_fall(const TractionCurve& curve, double fall_speed_m_s,
+SpinShare rise_and_fall(const TractionCurve& curve, double fall_speed_m_s, double fast_spin_grip,
                         double slip_speed_m_s) noexcept {
     const double unspun = math::exp(-slip_speed_m_s / curve.spin_speed_m_s);
     const double unfallen = math::exp(-slip_speed_m_s / fall_speed_m_s);
     const double rise = 1.0 - (1.0 - curve.slow_spin_grip) * unspun;
-    const double fall = curve.fast_spin_grip + (1.0 - curve.fast_spin_grip) * unfallen;
+    const double fall = fast_spin_grip + (1.0 - fast_spin_grip) * unfallen;
     const double rise_slope = (1.0 - curve.slow_spin_grip) * unspun / curve.spin_speed_m_s;
-    const double fall_slope = -(1.0 - curve.fast_spin_grip) * unfallen / fall_speed_m_s;
+    const double fall_slope = -(1.0 - fast_spin_grip) * unfallen / fall_speed_m_s;
     return {.share = rise * fall, .per_slip_speed = rise_slope * fall + rise * fall_slope};
 }
 
@@ -265,9 +265,16 @@ Traction traction(const Params& params, const Footing& footing, double wheel_sur
         double share = 0.0;
         double change_n_per_m_s = 0.0;
         if (curve.fall_speed_m_s > 0.0) {
-            // The track decides how long the grip holds up spun fast.
-            const SpinShare spin =
-                rise_and_fall(curve, curve.fall_speed_m_s * surface.spin_hold, slip_speed_m_s);
+            // The track decides how long and how well the grip holds up
+            // spun fast: a loose one lets it fall all the way, quickly; a
+            // tough clay spares most of the fall.
+            const double spared = std::clamp(
+                (surface.spin_hold - soil::kLooseSpinHold) / (1.0 - soil::kLooseSpinHold), 0.0,
+                1.0);
+            const double fast_spin_grip =
+                curve.fast_spin_grip + ((1.0 - curve.fast_spin_grip) * spared);
+            const SpinShare spin = rise_and_fall(curve, curve.fall_speed_m_s * surface.spin_hold,
+                                                 fast_spin_grip, slip_speed_m_s);
             share = spin.share;
             change_n_per_m_s = std::abs(unscaled_n) * spin.per_slip_speed;
         } else {

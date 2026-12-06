@@ -45,8 +45,7 @@ constexpr double kSmearMoistureRange = 0.10;
 constexpr double kMaxSmearFallOff = 0.3;
 // How the track holds grip at high slip speed (Surface::spin_hold): its
 // clay, once moist enough to be plastic, binds it; sand and dry, crumbling
-// clay hold kLooseSpinHold of the tread's own fall.
-constexpr double kLooseSpinHold = 0.3;
+// clay hold the least (kLooseSpinHold).
 constexpr double kBindingMoisture = 0.06;
 constexpr double kBindingMoistureRange = 0.08;
 
