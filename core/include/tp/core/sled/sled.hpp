@@ -382,6 +382,10 @@ struct Loads {
     double box_ahead_of_wheels_m = 0.0;
     /// 0 off to 1 fully engaged.
     double pushdown = 0.0;
+    /// How far the cylinders hold the pan's back up: 1 held up (its fixed
+    /// knives out of the track), 0 down on the track (dropped, pressed
+    /// down by the push-down, or never held).
+    double pan_back_up = 0.0;
     /// The pan's friction coefficient with ploughing.
     double pan_friction = 0.0;
     /// All knives' cutting force [N].

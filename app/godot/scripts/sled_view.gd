@@ -139,6 +139,9 @@ const COVER_STRIPE := Color(0.08, 0.08, 0.09)
 # it reaches back to the middle of the sled [m]. The body ends this far
 # behind the front's stop plate [m].
 const PAN_BEHIND_FACE_M := 0.05
+# Held up by the cylinders, the pan's back stands this high off the track,
+# the pan hinged at its front [m].
+const PAN_BACK_LIFT_M := 0.08
 const FRONT_GAP_M := 0.7
 # Where the close camera sees from: over the cab's front edge, this high
 # over its roof, as a TV camera on the sled [m].
@@ -183,6 +186,10 @@ var _box_weights: MultiMeshInstance3D = null
 # The pan and its lip, lifted on the transport wheels; the wheels on their
 # arms, down when `transport` is 1.
 var _pan := Node3D.new()
+# The pan's plate, hinged at its front edge: its back held up while the
+# cylinders hold it; and its length [m].
+var _pan_hinge := Node3D.new()
+var _pan_length_m := 4.0
 var _transport_wheels: Array[Node3D] = []
 var _transport_spin: Array[Node3D] = []
 # 0 the transport wheels up (the pan on the track) to 1 down (the pan
@@ -223,7 +230,7 @@ var lamp_tension_n := 1000.0
 # As TractorView's: parts never added to the tree are freed here.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for part: Node in [_box, _hook, _wheels, _lamp, _berm, _pan]:
+		for part: Node in [_box, _hook, _wheels, _lamp, _berm, _pan, _pan_hinge]:
 			if part.get_parent() == null:
 				part.free()
 
@@ -270,10 +277,13 @@ func build(d: Dictionary) -> void:
 	# edge turned up. (The simulation has its contact's middle at
 	# pan_ahead_of_wheels_m; the plate drawn is the real one's length.)
 	add_child(_pan)
-	var pan := Art.box(Vector3(WIDTH_M, 0.06, pan_front_m - pan_back_m), STEEL, 0.7)
+	_pan_length_m = pan_front_m - pan_back_m
+	_pan_hinge.position = TrackSpace.point(pan_front_m, 0.0, 0.0)
+	_pan.add_child(_pan_hinge)
+	var pan := Art.box(Vector3(WIDTH_M, 0.06, _pan_length_m), STEEL, 0.7)
 	pan.name = "Pan"
-	pan.position = TrackSpace.point((pan_front_m + pan_back_m) / 2.0, 0.0, 0.03)
-	_pan.add_child(pan)
+	pan.position = TrackSpace.point(-_pan_length_m / 2.0, 0.0, 0.03)
+	_pan_hinge.add_child(pan)
 	var lip := Art.box(Vector3(WIDTH_M, 0.05, 0.35), STEEL, 0.7)
 	lip.position = TrackSpace.point(pan_front_m + 0.12, 0.0, 0.12)
 	lip.rotation.x = 0.7
@@ -814,6 +824,7 @@ func show_snapshot(s: Dictionary, delta: float = 0.0) -> void:
 	for spin in _wheel_spin:
 		spin.rotation.x = wrapf(_wheel_angle, -PI, PI)
 	_show_pushdown(s["pushdown"])
+	_show_pan_back(float(s.get("pan_back_up", 0.0)))
 	transport = move_toward(transport, transport_wanted(s), TRANSPORT_RATE_PER_S * delta)
 	_show_transport()
 	# Down on the track the transport wheels roll with the sled; lifted
@@ -904,6 +915,16 @@ func _show_berm(volume_m3: float) -> void:
 	# Turned a quarter about z, the mesh's own x is up and its y across.
 	_berm.scale = Vector3(BERM_FLATNESS * depth_m, 1.0, depth_m)
 	_berm.position = TrackSpace.point(_berm_ahead_m + depth_m * 0.6, 0.0, 0.0)
+
+
+# The pan's back up by `up` (0 down to 1 held) of PAN_BACK_LIFT_M, turned
+# about its front edge.
+func _show_pan_back(up: float) -> void:
+	_pan_hinge.rotation.x = -atan(up * PAN_BACK_LIFT_M / _pan_length_m)
+
+
+func pan_back_lift_m() -> float:
+	return -sin(_pan_hinge.rotation.x) * _pan_length_m
 
 
 func _show_pushdown(share: float) -> void:
