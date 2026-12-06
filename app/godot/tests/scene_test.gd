@@ -101,6 +101,9 @@ func _check() -> void:
 	# The class sled holds the pan's back up until the box trips it.
 	_expect(is_equal_approx(sled_view.pan_back_lift_m(), SledView.PAN_BACK_LIFT_M),
 			"at the start the pan's back is held up: %.3f m" % sled_view.pan_back_lift_m())
+	sled_view.call("_show_pan_back", 0.0)
+	_expect(is_zero_approx(sled_view.pan_back_lift_m()), "dropped, the pan's back is down")
+	sled_view.call("_show_pan_back", 1.0)
 	_check_sled_shape(sled_view, dimensions)
 
 	# The chain spans the hitch and the hook: about its length while it pulls.

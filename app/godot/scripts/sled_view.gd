@@ -920,7 +920,7 @@ func _show_berm(volume_m3: float) -> void:
 # The pan's back up by `up` (0 down to 1 held) of PAN_BACK_LIFT_M, turned
 # about its front edge.
 func _show_pan_back(up: float) -> void:
-	_pan_hinge.rotation.x = -atan(up * PAN_BACK_LIFT_M / _pan_length_m)
+	_pan_hinge.rotation.x = -asin(up * PAN_BACK_LIFT_M / _pan_length_m)
 
 
 func pan_back_lift_m() -> float:
