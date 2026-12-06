@@ -1,0 +1,90 @@
+# The Supersport 4.5 t class's 8.36 l as top teams run it: on a pulling
+# governor, with ice water in its intercooler's tank (the garage's
+# coolant_c at its top level), for the top level's rivals
+# (tractors/supersport_4500_iced.toml). Otherwise as
+# engines/supersport_4500_8l.toml, which this copies:
+#
+# The Supersport 4.5 t class's small engine (ETPC FS 2026, Level 3;
+# docs/career.md): a six-cylinder turbo diesel of at most 8364 cm³ (510 ci)
+# with 4 valves a cylinder, allowed to 3200 rpm unloaded. The rules set no
+# power. The curve below is the fully built engine on its stock turbo's
+# 3 bar, a game estimate: the Supersport 3.6 t's 6.06 l
+# (engines/supersport_3600_6l.toml) 30 % stronger, about 1310 hp (980 kW)
+# from 2900 to 3200 rpm, the garage building it to the full curve; each bar
+# of a bigger turbo gives it more than the 9.0 l (about 2000 hp at 7 bar
+# against the fully built 9.0 l's 1500). Less torque low down bogs
+# sooner on a heavy track; more revs and a lighter crankshaft spin the
+# tires up and keep the power over a wider band of speeds. The garage
+# starts it at about 45 % of this torque, as bought.
+# Speeds are in rpm and converted to rad/s on load.
+
+[engine]
+inertia_kg_m2 = 1.9      # a lighter crankshaft and flywheel
+idle_rpm = 900
+rated_rpm = 3150         # a pulling governor, as top teams run it
+high_idle_rpm = 3200     # cut off at the class's unloaded limit
+max_high_idle_rpm = 3200 # the class's unloaded limit for the 8364 cm³ engine
+stall_rpm = 500
+cylinders = 6            # a six: for the engine's sound only
+
+[engine.friction]
+constant_nm = 30.0
+viscous_nm_per_1000_rpm = 15.0
+
+# The turbo: a big one too, spinning up a little higher.
+[engine.turbo]
+na_torque_fraction = 0.4
+time_constant_s = 1.1
+boost_onset_rpm = 1300
+full_boost_rpm = 2200
+full_boost_bar = 3.0          # above the atmosphere, for the boost gauge
+
+# A bigger turbo (the garage's boost_bar): per bar more boost, this share
+# more torque at full boost, the boost coming this much later and slower.
+[engine.turbo.bigger]
+torque_gain_per_bar = 0.13
+spool_rpm_per_bar = 125
+lag_s_per_bar = 0.12
+
+# The charge air (engine::ChargeAir): the compressor heats the air it
+# boosts (at 7 bar to about 350 °C), water injected before it evaporates
+# in the hot compressed air and cools it by about 30 K, and the intercooler takes out three
+# quarters of the heat, less as its core soaks up heat over a pull: by the
+# end of a 15 s pull on the top turbo the engine has lost about 5 % of its
+# torque. The torque curve below is the cool core's with the water right
+# (water_share 1: the most that evaporates, 30 K × 1005 J/(kg·K) / 2.26 MJ/kg
+# = 13.3 g per kg of air);
+# the free water injection of the class (ETPC FS 2026 3.2.2) is set here,
+# later by the player.
+[engine.charge_air]
+ambient_c = 20.0
+atmosphere_pa = 101325.0
+compressor_efficiency = 0.72
+cooler_effectiveness = 0.75
+core_soak_share = 0.15
+core_time_constant_s = 15.0
+water_share = 1.0                  # of the most that evaporates
+water_cooling_max_k = 30.0
+drowned_torque_per_water = 4.0      # [1/(kg/kg)]: 5 % less torque at twice the right water
+# The fuel map is tuned for this power with charge air up to 60 °C; hotter,
+# the exhaust would run too hot and the map backs off 0.6 % a kelvin. On
+# 7 bar an air-to-air intercooler runs the air to about 110 °C, 30 % less
+# torque; ice water keeps it near 50 °C, so the full map runs.
+map_limit_c = 60.0
+map_derate_per_k = 0.006
+# A water-cooled intercooler (the garage's coolant_c): its tank holds 60 kg
+# of water, the core of its own about 15 kJ/K (some 17 kg of aluminium), so
+# with the tank the core warms about 17 times slower; with ice in the
+# water it starts well below the air. An air-to-water core takes out more
+# of the heat than the air-to-air one: on ice the charge air stays at
+# about 50 °C on the top turbo, where the air-to-air cooler's is at 90.
+tank_water_kg = 60.0
+core_heat_capacity_j_per_k = 15000.0
+water_cooled_effectiveness = 0.85
+coolant_start_c = 2.0
+
+# Full-load torque at full boost: peak 3410 N·m at 2400 rpm, about 980 kW
+# (1310 hp) from 2900 to 3200 rpm.
+[engine.torque_curve]
+rpm       = [800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400]
+torque_nm = [1300, 1560, 1890, 2280, 2670, 2990, 3220, 3380, 3410, 3350, 3250, 3120, 2940, 2700]

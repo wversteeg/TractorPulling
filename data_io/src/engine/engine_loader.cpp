@@ -132,6 +132,12 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
                 reader.optional_number("engine.charge_air.water_cooled_effectiveness")
                     .value_or(0.0),
             .drowned_torque_per_water = reader.number("engine.charge_air.drowned_torque_per_water"),
+            .map_limit_k =
+                reader.has("engine.charge_air.map_limit_c")
+                    ? reader.number("engine.charge_air.map_limit_c") + units::kZeroCelsius_k
+                    : 0.0,
+            .map_derate_per_k =
+                reader.optional_number("engine.charge_air.map_derate_per_k").value_or(0.0),
         };
     }
     if (const std::optional<LoadError>& error = reader.error()) {
@@ -139,6 +145,13 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
     }
     if (!torque_curve) {
         return detail::make_error(source, "engine.torque_curve", "invalid");
+    }
+    // The map's limit and what it gives back above it go together: either
+    // alone would be silently ignored.
+    if (reader.has("engine.charge_air.map_limit_c") !=
+        reader.has("engine.charge_air.map_derate_per_k")) {
+        return detail::make_error(source, "engine.charge_air.map_limit_c",
+                                  "needs map_derate_per_k with it, and the other way round");
     }
     // Out of range or not whole: validate() names it, from a value it
     // rejects.

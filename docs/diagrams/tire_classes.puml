@@ -9,6 +9,7 @@ package "tp::soil (see soil_classes)" {
     +cone_index_pa : double
     +grip_factor : double
     +spin_fall_off : double
+    +spin_hold : double (how the track holds grip spun fast)
   }
 }
 

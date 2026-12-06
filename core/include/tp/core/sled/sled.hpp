@@ -66,6 +66,10 @@ struct BoxGearbox {
 
 inline constexpr int kMaxBoxGears = 16;
 
+/// Sled travel over which the pan's back drops once tripped: the
+/// hydraulics let go at once; a short ramp keeps the step stable [m].
+inline constexpr double kPanDrop_m = 1.0;
+
 inline constexpr int kMaxKnives = 24;
 /// Knives deeper than this would dig the pan in: a data error [m].
 inline constexpr double kMaxKnifeDepth_m = 0.15;
@@ -177,6 +181,12 @@ struct Params {
     /// Sled travel at which the push-down starts to engage [m]; set per
     /// event from the test pull and the track's state.
     double pushdown_start_m = 0.0;
+    /// As on a real sled, the arm that kicks the box's drive out at the end
+    /// of its travel switches the push-down on: then pushdown_start_m is
+    /// the box's travel, and the operator moves the push-down by the box
+    /// gear (a change to the push-down takes the nearest gear at or before
+    /// it, which moves the pan's trip too).
+    bool pushdown_at_box_end = false;
     /// Further travel until it is fully engaged [m].
     double pushdown_ramp_m = 0.0;
     /// The most of the sled's weight the push-down puts on the pan, fully
@@ -189,6 +199,16 @@ struct Params {
     /// push-down engages the pan drops onto the track ("de sleepvoet
     /// valt"). 0 holds nothing.
     double pan_held_share = 0.0;
+    /// Where the box trips the cylinders' hold, a share of its travel from
+    /// its start: a bolt under the box opens the hydraulics as it passes,
+    /// and the pan's back drops onto the track over kPanDrop_m of travel.
+    /// The point is fixed on the sled, so the box gear sets where on the
+    /// track the pan drops. 0: no trip, the pan drops with the push-down.
+    double pan_trip_share = 0.0;
+    /// Knives the push-down's cylinders press into the track as it comes
+    /// on, cutting in proportion to how far it is engaged, on top of the
+    /// fixed knives. None by default.
+    Knives pushdown_knives;
     /// At rest the sled holds against this many times what it drags moving
     /// with the chain pulling as it pulls now (static friction: its wheels
     /// sunk in, its pan settled in the soil), every time it starts from a
@@ -247,12 +267,17 @@ enum class ParamError : std::uint8_t {
     kBoxTravelNotAGear,
     kHookInvalid,
     kPushdownStartNegative,
+    /// A push-down at the box's end that does not start at its travel.
+    kPushdownNotAtBoxEnd,
     kPushdownRampNotPositive,
     /// The push-down's share of the sled on the pan is not in (0, 1].
     kPushdownShareOutOfRange,
     /// The share of the pan's load held up until the push-down is not in
     /// [0, 1).
     kPanHeldShareOutOfRange,
+    /// The trip's share of the box's travel is not in [0, 1], or a trip is
+    /// set on a sled that holds none of the pan up.
+    kPanTripShareOutOfRange,
     /// The breakaway ratio below 1.
     kBreakawayOutOfRange,
     kPanFrictionOutOfRange,
@@ -285,6 +310,11 @@ struct Conditions {
     std::optional<double> pushdown_start_m;
     std::optional<double> box_travel_distance_m;
 };
+
+/// A sled whose push-down comes on at the box's end, with its push-down
+/// moved to `start_m`: the box takes the gear that reaches its end there or
+/// before (the first gear at the earliest). Other sleds just move it.
+[[nodiscard]] Params with_pushdown_at(const Params& params, double start_m) noexcept;
 
 /// The sled with the day's conditions applied.
 [[nodiscard]] Params with_conditions(const Params& params, const Conditions& conditions) noexcept;

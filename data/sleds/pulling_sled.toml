@@ -93,8 +93,15 @@ gears = 6                            # as the NTTO's Keep Moving Orange
 # wall every tractor stops at within a metre or so).
 [sled.pushdown]
 cylinders_ahead_of_wheels_m = 2.75   # at the pan's back, between the frame and the pan
-ramp_m = 30.0                        # travel until it is fully engaged
+ramp_m = 10.0                        # travel until it is fully engaged
 most_pan_share = 0.5                 # of the sled's weight on the pan, fully engaged
+# The push-down comes on as the box reaches the end of its travel (the arm
+# that kicks the box's drive out switches it on), so the box gear sets
+# where. Until the box passes a bolt 60 % along its travel, the cylinders
+# hold the pan's back up, half its load on the wheels and the fixed knives
+# out of the track; then the pan drops.
+pan_held_share = 0.5
+pan_trip_share = 0.6
 
 [sled.chain]
 length_m = 1.15                      # 1.1 to 1.2 m

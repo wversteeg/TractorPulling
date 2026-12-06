@@ -132,6 +132,7 @@ TEST(Track, SamplesFollowTheSoilModel) {
             << x_m << " m";
         ASSERT_NEAR(sampled.grip_factor, exact.grip_factor, 0.015) << x_m << " m";
         ASSERT_NEAR(sampled.spin_fall_off, exact.spin_fall_off, 0.015) << x_m << " m";
+        ASSERT_NEAR(sampled.spin_hold, exact.spin_hold, 0.015) << x_m << " m";
     }
     expect_same(model.surface_at(50.0), soil::surface(composition_at(params, 50.0)));
     expect_same(model.surface_at(0.0), soil::surface(composition_at(params, 0.0)));

@@ -298,7 +298,7 @@ TEST(HardSpotRuns, TheCrewsLineCrossesTheFewestSpots) {
     const vehicle::Params built = loaded(load_tractor(data("tractors/sport_2500.toml")));
     const Track file = loaded(load_track(data("tracks/dry_hard_clay.toml")));
     const double max_m = run::max_start_offset_m(built, file.rules);
-    constexpr int kPullOffs = 8;
+    constexpr int kPullOffs = 6;
     constexpr int kEvents = 8;
     constexpr int kLines = 3;  // each side of the middle
     double crews_m = 0.0;

@@ -338,6 +338,94 @@ TEST(Sled, AHeldPanStartsLighterAndDropsAtThePushdown) {
     EXPECT_NEAR(at(held, full_m).pan_n, at(flat, full_m).pan_n, 1e-6) << "dropped";
 }
 
+// With a trip set, the box passing it drops the pan before the push-down:
+// held until the trip, on the track kPanDrop_m later; the box gear moves
+// where on the track that is.
+TEST(Sled, TheBoxTripsTheHeldPanDown) {
+    const Params flat = pivot_on_the_track();
+    Params held = flat;
+    held.pan_held_share = 0.4;
+    held.pan_trip_share = 0.5;
+    ASSERT_EQ(validate(held), std::nullopt);
+    const double trip_m = held.pan_trip_share * held.box_travel_distance_m;
+    ASSERT_LT(trip_m + kPanDrop_m, held.pushdown_start_m);
+    EXPECT_NEAR(at(held, trip_m).pan_n, 0.6 * at(flat, trip_m).pan_n, 1e-6) << "held";
+    const double after_m = trip_m + kPanDrop_m;
+    EXPECT_NEAR(at(held, after_m).pan_n, at(flat, after_m).pan_n, 1e-6) << "dropped";
+    EXPECT_GT(at(held, after_m).resistance_n, at(held, trip_m).resistance_n);
+    Params slower_box = held;
+    slower_box.box_travel_distance_m += 10.0;
+    Params slower_flat = flat;
+    slower_flat.box_travel_distance_m = slower_box.box_travel_distance_m;
+    EXPECT_NEAR(at(slower_box, after_m).pan_n, 0.6 * at(slower_flat, after_m).pan_n, 1e-6)
+        << "not yet tripped";
+    Params wrong = held;
+    wrong.pan_trip_share = 1.1;
+    EXPECT_EQ(validate(wrong), ParamError::kPanTripShareOutOfRange);
+    wrong = flat;
+    wrong.pan_trip_share = 0.5;
+    EXPECT_EQ(validate(wrong), ParamError::kPanTripShareOutOfRange) << "a trip holding nothing";
+}
+
+// The fixed knives sit at the pan's back: held up, they cut nothing, and
+// once the pan drops they cut fully. The push-down's knives cut as it
+// engages.
+TEST(Sled, KnivesCutOnlyWithThePansBackDownOrPressedDown) {
+    Params held = pivot_on_the_track();
+    held.knives = {.count = 8, .depth_m = 0.04, .width_m = 0.05};
+    held.pan_held_share = 0.4;
+    held.pan_trip_share = 0.5;
+    ASSERT_EQ(validate(held), std::nullopt);
+    const double trip_m = held.pan_trip_share * held.box_travel_distance_m;
+    EXPECT_EQ(at(held, trip_m).knives_n, 0.0) << "held up";
+    const double cut_n = at(held, trip_m + kPanDrop_m).knives_n;
+    EXPECT_GT(cut_n, 0.0) << "dropped";
+    Params pressed = held;
+    pressed.pushdown_knives = {.count = 4, .depth_m = 0.06, .width_m = 0.05};
+    ASSERT_EQ(validate(pressed), std::nullopt);
+    EXPECT_EQ(at(pressed, trip_m + kPanDrop_m).knives_n, cut_n) << "push-down not on";
+    const double half_m = held.pushdown_start_m + held.pushdown_ramp_m / 2.0;
+    const double full_m = held.pushdown_start_m + held.pushdown_ramp_m;
+    const double extra_half_n = at(pressed, half_m).knives_n - at(held, half_m).knives_n;
+    const double extra_full_n = at(pressed, full_m).knives_n - at(held, full_m).knives_n;
+    EXPECT_GT(extra_half_n, 0.0);
+    EXPECT_NEAR(extra_full_n, 2.0 * extra_half_n, 1e-6 * extra_full_n);
+}
+
+// A push-down at the box's end follows the box gear: moving it takes the
+// gear that reaches its end there or before, and a heavier step one gear
+// earlier.
+TEST(Sled, APushdownAtTheBoxsEndFollowsTheBoxGear) {
+    Params sled = reference_params();
+    sled.box_gearbox = {.first_m = 75.0, .step_m = 5.0, .gears = 6};
+    sled.box_travel_distance_m = 90.0;
+    sled.pushdown_start_m = 90.0;
+    sled.pushdown_at_box_end = true;
+    sled.pull_off_step.pushdown_earlier_m = 5.0;
+    ASSERT_EQ(validate(sled), std::nullopt);
+    const Params moved = with_pushdown_at(sled, 83.0);
+    EXPECT_EQ(moved.box_travel_distance_m, 80.0);
+    EXPECT_EQ(moved.pushdown_start_m, 80.0);
+    EXPECT_EQ(with_pushdown_at(sled, 10.0).box_travel_distance_m, 75.0) << "first gear";
+    EXPECT_EQ(with_pushdown_at(sled, 300.0).box_travel_distance_m, 100.0) << "last gear";
+    const Params next = heavier(sled);
+    EXPECT_EQ(next.box_travel_distance_m, 85.0);
+    EXPECT_EQ(validate(next), std::nullopt);
+    EXPECT_EQ(
+        with_conditions(sled, {.pushdown_start_m = 77.0, .box_travel_distance_m = std::nullopt})
+            .pushdown_start_m,
+        75.0);
+    EXPECT_EQ(
+        with_conditions(sled, {.pushdown_start_m = std::nullopt, .box_travel_distance_m = 95.0})
+            .pushdown_start_m,
+        95.0);
+    Params wrong = sled;
+    wrong.pushdown_start_m = 70.0;
+    EXPECT_EQ(validate(wrong), ParamError::kPushdownNotAtBoxEnd);
+    EXPECT_EQ(at(sled, 89.9).pushdown, 0.0);
+    EXPECT_GT(at(sled, 91.0).pushdown, 0.0);
+}
+
 // Each pull-off step drags harder everywhere along the track, and several
 // steps more than one.
 TEST(Sled, PullOffStepsAreHeavierEverywhere) {
@@ -728,6 +816,32 @@ TEST(Sled, BreaksAwayHarderThanItRolls) {
         << "at 1, no more than rolling";
     params.breakaway_ratio = 0.9;
     EXPECT_EQ(validate(params), ParamError::kBreakawayOutOfRange);
+}
+
+// A box made heavier or lighter behind the wheels is moved only as far
+// forward as the sled balances; however the masses round, it never tips.
+TEST(SledParams, ABoxChangedBehindTheWheelsNeverTipsTheSled) {
+    Params sled = reference_params();
+    sled.box_start_ahead_of_wheels_m = -0.65;
+    sled.box_max_mass_kg = 40000.0;
+    constexpr int kBoxes = 300;
+    for (int i = 0; i < kBoxes; ++i) {
+        const double box_kg = 500.0 + 97.3 * i;
+        Params changed = sled;
+        changed.box_mass_kg = box_kg;
+        changed = adjusted(changed, {.box_mass_kg = 0.0}, 1);
+        ASSERT_EQ(validate(changed), std::nullopt) << box_kg;
+        ASSERT_EQ(validate(adjusted(changed, {.box_mass_kg = box_kg * 0.1}, -1)), std::nullopt)
+            << box_kg;
+    }
+    Params tail_heavy = sled;  // unvalidated: the frame behind the wheels
+    tail_heavy.frame_cg_ahead_of_wheels_m = -0.5;
+    tail_heavy.box_mass_kg = 5000.0;
+    const Params moved = adjusted(tail_heavy, {.box_mass_kg = 0.0}, 1);
+    EXPECT_GE(tail_heavy.frame_mass_kg * tail_heavy.frame_cg_ahead_of_wheels_m +
+                  moved.box_mass_kg * moved.box_start_ahead_of_wheels_m,
+              0.0)
+        << "moved forward until it balances";
 }
 
 }  // namespace

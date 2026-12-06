@@ -419,6 +419,23 @@ jobs:
           cmake --preset web
           cmake --build --preset web
 
+      # Built and kept before the tests, so the game is exported to try even
+      # while a test fails (the export job runs regardless).
+      - name: Build the extension
+        run: |
+          source "${RUNNER_TEMP}/emsdk/emsdk_env.sh"
+          cmake --preset godot-web
+          cmake --build --preset godot-web
+
+      # For the web export.
+      - name: Keep the extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-web
+          path: app/godot/bin/libtp_godot.web.template_debug.wasm32.nothreads.wasm
+          # Kept a few days, for re-running the jobs that use it.
+          retention-days: 3
+
       - name: Test
         run: |
           source "${RUNNER_TEMP}/emsdk/emsdk_env.sh"
@@ -443,21 +460,6 @@ jobs:
             --benchmark_filter="$(scripts/check_speed_budget.py --filter)" \
             --benchmark_repetitions=5 --benchmark_report_aggregates_only=true
 
-      - name: Build the extension
-        run: |
-          source "${RUNNER_TEMP}/emsdk/emsdk_env.sh"
-          cmake --preset godot-web
-          cmake --build --preset godot-web
-
-      # For the web export.
-      - name: Keep the extension
-        uses: actions/upload-artifact@v4
-        with:
-          name: extension-web
-          path: app/godot/bin/libtp_godot.web.template_debug.wasm32.nothreads.wasm
-          # Kept a few days, for re-running the jobs that use it.
-          retention-days: 3
-
       - name: Show the compiler cache's hits
         if: always() && env.CCACHE_KEY != ''
         run: ccache --show-stats
@@ -480,6 +482,10 @@ jobs:
   export:
     name: export
     needs: [godot, android, windows-build, web]
+    # Also when the Android or web tests fail (those jobs keep their
+    # extensions before testing), so a pull request has a game to try; the
+    # Linux and Windows builds must pass, the Linux one with its Godot runs.
+    if: ${{ !cancelled() && needs.godot.result == 'success' && needs.windows-build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

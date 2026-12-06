@@ -26,14 +26,17 @@ slip_rate = 8.0                    # grip builds with slip: a puller tire bites 
 # Its many low, sharp bars bite harder the faster they sweep through the
 # soil, each throwing its slice of track back (the paddle effect): turning
 # slowly it has slow_spin_grip of its grip, and the grip keeps building
-# over a tread slip speed of about spin_speed_m_s, easing only slowly past
-# it (fall_speed_m_s; tp::tire::TractionCurve), the side grip with it. So
+# over a tread slip speed of about spin_speed_m_s, then easing towards
+# fast_spin_grip over fall_speed_m_s on a loose or crumbling track; a
+# track that holds together (moist clay) stretches the fall and spares
+# most of it (soil::Surface::spin_hold;
+# tp::tire::TractionCurve), the side grip with it. So
 # spinning it faster pulls harder, as long as the engine has the power to
 # spin it: at 70 to 80 km/h at the wheel a built engine's 1300 hp is all
 # used, and a stock one cannot get it there. Its sharp bars cut into any
 # track, however hard (no lug bearing, tp::tire::lug_grip).
 slow_spin_grip = 0.55
-fast_spin_grip = 0.8
+fast_spin_grip = 0.5
 fall_speed_m_s = 60
 spin_speed_m_s = 10
 # Pressed harder than its share of the tractor at rest (the chain pulling

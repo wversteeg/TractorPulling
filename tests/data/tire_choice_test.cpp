@@ -40,14 +40,17 @@ constexpr int kTall = 2;
 // player picks the best of them for the track.
 constexpr int kLowestPullingGear = 3;
 constexpr int kHighestPullingGear = 6;
-// Heavier than the class's sled by this many steps, so that no build
+// The class's sled made this many steps heavier (negative: lighter; the
+// class's sled is heavy since the pan drops and the push-down waits for the
+// box), so that no build
 // reaches the end of the track on the soft tracks, or on the firm ones
 // with kHeaviest [steps].
-constexpr int kHeavier = 8;
-constexpr int kHeaviest = 12;
-// The stock tractor's sled at promo made this many steps heavier: as
+constexpr int kHeavier = -2;
+constexpr int kHeaviest = 2;
+// The stock tractor's sled at promo made this many steps heavier (negative:
+// lighter): as
 // heavy as the pull-offs get there [steps].
-constexpr int kPullOff = 4;
+constexpr int kPullOff = -3;
 
 struct Tires {
     int tires = 0;
@@ -211,7 +214,7 @@ constexpr double kSomewhat_m = 1.0;
 TEST(TireChoice, ATopPullSpinsTheWheelsFastAndTakesThirteenSeconds) {
     constexpr int kTopGear = 5;
     constexpr int kFarmGear = 5;
-    constexpr int kWellSet = 6;
+    constexpr int kWellSet = -4;
     constexpr double kWheel_kmh = 65.0;
     constexpr double kGround_kmh = 30.0;
     constexpr double kQuickest_s = 12.0;
@@ -269,12 +272,15 @@ TEST(TireChoice, TheBiggestTurboPullsFurthestAndMostOnTheSixLitre) {
 
 // The puller tires' two final drives each have their place in a career.
 // A stock engine cannot spin the puller tires up on the tall drive: on the
-// middle one it pulls clearly further on the firm and the heavy tracks,
+// middle one it pulls further on the firm track and clearly further on the
+// heavy one,
 // as heavy as promo's pull-offs get, with either engine.
 TEST(FinalDrive, AStockEngineSpinsThePullerTiresUpOnTheMiddleDrive) {
     constexpr Tires kPullerOnMiddle{.tires = kPullerTires, .final_drive = kMiddle};
     const data::SeasonDefinition d = supersport("supersport_3600_promo.toml");
-    for (const char* name : {"firm_loam.toml", "covered_heavy_clay.toml"}) {
+    // The firm loam lets the tall drive's slip go a little further.
+    for (const auto& [name, by_m] : {std::pair{"firm_loam.toml", kSomewhat_m},
+                                     std::pair{"covered_heavy_clay.toml", kClearly_m}}) {
         const data::Track on = track(name);
         for (const int engine : {kSevenLitre, kSixLitre}) {
             const auto pulled = [&](Tires tires) {
@@ -282,7 +288,7 @@ TEST(FinalDrive, AStockEngineSpinsThePullerTiresUpOnTheMiddleDrive) {
                              kPullOff)
                     .distance_m;
             };
-            EXPECT_GT(pulled(kPullerOnMiddle), pulled(kPullerOnTall) + kClearly_m)
+            EXPECT_GT(pulled(kPullerOnMiddle), pulled(kPullerOnTall) + by_m)
                 << name << " engine " << engine;
         }
     }

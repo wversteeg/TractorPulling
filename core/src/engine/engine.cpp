@@ -77,16 +77,18 @@ bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
     const bool positive = c.ambient_k > 0.0 && c.atmosphere_pa > 0.0 &&
                           c.core_time_constant_s > 0.0 && params.full_boost_pressure_pa > 0.0;
     const auto share = [](double v) { return v >= 0.0 && v <= 1.0; };
-    const bool in_range = c.compressor_efficiency > 0.0 && c.compressor_efficiency <= 1.0 &&
-                          share(c.cooler_effectiveness) && share(c.core_soak_share) &&
-                          c.water_share >= 0.0 && c.water_cooling_max_k >= 0.0 &&
-                          c.water_cooling_max_k < c.ambient_k && c.drowned_torque_per_water >= 0.0;
+    const bool in_range =
+        c.compressor_efficiency > 0.0 && c.compressor_efficiency <= 1.0 &&
+        share(c.cooler_effectiveness) && share(c.core_soak_share) && c.water_share >= 0.0 &&
+        c.water_cooling_max_k >= 0.0 && c.water_cooling_max_k < c.ambient_k &&
+        c.drowned_torque_per_water >= 0.0 && c.map_limit_k >= 0.0 && c.map_derate_per_k >= 0.0;
     const bool finite = std::isfinite(c.ambient_k) && std::isfinite(c.atmosphere_pa) &&
                         std::isfinite(c.compressor_efficiency) &&
                         std::isfinite(c.cooler_effectiveness) && std::isfinite(c.core_soak_share) &&
                         std::isfinite(c.core_time_constant_s) && std::isfinite(c.water_share) &&
                         std::isfinite(c.water_cooling_max_k) &&
-                        std::isfinite(c.drowned_torque_per_water);
+                        std::isfinite(c.drowned_torque_per_water) && std::isfinite(c.map_limit_k) &&
+                        std::isfinite(c.map_derate_per_k);
     // A water-cooled one needs its tank and core.
     const bool tank =
         c.coolant_start_k == 0.0 ||
@@ -261,6 +263,15 @@ ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double core_k
             .drowned_share = std::max(1.0 - (c.drowned_torque_per_water * excess_per_air), 0.0)};
 }
 
+// The share of its torque the fuel map holds at this charge air: all of it
+// below the map's limit, less per kelvin above it.
+double map_share(const ChargeAir& c, double charge_k) noexcept {
+    if (c.map_limit_k <= 0.0) {
+        return 1.0;
+    }
+    return std::clamp(1.0 - (c.map_derate_per_k * (charge_k - c.map_limit_k)), 0.0, 1.0);
+}
+
 }  // namespace
 
 ChargeAirAt charge_air_at(const ChargeAir& c, double pressure_ratio, double core_k) noexcept {
@@ -373,7 +384,8 @@ Prediction predict(const State& state, const Params& params, double throttle,
             c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
         const double nominal_out_k = dry_out_k - water_cooling_k(c, dry_out_k);
         const double nominal_k = cooled_k(c.cooler_effectiveness, nominal_out_k, c.ambient_k);
-        p.output.combustion_torque_nm *= (nominal_k / now.charge_k) * now.drowned_share;
+        p.output.combustion_torque_nm *=
+            (nominal_k / now.charge_k) * now.drowned_share * map_share(c, now.charge_k);
         p.output.charge_air_k = now.charge_k;
         // The core soaks up heat towards a share of the compressor's outlet
         // temperature: a first-order lag, backward Euler as the turbo's. A

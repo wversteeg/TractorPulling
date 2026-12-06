@@ -6,12 +6,14 @@ base = "pulling_sled.toml"
 # up off the track: a new tractor gets the sled going on the watered start
 # too.
 [sled.weight_box]
-travel_distance_m = 90.0
-mass_kg = 14000.0
+travel_distance_m = 75.0
+mass_kg = 13500.0
 start_ahead_of_wheels_m = -0.4
 
-# The pan drops at 55 m and the push-down takes it to 65 % of the sled.
+# The box in its first gear: the pan drops at 45 m, the push-down at 75 m
+# takes it to 65 % of the sled.
 [sled.pushdown]
 most_pan_share = 0.65
-pan_held_share = 0.5
-start_m = 55.0
+
+[sled.knives]
+count = 3

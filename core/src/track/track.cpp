@@ -31,7 +31,8 @@ bool profile_valid(const Params& params, const std::optional<math::Curve>& profi
 soil::Surface blend(const soil::Surface& a, const soil::Surface& b, double t) noexcept {
     return {.cone_index_pa = a.cone_index_pa + t * (b.cone_index_pa - a.cone_index_pa),
             .grip_factor = a.grip_factor + t * (b.grip_factor - a.grip_factor),
-            .spin_fall_off = a.spin_fall_off + t * (b.spin_fall_off - a.spin_fall_off)};
+            .spin_fall_off = a.spin_fall_off + t * (b.spin_fall_off - a.spin_fall_off),
+            .spin_hold = a.spin_hold + t * (b.spin_hold - a.spin_hold)};
 }
 
 // The shape every spot table shares, and its size within [0, max_size].

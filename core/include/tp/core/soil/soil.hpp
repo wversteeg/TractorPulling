@@ -32,6 +32,11 @@ inline constexpr double kLooseDensity_kg_m3 = 1500.0;
 [[nodiscard]] std::optional<ParamError> validate(const Composition& composition) noexcept;
 
 /// How the ground behaves under a tire or the sled's pan.
+/// The least a track holds a tread's grip spun fast (Surface::spin_hold):
+/// sand and dry, crumbling clay, where the tread falls all the way to its
+/// fast_spin_grip.
+inline constexpr double kLooseSpinHold = 0.3;
+
 struct Surface {
     /// Soil strength as a cone penetrometer reads it [Pa]. Drives the
     /// tires' mobility (Brixius) and how deep the pan ploughs.
@@ -43,6 +48,13 @@ struct Surface {
     /// Share of grip lost at full wheelspin: tires smear wet clay and dig
     /// into sand.
     double spin_fall_off = 0.0;
+    /// How well the track holds a tread's grip at high slip speed, in
+    /// (0, 1]: a tough, moist clay holds together under the bars (1: the
+    /// tread's own fall speed, TractionCurve::fall_speed_m_s, and hardly
+    /// any of its fall); a loose or crumbling one (kLooseSpinHold) lets the
+    /// bars mill through and throw it out, so the grip falls all the way,
+    /// over a shorter slip speed (that times this).
+    double spin_hold = 1.0;
     /// Scale on what the sled's pan and knives drag through it, 1 where
     /// the soil is as its make-up says: above 1 on a hard spot along the
     /// track (track::HardSpots), a firmer seam or clods the knives bite

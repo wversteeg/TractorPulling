@@ -44,15 +44,22 @@ sled::Params lighter(const sled::Params& sled, int steps, double step_m, double 
     sled::Params out = sled;
     for (int i = 0; i < steps; ++i) {
         const bool knives_left = step.knives > 0 && out.knives.count > 0;
+        // A push-down at the box's end moves a gear at a time: none past
+        // the last gear.
+        const bool pushdown_moves =
+            sled::with_pushdown_at(out, out.pushdown_start_m + step_m).pushdown_start_m >
+            out.pushdown_start_m;
         const bool pushdown_in_play =
-            out.pushdown_start_m < end_m && field_stops_m >= out.pushdown_start_m;
+            pushdown_moves && out.pushdown_start_m < end_m && field_stops_m >= out.pushdown_start_m;
         if (knives_left || pushdown_in_play) {
             // The push-down moves only where the field gets to it.
             out = sled::adjusted(
                 out, {.knives = step.knives, .pushdown_earlier_m = pushdown_in_play ? step_m : 0.0},
                 -1);
         } else {
-            out.box_mass_kg *= 1.0 - kBoxShareALighterStep;
+            // Through adjusted(), as every change to the sled: the box
+            // kept within its limits.
+            out = sled::adjusted(out, {.box_mass_kg = out.box_mass_kg * kBoxShareALighterStep}, -1);
         }
     }
     return out;
@@ -292,8 +299,11 @@ Outcome Event::judge_test(int puller, double reached_m) noexcept {
     // set for it alone, too heavy for everyone else.
     const double average_m = reached_m + gap_to_average_m(puller);
     if (reached_m >= line_m_) {
-        if (rules_.strong_full_pull_from && strength(puller) >= *rules_.strong_full_pull_from) {
-            // One of the strongest pulled it the whole way: as meant.
+        if (rules_.strong_full_pull_from && strength(puller) >= *rules_.strong_full_pull_from &&
+            average_m < line_m_) {
+            // One of the strongest pulled it the whole way, the field's
+            // average would not: as meant. If even the average would get
+            // there, the sled is too light for the class.
             return outcome;
         }
         // Too easy: heavier, so that the average stops at the target.

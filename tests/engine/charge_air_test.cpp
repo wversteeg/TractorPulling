@@ -283,3 +283,32 @@ TEST(ChargeAir, IceWaterStartsColderAndSoaksSlower) {
 }
 
 }  // namespace tp::engine
+
+namespace tp::engine {
+namespace {
+
+// The fuel map holds its torque while the charge air stays below its
+// limit, and gives back a share per kelvin above it; a limit far above the
+// charge air changes nothing, and no derate is refused below zero.
+TEST(ChargeAir, HotChargeAirMakesTheMapGiveBackTorque) {
+    State free_state;
+    const Output free_out = run_at(with_charge_air(), free_state, 2000.0, 1.0);
+    ChargeAir high = charge_air();
+    high.map_limit_k = free_out.charge_air_k + 50.0;
+    high.map_derate_per_k = 0.01;
+    State high_state;
+    EXPECT_NEAR(run_at(with_charge_air(high), high_state, 2000.0, 1.0).combustion_torque_nm,
+                free_out.combustion_torque_nm, 1e-9);
+    ChargeAir low = high;
+    low.map_limit_k = free_out.charge_air_k - 10.0;
+    State low_state;
+    const Output limited = run_at(with_charge_air(low), low_state, 2000.0, 1.0);
+    EXPECT_NEAR(limited.combustion_torque_nm, 0.9 * free_out.combustion_torque_nm,
+                0.01 * free_out.combustion_torque_nm);
+    ChargeAir wrong = high;
+    wrong.map_derate_per_k = -0.01;
+    EXPECT_EQ(validate(with_charge_air(wrong)), ParamError::kChargeAirInvalid);
+}
+
+}  // namespace
+}  // namespace tp::engine

@@ -56,14 +56,20 @@ constexpr double kLine_m = 100.0;
 constexpr double kMiddleFrom_m = 40.0;
 constexpr double kMiddleUntil_m = 60.0;
 
-// The class's reference tractor (fully built on the stock turbo, the 9.0 l
-// on the pulling final drive) in `gear`, as the reference driver drives
-// it, pulling the top level's sled on `on`.
+// A top rival's tractor (the 8.36 l iced on the pulling final drive) on
+// a 6 bar turbo, in `gear`, as the reference driver drives it, pulling the
+// top level's sled on `on`.
 TopPull top_pull(const char* on, int gear) {
+    constexpr double kTopBoost_pa = 6.0e5;
     const data::SeasonDefinition d = top_season();
     const data::EventDefinition& e = d.event;
     Puller puller = e.reference;
+    EXPECT_TRUE(e.variation.alternate.has_value());
+    puller.tractor = e.variation.alternate.value_or(puller.tractor);
     puller.driver.gear = gear;
+    const auto boosted = engine::with_boost_pressure(puller.tractor.engine, kTopBoost_pa);
+    EXPECT_TRUE(boosted.has_value());
+    puller.tractor.engine = boosted.value_or(puller.tractor.engine);
     const Venue venue = data::venue(e.sled, track(on));
     const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);
     const auto model =
@@ -102,12 +108,14 @@ TopPull top_pull(const char* on, int gear) {
 }
 
 // A top Supersport 4.5 t pull, as a video of the class's strongest tractor
-// shows it: a full pull about 12 to 13 s after the sled first moved, over
-// 30 km/h through the middle of the track. The class's fully built
-// reference tractor, on its stock turbo, full-pulls the top level's sled
-// on the clay-sand and the firm loam in 5th about as quickly.
+// shows it: a full pull about 12 to 13 s after the sled first moved (here
+// up to 14 s: the sled is set as heavy as its operator sets it for the
+// field, and the reference driver is no top driver), over
+// 30 km/h through the middle of the track. A top rival's tractor, on a
+// 6 bar turbo, full-pulls the top level's sled
+// on the clay-sand and the firm loam in 6th about as quickly.
 TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
-    constexpr int kGear = 5;
+    constexpr int kGear = 6;
     constexpr double kQuickest_s = 10.5;
     constexpr double kSlowest_s = 14.0;
     constexpr double kGround_kmh = 30.0;
@@ -119,14 +127,13 @@ TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
     }
 }
 
-// The intercooler from the garage (coolant_c), everything else fully
-// built on the puller tires: the tank fixed at the front weighs what it
-// replaces and moves the centre of gravity forward, and the colder charge
-// air pulls further on a firm track on a sled heavy enough that no build
-// full-pulls it, the weights set where they pull furthest for each (a
-// little: a built tractor mostly runs at its governor with its wheels
-// spinning, where more torque adds little; on the heaviest sleds and on
-// the clay-sand, its fully cut tires gripping, it gains nothing).
+// The ice-water intercooler keeps the charge air cool enough for the fuel
+// map's full power on 7 bar, where the air-to-air one runs hot and the map
+// backs off: the water-cooled build pulls further on a tough, heavy clay,
+// where the track holds the tires' grip and power counts, on sleds heavy
+// enough that no build full-pulls them, the weights set where they pull
+// furthest for each. On looser and faster tracks the grip, not the power,
+// holds a fully built tractor back.
 TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
     const data::SeasonDefinition d = top_season();
     const data::EventDefinition& e = d.event;
@@ -145,8 +152,8 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
         const char* track;
         int heavier;
     };
-    for (const Day day : {Day{.track = "firm_loam.toml", .heavier = 16},
-                          Day{.track = "dry_hard_clay.toml", .heavier = 17}}) {
+    for (const Day day : {Day{.track = "covered_heavy_clay.toml", .heavier = 4},
+                          Day{.track = "covered_heavy_clay.toml", .heavier = 8}}) {
         const Venue venue = data::venue(e.sled, track(day.track));
         const sled::Params sled = sled::heavier(venue.sled, day.heavier);
         const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);

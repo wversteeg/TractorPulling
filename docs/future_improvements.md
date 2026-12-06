@@ -81,8 +81,10 @@ for the big features; they are repeated at the end for completeness.
   screen and the career saves, which keep parts by name.
 - **The pan held up, simply.** Until the push-down engages, the cylinders
   hold a fixed share of the pan's load on the wheels (`pan_held_share`)
-  and drop it as the push-down ramps in: the pan's back does not rise or
-  fall as a body, and its drag is not tied to how high it is held.
+  and drop it as the push-down ramps in, or when the box passes its trip
+  point (`pan_trip_share`, so far on the Supersport 4.5 t sleds only): the
+  pan's back does not rise or fall as a body, and its drag is not tied to
+  how high it is held. The game does not yet show the pan's back lifted (docs/plans/sled_pan_drop.md).
 - **Knife penetration.** Knives cut at their set depth up to a soil
   strength of 2 MPa and shallower beyond it; how deep a knife actually
   reaches could follow from the load on the pan and the blade's shape.
@@ -790,3 +792,10 @@ The breakaway (`sled::Params::breakaway_ratio`) is a fixed ratio of the
 sled's drag moving; real static friction differs between the pan, the
 knives and the sunk wheels. It drops to the rolling resistance in one step
 once the sled moves (stick-slip).
+
+- **Planetary hub reduction.** A component tractor (the Supersport 4.5 t's
+  8.36 l on puller tires) has its final reduction in the wheel hubs: the
+  axle shafts carry less torque and spin faster. The driveline lumps the
+  final drive's ratio and inertia at the wheel (`final_drive_ratio`,
+  `output_inertia_kg_m2`), which is the same for the pull; shaft loads and
+  a broken axle are not modelled.

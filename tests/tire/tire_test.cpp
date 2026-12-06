@@ -424,6 +424,30 @@ TEST(TireSpin, APullerTireBitesSpinningFastAFarmTireSmears) {
                 1e-3 * force(plain, kVeryFast_m_s));
 }
 
+// A tread that rises and falls with slip speed: on a track that holds
+// together the grip holds up spun fast; on a loose one (a lower spin_hold)
+// it falls away over a shorter slip speed, so spun very fast it grips less
+// there, while turning slowly the track makes no difference.
+TEST(TireSpin, ALooseTrackLetsTheGripFallAwaySpunFast) {
+    Params p = puller();
+    p.traction.fast_spin_grip = 0.5;
+    p.traction.fall_speed_m_s = 40.0;
+    soil::Surface tough = reference_surface();
+    tough.spin_hold = 1.0;
+    soil::Surface loose = tough;
+    loose.spin_hold = 0.3;
+    const auto force = [&](const soil::Surface& surface, double ground_m_s) {
+        return traction(p, wheel_speed_for(0.6, ground_m_s), ground_m_s, kLoad_n, surface).force_n;
+    };
+    constexpr double kFast_m_s = 15.0;
+    EXPECT_LT(force(loose, kFast_m_s), 0.85 * force(tough, kFast_m_s));
+    EXPECT_NEAR(force(loose, 0.01), force(tough, 0.01), 1e-2 * force(tough, 0.01));
+    // A track that holds together fully spares the fall: spun very fast
+    // the tread keeps its grip.
+    constexpr double kVeryFast_m_s = 200.0;
+    EXPECT_GT(force(tough, kVeryFast_m_s), 1.5 * force(loose, kVeryFast_m_s));
+}
+
 // The tread's grip share (k(v)) holds across the tire as along it: the
 // same share of its grip is in use as without the response, and its side
 // grip is k(v) of the unspun tire's. A farm tire spun fast smears both
@@ -508,7 +532,9 @@ TEST(TireSpin, LinearizationIncludesTheSquirm) {
 // fast_spin_grip of the unspun tire's; the slope the solve uses follows
 // both sides.
 TEST(TireSpin, ARisingAndFallingTreadBitesThenEases) {
-    const soil::Surface surface = reference_surface();
+    // A loose track, which lets the tread's grip fall all the way.
+    soil::Surface surface = reference_surface();
+    surface.spin_hold = soil::kLooseSpinHold;
     Params bars = unspun();
     bars.traction.slow_spin_grip = 0.6;
     bars.traction.spin_speed_m_s = 3.0;
