@@ -84,6 +84,7 @@ skinparam classAttributeIconSize 0
       +core_soak_share, core_time_constant_s
       +water_share, water_cooling_max_k
       +drowned_torque_per_water
+      +map_limit_k, map_derate_per_k (the fuel map backs off with hot charge air)
       +coolant_start_k : 0 air-to-air
       +tank_water_kg, core_heat_capacity_j_per_k
       +water_cooled_effectiveness
