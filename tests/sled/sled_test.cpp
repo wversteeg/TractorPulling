@@ -834,6 +834,14 @@ TEST(SledParams, ABoxChangedBehindTheWheelsNeverTipsTheSled) {
         ASSERT_EQ(validate(adjusted(changed, {.box_mass_kg = box_kg * 0.1}, -1)), std::nullopt)
             << box_kg;
     }
+    Params tail_heavy = sled;  // unvalidated: the frame behind the wheels
+    tail_heavy.frame_cg_ahead_of_wheels_m = -0.5;
+    tail_heavy.box_mass_kg = 5000.0;
+    const Params moved = adjusted(tail_heavy, {.box_mass_kg = 0.0}, 1);
+    EXPECT_GE(tail_heavy.frame_mass_kg * tail_heavy.frame_cg_ahead_of_wheels_m +
+                  moved.box_mass_kg * moved.box_start_ahead_of_wheels_m,
+              0.0)
+        << "moved forward until it balances";
 }
 
 }  // namespace

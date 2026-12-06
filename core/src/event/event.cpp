@@ -52,8 +52,8 @@ sled::Params lighter(const sled::Params& sled, int steps, double step_m, double 
                 out, {.knives = step.knives, .pushdown_earlier_m = pushdown_in_play ? step_m : 0.0},
                 -1);
         } else {
-            // Through adjusted(): a lighter box starts no further back
-            // than the sled balances on its wheels.
+            // Through adjusted(), as every change to the sled: the box
+            // kept within its limits.
             out = sled::adjusted(out, {.box_mass_kg = out.box_mass_kg * kBoxShareALighterStep}, -1);
         }
     }

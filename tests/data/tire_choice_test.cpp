@@ -19,7 +19,6 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace tp::field {
@@ -279,7 +278,9 @@ TEST(TireChoice, TheBiggestTurboPullsFurthestAndMostOnTheSixLitre) {
 TEST(FinalDrive, AStockEngineSpinsThePullerTiresUpOnTheMiddleDrive) {
     constexpr Tires kPullerOnMiddle{.tires = kPullerTires, .final_drive = kMiddle};
     const data::SeasonDefinition d = supersport("supersport_3600_promo.toml");
-    for (const char* name : {"firm_loam.toml", "covered_heavy_clay.toml"}) {
+    // The firm loam lets the tall drive's slip go a little further.
+    for (const auto& [name, by_m] : {std::pair{"firm_loam.toml", kSomewhat_m},
+                                     std::pair{"covered_heavy_clay.toml", kClearly_m}}) {
         const data::Track on = track(name);
         for (const int engine : {kSevenLitre, kSixLitre}) {
             const auto pulled = [&](Tires tires) {
@@ -287,9 +288,6 @@ TEST(FinalDrive, AStockEngineSpinsThePullerTiresUpOnTheMiddleDrive) {
                              kPullOff)
                     .distance_m;
             };
-            // The firm loam lets the tall drive's slip go a little further.
-            const double by_m =
-                std::string_view{name} == "firm_loam.toml" ? kSomewhat_m : kClearly_m;
             EXPECT_GT(pulled(kPullerOnMiddle), pulled(kPullerOnTall) + by_m)
                 << name << " engine " << engine;
         }

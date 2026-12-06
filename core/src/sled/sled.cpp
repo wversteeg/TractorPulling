@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <numbers>
 
 namespace tp::sled {
@@ -294,9 +295,10 @@ Params adjusted(const Params& params, const Adjustment& adjustment, int times) n
         const double frame_moment_kg_m = params.frame_mass_kg * params.frame_cg_ahead_of_wheels_m;
         double balance_m = -frame_moment_kg_m / out.box_mass_kg;
         // The quotient may round a hair too far back; validate() checks
-        // the moments themselves.
+        // the moments themselves. Forward always adds to the sum, whatever
+        // the frame's moment.
         while (frame_moment_kg_m + out.box_mass_kg * balance_m < 0.0) {
-            balance_m = std::nextafter(balance_m, 0.0);
+            balance_m = std::nextafter(balance_m, std::numeric_limits<double>::infinity());
         }
         out.box_start_ahead_of_wheels_m = std::max(out.box_start_ahead_of_wheels_m, balance_m);
     }
