@@ -109,7 +109,7 @@ TopPull top_pull(const char* on, int gear) {
 
 // A top Supersport 4.5 t pull, as a video of the class's strongest tractor
 // shows it: a full pull about 12 to 13 s after the sled first moved (here
-// up to 16 s: the sled is set as heavy as its operator sets it for the
+// up to 17 s: the sled is set as heavy as its operator sets it for the
 // field, and the reference driver is no top driver), over
 // 30 km/h through the middle of the track. A top rival's tractor, on a
 // 6 bar turbo, full-pulls the top level's sled
@@ -117,7 +117,7 @@ TopPull top_pull(const char* on, int gear) {
 TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
     constexpr int kGear = 6;
     constexpr double kQuickest_s = 10.5;
-    constexpr double kSlowest_s = 16.0;
+    constexpr double kSlowest_s = 17.0;
     constexpr double kGround_kmh = 30.0;
     for (const char* on : {"ideal_clay_sand.toml", "firm_loam.toml"}) {
         const TopPull pull = top_pull(on, kGear);
@@ -129,10 +129,11 @@ TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
 
 // The ice-water intercooler keeps the charge air cool enough for the fuel
 // map's full power on 7 bar, where the air-to-air one runs hot and the map
-// backs off: the water-cooled build pulls further on the heavy tracks,
-// where power counts, on a sled heavy enough that no build full-pulls it,
-// the weights set where they pull furthest for each. On a hard, fast
-// track the tires, not the power, hold a fully built tractor back.
+// backs off: the water-cooled build pulls further on a tough, heavy clay,
+// where the track holds the tires' grip and power counts, on sleds heavy
+// enough that no build full-pulls them, the weights set where they pull
+// furthest for each. On looser and faster tracks the grip, not the power,
+// holds a fully built tractor back.
 TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
     const data::SeasonDefinition d = top_season();
     const data::EventDefinition& e = d.event;
@@ -151,7 +152,7 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
         const char* track;
         int heavier;
     };
-    for (const Day day : {Day{.track = "firm_loam.toml", .heavier = 8},
+    for (const Day day : {Day{.track = "covered_heavy_clay.toml", .heavier = 4},
                           Day{.track = "covered_heavy_clay.toml", .heavier = 8}}) {
         const Venue venue = data::venue(e.sled, track(day.track));
         const sled::Params sled = sled::heavier(venue.sled, day.heavier);

@@ -47,7 +47,7 @@ spin_ease_slip = 0.75
 [event.field]
 torque_scale = [0.97, 1.0]
 mass_kg = [4440.0, 4498.0]
-traction_limit = [1.300, 1.320]
+traction_limit = [1.250, 1.280]
 hitch_height_m = [0.48, 0.5]
 boost_bar = [6.0, 7.0]                 # the top tractors' bigger turbos (engines/supersport_4500_8l_iced.toml)
 gears = [4, 5]                         # geared for wheel speed on the tall drive, a gear lower for the heavy pull-off sled
@@ -58,7 +58,7 @@ track_reading = [0.9, 1.0]
 # tractors start from the iced one, on its own governor.
 alternate_tractor = "../tractors/supersport_4500_iced.toml"
 alternate_share = 1.0
-alternate_traction_limit = [1.300, 1.320]   # as the rest
+alternate_traction_limit = [1.250, 1.280]   # as the rest
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
@@ -108,4 +108,4 @@ guest_names = ["Evert", "Hilde", "Martijn", "Truus", "Sjaak", "Wendy"]
 # or finish last.
 [event.guests]
 torque_scale = [0.88, 1.0]
-traction_limit = [1.300, 1.320]
+traction_limit = [1.250, 1.280]
