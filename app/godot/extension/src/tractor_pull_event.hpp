@@ -275,10 +275,11 @@ public:
     /// boost_cap_bar, min_boost_cap_bar, water, water_share, water_g_s,
     /// own_water_g_s, max_water_g_s}; `fuel_curve`, `wastegate` and
     /// `water` say whether the engine has them (garage parts); with any,
-    /// engine_dyno {as_built, set, peak_rpm, rated_rpm}: the engine as it
-    /// comes and as set, each {points, hp} as get_upgrade_dyno()'s, and the
-    /// band it works in as it comes (its torque peak to its rated speed,
-    /// [rpm]). {} before a
+    /// engine_dyno {as_built, set, peak_rpm, band_from_rpm, rated_rpm}: the
+    /// engine as it comes and as set, each {points, hp} as
+    /// get_upgrade_dyno()'s; the torque peak as set (the crew chief reads a
+    /// bog below it); and the band the fuel curve tilts over, from the
+    /// torque peak as it comes to the rated speed [rpm]. {} before a
     /// season.
     [[nodiscard]] godot::Dictionary get_tuning() const;
     /// Sets the player's engine (vehicle::Tuning): the fuel curve from -1

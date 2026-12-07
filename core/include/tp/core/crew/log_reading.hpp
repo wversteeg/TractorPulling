@@ -84,8 +84,9 @@ enum class ReadingError : std::uint8_t {
 /// [rad/s] and its settings (vehicle::Tuning; whether it has each).
 struct LogContext {
     double rated_omega_rad_s = 0.0;
-    /// The full-load curve's torque peak (engine::torque_peak_omega_rad_s);
-    /// 0 if not known [rad/s].
+    /// The full-load curve's torque peak (engine::torque_peak_omega_rad_s)
+    /// of the engine the pull was on, its fuel curve tilted as set: where
+    /// that engine falls off; 0 if not known [rad/s].
     double torque_peak_omega_rad_s = 0.0;
     bool fuel_curve_adjustable = false;
     /// -1 (low end) to 1 (top end).
@@ -95,8 +96,8 @@ struct LogContext {
     double water = 0.0;
 };
 
-/// The context of a pull on `engine` (as fitted or as tuned), set as
-/// `tuning` says.
+/// The context of a pull on `engine` (as fitted or as tuned, which the
+/// torque peak comes from), set as `tuning` says.
 [[nodiscard]] LogContext log_context(const engine::Params& engine,
                                      const vehicle::Tuning& tuning) noexcept;
 

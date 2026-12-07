@@ -120,7 +120,7 @@ const char* slot_name(garage::Slot slot) {
 constexpr double kWattsPerKw = 1000.0;
 constexpr double kGramsPerKilogram = 1000.0;
 // Points of a dyno curve, idle to high idle.
-constexpr int kDynoPoints = 41;
+constexpr int kDynoPoints = 81;
 // The track screen's profile: the ground every this far along [m].
 constexpr double kProfileStep_m = 2.5;
 
@@ -799,9 +799,11 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
         godot::Dictionary engine_dyno;
         engine_dyno["as_built"] = dyno(tractor.engine);
         engine_dyno["set"] = dyno(set.engine);
-        // The band a pulling engine works in, as it comes: from its torque
-        // peak to its rated speed.
-        engine_dyno["peak_rpm"] =
+        // The torque peak as set, which the crew chief reads a bog below
+        // (crew::log_context), and the band the fuel curve tilts over, as
+        // it comes: from its torque peak to its rated speed.
+        engine_dyno["peak_rpm"] = units::rad_s_to_rpm(engine::torque_peak_omega_rad_s(set.engine));
+        engine_dyno["band_from_rpm"] =
             units::rad_s_to_rpm(engine::torque_peak_omega_rad_s(tractor.engine));
         engine_dyno["rated_rpm"] = units::rad_s_to_rpm(tractor.engine.rated_omega_rad_s);
         out["engine_dyno"] = engine_dyno;

@@ -1,5 +1,6 @@
 #include "tp/core/crew/log_reading.hpp"
 #include "tp/core/driver/driver.hpp"
+#include "tp/core/engine/engine.hpp"
 #include "tp/core/field/field.hpp"
 #include "tp/core/field/play.hpp"
 #include "tp/core/garage/garage.hpp"
@@ -291,6 +292,57 @@ run::Result tuned_pull(const Trial& trial, const auto& set) {
 
 double fuel_curve_m(const Trial& trial, double curve) {
     return tuned_pull(trial, [&](vehicle::Tuning& t) { t.fuel_curve = curve; }).distance_m;
+}
+
+// The garage's race pumps (K-19), on each engine fully built: the fuel
+// curve tilted all the way to either end is still a valid engine, and
+// differs from it as built (else vehicle::tuned would keep the curve as
+// built, and the slider would do nothing); the most water never takes
+// much across the band the engine works in.
+TEST(SupersportRuns, TheRacePumpsGiveAValidEngineAtTheirEnds) {
+    constexpr double kRaceTilt = 0.30;
+    constexpr double kRaceWater_kg_s = 0.045;
+    constexpr double kMostDrowned = 0.9;
+    constexpr int kBandSamples = 8;
+    const data::SeasonDefinition d = top_season();
+    const garage::Catalogue& cat = d.garage.catalogue;
+    const std::optional<std::size_t> engines = garage::engine_choice(cat);
+    ASSERT_TRUE(engines.has_value());
+    const std::size_t choice = engines.value_or(0);
+    for (std::size_t alternative = 0; alternative < cat.choices.at(choice).alternative_count;
+         ++alternative) {
+        garage::Career c = garage::new_career(cat);
+        for (std::size_t i = 0; i < cat.count; ++i) {
+            c.levels.at(i) = static_cast<int>(cat.upgrades.at(i).level_count) - 1;
+        }
+        c.owned.fill(std::numeric_limits<std::uint8_t>::max());
+        c.fitted.at(choice) = static_cast<std::uint8_t>(alternative);
+        const std::optional<vehicle::Params> built =
+            garage::equipped(d.event.reference.tractor, cat, c);
+        ASSERT_TRUE(built.has_value());
+        const engine::Params& engine = built.value_or(d.event.reference.tractor).engine;
+        EXPECT_EQ(engine.settings.fuel_curve_tilt, kRaceTilt);
+        EXPECT_EQ(engine.settings.water_max_kg_s, kRaceWater_kg_s);
+        const double rated_rad_s = engine.rated_omega_rad_s;
+        for (const double tilt : {-1.0, 1.0}) {
+            const std::optional<engine::Params> tilted = engine::with_fuel_curve(engine, tilt);
+            ASSERT_TRUE(tilted.has_value()) << "alternative " << alternative << ", tilt " << tilt;
+            EXPECT_NE(engine::settled_net_torque_nm(tilted.value_or(engine), rated_rad_s),
+                      engine::settled_net_torque_nm(engine, rated_rad_s));
+        }
+        engine::Params soaked = engine;
+        ASSERT_TRUE(soaked.charge_air.has_value());
+        const engine::Params own = engine;
+        soaked.charge_air->water_kg_s = vehicle::water_flow_kg_s(engine, 1.0);
+        EXPECT_EQ(soaked.charge_air->water_kg_s, kRaceWater_kg_s);
+        const double peak_rad_s = engine::torque_peak_omega_rad_s(engine);
+        for (int i = 0; i <= kBandSamples; ++i) {
+            const double omega_rad_s = peak_rad_s + ((rated_rad_s - peak_rad_s) * i / kBandSamples);
+            EXPECT_GT(engine::settled_net_torque_nm(soaked, omega_rad_s),
+                      kMostDrowned * engine::settled_net_torque_nm(own, omega_rad_s))
+                << "alternative " << alternative << " at " << omega_rad_s << " rad/s";
+        }
+    }
 }
 
 // No fuel curve is best everywhere (K-17): a promo tractor, its engine

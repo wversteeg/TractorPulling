@@ -533,7 +533,7 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 
 # The engine screen's dyno (TractorPullEvent.get_tuning()'s engine_dyno):
 # the power as set over the engine as it comes (dashed), zoomed to the
-# speeds that pull, the band it works in shaded; what the settings gain or
+# speeds that pull, the band above its torque peak shaded; what the settings gain or
 # lose at each speed; and the power at the band's low end, middle and top.
 func _show_dyno(dyno: Dictionary) -> void:
 	_dyno.visible = not dyno.is_empty()
@@ -545,9 +545,14 @@ func _show_dyno(dyno: Dictionary) -> void:
 		return
 	var built: PackedVector2Array = dyno["as_built"]["points"]
 	var set: PackedVector2Array = dyno["set"]["points"]
+	# The band shaded from the torque peak as set: below it the crew chief
+	# reads a bog. The tiles at the band the fuel curve tilts over, as the
+	# engine comes, so they stay put as a slider moves.
 	var peak_rpm := float(dyno.get("peak_rpm", 0.0))
+	var band_from_rpm := float(dyno.get("band_from_rpm", peak_rpm))
 	var rated_rpm := float(dyno.get("rated_rpm", 0.0))
-	_dyno.rpm_from = peak_rpm - DYNO_BELOW_PEAK_RPM if peak_rpm > 0.0 else 0.0
+	var lowest_rpm := minf(peak_rpm, band_from_rpm)
+	_dyno.rpm_from = lowest_rpm - DYNO_BELOW_PEAK_RPM if lowest_rpm > 0.0 else 0.0
 	_dyno.band = Vector2(peak_rpm, rated_rpm)
 	_gain.rpm_from = _dyno.rpm_from
 	_dyno.show_curves([{"points": built, "colour": GarageArt.DIM, "dashed": true},
@@ -556,7 +561,7 @@ func _show_dyno(dyno: Dictionary) -> void:
 	_dyno_legend.text = dyno_words(dyno)
 	var names := ["LOW END", "MIDDLE", "TOP END"]
 	for i: int in _dyno_tiles.size():
-		var rpm := lerpf(peak_rpm, rated_rpm, i / 2.0)
+		var rpm := lerpf(band_from_rpm, rated_rpm, i / 2.0)
 		_dyno_tiles[i].text = tile_words(names[i], rpm, hp_at(built, rpm), hp_at(set, rpm))
 
 

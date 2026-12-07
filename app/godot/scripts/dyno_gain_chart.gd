@@ -31,7 +31,9 @@ func show_gain(built_points: PackedVector2Array, set_points: PackedVector2Array)
 	queue_redraw()
 
 
-# The gain at each speed shown, (rpm, hp).
+# The gain at each speed shown, (rpm, hp). The two curves' points pair up
+# by index: both are the extension's dyno_curve() from idle to high idle,
+# which no setting moves.
 func gains() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in mini(as_built.size(), as_set.size()):
