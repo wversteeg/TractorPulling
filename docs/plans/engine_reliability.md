@@ -99,6 +99,13 @@ spread and the RivalDifficulty expectations are rechecked.
    garage screen for it is step 4.
 4. Game: health bar, risk on the pit board, stress in the data log,
    breakage on the result screen; `flow_test.gd`.
+   Built: the health bar in the workshop, on the pit board and on the
+   result (before and after, or what broke); the garage's maintenance
+   view (stages, a new engine; between events only, and a new engine only
+   for a worn one); the data log's Wear page (the pull's wear so far, a
+   new log channel). The risk per setting waits for the pit board's engine
+   settings (Supersport plan, step 4), which do not exist yet
+   (`docs/future_improvements.md`).
 5. Balance: a season's breakages and money; requirements and docs.
 
 ## Answers (owner)

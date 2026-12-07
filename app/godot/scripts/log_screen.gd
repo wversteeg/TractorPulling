@@ -64,6 +64,10 @@ func show_log(title: String, data: Dictionary, previous: Dictionary = {}) -> voi
 	_title.text = title
 	_saved.text = ""
 	chart.show_log(data, previous)
+	for i in page_buttons.size():
+		page_buttons[i].visible = LogChart.shown(i, data)
+	if not LogChart.shown(chart.page, data):
+		show_page(0)
 
 
 # Where the save went (RunSave.write()): a path, "downloaded", or "" for

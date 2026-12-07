@@ -489,7 +489,7 @@ struct RunOutcome {
 // shows.
 void write_log_header(std::ostream& log) {
     log << "round,time_s,distance_m,ground_kmh,wheel_kmh,slip_pct,engine_rpm,engine_hp,boost_bar,"
-           "charge_air_c,"
+           "charge_air_c,pull_wear_pct,"
            "chain_kn,drawbar_hp,front_load_kn,rear_load_kn,wheelie_bar_kn,pitch_deg,throttle,"
            "clutch_pedal,gear\n";
 }
@@ -505,8 +505,8 @@ void write_log(const tp::session::PullLog& pull_log, int round, std::ostream& lo
             << tp::units::w_to_metric_hp(d(s.engine_power_w)) << ','
             << tp::units::pa_to_bar(d(s.boost_pa)) << ','
             << (s.charge_air_k > 0.0F ? d(s.charge_air_k) - tp::units::kZeroCelsius_k : 0.0) << ','
-            << d(s.chain_tension_n) / kNewtonsPerKilonewton << ','
-            << tp::units::w_to_metric_hp(d(s.drawbar_power_w)) << ','
+            << d(s.pull_wear) * kPercent << ',' << d(s.chain_tension_n) / kNewtonsPerKilonewton
+            << ',' << tp::units::w_to_metric_hp(d(s.drawbar_power_w)) << ','
             << d(s.front_axle_load_n) / kNewtonsPerKilonewton << ','
             << d(s.rear_axle_load_n) / kNewtonsPerKilonewton << ','
             << d(s.wheelie_bar_load_n) / kNewtonsPerKilonewton << ',' << rad_to_deg(d(s.pitch_rad))

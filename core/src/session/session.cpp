@@ -1,6 +1,7 @@
 #include "tp/core/session/session.hpp"
 
 #include "tp/core/chassis/chassis.hpp"
+#include "tp/core/engine/wear.hpp"
 #include "tp/core/hash/fnv1a.hpp"
 #include "tp/core/soil/soil.hpp"
 
@@ -251,6 +252,9 @@ void Session::log_step() noexcept {
             f((engine.combustion_torque_nm - engine.friction_torque_nm) * omega_rad_s),
         .boost_pa = f(tractor.engine.boost * params.engine.full_boost_pressure_pa),
         .charge_air_k = f(engine.charge_air_k),
+        .pull_wear = f(params.engine.durability
+                           ? engine::wear_of(*params.engine.durability, turn_.run.stress)
+                           : 0.0),
         .chain_tension_n = f(output_.chain.tension_n),
         .drawbar_power_w = f(output_.chain.tension_n * pull.sled.velocity_m_s),
         .front_axle_load_n = f(loads.front_n),

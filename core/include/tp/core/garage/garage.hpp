@@ -397,7 +397,8 @@ std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
                                  std::size_t stage) noexcept;
 
 /// Fits a new engine of the kind fitted, paying its cost: wear 0
-/// (kNoSuchUpgrade: the garage sells none).
+/// (kNoSuchUpgrade: the garage sells none; kNotWorn: the fitted one is
+/// fresh).
 std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) noexcept;
 
 /// After an event: the fitted engine's wear as the event left it

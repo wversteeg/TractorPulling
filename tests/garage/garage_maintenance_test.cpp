@@ -63,6 +63,11 @@ TEST(GarageMaintenance, EachEngineHasItsWearAndANewOneIsFresh) {
     EXPECT_EQ(engine_wear(catalogue, career), 0.0);
     EXPECT_EQ(career.engine_wear[0], 0.3) << "the engine not fitted keeps its wear";
     EXPECT_EQ(career.money_eur, 0);
+    career.money_eur = 100'000;
+    EXPECT_EQ(new_engine(career, catalogue), BuyError::kNotWorn) << "a fresh engine";
+    EXPECT_EQ(career.money_eur, 100'000) << "nothing paid";
+    career.engine_wear[1] = 0.2;
+    career.money_eur = 0;
     EXPECT_EQ(new_engine(career, catalogue), BuyError::kNotEnoughMoney);
     EXPECT_EQ(new_engine(career, Catalogue{}), BuyError::kNoSuchUpgrade) << "no maintenance";
 }

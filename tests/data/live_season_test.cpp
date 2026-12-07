@@ -362,11 +362,14 @@ TEST(LiveSeason, APlayersBrokenEngineIsRebuiltAndPaidFor) {
     const vehicle::Params player = e.variation.alternate.value_or(e.reference.tractor);
     EXPECT_FALSE(season->start_event(Venue{}, player, 0.5)) << "a venue the event refuses";
     EXPECT_EQ(season->wear()[0], 0.0) << "unchanged";
+    EXPECT_TRUE(season->between_events());
     ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[0].track), player, 0.999));
+    EXPECT_FALSE(season->between_events());
     LiveEvent* event = season->event();
     ASSERT_NE(event, nullptr);
     play_out_wearing(*event);
     ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
+    EXPECT_FALSE(season->between_events()) << "finished, not yet scored";
     const int breakages = season->player_breakages();
     EXPECT_GE(breakages, 1) << "a worn-out engine breaks at its first pull";
     const std::optional<event::Standing> standing = season->player_standing();
@@ -377,6 +380,7 @@ TEST(LiveSeason, APlayersBrokenEngineIsRebuiltAndPaidFor) {
     garage::Career career = garage::new_career(catalogue);
     career.money_eur = 50'000;
     ASSERT_TRUE(season->score_event(d.prize_money_eur, catalogue, career));
+    EXPECT_TRUE(season->between_events());
     EXPECT_EQ(career.money_eur,
               50'000 + prize_eur - breakages * catalogue.maintenance.rebuild_cost_eur);
     EXPECT_EQ(garage::engine_wear(catalogue, career), season->wear()[0]);

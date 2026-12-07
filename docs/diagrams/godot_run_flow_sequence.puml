@@ -47,6 +47,11 @@ opt Garage (before the player's first pull of the event)
     Pull -> Event : buy_upgrade(index)\n(garage::buy; the tractor is garage::equipped)
     Pull -> Pull : save: get_save()
   end
+  opt Maintenance (between events, where the engines wear)
+    Player -> Screens : the engine's card, a stage or a new engine
+    Pull -> Event : maintain(stage) / new_engine()\n(garage::maintain, garage::new_engine)
+    Pull -> Pull : save: get_save()
+  end
   opt Paint shop
     Player -> Screens : Paint shop, a colour, Paint
     Pull -> Event : repaint(paint)\n(garage::repaint)

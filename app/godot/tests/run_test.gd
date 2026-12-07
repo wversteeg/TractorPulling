@@ -21,6 +21,9 @@ const EASY := "res://data/controls/easy.toml"
 const PRO := "res://data/controls/pro.toml"
 const SEASON := "res://data/seasons/club_season.toml"
 const LADDER := "res://tests/data/practice_ladder.toml"
+const CAREER := "res://data/careers/tractor_path.toml"
+# The Supersport 4.5 t's promo level on the tractor path: its engines wear.
+const WEARING_RUNG := 7
 # The garage's starting tractor's rear axle share at rest: its weights
 # fixed at the back, the 100 kg free to move halfway.
 const REAR_SHARE := 0.662
@@ -49,6 +52,7 @@ func _init() -> void:
 	_check_event()
 	_check_career_outlives_a_save()
 	_check_career()
+	_check_maintenance()
 	if not args.has_all(["gear", "stick", "brake-right"]):
 		printerr("needs --gear=N --stick=S --brake-right=B after --")
 		_failures += 1
@@ -254,6 +258,56 @@ func _check_career_outlives_a_save() -> void:
 	var garage := later.get_garage()
 	_expect(garage["money_eur"] == bought["money_eur"] and garage["upgrades"] == bought["upgrades"],
 			"the career carried into it: %s" % garage)
+
+
+# The engine's maintenance (get_garage()'s engine, maintain(), new_engine()):
+# a fresh engine needs none; a worn one (as a save keeps it) is maintained
+# a stage at a time or replaced, between events only.
+func _check_maintenance() -> void:
+	var event := TractorPullEvent.new()
+	_expect(event.load_career(CAREER).is_empty(), "the tractor path")
+	_expect(event.new_career_at(WEARING_RUNG, 1).is_empty(), "a career at the Supersport 4.5 t")
+	var engine: Dictionary = event.get_garage().get("engine", {})
+	_expect(engine.get("wears", false) and float(engine.get("wear", -1.0)) == 0.0
+			and (engine.get("stages", []) as Array).size() == 4 and engine.get("can_maintain", false)
+			and int(engine.get("rebuild_cost_eur", 0)) > 0
+			and int(engine.get("new_engine_cost_eur", 0)) > 0,
+			"a fresh engine and the garage's maintenance: %s" % engine)
+	_expect(event.maintain(0) == "not worn" and event.new_engine() == "not worn",
+			"nothing to do on a fresh engine")
+	var garage := event.get_garage()
+	var engines: Dictionary = {}
+	for choice: Dictionary in garage["choices"]:
+		if choice["slot"] == "engine":
+			engines = choice
+	var fitted := String(engines["alternatives"][int(engines["fitted"])]["label"])
+	# The career's engine_wear list (empty: a fresh engine) with the fitted
+	# engine worn.
+	var save := event.get_save()
+	var at := save.find("engine_wear = [\n", save.find("[career]")) + "engine_wear = [\n".length()
+	save = save.insert(at, "    { engine = \"%s\", wear = 0.6 },\n" % fitted)
+	var resumed := event.resume_career(save)
+	_expect(resumed.is_empty(), "a save with a worn engine: %s" % resumed)
+	engine = event.get_garage()["engine"]
+	_expect(is_equal_approx(float(engine["wear"]), 0.6), "the save's wear: %s" % engine)
+	event.add_money(100_000)
+	var money := int(event.get_garage()["money_eur"])
+	var stage: Dictionary = (engine["stages"] as Array)[1]
+	_expect(event.maintain(1).is_empty(), "the second stage")
+	garage = event.get_garage()
+	_expect(is_equal_approx(float(garage["engine"]["wear"]), 0.6 * (1.0 - float(stage["takes_off"])))
+			and int(garage["money_eur"]) == money - int(stage["cost_eur"]),
+			"its share off, its cost paid: %s" % garage["engine"])
+	_expect(event.maintain(4) == "no such stage", "no fifth stage")
+	_expect(event.new_engine().is_empty() and float(event.get_garage()["engine"]["wear"]) == 0.0,
+			"a new engine is fresh")
+	_expect(event.start_event().is_empty(), "the season's first event")
+	var info := event.get_event()
+	_expect(info.get("engine_wears", false) and float(info.get("engine_wear", -1.0)) == 0.0,
+			"the event knows the engine: %s" % info)
+	_expect(not event.get_garage()["engine"]["can_maintain"]
+			and event.maintain(0) == "not during an event"
+			and event.new_engine() == "not during an event", "no maintenance during an event")
 
 
 # The career (TractorPullEvent.load_career): its rungs (a class at a

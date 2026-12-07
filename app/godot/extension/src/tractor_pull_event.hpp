@@ -134,7 +134,8 @@ public:
     /// `pull_kind` ("test", "competition", "repull", "pull_off") and
     /// `pull_off_round` the player's pull, while it is due; `track` {grip,
     /// cone_index_kpa, tip} the track at the start line and how to set up
-    /// for it. {} before one.
+    /// for it; `engine_wear` the player's engine's wear so far (0 to 1) and
+    /// `engine_wears` whether it wears at all. {} before one.
     [[nodiscard]] godot::Dictionary get_event() const;
 
     /// Runs the rivals' work for at most `max_steps` 1 ms steps; the steps
@@ -148,7 +149,10 @@ public:
     /// line after it: a test pull past 100 m that moves it to 110 m is a full
     /// pull; `change` the sled operator's: "none", "line_extended",
     /// "lighter", "heavier"; `steps` how many), or {deciding, name, keep}
-    /// for a test puller's keep-or-re-pull.
+    /// for a test puller's keep-or-re-pull. A pull also has the puller's
+    /// engine wear after it (`wear_after`, 0 to 1) and what broke in it
+    /// (`breakage`: "" for nothing, "bearings", "connecting rod", "head
+    /// gasket", "piston"; the engine is rebuilt before its next pull).
     [[nodiscard]] godot::Array get_log(std::int64_t from) const;
     [[nodiscard]] std::int64_t get_log_size() const;
     /// The event's standings so far, best first: {place, puller, name,
@@ -160,7 +164,8 @@ public:
     /// Records the player's pull `run` has finished (it must be the pull
     /// setup_event_pull() set up): the operator's verdict as a log entry
     /// (get_log()), or {} if no pull of the player's is due or the run is
-    /// not finished.
+    /// not finished. It also has the engine's wear before the pull
+    /// (`wear_before`).
     godot::Dictionary record_pull(const godot::Ref<TractorPullRun>& run);
     /// The player's pull stopped short of the restart line: instead of
     /// recording it, they pull again event::kDeferPlaces later (field::
@@ -193,7 +198,13 @@ public:
     /// fitted, alternatives}, each alternative {label, cost_eur, owned};
     /// `power_hp` the tractor's peak in metric hp. `can_buy` is false while the
     /// player has pulled in the event being pulled: a tractor changes
-    /// between events, not during one. {} before a season.
+    /// between events, not during one. `engine` the engine's health for a
+    /// garage that maintains engines ({} for one that does not): {wears
+    /// (the fitted engine wears), wear (0 fresh to 1 worn out; in an event,
+    /// as its pulls left it), can_maintain (between events), stages (each
+    /// {name, takes_off (the share of the wear), cost_eur}, each with the
+    /// ones before it), rebuild_cost_eur (after a breakage),
+    /// new_engine_cost_eur}. {} before a season.
     [[nodiscard]] godot::Dictionary get_garage() const;
     /// The engine's dyno curve for upgrade `index`'s screen: {now, next},
     /// each {points, hp}: (rpm, kW) at full throttle from idle to high idle
@@ -207,6 +218,13 @@ public:
     /// Buys the next level of upgrade `index`; "" or why not ("top level",
     /// "not enough money", "not during an event", "no such upgrade").
     godot::String buy_upgrade(std::int64_t index);
+    /// Maintains the fitted engine up to stage `stage` (garage::maintain);
+    /// "" or why not ("not worn", "not enough money", "not during an
+    /// event", "no such stage").
+    godot::String maintain(std::int64_t stage);
+    /// A new engine of the kind fitted, wear 0 (garage::new_engine); "" or
+    /// why not, as maintain().
+    godot::String new_engine();
     /// Buys alternative `alternative` of choice `choice` and fits it; "" or
     /// why not ("owned already", "not enough money", "not during an
     /// event", "no such part").
@@ -326,6 +344,11 @@ protected:
 
 private:
     [[nodiscard]] godot::String name_of(int puller) const;
+    /// The player's engine's wear now: the event's while one is pulled,
+    /// the career's between events.
+    [[nodiscard]] double player_engine_wear() const;
+    /// get_garage()'s `engine`.
+    [[nodiscard]] godot::Dictionary engine_health() const;
     /// `setup` starting where the player put the sled, within its limits.
     [[nodiscard]] session::Setup started(session::Setup setup) const;
     /// `line_before_m`: the full-pull line in force before the pull.

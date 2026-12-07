@@ -196,6 +196,7 @@ package "tp::field" {
     +player_breakages() : int
     +player_standing() : optional<event::Standing>
     +player_may_change_tractor() : bool
+    +between_events() : bool, none unscored: maintenance
     +add_pulled_event(standings) : bool
     +event_standings(number) : span<const event::Standing>
     +events_scored(), event_count(), events_started() : int

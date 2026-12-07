@@ -321,6 +321,18 @@ func _ready() -> void:
 			_save_season()
 		garage_screen.show_garage(event.get_garage(),
 				"" if error.is_empty() else "Cannot %s it: %s." % ["fit" if owned else "buy", error]))
+	garage_screen.maintain_requested.connect(func(stage: int) -> void:
+		var error := event.maintain(stage)
+		if error.is_empty():
+			_save_season()
+		garage_screen.show_garage(event.get_garage(),
+				"Maintained." if error.is_empty() else "Cannot maintain it: %s." % error))
+	garage_screen.new_engine_requested.connect(func() -> void:
+		var error := event.new_engine()
+		if error.is_empty():
+			_save_season()
+		garage_screen.show_garage(event.get_garage(),
+				"A new engine fitted." if error.is_empty() else "Cannot fit one: %s." % error))
 	garage_screen.done.connect(show_start)
 	setup_screen.tuning_changed.connect(func(ballast_position: float, bar: float,
 			hitch_m: float) -> void:
@@ -586,6 +598,7 @@ func _show_setup(for_practice: bool) -> void:
 	setup_screen.show_setup("%s  ·  %s" % [which, info.get("name", "")], event.get_tuning(), pro,
 			tilt and controls.tilt_steering.available(), info.get("track", {}),
 			String(info.get("name", "")), event.get_crew_report())
+	setup_screen.show_engine(float(info.get("engine_wear", 0.0)), info.get("engine_wears", false))
 	if practice:
 		_show_practice_track()
 		setup_screen.show_sled(event.get_practice_sled(_practice_track_path()))

@@ -512,6 +512,7 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     out["engine_power_w"] = channel(&session::LogSample::engine_power_w);
     out["boost_pa"] = channel(&session::LogSample::boost_pa);
     out["charge_air_k"] = channel(&session::LogSample::charge_air_k);
+    out["pull_wear"] = channel(&session::LogSample::pull_wear);
     out["chain_tension_n"] = channel(&session::LogSample::chain_tension_n);
     out["drawbar_power_w"] = channel(&session::LogSample::drawbar_power_w);
     out["front_axle_load_n"] = channel(&session::LogSample::front_axle_load_n);
@@ -527,6 +528,7 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     }
     out["gear"] = gears;
     out["tractor_weight_n"] = setup_->tractor.chassis.mass_kg * units::kStandardGravity_m_s2;
+    out["engine_wears"] = setup_->tractor.engine.durability.has_value();
     return out;
 }
 

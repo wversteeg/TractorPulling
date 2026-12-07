@@ -19,6 +19,9 @@
 #
 # The weights' and the hitch's sliders go in steps, each marked.
 #
+# Where the engine wears, its health (WearBar) under the tractor: the
+# likelier a pull breaks it, the redder.
+#
 # For a practice pull a strip along the bottom sets how heavy the sled
 # is, in the sled operator's steps (show_sled(), event::practice_sled()):
 # heavier as for a pull-off, lighter as after a short test pull.
@@ -116,6 +119,9 @@ var _sled_panel: Panel
 var _sled: Label
 var _sent_sled := -1.0
 var _sent := Vector3(-1.0, -1.0, -1.0)
+var engine_bar := WearBar.new()
+var _engine_row := Control.new()
+var _engine_words: Label
 
 
 func _ready() -> void:
@@ -190,6 +196,16 @@ func _ready() -> void:
 	_shares = make_label(view, Rect2(18, 10, 836, 22), 15, GarageArt.DIM)
 	_controls = make_label(view, Rect2(18, 10, 836, 22), 15, GarageArt.DIM)
 	_controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_engine_row.position = Vector2(18, 306)
+	_engine_row.size = Vector2(400, 26)
+	_engine_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view.add_child(_engine_row)
+	make_label(_engine_row, Rect2(0, 2, 70, 20), 13, GarageArt.DIM).text = "ENGINE"
+	engine_bar.position = Vector2(70, 6)
+	engine_bar.size = Vector2(150, 12)
+	_engine_row.add_child(engine_bar)
+	_engine_words = make_label(_engine_row, Rect2(232, 0, 168, 24), 15, GarageArt.TEXT)
+	_engine_row.visible = false
 
 	_weights = _setting(Rect2(380, 440, 280, 204), "WEIGHTS", "ballast_kg", ballast_slider,
 			WEIGHT_COLOUR, "rear", "front")
@@ -276,6 +292,14 @@ func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 	show_values(tuning)
 	_controls.text = "Controls: %s, %s steering" % ["pro" if pro else "easy",
 			"tilt" if tilt else "slider"]
+
+
+# The engine's health before the pull (TractorPullEvent.get_event()'s
+# engine_wear), shown only where it wears.
+func show_engine(wear: float, wears: bool) -> void:
+	_engine_row.visible = wears
+	engine_bar.wear = wear
+	_engine_words.text = WearBar.words(wear)
 
 
 # The settings in words and on the tractor, from
