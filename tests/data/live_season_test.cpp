@@ -175,9 +175,9 @@ TEST(LiveSeason, PaysThePrizeOnceAndClosesTheGarageWhileThePlayerPulls) {
     const std::int64_t prize_eur =
         garage::prize_eur(d.prize_money_eur, standing.value_or(event::Standing{}));
     EXPECT_GT(prize_eur, 0) << "place " << standing.value_or(event::Standing{}).place;
-    EXPECT_TRUE(season->score_event(d.prize_money_eur, career));
+    EXPECT_TRUE(season->score_event(d.prize_money_eur, d.garage.catalogue, career));
     EXPECT_EQ(career.money_eur, 100 + prize_eur);
-    EXPECT_FALSE(season->score_event(d.prize_money_eur, career)) << "scored once";
+    EXPECT_FALSE(season->score_event(d.prize_money_eur, d.garage.catalogue, career)) << "scored once";
     EXPECT_EQ(career.money_eur, 100 + prize_eur) << "paid once";
 }
 
@@ -334,7 +334,10 @@ TEST(LiveSeason, EnginesWearFromEventToEvent) {
     ASSERT_TRUE(season->set_wear(std::array{0.25, 0.5}));
     EXPECT_EQ(season->wear()[1], 0.5);
     EXPECT_EQ(season->wear()[2], 0.0) << "the rest fresh";
-    ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[1].track), player));
+    // The player's engine as their career has it (garage::engine_wear).
+    const Venue second = data::venue(e.sled, d.rounds[1].track);
+    EXPECT_FALSE(season->start_event(second, player, 1.0)) << "a worn-out engine";
+    ASSERT_TRUE(season->start_event(second, player, 0.25));
     event = season->event();
     ASSERT_NE(event, nullptr);
     EXPECT_EQ(event->wear()[0], 0.25) << "the next event starts where the season stands";

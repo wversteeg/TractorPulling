@@ -189,10 +189,11 @@ package "tp::field" {
     +guests() : const Guests&
     +guests_at_event(number) : array<int, 8>, the pool's
     +start_event(const Venue&) : bool
-    +start_event(const Venue&, player_tractor) : bool\n(the operator's trials see the player's own tractor)
+    +start_event(const Venue&, player_tractor, player_wear = 0) : bool\n(the operator's trials see the player's own tractor)
     +event() : LiveEvent*
     +score_event() : bool
-    +score_event(span<const int64> prize_by_place, garage::Career&) : bool
+    +score_event(span<const int64> prize_by_place, const garage::Catalogue&, garage::Career&) : bool\n(the prize, the engine's wear and its rebuilds)
+    +player_breakages() : int
     +player_standing() : optional<event::Standing>
     +player_may_change_tractor() : bool
     +add_pulled_event(standings) : bool

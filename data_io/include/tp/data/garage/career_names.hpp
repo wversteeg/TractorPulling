@@ -9,8 +9,8 @@
 
 namespace tp::data {
 
-/// The career's upgrade levels, choices, model and paint by the garage's
-/// names for them,
+/// The career's upgrade levels, choices, model, paint and engines' wear by
+/// the garage's names for them,
 /// as a save keeps them (money and the career's ladder are left as they
 /// are in `out`).
 void name_career(const garage::Career& career, const GarageDefinition& garage, SavedCareer& out);
@@ -23,7 +23,8 @@ void name_career(const garage::Career& career, const GarageDefinition& garage, S
 /// A level past its top is held to it (garage::equipped). A model the
 /// dealer does not sell is not bought (and a paint it does not offer is its
 /// first); a save from before the dealers (no SavedLook) has the dealer's
-/// first model.
+/// first model. An engine's wear goes to the engine of its name; an engine
+/// the garage does not have is left behind, one not saved is fresh.
 [[nodiscard]] garage::Career career_from_names(const SavedCareer& saved,
                                                const GarageDefinition& garage);
 

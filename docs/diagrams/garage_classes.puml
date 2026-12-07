@@ -67,6 +67,17 @@ package "tp::garage" {
     +paint_count : size_t
     +paint_cost_eur : int64
   }
+  class MaintenanceStage <<struct>> {
+    +takes_off : double (a share of the wear)
+    +cost_eur : int64
+  }
+  class Maintenance <<struct>> {
+    +stages : array<MaintenanceStage, 4>
+    +stage_count : size_t
+    +rebuild_cost_eur : int64
+    +new_engine_cost_eur : int64
+    +offer() : span<const MaintenanceStage>
+  }
   class Catalogue <<struct>> {
     +upgrades : array<Upgrade, 16>
     +count : size_t
@@ -74,6 +85,7 @@ package "tp::garage" {
     +choices : array<Choice, 4>
     +choice_count : size_t
     +dealer : Dealer
+    +maintenance : Maintenance
     +offer() : span<const Upgrade>
     +choice_offer() : span<const Choice>
   }
@@ -84,6 +96,7 @@ package "tp::garage" {
     +owned : array<uint8, 4>
     +model : int
     +paint : int
+    +engine_wear : array<double, 4> (by engine)
   }
   class "garage functions" as GarageFns <<free functions>> {
     +validate(const Catalogue&, const vehicle::Params&, const rules::ClassRules&) : optional<ParamError>
@@ -102,10 +115,18 @@ package "tp::garage" {
     +model_price_eur(const Catalogue&, model, money_eur) : int64
     +buy_model(Career&, const Catalogue&, model, paint) : optional<BuyError>
     +repaint(Career&, const Catalogue&, paint) : optional<BuyError>
+    +maintenance_refused(const Maintenance&) : bool
+    +engine_choice(const Catalogue&) : optional<size_t>
+    +engine_wear(const Catalogue&, const Career&) : double
+    +maintain(Career&, const Catalogue&, stage) : optional<BuyError>
+    +new_engine(Career&, const Catalogue&) : optional<BuyError>
+    +after_event(Career&, const Catalogue&, wear_after, breakages) : int64 (rebuilds paid)
   }
   Catalogue *-- Upgrade
   Catalogue *-- Choice
   Catalogue *-- Dealer
+  Catalogue *-- Maintenance
+  Maintenance *-- MaintenanceStage
   Choice *-- Alternative
   Choice --> Slot
   Upgrade *-- Level

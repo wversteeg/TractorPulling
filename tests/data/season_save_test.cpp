@@ -35,12 +35,17 @@ SeasonSave example() {
         .other_tractors = {{.class_name = R"(Standard "3.5" t)",
                             .upgrades = {{.name = "Drawbar", .level = 3}},
                             .choices = {},
-                            .look = SavedLook{.model = R"(The "Oldtimer")", .paint = "Snow white"}},
+                            .look = SavedLook{.model = R"(The "Oldtimer")", .paint = "Snow white"},
+                            .engine_wear = {{.engine = "Stock", .wear = 0.125}}},
                            {.class_name = "Sport 4.5 t",
                             .upgrades = {},
                             .choices = {{.name = "Turbo", .fitted = "Small", .owned = {"Big"}}},
-                            .look = SavedLook{.model = "", .paint = ""}}},
-        .look = SavedLook{.model = "Sprint Low", .paint = "Night black"}};
+                            .look = SavedLook{.model = "", .paint = ""},
+                            .engine_wear = {}}},
+        .look = SavedLook{.model = "Sprint Low", .paint = "Night black"},
+        .engine_wear = {{.engine = R"(8.36 l "six")", .wear = 0.1 + 0.2},
+                        {.engine = "", .wear = 0.5}}};
+    save.wear = {0.3, 0.0, 0.1 + 0.2};
     save.events = {
         {{.puller = 2, .place = 1},
          {.puller = 0, .place = 2},
@@ -75,6 +80,15 @@ TEST(SeasonSave, ReadsBackWhatItWrote) {
     EXPECT_EQ(career.unlocked_level, "Belofte");
     EXPECT_EQ(career.seasons_on_level, 2);
     EXPECT_TRUE(career.title_on_level);
+    // The engines' wear to the last bit, the season's and the career's.
+    EXPECT_EQ(back.wear, save.wear);
+    ASSERT_EQ(career.engine_wear.size(), 2U);
+    EXPECT_EQ(career.engine_wear[0].engine, R"(8.36 l "six")");
+    EXPECT_EQ(career.engine_wear[0].wear, 0.1 + 0.2);
+    EXPECT_EQ(career.engine_wear[1].engine, "");
+    ASSERT_EQ(career.other_tractors.size(), 2U);
+    ASSERT_EQ(career.other_tractors[0].engine_wear.size(), 1U);
+    EXPECT_EQ(career.other_tractors[0].engine_wear[0].wear, 0.125);
     ASSERT_EQ(career.choices.size(), 2U);
     EXPECT_EQ(career.choices[0].name, "Turbo");
     EXPECT_EQ(career.choices[0].fitted, "68 mm turbo");
@@ -239,11 +253,28 @@ TEST(SeasonSave, ReadsASaveFromBeforeTheDealers) {
         << error_of(no_model);
 }
 
+// An engine's wear is 0 to below 1 (a worn-out engine is rebuilt), the
+// season's and the career's.
+TEST(SeasonSave, RefusesAWearOutOfRange) {
+    const std::string text = write_season_save(example());
+    const auto spoilt = [&](std::string_view from, std::string_view to) {
+        std::string out = text;
+        out.replace(out.find(from), from.size(), to);
+        return error_of(out);
+    };
+    EXPECT_NE(spoilt("wear = [0.29999", "wear = [1.0, 0.29999").find("season.toml: wear"),
+              std::string::npos);
+    EXPECT_NE(spoilt("wear = 0.5 }", "wear = -0.5 }").find("career.engine_wear"),
+              std::string::npos);
+    EXPECT_NE(spoilt("{ engine = \"Stock\", wear", "{ wear").find("career.tractors.engine_wear"),
+              std::string::npos);
+}
+
 TEST(SeasonSave, RefusesNonsense) {
     EXPECT_EQ(error_of(kHead), "");
     std::string other_version = kHead;
-    other_version.replace(0, 11, "version = 8");
-    EXPECT_NE(error_of(other_version).find("season.toml: version: must be from 1 to 7"),
+    other_version.replace(0, 11, "version = 9");
+    EXPECT_NE(error_of(other_version).find("season.toml: version: must be from 1 to 8"),
               std::string::npos)
         << error_of(other_version);
     std::string version_2 = kHead;

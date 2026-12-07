@@ -48,6 +48,10 @@ constexpr int kTieBreakSteps = 4;
 constexpr double kPlayerTrackReading = 0.8;
 // The heaviest the tie-break sled is made.
 constexpr int kMostTieBreakSteps = 40;
+// The simulated player maintains their engine once it is this worn, as
+// deep as the money allows: a sensible team keeps a wearing engine well
+// short of the wear that breaks it.
+constexpr double kMaintainFrom = 0.3;
 
 // How far `puller` pulls `sled` in its best gear; a full pull also counts
 // what it pulls on the sled kTieBreakSteps heavier, so full pulls are told
@@ -263,7 +267,8 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
         player =
             field::with_weights(player, field::guess_weights(player, fitting->weights, guesses));
     }
-    if (!season.start_event(venue, player.tractor)) {
+    if (!season.start_event(venue, player.tractor,
+                            garage::engine_wear(d.garage.catalogue, career))) {
         return std::nullopt;
     }
     // The gear for the day, guessed once as the rivals guess theirs; again
@@ -301,7 +306,7 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
                 break;
             case field::LiveEvent::Turn::kFinished: {
                 const int place = player_place(event);
-                if (!season.score_event(d.prize_money_eur, career)) {
+                if (!season.score_event(d.prize_money_eur, d.garage.catalogue, career)) {
                     return std::nullopt;
                 }
                 return place;
@@ -311,6 +316,19 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
         }
     }
     return std::nullopt;
+}
+
+// Maintains the engine once it is worn (kMaintainFrom), as deep a stage as
+// the money pays for, before anything is bought.
+void maintain(const garage::Catalogue& catalogue, garage::Career& career) {
+    if (garage::engine_wear(catalogue, career) < kMaintainFrom) {
+        return;
+    }
+    for (std::size_t stage = catalogue.maintenance.stage_count; stage-- > 0;) {
+        if (!garage::maintain(career, catalogue, stage)) {
+            return;
+        }
+    }
 }
 
 // Buys the dealer's cheapest model if the career has no tractor yet.
@@ -363,6 +381,7 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
             // Bought for the next event's track; planning ahead before every
             // buy, so that money goes to the engine worth building (not
             // the one that gains most today) once the level asks for it.
+            maintain(catalogue, career);
             shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()], plan_ahead);
         }
         for (const season::Standing& st : season->standings()) {

@@ -10,6 +10,21 @@
 
 namespace tp::data {
 
+namespace {
+
+// The engines' names in `garage`, in Career::engine_wear's order: the
+// engine choice's alternatives, or "" for the one engine where it is no
+// choice.
+std::vector<std::string> engine_names(const GarageDefinition& garage) {
+    const std::optional<std::size_t> choice = garage::engine_choice(garage.catalogue);
+    if (!choice || *choice >= garage.choice_texts.size()) {
+        return {""};
+    }
+    return garage.choice_texts[*choice].alternative_labels;
+}
+
+}  // namespace
+
 void name_career(const garage::Career& career, const GarageDefinition& garage, SavedCareer& out) {
     out.upgrades.clear();
     for (std::size_t i = 0; i < garage.texts.size() && i < garage::kMaxUpgrades; ++i) {
@@ -36,6 +51,13 @@ void name_career(const garage::Career& career, const GarageDefinition& garage, S
                                ? garage.model_texts[model].name
                                : "",
                   .paint = paint < garage.paint_texts.size() ? garage.paint_texts[paint].name : ""};
+    out.engine_wear.clear();
+    const std::vector<std::string> engines = engine_names(garage);
+    for (std::size_t e = 0; e < engines.size() && e < garage::kMaxAlternatives; ++e) {
+        if (career.engine_wear.at(e) > 0.0) {
+            out.engine_wear.push_back({.engine = engines[e], .wear = career.engine_wear.at(e)});
+        }
+    }
 }
 
 namespace {
@@ -90,8 +112,19 @@ garage::Career career_from_names(const SavedCareer& saved, const GarageDefinitio
                           .fitted = {},
                           .owned = {},
                           .model = garage::kNoModel,
-                          .paint = 0};
+                          .paint = 0,
+                          .engine_wear = {}};
     read_look(saved.look, garage, career);
+    // An engine the garage does not have is left behind; one not saved is
+    // fresh.
+    const std::vector<std::string> engines = engine_names(garage);
+    for (const SavedWear& worn : saved.engine_wear) {
+        const auto engine = std::ranges::find(engines, worn.engine);
+        const auto e = static_cast<std::size_t>(engine - engines.begin());
+        if (engine != engines.end() && e < garage::kMaxAlternatives) {
+            career.engine_wear.at(e) = worn.wear;
+        }
+    }
     for (const SavedUpgrade& upgrade : saved.upgrades) {
         for (std::size_t i = 0; i < garage.texts.size() && i < garage::kMaxUpgrades; ++i) {
             const UpgradeText& text = garage.texts[i];
@@ -141,6 +174,7 @@ ClassTractors switch_class(const garage::Career& career, const GarageDefinition&
             back.upgrades = kept.upgrades;
             back.choices = kept.choices;
             back.look = kept.look;
+            back.engine_wear = kept.engine_wear;
             out.career = career_from_names(back, to);
         }
     }
@@ -149,7 +183,8 @@ ClassTractors switch_class(const garage::Career& career, const GarageDefinition&
     parked.push_back({.class_name = from_class,
                       .upgrades = left.upgrades,
                       .choices = left.choices,
-                      .look = left.look});
+                      .look = left.look,
+                      .engine_wear = left.engine_wear});
     out.parked = std::move(parked);
     return out;
 }

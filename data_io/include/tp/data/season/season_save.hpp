@@ -20,7 +20,7 @@ namespace tp::data {
 /// (before each class kept its own tractor) with no other class's tractor,
 /// version 6 (before the dealers) with each tractor as the dealer's first
 /// model in its first paint (SavedLook). Any other is refused.
-inline constexpr std::int64_t kSeasonSaveVersion = 7;
+inline constexpr std::int64_t kSeasonSaveVersion = 8;
 
 /// An upgrade's level, by the garage's name for it (data::UpgradeText), so
 /// that a save outlives a garage file whose order changes.
@@ -45,6 +45,14 @@ struct SavedLook {
     std::string paint;
 };
 
+/// An engine's wear (garage::Career::engine_wear), by the garage's name for
+/// the engine (the engine choice's alternative; "" where the engine is no
+/// choice). A save before version 8 has none: every engine fresh.
+struct SavedWear {
+    std::string engine;
+    double wear = 0.0;
+};
+
 /// A tractor the player has in another class than the one they pull in
 /// now, kept for when they go back to it: its upgrades and choices, by
 /// name (as SavedCareer's).
@@ -55,6 +63,7 @@ struct SavedTractor {
     /// None in a save from before version 7: the tractor the player had
     /// before there were dealers.
     std::optional<SavedLook> look;
+    std::vector<SavedWear> engine_wear{};
 };
 
 /// The player's career: their money, what they have bought, and how far up
@@ -84,6 +93,8 @@ struct SavedCareer {
     /// The tractor's model and paint; none before version 7, as
     /// SavedTractor's.
     std::optional<SavedLook> look;
+    /// Its engines' wear, the worn ones only; none before version 8.
+    std::vector<SavedWear> engine_wear{};
 };
 
 /// A season saved between events, to pick up on the next launch: which
@@ -102,6 +113,9 @@ struct SeasonSave {
     /// Each event's standings: only the puller, place and disqualification
     /// are kept, which is what the championship scores.
     std::vector<std::vector<event::Standing>> events;
+    /// The competitors' engine wear as the last event left it (field::
+    /// LiveSeason::wear), by index; none before version 8 (all fresh).
+    std::vector<double> wear;
 };
 
 /// The save as TOML text. The tuning must be finite (as parse_season_save
