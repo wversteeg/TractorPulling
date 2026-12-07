@@ -135,7 +135,7 @@ bool LiveSeason::start_with(const Venue& venue, const Field& competitors) noexce
     const auto order = event::running_order(field.count, seed);
     event_ = LiveEvent::create(rules_, venue, field, variation_, pull_to_pull_,
                                std::span{order.data(), static_cast<std::size_t>(field.count)},
-                               kPlayer, seed + 1, guests_.per_event);
+                               kPlayer, seed + 1, guests_.per_event, wear_);
     if (!event_.has_value()) {
         return false;
     }
@@ -154,8 +154,22 @@ bool LiveSeason::score_event() noexcept {
         const auto number = static_cast<std::size_t>(events_scored() - 1);
         std::ranges::copy(standings, results_[number].begin());
         result_sizes_[number] = static_cast<int>(standings.size());
+        // The competitors' engines go on as the event left them; the
+        // guests' are their own.
+        const Wear& worn = event_->wear();
+        std::copy_n(worn.begin(), field_.count, wear_.begin());
     }
     return scored_;
+}
+
+bool LiveSeason::set_wear(std::span<const double> wear) noexcept {
+    if (!scored_ || wear.size() > static_cast<std::size_t>(field_.count) ||
+        !std::ranges::all_of(wear, [](double w) { return w >= 0.0 && w < 1.0; })) {
+        return false;
+    }
+    wear_ = {};
+    std::ranges::copy(wear, wear_.begin());
+    return true;
 }
 
 bool LiveSeason::score_event(std::span<const std::int64_t> prize_by_place,

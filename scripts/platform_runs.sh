@@ -34,3 +34,5 @@ trap 'rm -rf "${scratch}"' EXIT
 # every pull and the standings, and its hash over the exact bits of every
 # pull (the printout rounds to 0.01 m).
 "${tp_pull[@]}" event data/events/club_pull.toml --hash
+# The engines' wear and breakages too (the Supersport 4.5 t's wear).
+"${tp_pull[@]}" event data/events/supersport_4500_top.toml --hash

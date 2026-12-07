@@ -138,6 +138,16 @@ public:
     [[nodiscard]] std::array<int, kMaxGuests> guests_at_event(int number) const noexcept {
         return guests_at(seed_, number, guests_);
     }
+    /// Each competitor's engine wear (0 to 1, by index, the player's
+    /// kPlayer), carried from event to event: an event's pulls wear it, a
+    /// breakage rebuilds the engine (wear 0). Read as the last scored event
+    /// left it.
+    [[nodiscard]] const Wear& wear() const noexcept { return wear_; }
+    /// Sets the competitors' wear between events (a saved season picked up
+    /// again, or the player's engine maintained): `wear` by index, each 0
+    /// to below 1, at most puller_count(); false, changing nothing, while
+    /// an event is unscored or for a value out of range.
+    bool set_wear(std::span<const double> wear) noexcept;
     [[nodiscard]] const Puller& player() const noexcept {
         return field_.pullers[static_cast<std::size_t>(kPlayer)];
     }
@@ -175,6 +185,7 @@ private:
     /// The lines in each scored event's standings: the field and its guests.
     std::array<int, season::kMaxEvents> result_sizes_{};
     std::optional<LiveEvent> event_;
+    Wear wear_{};
 };
 
 }  // namespace tp::field

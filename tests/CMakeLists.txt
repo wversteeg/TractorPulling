@@ -16,6 +16,7 @@ add_executable(tp_core_tests
     engine/engine_test.cpp
     event/event_test.cpp
     field/field_test.cpp
+    field/wear_test.cpp
     garage/garage_choice_test.cpp
     garage/garage_dealer_test.cpp
     garage/garage_test.cpp

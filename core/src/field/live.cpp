@@ -18,7 +18,8 @@ std::optional<LiveEvent> LiveEvent::create(const event::Rules& rules, const Venu
                                            const Field& field, const Variation& variation,
                                            const PullToPull& pull_to_pull,
                                            std::span<const int> running_order, int player,
-                                           std::uint64_t seed, int guests) noexcept {
+                                           std::uint64_t seed, int guests,
+                                           std::span<const double> wear) noexcept {
     // The track's spots where they lie today, as play_event lays them.
     const Venue venue = on_the_day(track_venue, seed);
     if (running_order.size() != static_cast<std::size_t>(field.count) || player < 0 ||
@@ -42,14 +43,16 @@ std::optional<LiveEvent> LiveEvent::create(const event::Rules& rules, const Venu
     if (!track) {
         return std::nullopt;
     }
-    LiveEvent live{rules, venue, *track, field, variation, pull_to_pull, *event, player, seed};
+    LiveEvent live{rules,        venue,  *track, field, variation,
+                   pull_to_pull, *event, player, seed,  wear};
     live.settle();
     return live;
 }
 
 LiveEvent::LiveEvent(const event::Rules& rules, const Venue& venue, const track::Model& track,
                      const Field& field, const Variation& variation, const PullToPull& pull_to_pull,
-                     const event::Event& event, int player, std::uint64_t seed) noexcept
+                     const event::Event& event, int player, std::uint64_t seed,
+                     std::span<const double> wear) noexcept
     : rules_(rules),
       venue_(venue),
       track_(track),
@@ -61,8 +64,12 @@ LiveEvent::LiveEvent(const event::Rules& rules, const Venue& venue, const track:
       seed_(seed),
       guesses_(seed),
       pulls_(seed ^ kPullStream),
+      breakages_(seed ^ kWearStream),
       trial_gear_(variation.lowest_gear) {
     geared_for_.fill(venue_.sled);
+    for (int i = 0; i < field.count; ++i) {
+        wear_.at(static_cast<std::size_t>(i)) = wear_of(wear, i);
+    }
 }
 
 LiveEvent::Turn LiveEvent::turn() const noexcept {
@@ -343,6 +350,7 @@ void LiveEvent::finish_pull(const run::Result& result) noexcept {
     entry->knives = event_.sled().knives.count;
     entry->pushdown_start_m = event_.sled().pushdown_start_m;
     entry->box_mass_kg = event_.sled().box_mass_kg;
+    wear_engine(job_pull_->puller, result.stress, *entry);
     job_pull_.reset();
     settle();
 }
@@ -370,8 +378,18 @@ event::Outcome LiveEvent::record_player(const run::Result& result, int gear) noe
     entry->knives = event_.sled().knives.count;
     entry->pushdown_start_m = event_.sled().pushdown_start_m;
     entry->box_mass_kg = event_.sled().box_mass_kg;
+    wear_engine(pull->puller, result.stress, *entry);
     settle();
     return entry->outcome;
+}
+
+void LiveEvent::wear_engine(int puller, const engine::Stress& stress, LogEntry& entry) noexcept {
+    const auto who = static_cast<std::size_t>(puller);
+    const Worn worn =
+        wear_pull(field_.pullers.at(who).tractor.engine, wear_.at(who), stress, breakages_);
+    wear_.at(who) = worn.wear_after;
+    entry.wear_after = worn.wear_after;
+    entry.breakage = worn.breakage;
 }
 
 int LiveEvent::defer_player() noexcept {

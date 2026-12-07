@@ -68,7 +68,7 @@ FieldError describe(engine::ParamError error) {
                     "must span idle_rpm to high_idle_rpm and max_high_idle_rpm"};
         case ParamError::kDurabilityInvalid:
             return {"engine.durability",
-                    "needs every value finite and not negative, rev_limit_share at least 1, "
+                    "needs every value finite and not negative, rev_limit_rpm, "
                     "boost_limit_bar and heat_limit_c above 0, and wear_per_k_s 0 without "
                     "[engine.charge_air]"};
         case ParamError::kChargeAirInvalid:
@@ -112,12 +112,12 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         reader.optional_number("engine.turbo.bigger.lag_s_per_bar").value_or(0.0);
     // Optional, for the engine's sound only.
     const double cylinders = reader.optional_number("engine.cylinders").value_or(0.0);
-    // How it wears (engine::Durability): bar and °C in the file.
+    // How it wears (engine::Durability): rpm, bar and °C in the file.
     std::optional<engine::Durability> durability;
     if (reader.has("engine.durability")) {
         durability = engine::Durability{
             .wear_per_full_load_s = reader.number("engine.durability.wear_per_full_load_s"),
-            .rev_limit_share = reader.number("engine.durability.rev_limit_share"),
+            .rev_limit_rad_s = rpm_to_rad_s(reader.number("engine.durability.rev_limit_rpm")),
             .wear_per_rev_share_s = reader.number("engine.durability.wear_per_rev_share_s"),
             .boost_limit_pa = units::bar_to_pa(reader.number("engine.durability.boost_limit_bar")),
             .wear_per_bar_s = reader.number("engine.durability.wear_per_bar_s"),

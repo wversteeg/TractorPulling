@@ -19,7 +19,7 @@ constexpr double kFullBoost_pa = 3.0e5;
 
 Durability durability() {
     return {.wear_per_full_load_s = 0.001,
-            .rev_limit_share = 1.05,
+            .rev_limit_rad_s = 1.05 * reference_params().rated_omega_rad_s,
             .wear_per_rev_share_s = 0.05,
             .boost_limit_pa = 2.5e5,
             .wear_per_bar_s = 0.01,
@@ -125,7 +125,7 @@ TEST(EngineWear, NonsenseDurabilityIsRefused) {
         return validate(p) == ParamError::kDurabilityInvalid;
     };
     EXPECT_TRUE(refused([](Durability& d) { d.wear_per_bar_s = -1.0; }));
-    EXPECT_TRUE(refused([](Durability& d) { d.rev_limit_share = 0.9; }));
+    EXPECT_TRUE(refused([](Durability& d) { d.rev_limit_rad_s = 0.0; }));
     EXPECT_TRUE(refused([](Durability& d) { d.boost_limit_pa = 0.0; }));
     EXPECT_TRUE(refused([](Durability& d) { d.heat_limit_k = 0.0; }));
     EXPECT_TRUE(

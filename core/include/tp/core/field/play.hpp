@@ -2,6 +2,7 @@
 
 #include "tp/core/event/event.hpp"
 #include "tp/core/field/field.hpp"
+#include "tp/core/field/wear.hpp"
 #include "tp/core/sled/sled.hpp"
 #include "tp/core/track/track.hpp"
 
@@ -38,6 +39,11 @@ struct LogEntry {
     /// this many places later instead of a pull (LiveEvent::defer_player);
     /// 0 for a pull or a decision.
     int moved_back = 0;
+    /// The puller's engine wear after the pull (0 to 1; 0 for an engine
+    /// without a durability), and what broke in it, if anything: a broken
+    /// engine is rebuilt before the next pull, its wear back to 0.
+    double wear_after = 0.0;
+    engine::Breakage breakage = engine::Breakage::kNone;
 };
 
 inline constexpr std::size_t kMaxLog = 160;
@@ -83,6 +89,8 @@ struct PlayedEvent {
     std::size_t log_size = 0;
     /// The gear each puller chose for the day.
     std::array<int, event::kMaxPullers> gears{};
+    /// Each puller's engine wear after the event.
+    Wear wear{};
 
     [[nodiscard]] std::span<const LogEntry> entries() const noexcept {
         return {log.data(), log_size};
@@ -99,12 +107,15 @@ struct PlayedEvent {
 /// gear for the day's track (between `variation`'s gears), every pull
 /// differs a little (`pull_to_pull`), and test pullers decide as
 /// suggested. Deterministic for `seed`. The field's last `guests`
-/// pullers are guests (event::Event::create). Runs whole pulls: for tools,
-/// tests and seasons, not inside a frame.
+/// pullers are guests (event::Event::create). Each puller's engine starts
+/// at its `wear` (by index; missing: fresh) and wears with every pull
+/// (wear_pull()). Runs whole pulls: for tools, tests and seasons, not
+/// inside a frame.
 [[nodiscard]] std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& venue,
                                                     const Field& field, const Variation& variation,
                                                     const PullToPull& pull_to_pull,
                                                     std::span<const int> running_order,
-                                                    std::uint64_t seed, int guests = 0) noexcept;
+                                                    std::uint64_t seed, int guests = 0,
+                                                    std::span<const double> wear = {}) noexcept;
 
 }  // namespace tp::field
