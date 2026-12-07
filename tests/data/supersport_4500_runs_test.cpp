@@ -1,3 +1,4 @@
+#include "tp/core/crew/log_reading.hpp"
 #include "tp/core/driver/driver.hpp"
 #include "tp/core/field/field.hpp"
 #include "tp/core/field/play.hpp"
@@ -5,6 +6,8 @@
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/vehicle/tuning.hpp"
+#include "tp/data/crew/log_reading_loader.hpp"
+#include "tp/data/files.hpp"
 #include "tp/data/season/season_loader.hpp"
 #include "tp/data/session/run_setup.hpp"
 #include "tp/data/track/track_loader.hpp"
@@ -18,7 +21,9 @@
 #include <filesystem>
 #include <limits>
 #include <optional>
+#include <span>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace tp::field {
@@ -319,6 +324,101 @@ TEST(SupersportRuns, AWastegateCapSavesTheEngineForDistance) {
     const run::Result capped = tuned_pull(trial, [](vehicle::Tuning& t) { t.wastegate = 1.0; });
     EXPECT_LT(capped.distance_m, open.distance_m);
     EXPECT_LT(engine::wear_of(wears, capped.stress), 0.6 * engine::wear_of(wears, open.stress));
+}
+
+crew::ReadingParams log_reading() {
+    auto loaded = data::load_log_reading(std::string{TP_DATA_DIR} + "/crew/log_reading.toml",
+                                         data::read_from_disk);
+    if (!loaded.ok()) {
+        throw std::runtime_error(loaded.error().message);
+    }
+    return loaded.value();
+}
+
+// `trial`'s pull with the fuel curve and the water as given, logged, and
+// the crew chief's reading of it.
+struct Read {
+    double distance_m = 0.0;
+    crew::Reading reading;
+};
+
+Read read_pull(const Trial& trial, double fuel_curve, double water) {
+    Puller puller = trial.puller;
+    vehicle::Tuning tuning = vehicle::as_built(puller.tractor);
+    tuning.fuel_curve = fuel_curve;
+    tuning.water = water;
+    puller.tractor = vehicle::tuned(puller.tractor, tuning);
+    session::PullLog log;
+    const std::optional<run::Result> result =
+        logged_pull(puller, trial.venue.sled, trial.venue.track, trial.rules, log);
+    EXPECT_TRUE(result.has_value());
+    return {.distance_m = result ? result->distance_m : 0.0,
+            .reading = crew::read_log(
+                log.samples(), crew::log_context(puller.tractor.engine, tuning), log_reading())};
+}
+
+std::optional<crew::Mark> mark_of(const crew::Reading& reading, crew::Sight sight) {
+    const std::span marks{reading.marks.data(), reading.count};
+    const auto it = std::ranges::find(marks, sight, &crew::Mark::sight);
+    return it == marks.end() ? std::nullopt : std::optional{*it};
+}
+
+bool advises(const crew::Reading& reading) {
+    const std::span marks{reading.marks.data(), reading.count};
+    return std::ranges::any_of(marks,
+                               [](const crew::Mark& m) { return m.advice != crew::Advice::kNone; });
+}
+
+// The crew chief reads each wrong setting off the log and says what to try
+// (U-35): the top end on a tough, heavy clay bogs the engine (the low end),
+// too much water drowns it (less water), and on a fast clay-sand the
+// engine sits at its governor (the top end). Each piece of advice taken
+// pulls further.
+TEST(SupersportRuns, TheCrewChiefReadsEachWrongSetting) {
+    constexpr int kHeavier = 6;
+    const data::SeasonDefinition promo = promo_season();
+    const Trial heavy = trial_of(promo, "covered_heavy_clay.toml", kHeavier, top_ranges());
+    const Trial fast = trial_of(promo, "ideal_clay_sand.toml", kHeavier, top_ranges());
+
+    const Read bogged = read_pull(heavy, 1.0, 0.0);
+    const std::optional<crew::Mark> bog = mark_of(bogged.reading, crew::Sight::kBog);
+    ASSERT_TRUE(bog.has_value());
+    EXPECT_EQ(bog.value_or(crew::Mark{}).advice, crew::Advice::kFuelCurveLowEnd);
+    EXPECT_LT(bog.value_or(crew::Mark{}).from_m, 0.5 * bogged.distance_m);
+    EXPECT_GT(read_pull(heavy, 0.0, 0.0).distance_m, bogged.distance_m + 10.0);
+
+    const Read drowned = read_pull(heavy, -1.0, 1.0);
+    const std::optional<crew::Mark> wet = mark_of(drowned.reading, crew::Sight::kDrowned);
+    ASSERT_TRUE(wet.has_value());
+    EXPECT_EQ(wet.value_or(crew::Mark{}).advice, crew::Advice::kLessWater);
+    EXPECT_GT(read_pull(heavy, -1.0, 0.5).distance_m, drowned.distance_m);
+
+    const Read governed = read_pull(fast, 0.0, 0.0);
+    const std::optional<crew::Mark> governor =
+        mark_of(governed.reading, crew::Sight::kAtTheGovernor);
+    ASSERT_TRUE(governor.has_value());
+    EXPECT_EQ(governor.value_or(crew::Mark{}).advice, crew::Advice::kFuelCurveTopEnd);
+    EXPECT_GT(read_pull(fast, 1.0, 0.0).distance_m, governed.distance_m);
+}
+
+// A well-set pull gets no advice (U-35): the low end and no water on the
+// heavy clay, the top end on the clay-sand, at either level.
+TEST(SupersportRuns, AWellSetPullGetsNoAdvice) {
+    constexpr int kHeavier = 6;
+    const data::SeasonDefinition promo = promo_season();
+    const data::SeasonDefinition top = top_season();
+    EXPECT_FALSE(advises(
+        read_pull(trial_of(promo, "covered_heavy_clay.toml", kHeavier, top_ranges()), -1.0, 0.0)
+            .reading));
+    EXPECT_FALSE(
+        advises(read_pull(trial_of(promo, "ideal_clay_sand.toml", kHeavier, top_ranges()), 1.0, 0.0)
+                    .reading));
+    EXPECT_FALSE(advises(
+        read_pull(trial_of(top, "covered_heavy_clay.toml", kHeavier, top_ranges()), 0.0, 0.0)
+            .reading));
+    EXPECT_FALSE(
+        advises(read_pull(trial_of(top, "ideal_clay_sand.toml", kHeavier, top_ranges()), 1.0, 0.0)
+                    .reading));
 }
 
 }  // namespace

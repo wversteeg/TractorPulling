@@ -1,5 +1,9 @@
 #pragma once
 
+#include "tp/core/pull/pull.hpp"
+#include "tp/core/run/run.hpp"
+#include "tp/core/vehicle/vehicle.hpp"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -34,6 +38,11 @@ struct LogSample {
     /// The charge air behind the intercooler [K]: 0 for an engine without
     /// a charge air model (engine::ChargeAir).
     float charge_air_k = 0.0F;
+    /// The share of the engine's torque the water left it
+    /// (engine::Output::drowned_share): 1 for a dry burn, less where more
+    /// water reaches the cylinders than evaporates (white smoke at the
+    /// exhaust); 1 without a charge air model.
+    float drowned_share = 1.0F;
     /// The wear the pull has added to the engine so far, of its life (0 to
     /// 1; engine::wear_of the stress so far): its slope shows where the
     /// pull wore it. 0 for an engine that does not wear.
@@ -84,5 +93,11 @@ private:
     std::array<LogSample, kLogCapacity> samples_{};
     std::size_t count_ = 0;
 };
+
+/// What the logger records of the run `run` on `model` after a step that
+/// gave `output` for the driver's `input`, `time_s` into the pull's clock.
+[[nodiscard]] LogSample sample_of(const run::State& run, const pull::Model& model,
+                                  const pull::Output& output, const vehicle::Input& input,
+                                  double time_s) noexcept;
 
 }  // namespace tp::session

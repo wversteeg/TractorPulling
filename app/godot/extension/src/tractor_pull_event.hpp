@@ -116,10 +116,11 @@ public:
     /// season; the save's career is kept even then, for the new season that
     /// follows, as it outlives seasons.
     godot::String resume_season(const godot::String& season_path, const godot::String& save);
-    /// {events, scored, index, over, names}: the season's event count, the
-    /// events scored, the index of the next event to start, whether all are
-    /// scored, and every puller's name (the player's first). {} before a
-    /// season.
+    /// {events, scored, index, over, names, crew_advice}: the season's event
+    /// count, the events scored, the index of the next event to start,
+    /// whether all are scored, every puller's name (the player's first),
+    /// and whether the crew chief says what to try (data::SeasonDefinition).
+    /// {} before a season.
     [[nodiscard]] godot::Dictionary get_season() const;
 
     /// Starts the season's next event; "" or what is wrong.

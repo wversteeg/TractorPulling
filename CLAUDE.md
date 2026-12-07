@@ -156,8 +156,8 @@ cmake --preset release && cmake --build --preset release
 # --feather F works that held clutch smoothly within F of the rated speed;
 # --start-y M puts the sled M metres left of the lane's middle (negative
 # right), as the team may before a pull; --log writes each pull's data log
-# (a row every 50 ms: speeds, slip, engine, its wear, power, loads, pitch,
-# controls); --fuel-curve C (-1 low end to 1 top end), --boost BAR (the
+# (a row every 50 ms: speeds, slip, engine, its wear, the water's burn,
+# power, loads, pitch, controls); --fuel-curve C (-1 low end to 1 top end), --boost BAR (the
 # wastegate's cap) and --water G (g/s) set an engine that has the settings
 # (vehicle::Tuning)
 ./build/release/tools/tp_pull run data/tractors/farm_stock_light.toml \

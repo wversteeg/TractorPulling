@@ -534,6 +534,7 @@ Prediction predict(const State& state, const Params& params, double throttle,
         p.output.combustion_torque_nm *=
             (nominal_k / now.charge_k) * now.drowned_share * map_share(c, now.charge_k);
         p.output.charge_air_k = now.charge_k;
+        p.output.drowned_share = now.drowned_share;
         // The core soaks up heat towards a share of the compressor's outlet
         // temperature: a first-order lag, backward Euler as the turbo's. A
         // water-cooled core heads for the same temperature, above the

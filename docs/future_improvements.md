@@ -787,6 +787,12 @@ step 4):
   setting in words; a dyno curve of the tilted torque, the capped boost
   and the water's gain at each speed would show what the slider does, as
   the garage's dyno shows a part.
+- **The crew chief's other marks:** the log reading (`crew::read_log`)
+  leaves out a slip spike at the launch (every clay-sand pull spins
+  there), heat fade (the water never goes below the engine's own flow)
+  and "less boost" (a cap only takes power). They come back if the
+  physics gives them a cause the player can set: a launch that spins
+  more with the low end, a pump that can be set too lean.
 - **The good buy's cost:** once a tractor has a setting, the crew chief
   weighs each buy with the engine set as well as it goes, a trial pull
   per step (seven more per weighing); the steps could be weighed once per

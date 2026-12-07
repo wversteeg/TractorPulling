@@ -6,6 +6,7 @@
 #include "tp/core/math/random.hpp"
 #include "tp/core/rules/class_rules.hpp"
 #include "tp/core/run/run.hpp"
+#include "tp/core/session/pull_log.hpp"
 #include "tp/core/sled/sled.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/vehicle/tuning.hpp"
@@ -147,6 +148,14 @@ struct Field {
 [[nodiscard]] std::optional<run::Result> run_pull(const Puller& puller, const sled::Params& sled,
                                                   const track::Params& track,
                                                   const run::Rules& rules) noexcept;
+
+/// As run_pull(), with the pull's data log in `log` as the tractor's logger
+/// records it (session::PullLog, a sample every session::kLogInterval_s and
+/// one where the pull ended), for reading a scripted pull's log.
+[[nodiscard]] std::optional<run::Result> logged_pull(const Puller& puller, const sled::Params& sled,
+                                                     const track::Params& track,
+                                                     const run::Rules& rules,
+                                                     session::PullLog& log) noexcept;
 
 [[nodiscard]] std::optional<ParamError> validate(const Puller& reference,
                                                  const Variation& variation,

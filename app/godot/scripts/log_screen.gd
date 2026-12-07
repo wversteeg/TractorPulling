@@ -1,8 +1,10 @@
 # The pull's data log (the result's "Log", where the class's tractors have
 # a data logger): its chart (LogChart) with a button per page, the axis
 # (distance or time), "Save" (the whole pull to a file, RunSave, for
-# diagnosis) and "Back" to the result. The pull before it in this session
-# is laid under it, dashed.
+# diagnosis) and "Back" to the result. The last pull on this track is laid
+# under it, dashed; the crew chief's reading (TractorPullRun.read_log())
+# shades the chart where they see something, and says it in words under
+# it: what to try too, at a level where they advise (the promo levels').
 class_name LogScreen
 extends MenuPanel
 
@@ -10,11 +12,29 @@ signal back_requested
 signal save_requested
 
 const LOG_SIZE := Vector2(1220.0, 660.0)
-const CHART_HEIGHT := 380.0
+const CHART_HEIGHT := 350.0
 const TITLE_SIZE := 30
 const PAGE_BUTTON_SIZE := Vector2(118.0, 64.0)
 const PAGE_FONT_SIZE := 22
+const NARROW_FONT_SIZE := 19
+# The button row's width, and the gap between its buttons: with every page
+# shown (an engine that wears, with a pump to set) the buttons narrow to fit.
+const ROW_WIDTH := 1130.0
+const ROW_GAP := 14
 const SAVED_SIZE := 18
+const CREW_SIZE := 19
+# What the crew chief says of each mark, and of each advice.
+const SIGHT_WORDS := {
+	"bog": "The revs sag from %d m, the boost falling with them: the engine bogs.",
+	"drowned": "White smoke from %d m: the water drowns the burn.",
+	"governor": "At the governor from %d m, the wheels spinning: revs to spare.",
+}
+const ADVICE_WORDS := {
+	"low_end": "Try the fuel curve towards the low end.",
+	"top_end": "Try the fuel curve towards the top end.",
+	"less_water": "Try less water.",
+	"lower_gear": "Try a lower gear.",
+}
 
 var chart := LogChart.new()
 var back_button: TouchButton
@@ -23,6 +43,8 @@ var save_button: TouchButton
 var page_buttons: Array[TouchButton] = []
 var _title: Label
 var _saved: Label
+var _crew: Label
+var _row: HBoxContainer
 
 
 func _init() -> void:
@@ -34,7 +56,11 @@ func _ready() -> void:
 	_title = add_title("", TITLE_SIZE, "Data log")
 	chart.custom_minimum_size = Vector2(0.0, CHART_HEIGHT)
 	add_item(chart)
+	_crew = add_line(CREW_SIZE, GarageArt.TEXT)
+	_crew.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var row := add_button_row()
+	row.add_theme_constant_override("separation", ROW_GAP)
+	_row = row
 	for i in LogChart.PAGES.size():
 		var button := add_button(row, String(LogChart.PAGES[i]["name"]))
 		button.custom_minimum_size = PAGE_BUTTON_SIZE
@@ -59,15 +85,49 @@ func _ready() -> void:
 	set_by_time(false)
 
 
-# `title` names the pull; `data` and `previous` as LogChart.show_log().
-func show_log(title: String, data: Dictionary, previous: Dictionary = {}) -> void:
+# `title` names the pull; `data` and `previous` as LogChart.show_log();
+# `marks` the crew chief's reading of `data` (TractorPullRun.read_log()),
+# with what to try where `advise`.
+func show_log(title: String, data: Dictionary, previous: Dictionary = {}, marks: Array = [],
+		advise: bool = true) -> void:
 	_title.text = title
 	_saved.text = ""
-	chart.show_log(data, previous)
+	_crew.text = crew_words(marks, advise)
+	chart.show_log(data, previous, marks)
 	for i in page_buttons.size():
 		page_buttons[i].visible = LogChart.shown(i, data)
 	if not LogChart.shown(chart.page, data):
 		show_page(0)
+	_fit_buttons()
+
+
+# Every button in the row as wide as fits them all, at most PAGE_BUTTON_SIZE.
+func _fit_buttons() -> void:
+	var shown: Array[TouchButton] = []
+	for child in _row.get_children():
+		if child is TouchButton and (child as TouchButton).visible:
+			shown.append(child)
+	var fit := (ROW_WIDTH - ROW_GAP * (shown.size() - 1)) / maxi(shown.size(), 1)
+	for button in shown:
+		button.custom_minimum_size.x = minf(PAGE_BUTTON_SIZE.x, fit)
+		button.font_size = PAGE_FONT_SIZE if fit >= PAGE_BUTTON_SIZE.x else NARROW_FONT_SIZE
+
+
+# The crew chief's reading in words: each mark where it starts, and what
+# to try where `advise`.
+static func crew_words(marks: Array, advise: bool) -> String:
+	var said: Array[String] = []
+	for mark: Dictionary in marks:
+		var sight: String = SIGHT_WORDS.get(String(mark.get("sight", "")), "")
+		if sight.is_empty():
+			continue
+		said.append(sight % roundi(float(mark.get("from_m", 0.0))))
+		var advice: String = ADVICE_WORDS.get(String(mark.get("advice", "")), "")
+		if advise and not advice.is_empty():
+			said.append(advice)
+	if said.is_empty():
+		return "Crew chief: nothing in the log to change."
+	return "Crew chief: " + " ".join(said)
 
 
 # Where the save went (RunSave.write()): a path, "downloaded", or "" for

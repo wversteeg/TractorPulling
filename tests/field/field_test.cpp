@@ -378,6 +378,28 @@ constexpr run::Rules kRules{.track_length_m = 130.0,
                             .lane_width_m = 12.0,
                             .full_pull_line_m = 100.0};
 
+// A logged pull is the same pull as run_pull's, its log sampled every
+// 50 ms and ending where the pull ended.
+TEST(Driver, ALoggedPullIsThePullWithItsLog) {
+    const Puller puller = reference();
+    const sled::Params sled = sled::testing::reference_params();
+    const track::Params track = track::testing::reference_params();
+    const std::optional<run::Result> plain = run_pull(puller, sled, track, kRules);
+    session::PullLog log;
+    const std::optional<run::Result> logged = logged_pull(puller, sled, track, kRules, log);
+    ASSERT_TRUE(plain.has_value());
+    ASSERT_TRUE(logged.has_value());
+    EXPECT_EQ(logged.value_or(run::Result{}).distance_m, plain.value_or(run::Result{}).distance_m);
+    EXPECT_EQ(logged.value_or(run::Result{}).time_s, plain.value_or(run::Result{}).time_s);
+    const std::span<const session::LogSample> samples = log.samples();
+    ASSERT_GT(samples.size(), 2U);
+    EXPECT_FLOAT_EQ(samples[1].time_s - samples[0].time_s,
+                    static_cast<float>(session::kLogInterval_s));
+    EXPECT_NEAR(samples.back().pulled_m, plain.value_or(run::Result{}).distance_m, 0.01);
+    EXPECT_TRUE(std::ranges::any_of(
+        samples, [](const session::LogSample& s) { return s.engine_omega_rad_s > 0.0F; }));
+}
+
 // The best gear is the one that pulls furthest: no other gear in the range
 // gets further.
 TEST(Driver, BestGearPullsFurthest) {

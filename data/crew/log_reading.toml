@@ -1,0 +1,26 @@
+# How the crew chief reads a pull's data log (crew::read_log): what counts
+# as a bogging engine, a drowned burn and an engine at the governor, and
+# for how much of the pull. Shares of the engine's rated speed, so one file
+# suits every class. Tuned on the Supersport 4.5 t's scripted pulls: each
+# wrong engine setting is seen, a well-set pull gets no advice.
+
+[log_reading]
+# The first metres are the launch: every pull spins its tires and works the
+# clutch there, so they are not read [m].
+launch_m = 5.0
+
+# The revs below 80 % of the rated speed for 12 m of the pull in all: the
+# engine bogs. A driver working the clutch breaks a bog into pieces as the
+# revs recover, so the pieces add up.
+bog_speed_share = 0.8
+bog_min_m = 12.0
+
+# The water burning less than 97 % of the fuel's power for 10 m: drowned.
+drowned_share = 0.97
+drowned_min_m = 10.0
+
+# The revs at 97 % of the rated speed or more for 80 % of the pull beyond
+# the launch, at least 20 m of it: the engine sits at the governor.
+governor_speed_share = 0.97
+governor_pull_share = 0.8
+governor_min_m = 20.0

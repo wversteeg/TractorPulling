@@ -69,6 +69,11 @@ const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Scr
 @export var settings_path := "user://settings.cfg"
 # Where the season is saved (TractorPullEvent.get_save()); "" saves nothing.
 @export var save_path := "user://season.toml"
+# Where the last data log on each track is kept (LogStore); "" keeps none
+# beyond the game.
+@export var logs_dir := LogStore.DIR
+# How the crew chief reads a data log (TractorPullRun.read_log()).
+@export var log_reading_path := "res://data/crew/log_reading.toml"
 @export var pro := false
 @export var tilt := false
 @export var autoplay := false
@@ -161,10 +166,13 @@ var _career_back := Screen.START
 var result_screen := ResultScreen.new()
 # The pull's data log, from the result ("Log").
 var log_screen := LogScreen.new()
-# The last pull's data log, and the one before it to lay under it; kept
-# while the game runs.
+# The last pull's data log, with the settings it was pulled on, and the
+# last one on its track before it (LogStore) to lay under it.
 var _pull_log := {}
 var _previous_pull_log := {}
+# The last logs by track (LogStore.key()) while the game runs, for when
+# none are kept beyond it (logs_dir "").
+var _logs_by_track := {}
 var restart_screen := RestartScreen.new()
 var flagman := Flagman.new()
 var end_flagman := Flagman.new()
@@ -1032,8 +1040,7 @@ func _show_result() -> void:
 		entry = event.move_back()
 	if not practice and entry.is_empty():
 		entry = event.record_pull(run)
-	_previous_pull_log = _pull_log
-	_pull_log = run.get_pull_log()
+	_keep_pull_log()
 	result_screen.show_result(_title, run.get_result(), entry, replay.has_pull(),
 			has_data_logger())
 	# The standings again, now with this pull in them.
@@ -1382,16 +1389,46 @@ func has_data_logger() -> bool:
 	return bool(event.get_garage().get("data_logger", false))
 
 
-# The pull's data log (the result's "Log").
+# The pull's data log (the result's "Log"), with the crew chief's reading.
 func _show_log() -> void:
-	log_screen.show_log(_title, _pull_log, _previous_pull_log)
+	var reading := TractorPullRun.read_log(_pull_log, log_reading_path)
+	if not String(reading.get("error", "")).is_empty():
+		push_error(reading["error"])
+	log_screen.show_log(_title, _pull_log, _previous_pull_log, reading.get("marks", []),
+			bool(event.get_season().get("crew_advice", true)))
 	_set_screen(Screen.LOG)
+
+
+# The pull's data log with the engine settings it was pulled on (for the
+# crew chief), the last one on its track before it to lay under it, and,
+# where the tractor has a data logger, this one kept as the track's last.
+func _keep_pull_log() -> void:
+	_pull_log = run.get_pull_log()
+	var tuning := event.get_tuning()
+	_pull_log["fuel_curve"] = float(tuning.get("fuel_curve", 0.0))
+	_pull_log["water"] = float(tuning.get("water", 0.0))
+	var key := LogStore.key(String(event.get_career().get("class_name", "")), _track_info())
+	_previous_pull_log = _logs_by_track.get(key, {})
+	if _previous_pull_log.is_empty() and not logs_dir.is_empty():
+		_previous_pull_log = LogStore.fetch(key, logs_dir)
+	if not has_data_logger():
+		return
+	_logs_by_track[key] = _pull_log
+	if not logs_dir.is_empty():
+		LogStore.store(key, _pull_log, logs_dir)
+
+
+# The track of the pull just pulled: the event's, or the practice's.
+func _track_info() -> Dictionary:
+	var path := _practice_track_path() if practice else ""
+	return event.get_track_info(path) if not path.is_empty() \
+			else event.get_event().get("track", {})
 
 
 # The last pull saved for diagnosis (the log's "Save", RunSave): where it
 # went, "" if nowhere.
 func save_pull() -> String:
-	var save := RunSave.build(run, pull_context(), _previous_pull_log)
+	var save := RunSave.build(run, pull_context(), _pull_log, _previous_pull_log)
 	return RunSave.write(RunSave.to_json(save), RunSave.file_name())
 
 

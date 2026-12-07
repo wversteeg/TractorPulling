@@ -39,6 +39,7 @@ const MAX_EVENT_FRAMES := 20_000
 # None there: the default settings, whatever this machine keeps.
 const SETTINGS_PATH := "user://flow_test_settings.cfg"
 const SAVE_PATH := "user://flow_test_season.toml"
+const LOGS_DIR := "user://flow_test_logs"
 
 var _pull: Node
 var _failures := 0
@@ -54,6 +55,7 @@ func _initialize() -> void:
 	_pull.set("settings_path", SETTINGS_PATH)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	_pull.set("save_path", SAVE_PATH)
+	_pull.set("logs_dir", LOGS_DIR)
 	# Pulls from the start line: the whole turn is turn_test.gd's.
 	_pull.set("whole_turn", false)
 	var args := OS.get_cmdline_user_args()
@@ -301,12 +303,20 @@ func _check_log(result: ResultScreen) -> void:
 	_expect(spun, "the wheels turn faster than the ground at times")
 	for i in LogChart.PAGES.size():
 		if not LogChart.shown(i, data):
-			_expect(not screen.page_buttons[i].visible and not bool(data.get("engine_wears", true)),
-					"the Wear page only for an engine that wears")
+			var p: Dictionary = LogChart.PAGES[i]
+			_expect(not screen.page_buttons[i].visible and (
+					p.get("wears", false) and not bool(data.get("engine_wears", true))
+					or p.get("water", false) and not bool(data.get("water_adjustable", true))),
+					"the Wear page only for an engine that wears, the Water page for one with a pump")
 			continue
 		_tap(screen.page_buttons[i])
 		await _frames(1)
 		_expect(screen.chart.page == i and screen.page_buttons[i].selected, "the log's page %d" % i)
+	_expect(screen.find_children("*", "Label", true, false).any(
+			func(l: Label) -> bool: return l.text.begins_with("Crew chief: ")),
+			"the crew chief's reading under the chart")
+	_expect(data.has("fuel_curve") and data.has("water") and data.has("rated_omega_rad_s"),
+			"the log has what the crew chief reads it with")
 	_tap(screen.axis_button)
 	await _frames(1)
 	_expect(screen.chart.by_time, "the log against the time")
@@ -334,6 +344,54 @@ func _check_log(result: ResultScreen) -> void:
 		var got: float = LogChart.values(one, trace)[0]
 		_expect(absf(got - float(expected[trace])) < 0.01 * maxf(1.0, absf(float(expected[trace]))),
 				"the log's %s: %f" % [trace, got])
+	_check_crew_reading()
+	_check_log_store()
+
+
+# The crew chief's reading (U-35): an engine at its governor all the pull,
+# its fuel curve even, gets the top end to try; in words, with the advice
+# only where the level advises.
+func _check_crew_reading() -> void:
+	var pulled := PackedFloat32Array()
+	var omega := PackedFloat32Array()
+	for m in 81:
+		pulled.append(float(m))
+		omega.append(300.0)
+	var governed := {"pulled_m": pulled, "engine_omega_rad_s": omega, "rated_omega_rad_s": 300.0,
+			"fuel_curve_adjustable": true, "fuel_curve": 0.0, "water_adjustable": false,
+			"water": 0.0}
+	var reading := TractorPullRun.read_log(governed, _pull.get("log_reading_path"))
+	var marks: Array = reading.get("marks", [])
+	_expect(String(reading.get("error", "?")).is_empty() and marks.size() == 1
+			and marks[0]["sight"] == "governor" and marks[0]["advice"] == "top_end",
+			"the crew chief reads the governor: %s" % reading)
+	var bad := TractorPullRun.read_log(governed, "res://data/crew/missing.toml")
+	_expect(String(bad.get("error", "")).contains("missing.toml"),
+			"a missing reading file names it: %s" % bad)
+	var words := LogScreen.crew_words([{"sight": "bog", "from_m": 51.2, "to_m": 69.0,
+			"advice": "low_end"}], true)
+	_expect(words.contains("51 m") and words.contains("low end"), "the bog in words: " + words)
+	_expect(not LogScreen.crew_words(marks, false).contains("Try"),
+			"no advice at a level that does not advise")
+	_expect(LogScreen.crew_words([], true).contains("nothing"), "nothing to change")
+
+
+# The last log on a track kept between games (LogStore): the same channels
+# back, as packed arrays.
+func _check_log_store() -> void:
+	var data := {"pulled_m": PackedFloat32Array([0.5, 1.5]), "gear": PackedInt32Array([3, 4]),
+			"rated_omega_rad_s": 300.0}
+	var key := LogStore.key("Class", {"name": "a track"})
+	_expect(key != LogStore.key("Class", {"name": "another track"})
+			and key != LogStore.key("Other class", {"name": "a track"}),
+			"a log's key is its class and track")
+	LogStore.store(key, data, LOGS_DIR)
+	var back := LogStore.fetch(key, LOGS_DIR)
+	_expect(back.get("pulled_m") is PackedFloat32Array and back.get("gear") is PackedInt32Array
+			and (back["pulled_m"] as PackedFloat32Array) == data["pulled_m"]
+			and float(back.get("rated_omega_rad_s", 0.0)) == 300.0, "a kept log back: %s" % back)
+	_expect(LogStore.fetch("none", LOGS_DIR).is_empty(), "no log kept: none")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(LogStore.path_of(key, LOGS_DIR)))
 
 
 # The log's Save: one JSON file with everything to study the pull again:

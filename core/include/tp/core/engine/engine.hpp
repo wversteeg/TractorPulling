@@ -333,6 +333,10 @@ struct Output {
     /// The charge air's temperature behind the intercooler [K]; 0 without
     /// a charge air model.
     double charge_air_k = 0.0;
+    /// The share of torque the water beyond what evaporates leaves
+    /// (ChargeAirAt::drowned_share): 1 for a dry burn, and without a charge
+    /// air model.
+    double drowned_share = 1.0;
 };
 
 /// Feeds every field of `state` into `hash`, for replay and determinism tests.

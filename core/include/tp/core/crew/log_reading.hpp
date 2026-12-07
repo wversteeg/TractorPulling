@@ -1,0 +1,121 @@
+#pragma once
+
+#include "tp/core/engine/engine.hpp"
+#include "tp/core/session/pull_log.hpp"
+#include "tp/core/vehicle/tuning.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+
+namespace tp::crew {
+
+/// The crew chief reads a pull's data log (session::PullLog) for where the
+/// engine's setting lost it, and names the setting to try. They read the
+/// pull beyond the launch, where every pull spins and works the clutch,
+/// and know how the engine was set (LogContext).
+
+/// What the crew chief sees in the log.
+enum class Sight : std::uint8_t {
+    /// The revs sag well below the rated speed long before the pull's
+    /// end, the boost falling with them: the engine bogs as the sled loads.
+    kBog,
+    /// Water reaches the cylinders that does not evaporate: white smoke,
+    /// the burn drowned (session::LogSample::drowned_share).
+    kDrowned,
+    /// The engine at its governor nearly all the pull, the tires spinning:
+    /// it has revs to spare, not torque.
+    kAtTheGovernor,
+};
+
+/// What the crew chief says to try, only a setting the engine has and is
+/// not already at its end; kNone when nothing on the engine would help.
+enum class Advice : std::uint8_t {
+    kNone,
+    /// The fuel curve towards the low end (vehicle::Tuning::fuel_curve).
+    kFuelCurveLowEnd,
+    /// The fuel curve towards the top end.
+    kFuelCurveTopEnd,
+    /// Less water (vehicle::Tuning::water).
+    kLessWater,
+    /// A lower gear: the fuel curve is at its low end, or fixed.
+    kLowerGear,
+};
+
+/// How the crew chief reads a log (data/crew/log_reading.toml): each a
+/// share or a distance [m].
+struct ReadingParams {
+    /// The first metres, the launch, are not read: every pull spins and
+    /// works the clutch there [m].
+    double launch_m = 0.0;
+    /// Revs below this share of the rated speed: the engine bogs; for at
+    /// least `bog_min_m` of the pull beyond the launch, in all.
+    double bog_speed_share = 0.0;
+    double bog_min_m = 0.0;
+    /// The burn below this share (drowned_share): drowned; for at least
+    /// `drowned_min_m`.
+    double drowned_share = 0.0;
+    double drowned_min_m = 0.0;
+    /// Revs at or above this share of the rated speed: at the governor; for
+    /// at least `governor_pull_share` of the distance pulled beyond the
+    /// launch, at least `governor_min_m` of it.
+    double governor_speed_share = 0.0;
+    double governor_pull_share = 0.0;
+    double governor_min_m = 0.0;
+};
+
+enum class ReadingError : std::uint8_t {
+    kNotFinite,
+    /// A share not above 0 and at most 1.
+    kShareInvalid,
+    /// The launch below 0, or another distance not above 0.
+    kDistanceInvalid,
+    /// The bog's speed share not below the governor's.
+    kBogNotBelowGovernor,
+};
+
+[[nodiscard]] std::optional<ReadingError> validate(const ReadingParams& params) noexcept;
+
+/// What the crew knows of the engine the pull was on: its rated speed
+/// [rad/s] and its settings (vehicle::Tuning; whether it has each).
+struct LogContext {
+    double rated_omega_rad_s = 0.0;
+    bool fuel_curve_adjustable = false;
+    /// -1 (low end) to 1 (top end).
+    double fuel_curve = 0.0;
+    bool water_adjustable = false;
+    /// 0 (the engine's own flow) to 1 (the pump's most).
+    double water = 0.0;
+};
+
+/// The context of a pull on `engine` (as fitted or as tuned), set as
+/// `tuning` says.
+[[nodiscard]] LogContext log_context(const engine::Params& engine,
+                                     const vehicle::Tuning& tuning) noexcept;
+
+/// A sight, where in the pull it is (the distance pulled, from and to
+/// [m]) and what to try.
+struct Mark {
+    Sight sight = Sight::kBog;
+    double from_m = 0.0;
+    double to_m = 0.0;
+    Advice advice = Advice::kNone;
+};
+
+/// At most one mark of each sight.
+inline constexpr std::size_t kMaxMarks = 3;
+
+struct Reading {
+    std::array<Mark, kMaxMarks> marks{};
+    std::size_t count = 0;
+};
+
+/// The crew chief's reading of `samples` (a pull's log, in time order),
+/// the marks in the order of where they start. Nothing for a log too short
+/// to read; `params` must be valid.
+[[nodiscard]] Reading read_log(std::span<const session::LogSample> samples,
+                               const LogContext& context, const ReadingParams& params) noexcept;
+
+}  // namespace tp::crew

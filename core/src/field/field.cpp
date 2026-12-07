@@ -321,6 +321,37 @@ std::optional<run::Result> run_pull(const Puller& puller, const sled::Params& sl
     return state.result;
 }
 
+std::optional<run::Result> logged_pull(const Puller& puller, const sled::Params& sled,
+                                       const track::Params& track, const run::Rules& rules,
+                                       session::PullLog& log) noexcept {
+    constexpr double kDt_s =
+        static_cast<double>(kSimulationStepNs) / static_cast<double>(kNanosecondsPerSecond);
+    const auto every = static_cast<std::uint64_t>(std::llround(session::kLogInterval_s / kDt_s));
+    log.clear();
+    const auto model = pull::Model::create({.tractor = puller.tractor,
+                                            .sled = sled,
+                                            .track = track,
+                                            .start_y_m = puller.driver.start_y_m});
+    if (!model || run::validate(rules)) {
+        return std::nullopt;
+    }
+    run::State state = run::start(*model);
+    driver::State driver;
+    while (!state.result) {
+        const double t_s = static_cast<double>(state.steps) * kDt_s;
+        const vehicle::Input input = driver::input(puller.driver, driver, t_s, state.pull.tractor,
+                                                   model->tractor().params());
+        const pull::Output output = run::step(state, *model, rules, input, kDt_s);
+        const double logged_s = static_cast<double>(state.steps) * kDt_s;
+        if (state.result) {
+            log.record_end(session::sample_of(state, *model, output, input, logged_s));
+        } else if (state.steps % every == 0) {
+            (void)log.record(session::sample_of(state, *model, output, input, logged_s));
+        }
+    }
+    return state.result;
+}
+
 }  // namespace tp::field
 
 namespace tp::field {

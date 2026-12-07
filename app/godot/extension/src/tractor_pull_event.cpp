@@ -615,6 +615,7 @@ godot::Dictionary TractorPullEvent::get_season() const {
     out["scored"] = season_->events_scored();
     out["index"] = season_->events_started();
     out["over"] = season_->over();
+    out["crew_advice"] = definition_ && definition_->crew_advice;
     godot::PackedStringArray names;
     for (const std::string& name : names_) {
         names.push_back(to_godot(name));

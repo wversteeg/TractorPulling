@@ -4,6 +4,7 @@
 
 [season]
 event = "../events/sport_2500_top.toml"   # the class and this level's field
+crew_advice = false   # the crew chief says what a log shows, not what to try
 seed = 3202                           # the field and every event's draws
 points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Prize money per place at every event [EUR]; the class's garage costs
