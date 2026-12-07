@@ -76,6 +76,7 @@ skinparam classAttributeIconSize 0
       +turbo_lag_s_per_bar
       +cylinders : int, for the sound
       +charge_air : optional<ChargeAir>
+      +durability : optional<Durability>
     }
     class ChargeAir <<struct>> {
       +ambient_k, atmosphere_pa
@@ -88,6 +89,32 @@ skinparam classAttributeIconSize 0
       +coolant_start_k : 0 air-to-air
       +tank_water_kg, core_heat_capacity_j_per_k
       +water_cooled_effectiveness
+    }
+    class Durability <<struct>> {
+      +wear_per_full_load_s
+      +rev_limit_share, wear_per_rev_share_s
+      +boost_limit_pa, wear_per_bar_s
+      +heat_limit_k, wear_per_k_s
+      +break_per_wear
+    }
+    class Stress <<struct>> {
+      +full_load_s, rev_share_s : double
+      +boost_bar_s, heat_k_s : double
+    }
+    enum Breakage {
+      kNone
+      kBearings
+      kRod
+      kHeadGasket
+      kPiston
+    }
+    class "wear functions" as WearFns <<free functions>> {
+      +add_stress(Stress&, const Params&, const State&, const Output&, dt_s)
+      +wear_of(const Durability&, const Stress&) : double
+      +break_chance(const Durability&, wear_before, pull_wear) : double
+      +weakest(const Durability&, const Stress&) : Breakage
+      +breaks(const Durability&, wear_before, const Stress&, draw) : Breakage
+      +valid(const Durability&) : bool
     }
     class ChargeAirAt <<struct>> {
       +charge_k, compressor_out_k : double
@@ -139,6 +166,10 @@ skinparam classAttributeIconSize 0
     EngineFns ..> Prediction
     Params *-- Curve
     Params *-- ChargeAir
+    Params *-- Durability
+    WearFns ..> Stress
+    WearFns ..> Breakage
+    WearFns ..> Durability
     EngineFns ..> ChargeAirAt
     EngineFns ..> Params
     EngineFns ..> State

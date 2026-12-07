@@ -66,6 +66,9 @@ FieldError describe(engine::ParamError error) {
         case ParamError::kTorqueCurveDoesNotCoverRange:
             return {"engine.torque_curve.rpm",
                     "must span idle_rpm to high_idle_rpm and max_high_idle_rpm"};
+        case ParamError::kDurabilityInvalid:
+            return {"engine.durability",
+                    "needs every value finite and not negative, rev_limit_share at least 1"};
         case ParamError::kChargeAirInvalid:
             return {"engine.charge_air",
                     "needs turbo.full_boost_bar > 0, a positive ambient temperature, "
@@ -107,6 +110,20 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         reader.optional_number("engine.turbo.bigger.lag_s_per_bar").value_or(0.0);
     // Optional, for the engine's sound only.
     const double cylinders = reader.optional_number("engine.cylinders").value_or(0.0);
+    // How it wears (engine::Durability): bar and °C in the file.
+    std::optional<engine::Durability> durability;
+    if (reader.has("engine.durability")) {
+        durability = engine::Durability{
+            .wear_per_full_load_s = reader.number("engine.durability.wear_per_full_load_s"),
+            .rev_limit_share = reader.number("engine.durability.rev_limit_share"),
+            .wear_per_rev_share_s = reader.number("engine.durability.wear_per_rev_share_s"),
+            .boost_limit_pa = units::bar_to_pa(reader.number("engine.durability.boost_limit_bar")),
+            .wear_per_bar_s = reader.number("engine.durability.wear_per_bar_s"),
+            .heat_limit_k = reader.number("engine.durability.heat_limit_c") + units::kZeroCelsius_k,
+            .wear_per_k_s = reader.number("engine.durability.wear_per_k_s"),
+            .break_per_wear = reader.number("engine.durability.break_per_wear"),
+        };
+    }
     // The charge air (engine::ChargeAir): temperatures in °C in the file.
     std::optional<engine::ChargeAir> charge_air;
     if (reader.has("engine.charge_air")) {
@@ -181,6 +198,7 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         .turbo_lag_s_per_bar = lag_s_per_bar,
         .cylinders = whole_cylinders,
         .charge_air = charge_air,
+        .durability = durability,
     };
     if (const auto error = engine::validate(params)) {
         const FieldError field_error = describe(*error);

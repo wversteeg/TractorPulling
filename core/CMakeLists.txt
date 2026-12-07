@@ -7,6 +7,7 @@ add_library(tp_core STATIC
     src/driveline/driveline.cpp
     src/driver/driver.cpp
     src/engine/engine.cpp
+    src/engine/wear.cpp
     src/event/event.cpp
     src/field/field.cpp
     src/field/play.cpp

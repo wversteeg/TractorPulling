@@ -90,6 +90,31 @@ inline constexpr double kAirHeatCapacity_j_per_kg_k = 1005.0;
 /// Liquid water's heat capacity [J/(kg·K)].
 inline constexpr double kWaterHeatCapacity_j_per_kg_k = 4186.0;
 
+/// How an engine wears with what a pull asks of it, and how likely a worn
+/// engine is to break (engine/wear.hpp). Wear runs from 0 (fresh) to 1
+/// (worn out). Each stress wears it only beyond its limit, so a mild
+/// setting costs little and an aggressive one a lot.
+struct Durability {
+    /// Every second at full fuel wears it this much, whatever the setting.
+    double wear_per_full_load_s = 0.0;
+    /// Revs above this share of the rated speed wear it...
+    double rev_limit_share = 1.0;
+    /// ... this much per second and per share of the rated speed above.
+    double wear_per_rev_share_s = 0.0;
+    /// Boost above this wears it (cylinder pressure) [Pa]...
+    double boost_limit_pa = 0.0;
+    /// ... this much per second and per bar above.
+    double wear_per_bar_s = 0.0;
+    /// Charge air hotter than this wears it (pistons, exhaust heat) [K]...
+    double heat_limit_k = 0.0;
+    /// ... this much per second and per kelvin above.
+    double wear_per_k_s = 0.0;
+    /// A pull breaks it with this chance per unit of the pull's wear, times
+    /// the engine's wear after the pull squared: a fresh engine rarely
+    /// breaks, a worn one driven hard often.
+    double break_per_wear = 0.0;
+};
+
 struct Params {
     /// Full-load torque at full boost [N·m] against engine speed [rad/s].
     math::Curve full_load_torque_nm;
@@ -142,6 +167,9 @@ struct Params {
     /// The charge air's temperature (ChargeAir); none: the full-load curve
     /// as it is, whatever the boost and however long the pull.
     std::optional<ChargeAir> charge_air = std::nullopt;
+    /// How the engine wears and breaks (engine/wear.hpp); none: it never
+    /// wears.
+    std::optional<Durability> durability = std::nullopt;
 };
 
 /// The most cylinders an engine may have.
@@ -170,6 +198,9 @@ enum class ParamError : std::uint8_t {
     /// A charge air model without the boost pressure it needs, or with a
     /// value out of its range.
     kChargeAirInvalid,
+    /// A durability with a value negative or not finite, or a rev limit
+    /// below the rated speed.
+    kDurabilityInvalid,
 };
 
 /// The shortest droop a governor may have [rad/s] (25 rpm). The governor's

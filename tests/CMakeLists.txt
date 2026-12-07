@@ -12,6 +12,7 @@ add_executable(tp_core_tests
     driver/driver_test.cpp
     engine/engine_determinism_test.cpp
     engine/charge_air_test.cpp
+    engine/wear_test.cpp
     engine/engine_test.cpp
     event/event_test.cpp
     field/field_test.cpp

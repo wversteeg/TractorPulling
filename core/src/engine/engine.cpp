@@ -1,5 +1,7 @@
 #include "tp/core/engine/engine.hpp"
 
+#include "tp/core/engine/wear.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -119,6 +121,9 @@ std::optional<ParamError> turbo_error(const Params& params) noexcept {
     }
     if (params.charge_air && !charge_air_valid(*params.charge_air, params)) {
         return ParamError::kChargeAirInvalid;
+    }
+    if (params.durability && !valid(*params.durability)) {
+        return ParamError::kDurabilityInvalid;
     }
     return std::nullopt;
 }
