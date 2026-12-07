@@ -318,7 +318,8 @@ bool maintenance_refused(const Maintenance& m) noexcept {
     double takes_off = 0.0;
     std::int64_t cost_eur = -1;
     for (const MaintenanceStage& stage : m.offer()) {
-        if (!(stage.takes_off > takes_off && stage.takes_off < 1.0) || stage.cost_eur <= cost_eur) {
+        if (!(stage.takes_off > takes_off) || !(stage.takes_off < 1.0) ||
+            stage.cost_eur <= cost_eur) {
             return true;
         }
         takes_off = stage.takes_off;

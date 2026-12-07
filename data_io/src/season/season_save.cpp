@@ -313,6 +313,28 @@ std::optional<LoadError> read_career(const toml::table& root, std::string_view s
     return read_upgrades(root, source, "career.upgrades", career.upgrades);
 }
 
+// The competitors' engine wear (version 8; none if it is not there) into
+// `out`; the error if it is broken.
+std::optional<LoadError> read_field_wear(const toml::table& root, std::string_view source,
+                                         std::vector<double>& out) {
+    const toml::node_view<const toml::node> wear = root.at_path("wear");
+    if (!wear) {
+        return std::nullopt;
+    }
+    const toml::array* list = wear.as_array();
+    if (list == nullptr || list->size() > event::kMaxPullers) {
+        return detail::make_error(source, "wear", "must list at most a field's wear");
+    }
+    for (const toml::node& node : *list) {
+        const std::optional<double> worn = node.value<double>();
+        if (!worn || !wear_valid(*worn)) {
+            return detail::make_error(source, "wear", "every wear must be 0 to below 1");
+        }
+        out.push_back(*worn);
+    }
+    return std::nullopt;
+}
+
 // The tuning is the tractor's to hold to its ranges; a save only needs to
 // hold numbers that can be tuning at all.
 std::optional<LoadError> tuning_error(const vehicle::Tuning& tuning, std::string_view source) {
@@ -369,18 +391,8 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
         return detail::make_error(source, "seed", "must be a whole number of 0 or more");
     }
     save.seed = *parsed;
-    if (const toml::node_view<const toml::node> wear = root.at_path("wear")) {
-        const toml::array* list = wear.as_array();
-        if (list == nullptr || list->size() > event::kMaxPullers) {
-            return detail::make_error(source, "wear", "must list at most a field's wear");
-        }
-        for (const toml::node& node : *list) {
-            const std::optional<double> worn = node.value<double>();
-            if (!worn || !wear_valid(*worn)) {
-                return detail::make_error(source, "wear", "every wear must be 0 to below 1");
-            }
-            save.wear.push_back(*worn);
-        }
+    if (std::optional<LoadError> error = read_field_wear(root, source, save.wear)) {
+        return *error;
     }
 
     const toml::node_view<const toml::node> events = root.at_path("events");

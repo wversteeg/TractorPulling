@@ -119,7 +119,8 @@ bool LiveSeason::start_event(const Venue& venue) noexcept {
 
 bool LiveSeason::start_event(const Venue& venue, const vehicle::Params& player_tractor,
                              double player_wear) noexcept {
-    if (!(player_wear >= 0.0 && player_wear < 1.0) || !scored_) {
+    // Written so that NaN is refused too.
+    if (!(player_wear >= 0.0) || !(player_wear < 1.0) || !scored_) {
         return false;
     }
     wear_.at(static_cast<std::size_t>(kPlayer)) = player_wear;
