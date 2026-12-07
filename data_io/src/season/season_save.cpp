@@ -101,6 +101,7 @@ constexpr std::int64_t kBeforeTheLevels = 3;
 constexpr std::int64_t kBeforeTheChoices = 4;
 constexpr std::int64_t kBeforeTheTractors = 5;
 constexpr std::int64_t kBeforeTheDealers = 6;
+constexpr std::int64_t kBeforeTheEngineSettings = 8;
 
 // An engine's wear: 0 to below 1 (a worn-out engine is rebuilt).
 bool wear_valid(double wear) {
@@ -354,7 +355,34 @@ std::optional<LoadError> tuning_error(const vehicle::Tuning& tuning, std::string
         return detail::make_error(source, "tuning.hitch_height_m",
                                   "must be a finite number of 0 or more");
     }
+    if (!std::isfinite(tuning.fuel_curve) || tuning.fuel_curve < -1.0 || tuning.fuel_curve > 1.0) {
+        return detail::make_error(source, "tuning.fuel_curve", "must be from -1 to 1");
+    }
+    if (!std::isfinite(tuning.wastegate) || tuning.wastegate < 0.0 || tuning.wastegate > 1.0) {
+        return detail::make_error(source, "tuning.wastegate", "must be from 0 to 1");
+    }
+    if (!std::isfinite(tuning.water) || tuning.water < 0.0 || tuning.water > 1.0) {
+        return detail::make_error(source, "tuning.water", "must be from 0 to 1");
+    }
     return std::nullopt;
+}
+
+// The tuning later versions added into `tuning`: the hitch's height
+// (version 5 on; before, the hitch in its top hole) and the engine's
+// settings (version 9 on; before, the engine as it comes). The error if
+// one is missing.
+std::optional<LoadError> read_later_tuning(detail::Reader& reader, std::int64_t version,
+                                           vehicle::Tuning& tuning) {
+    if (version > kBeforeTheChoices) {
+        tuning.hitch_height_m = reader.number("tuning.hitch_height_m");
+    }
+    if (version <= kBeforeTheEngineSettings) {
+        return reader.error();
+    }
+    tuning.fuel_curve = reader.number("tuning.fuel_curve");
+    tuning.wastegate = reader.number("tuning.wastegate");
+    tuning.water = reader.number("tuning.water");
+    return reader.error();
 }
 
 Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
@@ -373,12 +401,8 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
                                   "must be from " + std::to_string(kBeforeTheGarage) + " to " +
                                       std::to_string(kSeasonSaveVersion));
     }
-    // From version 5; before, the hitch in its top hole.
-    if (version > kBeforeTheChoices) {
-        save.tuning.hitch_height_m = reader.number("tuning.hitch_height_m");
-        if (const std::optional<LoadError>& error = reader.error()) {
-            return *error;
-        }
+    if (std::optional<LoadError> error = read_later_tuning(reader, version, save.tuning)) {
+        return *error;
     }
     if (version > kBeforeTheGarage) {
         SavedCareer career;
@@ -479,6 +503,9 @@ std::string write_season_save(const SeasonSave& save) {
     out += "ballast_position = " + exact(save.tuning.ballast_position) + "\n";
     out += "rear_tire_pressure_bar = " + exact(save.tuning.rear_tire_pressure_bar) + "\n";
     out += "hitch_height_m = " + exact(save.tuning.hitch_height_m) + "\n";
+    out += "fuel_curve = " + exact(save.tuning.fuel_curve) + "\n";
+    out += "wastegate = " + exact(save.tuning.wastegate) + "\n";
+    out += "water = " + exact(save.tuning.water) + "\n";
     const SavedCareer career = save.career.value_or(SavedCareer{});
     out += "\n[career]\n";
     out += "money_eur = " + std::to_string(career.money_eur) + "\n";

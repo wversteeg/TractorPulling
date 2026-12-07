@@ -12,6 +12,26 @@ namespace tp::garage {
 
 namespace {
 
+// `tractor` with the range of the engine setting `part` (kFuelCurve,
+// kWastegate or kWaterPump) set to `value`; nothing if the engine cannot
+// take it (engine::validate).
+std::optional<vehicle::Params> with_setting_range(const vehicle::Params& tractor, Part part,
+                                                  double value) noexcept {
+    vehicle::Params out = tractor;
+    engine::SettingRanges& ranges = out.engine.settings;
+    if (part == Part::kFuelCurve) {
+        ranges.fuel_curve_tilt = value;
+    } else if (part == Part::kWastegate) {
+        ranges.wastegate_range = value;
+    } else {
+        ranges.water_max_kg_s = value;
+    }
+    if (engine::validate(out.engine)) {
+        return std::nullopt;
+    }
+    return out;
+}
+
 // `tractor` with `part` set to `value`; nothing if it cannot be.
 std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part part,
                                          double value) noexcept {
@@ -84,6 +104,10 @@ std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part pa
                                    tractor.chassis.coolant_tank_ahead_of_rear_axle_m);
             break;
         }
+        case Part::kFuelCurve:
+        case Part::kWastegate:
+        case Part::kWaterPump:
+            return with_setting_range(tractor, part, value);
     }
     return out;
 }

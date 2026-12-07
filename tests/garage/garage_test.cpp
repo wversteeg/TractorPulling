@@ -293,6 +293,48 @@ TEST(Garage, ABiggerTurboBoostsMore) {
               engine::max_net_power_w(stock.value_or(tractor).engine));
 }
 
+// The engine's settings' parts set the ranges the puller may turn
+// (engine::SettingRanges); as they come, none. A water pump needs the
+// engine's charge air model, a wastegate a turbo.
+TEST(Garage, TheEngineSettingsPartsSetTheirRanges) {
+    Catalogue catalogue = reference_catalogue();
+    catalogue.upgrades[6] = {
+        .part = Part::kFuelCurve,
+        .levels = {{{.value = 0.0, .cost_eur = 0}, {.value = 0.15, .cost_eur = 4000}}},
+        .level_count = 2};
+    catalogue.upgrades[7] = {
+        .part = Part::kWastegate,
+        .levels = {{{.value = 0.0, .cost_eur = 0}, {.value = 0.4, .cost_eur = 2000}}},
+        .level_count = 2};
+    catalogue.upgrades[8] = {
+        .part = Part::kWaterPump,
+        .levels = {{{.value = 0.0, .cost_eur = 0}, {.value = 0.03, .cost_eur = 3000}}},
+        .level_count = 2};
+    catalogue.count = 9;
+    vehicle::Params tractor = kTractor;
+    tractor.engine.full_boost_pressure_pa = units::bar_to_pa(3.0);
+    Career career = new_career(catalogue);
+    const std::optional<vehicle::Params> stock = equipped(tractor, catalogue, career);
+    ASSERT_TRUE(stock.has_value());
+    const engine::SettingRanges none = stock.value_or(tractor).engine.settings;
+    EXPECT_EQ(none.fuel_curve_tilt, 0.0);
+    EXPECT_EQ(none.wastegate_range, 0.0);
+    EXPECT_EQ(none.water_max_kg_s, 0.0);
+    career.levels[6] = 1;
+    career.levels[7] = 1;
+    const std::optional<vehicle::Params> set = equipped(tractor, catalogue, career);
+    ASSERT_TRUE(set.has_value());
+    EXPECT_EQ(set.value_or(tractor).engine.settings.fuel_curve_tilt, 0.15);
+    EXPECT_EQ(set.value_or(tractor).engine.settings.wastegate_range, 0.4);
+
+    career.levels[8] = 1;
+    ASSERT_FALSE(tractor.engine.charge_air.has_value());
+    EXPECT_FALSE(equipped(tractor, catalogue, career).has_value()) << "no charge air";
+    career.levels[8] = 0;
+    tractor.engine.full_boost_pressure_pa = 0.0;
+    EXPECT_FALSE(equipped(tractor, catalogue, career).has_value()) << "no turbo";
+}
+
 TEST(Garage, PaysByPlace) {
     const std::array<std::int64_t, 3> prizes = {700, 500, 400};
     EXPECT_EQ(prize_eur(prizes, {.puller = 0, .place = 1}), 700);

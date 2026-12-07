@@ -23,6 +23,12 @@
 # Where the engine wears, its health (WearBar) under the tractor: the
 # likelier a pull breaks it, the redder.
 #
+# Where the engine has settings (garage parts: an adjustable fuel pump,
+# wastegate or water pump), "Engine ›" swaps the tractor for the engine's
+# card, a slider for each: the fuel curve from the low end to the top end,
+# the wastegate from open to its lowest cap, the water from the engine's
+# own flow to the pump's most.
+#
 # For a practice pull a strip along the bottom sets how heavy the sled
 # is, in the sled operator's steps (show_sled(), event::practice_sled()):
 # heavier as for a pull-off, lighter as after a short test pull.
@@ -37,6 +43,7 @@ class_name SetupScreen
 extends Control
 
 signal tuning_changed(ballast_position: float, pressure_bar: float, hitch_m: float)
+signal engine_changed(fuel_curve: float, wastegate: float, water: float)
 signal start_changed(y_m: float)
 # A practice pull's sled, this many of the operator's steps from as set.
 signal sled_changed(steps: int)
@@ -64,6 +71,11 @@ const START_COLOUR := Color(0.42, 0.77, 0.42, 0.9)
 const WEIGHT_COLOUR := Color(0.85, 0.6, 0.2, 0.9)
 const TIRE_COLOUR := Color(0.6, 0.6, 0.65, 0.9)
 const HITCH_COLOUR := Color(0.35, 0.55, 0.85, 0.9)
+const ENGINE_COLOUR := Color(0.88, 0.5, 0.2, 0.9)
+# The engine's settings move in steps of this much of their range.
+const FUEL_CURVE_STEP := 0.1
+const WASTEGATE_STEP := 0.1
+const WATER_STEP := 0.05
 # The track card's scales: grip (the surface's grip factor) and firmness
 # (the cone index, on a log scale) [kPa].
 const GRIP_LOW := 0.7
@@ -123,6 +135,17 @@ var _sent := Vector3(-1.0, -1.0, -1.0)
 var engine_bar := WearBar.new()
 var _engine_row := Control.new()
 var _engine_words: Label
+var fuel_curve_slider := TouchSlider.new()
+var wastegate_slider := TouchSlider.new()
+var water_slider := TouchSlider.new()
+var engine_button: TouchButton
+var _engine_card: Panel
+# The tractor's view, which the engine's card takes the place of.
+var _view: Panel
+var _fuel_curve: Label
+var _wastegate: Label
+var _water: Label
+var _sent_engine := Vector3(INF, INF, INF)
 
 
 func _ready() -> void:
@@ -191,6 +214,7 @@ func _ready() -> void:
 	_start_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var view := make_panel(_stage, Rect2(380, 84, 872, 340), GarageArt.PANEL, 14)
+	_view = view
 	_sketch.position = Vector2(30, 34)
 	_sketch.size = Vector2(812, 296)
 	view.add_child(_sketch)
@@ -215,6 +239,7 @@ func _ready() -> void:
 	_hitch = _setting(Rect2(972, 440, 280, 204), "HITCH", "hitch_height_m", hitch_slider,
 			HITCH_COLOUR, "low", "top")
 	_hitch_panel = hitch_slider.get_parent() as Panel
+	_make_engine_card()
 
 	_sled_panel = make_panel(_stage, Rect2(28, 656, 1224, 56), GarageArt.PANEL, 14)
 	make_label(_sled_panel, Rect2(16, 6, 120, 20), 13, GarageArt.DIM).text = "PRACTICE SLED"
@@ -260,6 +285,7 @@ func close_track() -> void:
 func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 		track: Dictionary = {}, track_name: String = "", crew: Dictionary = {}) -> void:
 	close_track()
+	show_engine_card(false)
 	_sled_panel.visible = false
 	_track_heading.text = "TODAY'S TRACK"
 	_track_name.size.x = 300.0
@@ -288,6 +314,7 @@ func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 	hitch_slider.set_ticks(hitch_holes(hitch_slider.start_value, hitch_slider.end_value))
 	for slider: TouchSlider in [ballast_slider, pressure_slider, hitch_slider]:
 		slider.queue_redraw()
+	_show_engine_settings(tuning)
 	_show_track(track, track_name)
 	_show_crew(crew)
 	show_values(tuning)
@@ -320,6 +347,9 @@ func show_values(tuning: Dictionary) -> void:
 	if hitch_low != _hitch_low:
 		_hitch_low = hitch_low
 		_show_tip()
+	_fuel_curve.text = fuel_curve_words(tuning)
+	_wastegate.text = wastegate_words(tuning)
+	_water.text = water_words(tuning)
 	_shares.text = "At rest: %d %% on the rear axle, %d %% on the front" % [roundi(share * 100.0),
 			roundi((1.0 - share) * 100.0)] if share > 0.0 else ""
 	_sketch.ballast_share = float(tuning.get("ballast_position", 0.0)) if ballast else -1.0
@@ -385,6 +415,12 @@ func _process(_delta: float) -> void:
 	if now != _sent:
 		_sent = now
 		tuning_changed.emit(now.x, now.y, now.z)
+	var engine := Vector3(snappedf(fuel_curve_slider.value, FUEL_CURVE_STEP),
+			snappedf(wastegate_slider.value, WASTEGATE_STEP),
+			snappedf(water_slider.value, WATER_STEP))
+	if engine_button.visible and engine != _sent_engine:
+		_sent_engine = engine
+		engine_changed.emit(engine.x, engine.y, engine.z)
 	var start := start_y_m()
 	if start != _sent_start:
 		_sent_start = start
@@ -446,10 +482,120 @@ func _hitch_m() -> float:
 	return 0.0 if hole >= top else hole
 
 
+# The engine's card in place of the tractor (`shown`), or the tractor.
+func show_engine_card(shown: bool) -> void:
+	release_sliders()
+	_engine_card.visible = shown
+	_view.visible = not shown
+	engine_button.text = "‹ Tractor" if shown else "Engine ›"
+
+
+# The engine card's sliders and the button that opens it, from
+# TractorPullEvent.get_tuning(): only the settings the engine has.
+func _show_engine_settings(tuning: Dictionary) -> void:
+	var any := false
+	for row: Array in [[fuel_curve_slider, "fuel_curve", "fuel_curve_share"],
+			[wastegate_slider, "wastegate", "wastegate_share"],
+			[water_slider, "water", "water_share"]]:
+		var slider: TouchSlider = row[0]
+		var has: bool = tuning.get(row[1], false)
+		slider.visible = has
+		(slider.get_parent() as Control).modulate.a = 1.0 if has else 0.45
+		slider.value = float(tuning.get(row[2], 0.0))
+		slider.queue_redraw()
+		any = any or has
+	engine_button.visible = any
+	if not any:
+		show_engine_card(false)
+	_sent_engine = Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
+
+
+# The settings in words (TractorPullEvent.get_tuning()).
+static func fuel_curve_words(tuning: Dictionary) -> String:
+	if not tuning.get("fuel_curve", false):
+		return "Fixed fuel curve"
+	var share := float(tuning.get("fuel_curve_share", 0.0))
+	var moved := roundi(absf(share) * float(tuning.get("fuel_curve_tilt", 0.0)) * 100.0)
+	if moved == 0:
+		return "Even"
+	return "%d %% to the %s" % [moved, "low end" if share < 0.0 else "top end"]
+
+
+static func wastegate_words(tuning: Dictionary) -> String:
+	if not tuning.get("wastegate", false):
+		return "Fixed wastegate"
+	var cap := float(tuning.get("boost_cap_bar", 0.0))
+	if cap >= float(tuning.get("full_boost_bar", 0.0)) - 0.005:
+		return "Open, %.1f bar" % cap
+	return "Capped at %.1f bar" % cap
+
+
+static func water_words(tuning: Dictionary) -> String:
+	var flow := roundi(float(tuning.get("water_g_s", 0.0)))
+	if not tuning.get("water", false):
+		return "Fixed pump, %d g/s" % flow
+	if float(tuning.get("water_share", 0.0)) <= 0.0:
+		return "Its own %d g/s" % flow
+	return "%d g/s" % flow
+
+
+# The engine's card over the tractor's view, and the button that opens it.
+func _make_engine_card() -> void:
+	var rect := Rect2(380, 84, 872, 340)
+	_engine_card = make_panel(_stage, rect, GarageArt.PANEL, 14)
+	make_label(_engine_card, Rect2(18, 10, 600, 22), 15, GarageArt.DIM).text = \
+			"ENGINE SETTINGS: set for today's track"
+	var about := [
+		"Torque to the low end pulls through a heavy track; to the top end runs a fast one. The same power on average.",
+		"A cap on the boost: less power, but the engine wears far less.",
+		"Water into the charge air cools it: the right flow is worth power, too much drowns the engine.",
+	]
+	var columns := [["FUEL CURVE", fuel_curve_slider, -1.0, 1.0, "low end", "top end"],
+			["WASTEGATE", wastegate_slider, 0.0, 1.0, "open", "capped"],
+			["WATER", water_slider, 0.0, 1.0, "its own", "most"]]
+	var values: Array[Label] = []
+	for i: int in columns.size():
+		var column: Array = columns[i]
+		var box := Control.new()
+		box.position = Vector2(18 + 284 * i, 40)
+		box.size = Vector2(268, 290)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_engine_card.add_child(box)
+		make_label(box, Rect2(0, 0, 268, 20), 13, GarageArt.DIM).text = column[0]
+		values.append(make_label(box, Rect2(0, 22, 268, 32), 22, GarageArt.TEXT))
+		var slider: TouchSlider = column[1]
+		slider.colour = ENGINE_COLOUR
+		slider.start_value = column[2]
+		slider.end_value = column[3]
+		slider.position = Vector2(0, 64)
+		slider.size = Vector2(268, SLIDER_HEIGHT)
+		slider.custom_minimum_size = slider.size
+		box.add_child(slider)
+		var ends := make_label(box, Rect2(0, 128, 268, 20), 13, GarageArt.DIM)
+		ends.text = column[4]
+		var right := make_label(box, Rect2(0, 128, 268, 20), 13, GarageArt.DIM)
+		right.text = column[5]
+		right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var words := make_label(box, Rect2(0, 158, 268, 90), 14, GarageArt.TEXT)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.text = about[i]
+	_fuel_curve = values[0]
+	_wastegate = values[1]
+	_water = values[2]
+	fuel_curve_slider.set_ticks(PackedFloat64Array([-1.0, 0.0, 1.0]))
+	_engine_card.visible = false
+	engine_button = make_button(_stage, "Engine ›", Rect2(1082, 374, 156, 42), 20)
+	engine_button.visible = false
+	engine_button.tapped.connect(func() -> void: show_engine_card(not _engine_card.visible))
+
+
 func release_sliders() -> void:
 	ballast_slider.release()
 	pressure_slider.release()
 	hitch_slider.release()
+	fuel_curve_slider.release()
+	wastegate_slider.release()
+	water_slider.release()
 	sled_slider.release()
 	start_slider.release()
 	track_screen.release_sliders()
@@ -459,6 +605,7 @@ func release_buttons() -> void:
 	pull_button.release()
 	back_button.release()
 	lane_button.release()
+	engine_button.release()
 	track_screen.release_buttons()
 
 

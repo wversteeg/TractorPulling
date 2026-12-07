@@ -1,9 +1,9 @@
 # Plan: Supersport 4.5 t, the tuning class
 
 Status: approved; open questions answered as assumed. Steps 1 to 3
-built (2 and 3 waiting for the owner's test); step 4 split in two, 4a
-(core, `tp_pull`, the rivals) built, 4b (the garage's parts, the pit
-board's Engine card, the save) next.
+built (2 and 3 waiting for the owner's test); step 4 built in two, 4a
+(core, `tp_pull`, the rivals) and 4b (the garage's parts, the pit
+board's Engine card, the save); step 5 next.
 Remove this file once it is built (or move what is left to
 `docs/future_improvements.md`).
 
@@ -238,9 +238,10 @@ A first-order model of the charge air behind the intercooler:
 ### 4. Core, data and game: the engine settings (`vehicle::Tuning`, `tp::garage`)
 
 4a (built): `vehicle::Tuning`'s settings, the engine model, the rivals'
-search, `tp_pull`'s flags, K-17 and K-18. 4b: the garage's parts that
-set the ranges, the pit board's Engine card, the save, and the career
-simulation's player setting its engine.
+search, `tp_pull`'s flags, K-17 and K-18. 4b (built): the garage's parts
+that set the ranges, the pit board's Engine card, the save, and the
+crew chief's good buy weighing the parts (K-19); the career simulation's
+player already set its engine as the rivals do (`play_event`).
 
 
 - `vehicle::Tuning` gains `fuel_curve` (-1 low end to 1 top end),

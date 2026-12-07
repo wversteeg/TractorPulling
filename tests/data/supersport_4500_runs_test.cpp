@@ -316,9 +316,7 @@ TEST(SupersportRuns, AWastegateCapSavesTheEngineForDistance) {
     ASSERT_TRUE(engine.durability.has_value());
     const engine::Durability wears = engine.durability.value_or(engine::Durability{});
     const run::Result open = tuned_pull(trial, [](vehicle::Tuning&) {});
-    const run::Result capped = tuned_pull(trial, [&](vehicle::Tuning& t) {
-        t.boost_cap_pa = vehicle::boost_cap_step_pa(trial.puller.tractor, 1.0);
-    });
+    const run::Result capped = tuned_pull(trial, [](vehicle::Tuning& t) { t.wastegate = 1.0; });
     EXPECT_LT(capped.distance_m, open.distance_m);
     EXPECT_LT(engine::wear_of(wears, capped.stress), 0.6 * engine::wear_of(wears, open.stress));
 }

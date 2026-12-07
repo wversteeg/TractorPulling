@@ -16,8 +16,12 @@ SeasonSave example() {
     save.season = "res://data/seasons/club_season.toml";
     // Past what a signed 64-bit TOML integer holds.
     save.seed = UINT64_MAX - 1;
-    save.tuning = {
-        .ballast_position = 0.35, .rear_tire_pressure_bar = 0.75, .hitch_height_m = 0.47};
+    save.tuning = {.ballast_position = 0.35,
+                   .rear_tire_pressure_bar = 0.75,
+                   .hitch_height_m = 0.47,
+                   .fuel_curve = -0.5,
+                   .wastegate = 0.1 + 0.2,
+                   .water = 0.75};
     save.career = SavedCareer{
         .money_eur = 1234,
         .upgrades = {{.name = "Injection pump", .level = 2},
@@ -66,6 +70,9 @@ TEST(SeasonSave, ReadsBackWhatItWrote) {
     EXPECT_EQ(back.tuning.ballast_position, save.tuning.ballast_position);
     EXPECT_EQ(back.tuning.rear_tire_pressure_bar, save.tuning.rear_tire_pressure_bar);
     EXPECT_EQ(back.tuning.hitch_height_m, save.tuning.hitch_height_m);
+    EXPECT_EQ(back.tuning.fuel_curve, save.tuning.fuel_curve);
+    EXPECT_EQ(back.tuning.wastegate, save.tuning.wastegate);
+    EXPECT_EQ(back.tuning.water, save.tuning.water);
     ASSERT_TRUE(back.career.has_value());
     const SavedCareer career = back.career.value_or(SavedCareer{});
     EXPECT_EQ(career.money_eur, 1234);
@@ -273,11 +280,41 @@ TEST(SeasonSave, RefusesAWearOutOfRange) {
               std::string::npos);
 }
 
+// Version 9 adds the engine's settings, each within its range; an older
+// save has the engine as it comes.
+TEST(SeasonSave, KeepsTheEngineSettings) {
+    const std::string text = write_season_save(example());
+    const auto spoilt = [&](std::string_view from, std::string_view to) {
+        std::string out = text;
+        out.replace(out.find(from), from.size(), to);
+        return error_of(out);
+    };
+    EXPECT_NE(spoilt("fuel_curve = -0.5", "fuel_curve = -1.5").find("tuning.fuel_curve"),
+              std::string::npos);
+    EXPECT_NE(spoilt("wastegate = 0.3", "wastegate = 1.3").find("tuning.wastegate"),
+              std::string::npos);
+    EXPECT_NE(spoilt("water = 0.75", "water = -0.75").find("tuning.water"), std::string::npos);
+    EXPECT_NE(spoilt("water = 0.75\n", "").find("tuning.water"), std::string::npos);
+
+    std::string version_8 = text;
+    version_8.replace(version_8.find("version = 9"), 11, "version = 8");
+    for (const char* line : {"fuel_curve = -0.5\n", "wastegate = 0.3", "water = 0.75\n"}) {
+        const std::size_t at = version_8.find(line);
+        version_8.erase(at, version_8.find('\n', at) + 1 - at);
+    }
+    const Result<SeasonSave> older = parse_season_save(version_8, "season.toml");
+    ASSERT_TRUE(older) << older.error().message;
+    EXPECT_EQ(older.value().tuning.fuel_curve, 0.0);
+    EXPECT_EQ(older.value().tuning.wastegate, 0.0);
+    EXPECT_EQ(older.value().tuning.water, 0.0);
+    EXPECT_EQ(older.value().tuning.hitch_height_m, 0.47);
+}
+
 TEST(SeasonSave, RefusesNonsense) {
     EXPECT_EQ(error_of(kHead), "");
     std::string other_version = kHead;
-    other_version.replace(0, 11, "version = 9");
-    EXPECT_NE(error_of(other_version).find("season.toml: version: must be from 1 to 8"),
+    other_version.replace(0, 11, "version = 10");
+    EXPECT_NE(error_of(other_version).find("season.toml: version: must be from 1 to 9"),
               std::string::npos)
         << error_of(other_version);
     std::string version_2 = kHead;

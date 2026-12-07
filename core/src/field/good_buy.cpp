@@ -8,6 +8,28 @@ namespace tp::field {
 
 namespace {
 
+// How far `puller` pulls `sled` with its engine set as well as it goes
+// (best_engine), at least `as_it_comes_m` (as its engine comes): a part
+// that only lets the crew set the engine (engine::SettingRanges) gains
+// too. Nothing if refused.
+std::optional<double> with_engine_set(const Puller& puller, double as_it_comes_m,
+                                      const sled::Params& sled, const track::Params& track,
+                                      const run::Rules& rules) noexcept {
+    if (std::ranges::none_of(kEngineSettings,
+                             [&](EngineSetting s) { return sets_engine(puller, s); })) {
+        return as_it_comes_m;
+    }
+    const std::optional<Puller> set = best_engine(puller, sled, track, rules);
+    if (!set) {
+        return std::nullopt;
+    }
+    const std::optional<run::Result> result = run_pull(*set, sled, track, rules);
+    if (!result) {
+        return std::nullopt;
+    }
+    return std::max(result->distance_m, as_it_comes_m);
+}
+
 // How far `career`'s tractor pulls at `throttle` in the best of the gears
 // `lowest` to `highest`: nothing if refused.
 std::optional<double> pulled_m(const Puller& reference, const garage::Catalogue& catalogue,
@@ -23,15 +45,20 @@ std::optional<double> pulled_m(const Puller& reference, const garage::Catalogue&
     puller.tractor = *tractor;
     puller.driver.throttle = throttle;
     double furthest_m = 0.0;
+    int best_gear = lowest;
     for (int gear = lowest; gear <= highest; ++gear) {
         puller.driver.gear = gear;
         const std::optional<run::Result> result = run_pull(puller, sled, track, rules);
         if (!result) {
             return std::nullopt;
         }
-        furthest_m = std::max(furthest_m, result->distance_m);
+        if (result->distance_m > furthest_m) {
+            furthest_m = result->distance_m;
+            best_gear = gear;
+        }
     }
-    return furthest_m;
+    puller.driver.gear = best_gear;
+    return with_engine_set(puller, furthest_m, sled, track, rules);
 }
 
 // Fits, of the alternatives `career` owns, those made for what is fitted
@@ -184,7 +211,9 @@ std::optional<double> furthest_m(const Puller& reference, const garage::Catalogu
     if (!trial) {
         return std::nullopt;
     }
-    return trial->distance_m;
+    puller.driver.gear = trial->gear;
+    puller.driver.throttle = trial->throttle;
+    return with_engine_set(puller, trial->distance_m, sled, track, rules);
 }
 
 // How much further `ahead` pulls than `base`, both on one sled: the day's

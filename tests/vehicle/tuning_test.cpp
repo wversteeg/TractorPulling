@@ -115,8 +115,8 @@ TEST(Tuning, SetsTheEngineWithinItsRanges) {
     ASSERT_EQ(validate(params), std::nullopt);
     const Tuning built = as_built(params);
     EXPECT_EQ(built.fuel_curve, 0.0);
-    EXPECT_EQ(built.boost_cap_pa, 0.0);
-    EXPECT_EQ(built.water_kg_s, 0.0);
+    EXPECT_EQ(built.wastegate, 0.0);
+    EXPECT_EQ(built.water, 0.0);
     const Params same = tuned(params, built);
     EXPECT_EQ(same.engine.boost_cap_pa, 0.0);
     EXPECT_EQ(same.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.010);
@@ -124,17 +124,17 @@ TEST(Tuning, SetsTheEngineWithinItsRanges) {
 
     Tuning set = built;
     set.fuel_curve = 1.0;
-    set.boost_cap_pa = units::bar_to_pa(2.0);
-    set.water_kg_s = 0.020;
+    set.wastegate = 0.5;
+    set.water = 0.5;
     const Params on = tuned(params, set);
     EXPECT_NE(on.engine.full_load_torque_nm.max_y(), params.engine.full_load_torque_nm.max_y());
-    EXPECT_EQ(on.engine.boost_cap_pa, units::bar_to_pa(2.0));
-    EXPECT_EQ(on.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.020);
+    EXPECT_DOUBLE_EQ(on.engine.boost_cap_pa, units::bar_to_pa(3.0 * 0.8));
+    EXPECT_DOUBLE_EQ(on.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.015);
     EXPECT_EQ(validate(on), std::nullopt);
 
     Tuning beyond = built;
-    beyond.boost_cap_pa = units::bar_to_pa(0.5);
-    beyond.water_kg_s = 1.0;
+    beyond.wastegate = 2.0;
+    beyond.water = 2.0;
     const Params held = tuned(params, beyond);
     EXPECT_DOUBLE_EQ(held.engine.boost_cap_pa, units::bar_to_pa(3.0 * 0.6));
     EXPECT_EQ(held.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.030);
@@ -145,16 +145,18 @@ TEST(Tuning, SetsTheEngineWithinItsRanges) {
     EXPECT_EQ(ignored.engine.full_load_torque_nm.max_y(), plain.engine.full_load_torque_nm.max_y());
 }
 
-// The settings' steps: the wastegate's from the turbo's own boost down by
-// its range, the water's shares of the pump's most.
-TEST(Tuning, TheEngineSettingsSteps) {
-    const Params params = with_engine_settings();
-    EXPECT_EQ(boost_cap_step_pa(params, 0.0), 0.0) << "the turbo's own";
-    EXPECT_DOUBLE_EQ(boost_cap_step_pa(params, 1.0), units::bar_to_pa(3.0 * 0.6));
-    EXPECT_DOUBLE_EQ(boost_cap_step_pa(params, 0.5), units::bar_to_pa(3.0 * 0.8));
-    EXPECT_DOUBLE_EQ(water_step_kg_s(params, 0.5), 0.015);
-    EXPECT_EQ(boost_cap_step_pa(reference_params(), 1.0), 0.0) << "no wastegate";
-    EXPECT_EQ(water_step_kg_s(reference_params(), 1.0), 0.0) << "no pump";
+// The settings are shares, so they go with the turbo and the pump: a
+// bigger turbo keeps the wastegate's share of its own boost.
+TEST(Tuning, TheEngineSettingsGoWithTheTurboAndPump) {
+    Params params = with_engine_settings();
+    Tuning set = as_built(params);
+    set.wastegate = 1.0;
+    set.water = 1.0;
+    params.engine.full_boost_pressure_pa = units::bar_to_pa(5.0);
+    params.engine.settings.water_max_kg_s = 0.040;
+    const Params bigger = tuned(params, set);
+    EXPECT_DOUBLE_EQ(bigger.engine.boost_cap_pa, units::bar_to_pa(5.0 * 0.6));
+    EXPECT_DOUBLE_EQ(bigger.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.040);
 }
 
 }  // namespace

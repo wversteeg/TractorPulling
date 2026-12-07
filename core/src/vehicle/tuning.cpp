@@ -19,21 +19,6 @@ double hitch_setting(const Params& params, double wanted_m) noexcept {
     return wanted_m;
 }
 
-double boost_cap_step_pa(const Params& params, double share) noexcept {
-    const engine::Params& e = params.engine;
-    if (!(share > 0.0) || e.settings.wastegate_range <= 0.0) {
-        return 0.0;
-    }
-    return e.full_boost_pressure_pa * (1.0 - (std::min(share, 1.0) * e.settings.wastegate_range));
-}
-
-double water_step_kg_s(const Params& params, double share) noexcept {
-    if (!(share > 0.0)) {
-        return 0.0;
-    }
-    return std::min(share, 1.0) * params.engine.settings.water_max_kg_s;
-}
-
 namespace {
 
 // The engine with its settings applied, each held to its range; one it
@@ -43,15 +28,16 @@ engine::Params tuned_engine(const engine::Params& params, const Tuning& tuning) 
     if (std::optional<engine::Params> curved = engine::with_fuel_curve(params, tuning.fuel_curve)) {
         out = *curved;
     }
-    const double full_pa = params.full_boost_pressure_pa;
-    // Written so that NaN keeps the turbo's own boost too.
-    if (params.settings.wastegate_range > 0.0 && tuning.boost_cap_pa > 0.0) {
-        out.boost_cap_pa = std::clamp(tuning.boost_cap_pa,
-                                      full_pa * (1.0 - params.settings.wastegate_range), full_pa);
+    // Written so that NaN keeps the turbo's own boost and the engine's own
+    // flow too.
+    const double range = params.settings.wastegate_range;
+    if (range > 0.0 && tuning.wastegate > 0.0) {
+        out.boost_cap_pa =
+            params.full_boost_pressure_pa * (1.0 - (std::min(tuning.wastegate, 1.0) * range));
     }
     const double water_max_kg_s = params.settings.water_max_kg_s;
-    if (out.charge_air && water_max_kg_s > 0.0 && tuning.water_kg_s > 0.0) {
-        out.charge_air->water_kg_s = std::min(tuning.water_kg_s, water_max_kg_s);
+    if (out.charge_air && water_max_kg_s > 0.0 && tuning.water > 0.0) {
+        out.charge_air->water_kg_s = std::min(tuning.water, 1.0) * water_max_kg_s;
     }
     return out;
 }

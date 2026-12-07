@@ -761,10 +761,10 @@ Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
   budget (or a driver style that runs its engine harder) could set how far
   it goes.
 
-## Engine settings (K-17, K-18)
+## Engine settings (K-17 to K-19)
 
 Left out when the engine's settings were built (the Supersport plan's
-step 4a):
+step 4):
 
 - **The rivals and the wastegate:** the rivals set their fuel curve and
   water for distance and leave the wastegate open; a team that caps the
@@ -783,6 +783,14 @@ step 4a):
   the burn. The pump's flow falls with the boost, so it is little there.
 - **A fuel curve's shape:** a straight tilt across the working band; a
   map with more points (a torque rise, a flat top) is left out.
+- **The engine card's dyno:** the pit board's engine card names each
+  setting in words; a dyno curve of the tilted torque, the capped boost
+  and the water's gain at each speed would show what the slider does, as
+  the garage's dyno shows a part.
+- **The good buy's cost:** once a tractor has a setting, the crew chief
+  weighs each buy with the engine set as well as it goes, a trial pull
+  per step (seven more per weighing); the steps could be weighed once per
+  advice and reused for every buy.
 
 ## Roadmap features (from CLAUDE.md "Later")
 

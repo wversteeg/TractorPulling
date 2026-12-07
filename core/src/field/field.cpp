@@ -495,7 +495,7 @@ double step_value(const vehicle::Params& tractor, EngineSetting setting,
         case EngineSetting::kFuelCurve:
             return vehicle::kFuelCurveSteps.at(at);
         case EngineSetting::kWater:
-            return vehicle::water_step_kg_s(tractor, vehicle::kWaterSteps.at(at));
+            return vehicle::kWaterSteps.at(at) * tractor.engine.settings.water_max_kg_s;
     }
     return 0.0;
 }
@@ -511,13 +511,12 @@ double as_it_comes(const vehicle::Params& tractor, EngineSetting setting) noexce
 
 vehicle::Tuning with_engine_step(const vehicle::Params& tractor, vehicle::Tuning tuning,
                                  EngineSetting setting, std::size_t step) noexcept {
-    const double value = step_value(tractor, setting, step);
     switch (setting) {
         case EngineSetting::kFuelCurve:
-            tuning.fuel_curve = value;
+            tuning.fuel_curve = step_value(tractor, setting, step);
             break;
         case EngineSetting::kWater:
-            tuning.water_kg_s = value;
+            tuning.water = vehicle::kWaterSteps.at(std::min(step, step_count(setting) - 1));
             break;
     }
     return tuning;
@@ -540,16 +539,21 @@ std::size_t best_engine_step(const std::array<double, kMaxEngineSteps>& reached_
     return best;
 }
 
-std::optional<Puller> engine_for_the_day(const Puller& puller, const sled::Params& sled,
-                                         const track::Params& track, const run::Rules& rules,
-                                         math::SplitMix64& random) noexcept {
+namespace {
+
+// `puller` with each engine setting it has set in kEngineSettings's order,
+// a trial pull per step on `trial_sled`, the step `pick(best, count)` of
+// the best; nothing if a trial is refused.
+template <typename Pick>
+std::optional<Puller> engine_set(const Puller& puller, const sled::Params& trial_sled,
+                                 const track::Params& track, const run::Rules& rules,
+                                 Pick pick) noexcept {
     if (std::ranges::none_of(kEngineSettings,
                              [&](EngineSetting s) { return sets_engine(puller, s); })) {
         return puller;
     }
     // Each trial tunes the engine as it comes: the settings never compound.
     vehicle::Tuning tuning = vehicle::as_built(puller.tractor);
-    const sled::Params trial_sled = sled::heavier(sled, kWeightsSteps);
     for (const EngineSetting setting : kEngineSettings) {
         if (!sets_engine(puller, setting)) {
             continue;
@@ -566,12 +570,28 @@ std::optional<Puller> engine_for_the_day(const Puller& puller, const sled::Param
             reached_m.at(i) = result->distance_m;
         }
         const std::size_t best = best_engine_step(reached_m, puller.tractor, setting);
-        tuning = with_engine_step(puller.tractor, tuning, setting,
-                                  guess_step(puller, best, step_count(setting), random));
+        tuning = with_engine_step(puller.tractor, tuning, setting, pick(best, step_count(setting)));
     }
     Puller out = puller;
     out.tractor = vehicle::tuned(puller.tractor, tuning);
     return out;
+}
+
+}  // namespace
+
+std::optional<Puller> engine_for_the_day(const Puller& puller, const sled::Params& sled,
+                                         const track::Params& track, const run::Rules& rules,
+                                         math::SplitMix64& random) noexcept {
+    return engine_set(puller, sled::heavier(sled, kWeightsSteps), track, rules,
+                      [&](std::size_t best, std::size_t count) {
+                          return guess_step(puller, best, count, random);
+                      });
+}
+
+std::optional<Puller> best_engine(const Puller& puller, const sled::Params& sled,
+                                  const track::Params& track, const run::Rules& rules) noexcept {
+    return engine_set(puller, sled, track, rules,
+                      [](std::size_t best, std::size_t /*count*/) { return best; });
 }
 
 ThisPull on_this_pull(const Puller& puller, const sled::Params& sled, const PullToPull& variation,

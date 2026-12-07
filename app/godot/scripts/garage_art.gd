@@ -30,9 +30,9 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 	var w := maxf(size * STROKE_SHARE, 1.5)
 	var s := size / 2.0
 	match part:
-		"engine_torque":
+		"engine_torque", "fuel_curve_tilt":
 			_engine(ci, centre, s, w, colour)
-		"engine", "boost_bar":
+		"engine", "boost_bar", "wastegate_range":
 			_turbo(ci, centre, s, w, colour)
 		"rear_traction", "rear_tire":
 			_tire(ci, centre, s, w, colour)
@@ -65,7 +65,7 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 			_lock(ci, centre, s, w, colour)
 		"save":
 			_floppy(ci, centre, s, w, colour)
-		"coolant_c":
+		"coolant_c", "water_max_kg_s":
 			_drop(ci, centre, s, colour)
 		_:
 			ci.draw_arc(centre, s * 0.8, 0.0, TAU, 24, colour, w)

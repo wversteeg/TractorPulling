@@ -148,6 +148,33 @@ TEST(GarageLoader, ReadsTheIntercoolersWaterInCelsius) {
               std::string::npos);
 }
 
+// The engine's settings' parts, as an engine's [engine.settings]; a level
+// without a value is the part fixed as it comes (0).
+TEST(GarageLoader, ReadsTheEngineSettingsParts) {
+    const std::string text =
+        std::string{kGarage} +
+        "\n[[garage.upgrades]]\npart = \"fuel_curve_tilt\"\nname = \"Fuel pump\"\n"
+        "levels = [{ cost_eur = 0, label = \"Fixed\" }, { value = 0.15, cost_eur = 10, label = "
+        "\"Pump\" }]\n"
+        "\n[[garage.upgrades]]\npart = \"wastegate_range\"\nname = \"Wastegate\"\n"
+        "levels = [{ cost_eur = 0, label = \"Fixed\" }, { value = 0.4, cost_eur = 10, label = "
+        "\"Open\" }]\n"
+        "\n[[garage.upgrades]]\npart = \"water_max_kg_s\"\nname = \"Water pump\"\n"
+        "levels = [{ cost_eur = 0, label = \"Fixed\" }, { value = 0.03, cost_eur = 10, label = "
+        "\"Pump\" }]\n";
+    const auto result = parse_garage(text, "garage.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    const garage::Catalogue& c = result.value().catalogue;
+    ASSERT_EQ(c.count, 5U);
+    EXPECT_EQ(c.upgrades[2].part, garage::Part::kFuelCurve);
+    EXPECT_EQ(c.upgrades[3].part, garage::Part::kWastegate);
+    EXPECT_EQ(c.upgrades[4].part, garage::Part::kWaterPump);
+    EXPECT_EQ(c.upgrades[2].levels[0].value, 0.0);
+    EXPECT_EQ(c.upgrades[2].levels[1].value, 0.15);
+    EXPECT_EQ(c.upgrades[3].levels[1].value, 0.4);
+    EXPECT_EQ(c.upgrades[4].levels[1].value, 0.03);
+}
+
 TEST(GarageLoader, RefusesNonsense) {
     EXPECT_EQ(error_of(kGarage), "");
     EXPECT_NE(error_of(with("start_money_eur = 500", "start_money_eur = -1"))

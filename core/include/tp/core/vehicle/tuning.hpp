@@ -19,17 +19,18 @@ namespace tp::vehicle {
 /// The engine's settings (engine::SettingRanges), each held to its range
 /// and ignored by an engine without it: the fuel curve, from -1 (torque to
 /// the low end) to 1 (the top end; engine::with_fuel_curve); the
-/// wastegate's cap on the boost [Pa] above the atmosphere
-/// (engine::Params::boost_cap_pa), 0 the turbo's own; and the water pump's
-/// flow at full boost [kg/s] (engine::ChargeAir::water_kg_s), 0 the
-/// engine's own.
+/// wastegate, the share of its range (engine::SettingRanges::
+/// wastegate_range) it takes off the turbo's full boost, 0 the turbo's own;
+/// and the water pump, the share of its most flow (engine::SettingRanges::
+/// water_max_kg_s), 0 the engine's own flow. Shares, so a setting goes
+/// with the turbo and the pump: a bigger one bought later keeps it.
 struct Tuning {
     double ballast_position = 0.0;
     double rear_tire_pressure_bar = 0.0;
     double hitch_height_m = 0.0;
     double fuel_curve = 0.0;
-    double boost_cap_pa = 0.0;
-    double water_kg_s = 0.0;
+    double wastegate = 0.0;
+    double water = 0.0;
 };
 
 /// The engine settings' steps, as a puller turns them (and a rival team
@@ -39,15 +40,6 @@ struct Tuning {
 inline constexpr std::array<double, 3> kFuelCurveSteps = {-1.0, 0.0, 1.0};
 inline constexpr std::array<double, 3> kWastegateSteps = {0.0, 0.5, 1.0};
 inline constexpr std::array<double, 4> kWaterSteps = {0.25, 0.5, 0.75, 1.0};
-
-/// The boost cap (Tuning::boost_cap_pa) the wastegate's step `share` of
-/// kWastegateSteps sets on `params`' engine: 0 (the turbo's own) at 0 or
-/// without a wastegate.
-[[nodiscard]] double boost_cap_step_pa(const Params& params, double share) noexcept;
-
-/// The water flow (Tuning::water_kg_s) the pump's step `share` of
-/// kWaterSteps sets on `params`' engine: 0 (its own) without the pump.
-[[nodiscard]] double water_step_kg_s(const Params& params, double share) noexcept;
 
 /// The tractor as built: its ballast where it sits, its rear tires at their
 /// reference pressure, its hitch in the top hole.

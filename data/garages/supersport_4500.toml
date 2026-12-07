@@ -43,6 +43,8 @@
 # - ballast_kg: the free weight, up to the class's 4500 kg with the driver.
 # - hitch_height_m: the pulling hitch's top hole, up to the class's 0.5 m.
 # - coolant_c: the intercooler, air to air, water-cooled, then iced.
+# - fuel_curve_tilt, wastegate_range, water_max_kg_s: the engine's
+#   settings, each fixed as it comes (below).
 #
 # The two levels of the class (promo, top;
 # seasons/supersport_4500_*.toml) share this garage.
@@ -221,6 +223,43 @@ levels = [
     { cost_eur = 0, label = "Air-to-air intercooler" },
     { value = 15.0, cost_eur = 12000, label = "Water-cooled, a 60 l tank at the front" },
     { value = 2.0, cost_eur = 6000, label = "Ice in the tank" },
+]
+
+# The engine's settings (docs/requirements.md, K-17), set on the pit board
+# before each pull: what each part lets the puller turn, as an engine's
+# [engine.settings]. As it comes all three are fixed.
+# - fuel_curve_tilt: an adjustable fuel pump, the torque moved between the
+#   low end and the top of the band as a share of it (the same mean, so no
+#   power for free): the low end for a heavy track, the top for a fast one.
+# - wastegate_range: an adjustable wastegate, a cap on the boost down to
+#   this share below the turbo's full boost: less power, much less wear.
+# - water_max_kg_s: an adjustable water pump into the charge air, its most
+#   flow (the engine's own 10 g/s fixed); the right flow cools the charge,
+#   too much drowns it.
+[[garage.upgrades]]
+part = "fuel_curve_tilt"
+name = "Fuel pump"
+levels = [
+    { cost_eur = 0, label = "Fixed fuel curve" },
+    { value = 0.08, cost_eur = 3400, label = "Adjustable fuel pump" },
+    { value = 0.15, cost_eur = 4800, label = "Pulling pump, a wide range" },
+]
+
+[[garage.upgrades]]
+part = "wastegate_range"
+name = "Wastegate"
+levels = [
+    { cost_eur = 0, label = "Fixed wastegate" },
+    { value = 0.4, cost_eur = 2400, label = "Adjustable wastegate" },
+]
+
+[[garage.upgrades]]
+part = "water_max_kg_s"
+name = "Water pump"
+levels = [
+    { cost_eur = 0, label = "Fixed pump, 10 g/s" },
+    { value = 0.020, cost_eur = 2600, label = "Adjustable pump, up to 20 g/s" },
+    { value = 0.030, cost_eur = 3600, label = "Bigger pump, up to 30 g/s" },
 ]
 
 [[garage.upgrades]]

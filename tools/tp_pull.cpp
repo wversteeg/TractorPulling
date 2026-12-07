@@ -298,7 +298,8 @@ std::optional<tp::vehicle::Params> tune_engine(const tp::vehicle::Params& tracto
                       << " bar on this turbo\n";
             return std::nullopt;
         }
-        tuning.boost_cap_pa = tp::units::bar_to_pa(*options.boost_cap_bar);
+        // The share of the wastegate's range the cap takes off (Tuning::wastegate).
+        tuning.wastegate = (1.0 - (*options.boost_cap_bar / full_bar)) / ranges.wastegate_range;
     }
     if (options.water_g_s) {
         const double max_g_s = ranges.water_max_kg_s * kGramsPerKilogram;
@@ -310,7 +311,7 @@ std::optional<tp::vehicle::Params> tune_engine(const tp::vehicle::Params& tracto
             std::cerr << "--water: must be above 0 to " << max_g_s << " g/s on this pump\n";
             return std::nullopt;
         }
-        tuning.water_kg_s = *options.water_g_s / kGramsPerKilogram;
+        tuning.water = *options.water_g_s / max_g_s;
     }
     return tp::vehicle::tuned(tractor, tuning);
 }
