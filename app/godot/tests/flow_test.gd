@@ -802,7 +802,7 @@ func _check_steps(setup: SetupScreen, free_kg: float) -> void:
 	var holes := SetupScreen.hitch_holes(0.40, 0.50)
 	_expect(holes.size() == 6 and is_equal_approx(holes[0], 0.40)
 			and is_equal_approx(holes[5], 0.50), "the hitch's holes: %s" % holes)
-	_expect(SetupScreen.ballast_words(0.45, 100.0) == "45 kg front · 55 kg rear",
+	_expect(SetupScreen.ballast_words(0.45, 100.0) == "55 kg rear · 45 kg front",
 			"the weights in kg: %s" % SetupScreen.ballast_words(0.45, 100.0))
 	var slider := setup.ballast_slider
 	var was := slider.value
