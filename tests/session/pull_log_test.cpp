@@ -155,7 +155,10 @@ TEST(PullLog, LogsTheWearThePullAddsAsItGoes) {
     pull(worn);
     const auto samples = worn.pull_log().samples();
     ASSERT_FALSE(samples.empty());
-    ASSERT_TRUE(worn.result().has_value());
+    const std::optional<run::Result>& result = worn.result();
+    if (!result) {
+        FAIL() << "the pull ended";
+    }
     float before = 0.0F;
     for (const LogSample& s : samples) {
         EXPECT_GE(s.pull_wear, before) << s.time_s;
@@ -163,7 +166,7 @@ TEST(PullLog, LogsTheWearThePullAddsAsItGoes) {
     }
     EXPECT_GT(samples.back().pull_wear, 0.0F);
     EXPECT_EQ(samples.back().pull_wear,
-              static_cast<float>(engine::wear_of(durability, worn.result()->stress)));
+              static_cast<float>(engine::wear_of(durability, result->stress)));
 
     Session fresh = make();
     pull(fresh);
