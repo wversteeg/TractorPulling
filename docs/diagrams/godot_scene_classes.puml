@@ -362,6 +362,7 @@ package "GDScript (app/godot/scripts)" {
     +open_upgrade(index)
     +open_choice(index)
     +open_engine()
+    +{static} shows_engine(engine) : bool, where it wears
     +{static} euros(amount) : String
     ..signals..
     buy_requested(index), choice_requested(choice, alternative),

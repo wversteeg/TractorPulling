@@ -598,6 +598,29 @@ std::optional<LoadError> read_dealer(const toml::table& root, std::string_view s
     return std::nullopt;
 }
 
+// When a team maintains (maintain_from) and the stage the rivals' teams do
+// (rivals_stage, by its name), after the stages.
+std::optional<LoadError> read_rivals_upkeep(const toml::table& root, std::string_view source,
+                                            GarageDefinition& out) {
+    garage::Maintenance& m = out.catalogue.maintenance;
+    const std::optional<double> from =
+        root.at_path("garage.maintenance.maintain_from").value<double>();
+    if (!from || !(*from > 0.0) || !(*from < 1.0)) {
+        return detail::make_error(source, "garage.maintenance.maintain_from",
+                                  "needs the wear a team maintains from, between 0 and 1");
+    }
+    m.maintain_from = *from;
+    const std::optional<std::string> stage =
+        root.at_path("garage.maintenance.rivals_stage").value<std::string>();
+    const auto named = stage ? std::ranges::find(out.stage_names, *stage) : out.stage_names.end();
+    if (named == out.stage_names.end()) {
+        return detail::make_error(source, "garage.maintenance.rivals_stage",
+                                  "must name one of the stages");
+    }
+    m.rivals_stage = static_cast<std::size_t>(named - out.stage_names.begin());
+    return std::nullopt;
+}
+
 // The engine's maintenance, if the garage offers it, into `out`.
 std::optional<LoadError> read_maintenance(const toml::table& root, std::string_view source,
                                           GarageDefinition& out) {
@@ -635,6 +658,9 @@ std::optional<LoadError> read_maintenance(const toml::table& root, std::string_v
         }
         m.stages.at(m.stage_count++) = {.takes_off = *takes_off, .cost_eur = *cost};
         out.stage_names.push_back(*name);
+    }
+    if (std::optional<LoadError> error = read_rivals_upkeep(root, source, out)) {
+        return error;
     }
     if (garage::maintenance_refused(m)) {
         return detail::make_error(source, "garage.maintenance.stages",

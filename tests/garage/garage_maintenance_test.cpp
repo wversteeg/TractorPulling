@@ -28,6 +28,8 @@ Catalogue wearing_catalogue() {
     c.maintenance.stage_count = 3;
     c.maintenance.rebuild_cost_eur = 6000;
     c.maintenance.new_engine_cost_eur = 9000;
+    c.maintenance.maintain_from = 0.3;
+    c.maintenance.rivals_stage = 1;
     return c;
 }
 
@@ -86,6 +88,17 @@ TEST(GarageMaintenance, AfterAnEventTheBreakagesArePaid) {
     EXPECT_EQ(career.money_eur, -100);
 }
 
+// A rival team maintains its engine between events once it is worn enough,
+// at the rivals' stage; a garage without maintenance leaves it as it is.
+TEST(GarageMaintenance, RivalsMaintainOnceWorn) {
+    const Maintenance m = wearing_catalogue().maintenance;
+    EXPECT_EQ(rival_upkeep(m, 0.0), 0.0);
+    EXPECT_EQ(rival_upkeep(m, 0.29), 0.29) << "not worn enough yet";
+    EXPECT_DOUBLE_EQ(rival_upkeep(m, 0.3), 0.15) << "the second stage: half off";
+    EXPECT_DOUBLE_EQ(rival_upkeep(m, 0.8), 0.4);
+    EXPECT_EQ(rival_upkeep(Maintenance{}, 0.8), 0.8);
+}
+
 TEST(GarageMaintenance, RefusesNonsense) {
     const vehicle::Params tractor = vehicle::testing::reference_params();
     const rules::ClassRules class_rules = rules::testing::ntto_standard_3500();
@@ -109,6 +122,12 @@ TEST(GarageMaintenance, RefusesNonsense) {
               ParamError::kMaintenance);
     EXPECT_EQ(error_with([](Maintenance& m) { m.stage_count = kMaxMaintenanceStages + 1; }),
               ParamError::kMaintenance);
+    EXPECT_EQ(error_with([](Maintenance& m) { m.maintain_from = 0.0; }), ParamError::kMaintenance)
+        << "maintained when fresh";
+    EXPECT_EQ(error_with([](Maintenance& m) { m.maintain_from = 1.0; }), ParamError::kMaintenance)
+        << "never maintained";
+    EXPECT_EQ(error_with([](Maintenance& m) { m.rivals_stage = 3; }), ParamError::kMaintenance)
+        << "no such stage";
     // An engine that wears needs its maintenance: the tractor's own or one
     // the garage sells.
     vehicle::Params wearing = tractor;

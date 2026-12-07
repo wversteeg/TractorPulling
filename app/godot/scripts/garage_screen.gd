@@ -411,7 +411,7 @@ func _show_workshop() -> void:
 		pin.tapped.connect(func() -> void: open_choice(index))
 		choice_pins.append(pin)
 	var engine: Dictionary = _garage.get("engine", {})
-	_engine_card.visible = not engine.is_empty()
+	_engine_card.visible = shows_engine(engine)
 	_card_bar.wear = float(engine.get("wear", 0.0))
 	_card_words.text = WearBar.words(_card_bar.wear)
 	_power.text = "%d hp" % roundi(float(_garage.get("power_hp", 0.0)))
@@ -571,7 +571,7 @@ func _show_choice() -> void:
 
 func _show_engine() -> void:
 	var engine: Dictionary = _garage.get("engine", {})
-	if engine.is_empty():
+	if not shows_engine(engine):
 		show_workshop()
 		return
 	_icon_part = "engine"
@@ -613,6 +613,13 @@ func _show_engine() -> void:
 
 
 # ---------------------------------------------------------------- helpers
+
+
+# Whether the garage shows the engine's health and maintenance
+# (get_garage()'s `engine`): where it maintains engines and the fitted one
+# wears.
+static func shows_engine(engine: Dictionary) -> bool:
+	return not engine.is_empty() and bool(engine.get("wears", false))
 
 
 # The crew chief's word on what is fitted (TractorPullEvent.get_garage's

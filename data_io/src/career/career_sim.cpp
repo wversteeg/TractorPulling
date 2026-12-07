@@ -48,10 +48,6 @@ constexpr int kTieBreakSteps = 4;
 constexpr double kPlayerTrackReading = 0.8;
 // The heaviest the tie-break sled is made.
 constexpr int kMostTieBreakSteps = 40;
-// The simulated player maintains their engine once it is this worn, as
-// deep as the money allows: a sensible team keeps a wearing engine well
-// short of the wear that breaks it.
-constexpr double kMaintainFrom = 0.3;
 
 // How far `puller` pulls `sled` in its best gear; a full pull also counts
 // what it pulls on the sled kTieBreakSteps heavier, so full pulls are told
@@ -318,10 +314,12 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
     return std::nullopt;
 }
 
-// Maintains the engine once it is worn (kMaintainFrom), as deep a stage as
-// the money pays for, before anything is bought.
+// Maintains the engine once it is worn (the garage's maintain_from, as a
+// sensible team keeps a wearing engine well short of the wear that breaks
+// it), as deep a stage as the money pays for, before anything is bought.
 void maintain(const garage::Catalogue& catalogue, garage::Career& career) {
-    if (garage::engine_wear(catalogue, career) < kMaintainFrom) {
+    if (catalogue.maintenance.stage_count == 0 ||
+        garage::engine_wear(catalogue, career) < catalogue.maintenance.maintain_from) {
         return;
     }
     for (std::size_t stage = catalogue.maintenance.stage_count; stage-- > 0;) {
@@ -378,10 +376,15 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
             }
             result.places.at(static_cast<std::size_t>(result.events++)) = *place;
             result.wins += *place == 1 ? 1 : 0;
+            const int broke = season->player_breakages();
+            result.breakages += broke;
+            result.upkeep_eur += broke * catalogue.maintenance.rebuild_cost_eur;
+            const std::int64_t before_eur = career.money_eur;
             // Bought for the next event's track; planning ahead before every
             // buy, so that money goes to the engine worth building (not
             // the one that gains most today) once the level asks for it.
             maintain(catalogue, career);
+            result.upkeep_eur += before_eur - career.money_eur;
             shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()], plan_ahead);
         }
         for (const season::Standing& st : season->standings()) {

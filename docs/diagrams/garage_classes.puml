@@ -76,6 +76,8 @@ package "tp::garage" {
     +stage_count : size_t
     +rebuild_cost_eur : int64
     +new_engine_cost_eur : int64
+    +maintain_from : double
+    +rivals_stage : size_t
     +offer() : span<const MaintenanceStage>
   }
   class Catalogue <<struct>> {
@@ -120,6 +122,7 @@ package "tp::garage" {
     +engine_wear(const Catalogue&, const Career&) : double
     +maintain(Career&, const Catalogue&, stage) : optional<BuyError>
     +new_engine(Career&, const Catalogue&) : optional<BuyError>
+    +rival_upkeep(const Maintenance&, wear) : double
     +after_event(Career&, const Catalogue&, wear_after, breakages) : int64 (rebuilds paid)
   }
   Catalogue *-- Upgrade

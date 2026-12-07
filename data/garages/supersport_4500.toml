@@ -340,3 +340,9 @@ stages = [
     { name = "Head off: gaskets and liners", takes_off = 0.60, cost_eur = 3000 },
     { name = "Overhaul: bearings, rings and pistons", takes_off = 0.85, cost_eur = 6000 },
 ]
+# Between events a team maintains its engine once it is this worn (the
+# rivals, and the career simulation's player); the rivals' teams then do
+# this stage.
+maintain_from = 0.3
+rivals_stage = "Head off: gaskets and liners"
+

@@ -513,6 +513,8 @@ stages = [
     { name = "Oil", takes_off = 0.15, cost_eur = 400 },
     { name = "Head off", takes_off = 0.6, cost_eur = 3000 },
 ]
+maintain_from = 0.3
+rivals_stage = "Head off"
 )";
     const auto result = parse_garage(maintenance, "garage.toml");
     ASSERT_TRUE(result.ok()) << result.error().message;
@@ -522,6 +524,8 @@ stages = [
     EXPECT_EQ(m.stages[1].cost_eur, 3000);
     EXPECT_EQ(m.rebuild_cost_eur, 9000);
     EXPECT_EQ(m.new_engine_cost_eur, 18000);
+    EXPECT_EQ(m.maintain_from, 0.3);
+    EXPECT_EQ(m.rivals_stage, 1U);
     EXPECT_EQ(result.value().stage_names, (std::vector<std::string>{"Oil", "Head off"}));
     EXPECT_EQ(parse_garage(kGarage, "garage.toml").value().catalogue.maintenance.stage_count, 0U)
         << "none without it";
@@ -536,6 +540,11 @@ stages = [
     EXPECT_NE(error("rebuild_cost_eur = 9000", "rebuild_cost_eur = -1").find("rebuild_cost_eur"),
               std::string::npos);
     EXPECT_NE(error("name = \"Oil\", ", "").find("every stage needs"), std::string::npos);
+    EXPECT_NE(error("maintain_from = 0.3", "maintain_from = 1.0").find("maintain_from"),
+              std::string::npos);
+    EXPECT_NE(error("rivals_stage = \"Head off\"", "rivals_stage = \"Tune-up\"")
+                  .find("must name one of the stages"),
+              std::string::npos);
     const auto shipped = load_garage(
         (std::filesystem::path{TP_DATA_DIR} / "garages" / "supersport_4500.toml").generic_string(),
         read_from_disk);
