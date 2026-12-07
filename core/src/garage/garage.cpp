@@ -306,6 +306,19 @@ bool dealer_error(const Dealer& dealer) noexcept {
                                [](std::int64_t cost_eur) { return cost_eur < 0; });
 }
 
+// Whether the tractor's engine, or any the garage sells, wears
+// (engine::Durability).
+bool engines_wear(const Catalogue& catalogue, const vehicle::Params& tractor) noexcept {
+    if (tractor.engine.durability) {
+        return true;
+    }
+    return std::ranges::any_of(catalogue.choice_offer(), [](const Choice& choice) {
+        return std::ranges::any_of(
+            std::span{choice.alternatives.data(), choice.alternative_count},
+            [](const Alternative& a) { return a.engine && a.engine->durability; });
+    });
+}
+
 }  // namespace
 
 // Each stage takes off more and costs more than the one before it, never
@@ -339,7 +352,8 @@ std::optional<ParamError> validate(const Catalogue& catalogue, const vehicle::Pa
     if (dealer_error(catalogue.dealer)) {
         return ParamError::kDealer;
     }
-    if (maintenance_refused(catalogue.maintenance)) {
+    if (maintenance_refused(catalogue.maintenance) ||
+        (catalogue.maintenance.stage_count == 0 && engines_wear(catalogue, tractor))) {
         return ParamError::kMaintenance;
     }
     for (const Choice& choice : catalogue.choice_offer()) {
@@ -712,8 +726,8 @@ std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear
     career.engine_wear.at(engine_slot(catalogue, career)) = wear_after;
     std::int64_t paid_eur = 0;
     for (int i = 0; i < breakages; ++i) {
-        const std::int64_t cost_eur =
-            std::min(catalogue.maintenance.rebuild_cost_eur, career.money_eur);
+        const std::int64_t cost_eur = std::min(catalogue.maintenance.rebuild_cost_eur,
+                                               std::max<std::int64_t>(career.money_eur, 0));
         career.money_eur -= cost_eur;
         paid_eur += cost_eur;
     }

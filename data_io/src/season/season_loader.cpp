@@ -143,8 +143,15 @@ Result<SeasonDefinition> read_season(const toml::table& root, std::string_view s
     if (!garage) {
         return garage.error();
     }
-    if (garage::validate(garage.value().catalogue, event.value().reference.tractor,
-                         event.value().class_rules)) {
+    const std::optional<garage::ParamError> refused = garage::validate(
+        garage.value().catalogue, event.value().reference.tractor, event.value().class_rules);
+    if (refused == garage::ParamError::kMaintenance) {
+        return detail::make_error(source, "season.garage",
+                                  garage_path +
+                                      ": its engines wear, so it needs its maintenance "
+                                      "([garage.maintenance])");
+    }
+    if (refused) {
         return detail::make_error(source, "season.garage",
                                   garage_path +
                                       ": some level gives a tractor that is not valid or that "

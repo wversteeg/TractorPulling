@@ -161,8 +161,9 @@ struct MaintenanceStage {
 
 /// What the class's garage does for a wearing engine (engine::Durability):
 /// maintenance in stages between events, a rebuild after a breakage and a
-/// new engine, the only ways to a fresh one. Without stages the class's
-/// engines do not wear and none of it is offered.
+/// new engine, the only ways to a fresh one. A garage whose tractor's engine,
+/// or one it sells, wears must offer it (validate: kMaintenance); one
+/// without stages offers none of it.
 struct Maintenance {
     std::array<MaintenanceStage, kMaxMaintenanceStages> stages{};
     std::size_t stage_count = 0;
@@ -247,7 +248,7 @@ enum class ParamError : std::uint8_t {
     kCarry,
     /// Maintenance stages beyond kMaxMaintenanceStages, a share not in
     /// (0, 1), shares or costs that do not rise stage by stage, or a cost
-    /// below 0.
+    /// below 0; or none for an engine that wears.
     kMaintenance,
     /// An intercooler's tank (Part::kCoolant) listed before the free
     /// weight (Part::kBallastMass): the tank takes its mass from the

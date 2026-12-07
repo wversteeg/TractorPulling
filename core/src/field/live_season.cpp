@@ -123,10 +123,17 @@ bool LiveSeason::start_event(const Venue& venue, const vehicle::Params& player_t
     if (!(player_wear >= 0.0) || !(player_wear < 1.0) || !scored_) {
         return false;
     }
-    wear_.at(static_cast<std::size_t>(kPlayer)) = player_wear;
+    // The season as it was if the event is refused.
+    double& wear = wear_.at(static_cast<std::size_t>(kPlayer));
+    const double was = wear;
+    wear = player_wear;
     Field field = field_;
     field.pullers[static_cast<std::size_t>(kPlayer)].tractor = player_tractor;
-    return start_with(venue, field);
+    if (!start_with(venue, field)) {
+        wear = was;
+        return false;
+    }
+    return true;
 }
 
 bool LiveSeason::start_with(const Venue& venue, const Field& competitors) noexcept {

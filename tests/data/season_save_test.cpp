@@ -268,6 +268,9 @@ TEST(SeasonSave, RefusesAWearOutOfRange) {
               std::string::npos);
     EXPECT_NE(spoilt("{ engine = \"Stock\", wear", "{ wear").find("career.tractors.engine_wear"),
               std::string::npos);
+    EXPECT_NE(spoilt("{ engine = \"\", wear", "{ engine = \"8.36 l \\\"six\\\"\", wear")
+                  .find("listed twice"),
+              std::string::npos);
 }
 
 TEST(SeasonSave, RefusesNonsense) {

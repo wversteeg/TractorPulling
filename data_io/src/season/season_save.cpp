@@ -2,6 +2,7 @@
 
 #include "tp/core/career/career.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <iomanip>
@@ -127,6 +128,9 @@ std::optional<LoadError> read_engine_wear(const toml::table& table, std::string_
         if (!engine || !worn || !wear_valid(*worn)) {
             return detail::make_error(source, path,
                                       "every engine needs its name and its wear, 0 to below 1");
+        }
+        if (std::ranges::any_of(out, [&](const SavedWear& w) { return w.engine == *engine; })) {
+            return detail::make_error(source, path, "'" + *engine + "' is listed twice");
         }
         out.push_back({.engine = *engine, .wear = *worn});
     }

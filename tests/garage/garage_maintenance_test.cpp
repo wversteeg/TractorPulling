@@ -76,6 +76,9 @@ TEST(GarageMaintenance, AfterAnEventTheBreakagesArePaid) {
     EXPECT_EQ(engine_wear(catalogue, career), 0.12);
     EXPECT_EQ(after_event(career, catalogue, 0.0, 2), 10'000);
     EXPECT_EQ(career.money_eur, 0) << "the second rebuild took what was left";
+    career.money_eur = -100;
+    EXPECT_EQ(after_event(career, catalogue, 0.0, 1), 0) << "nothing to take, nothing given";
+    EXPECT_EQ(career.money_eur, -100);
 }
 
 TEST(GarageMaintenance, RefusesNonsense) {
@@ -101,6 +104,16 @@ TEST(GarageMaintenance, RefusesNonsense) {
               ParamError::kMaintenance);
     EXPECT_EQ(error_with([](Maintenance& m) { m.stage_count = kMaxMaintenanceStages + 1; }),
               ParamError::kMaintenance);
+    // An engine that wears needs its maintenance: the tractor's own or one
+    // the garage sells.
+    vehicle::Params wearing = tractor;
+    wearing.engine.durability = engine::Durability{
+        .rev_limit_rad_s = 1.0e3, .boost_limit_pa = 5.0e5, .heat_limit_k = 333.15};
+    EXPECT_EQ(validate(Catalogue{}, wearing, class_rules), ParamError::kMaintenance);
+    Catalogue sells = wearing_catalogue();
+    sells.maintenance = {};
+    sells.choices[0].alternatives[1].engine = wearing.engine;
+    EXPECT_EQ(validate(sells, tractor, class_rules), ParamError::kMaintenance);
 }
 
 }  // namespace
