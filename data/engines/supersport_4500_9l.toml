@@ -47,10 +47,14 @@ lag_s_per_bar = 0.12
 # quarters of the heat, less as its core soaks up heat over a pull: by the
 # end of a 15 s pull on the top turbo the engine has lost about 5 % of its
 # torque. The torque curve below is the cool core's with the water right
-# (water_share 1: the most that evaporates, 30 K × 1005 J/(kg·K) / 2.26 MJ/kg
-# = 13.3 g per kg of air);
-# the free water injection of the class (ETPC FS 2026 3.2.2) is set here,
-# later by the player.
+# (the most that evaporates, 30 K × 1005 J/(kg·K) / 2.26 MJ/kg = 13.3 g per
+# kg of air). The water comes from a pump whose valve opens with the boost:
+# a fixed flow at full boost, right at one engine speed, too little above
+# it (the air hotter) and too much lugging below it (the rest drowns the
+# burn). As it comes the pump is set for the stock turbo at the stock
+# governor's rated speed, about 10 g/s (the air: the swept volume at the
+# boost's pressure, filled to 90 %); the garage sells an adjustable one
+# (water_g_s), the player sets it.
 [engine.charge_air]
 ambient_c = 20.0
 atmosphere_pa = 101325.0
@@ -58,7 +62,9 @@ compressor_efficiency = 0.72
 cooler_effectiveness = 0.75
 core_soak_share = 0.15
 core_time_constant_s = 15.0
-water_share = 1.0                  # of the most that evaporates
+water_kg_s = 0.010                 # at full boost: right for 3 bar at the stock rated speed
+displacement_l = 9.0
+volumetric_efficiency = 0.9
 water_cooling_max_k = 30.0
 drowned_torque_per_water = 4.0      # [1/(kg/kg)]: 5 % less torque at twice the right water
 # The fuel map is tuned for this power with charge air up to 60 °C; hotter,

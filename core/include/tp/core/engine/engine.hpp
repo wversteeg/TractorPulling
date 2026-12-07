@@ -47,10 +47,17 @@ struct ChargeAir {
     /// over a long pull, in [0, 1], and how quickly [s].
     double core_soak_share = 0.0;
     double core_time_constant_s = 0.0;
-    /// Water injected before the compressor, as a share of the most that
-    /// evaporates (water_cooling_max_k's worth): 1 is right, below it the
-    /// air is hotter, above it the rest drowns the burn.
-    double water_share = 0.0;
+    /// The water pump's flow at full boost [kg/s]: its valve opens with the
+    /// boost, so it injects water_kg_s times the boost's share
+    /// (State::boost). A fixed flow against the air the engine breathes:
+    /// right at one speed, too little above it (the air hotter), too much
+    /// lugging below it (the rest drowns the burn).
+    double water_kg_s = 0.0;
+    /// The air the engine breathes: its swept volume [m³] and volumetric
+    /// efficiency, in (0, 1], at the boost's pressure and the ambient
+    /// temperature (water_per_air()).
+    double displacement_m3 = 0.0;
+    double volumetric_efficiency = 0.0;
     /// The most the evaporating water cools the compressed air [K]: the
     /// water that would cool it further stays liquid (the air is saturated);
     /// never more than the compressor heated it.
@@ -70,9 +77,9 @@ struct ChargeAir {
     /// keeps).
     double water_cooled_effectiveness = 0.0;
     /// The torque lost per kg of water beyond that, per kg of air
-    /// [1/(kg/kg)]; the water per kg of air is water_share times
-    /// water_cooling_max_k × kAirHeatCapacity_j_per_kg_k /
-    /// kWaterEvaporation_j_per_kg.
+    /// [1/(kg/kg)]: the water per kg of air past water_cooling_max_k ×
+    /// kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg, what the
+    /// air takes.
     double drowned_torque_per_water = 0.0;
     /// The fuel map's charge-air limit: a map tuned for this much power
     /// holds it only while the charge air stays below map_limit_k; above,
@@ -89,6 +96,24 @@ inline constexpr double kWaterEvaporation_j_per_kg = 2.26e6;
 inline constexpr double kAirHeatCapacity_j_per_kg_k = 1005.0;
 /// Liquid water's heat capacity [J/(kg·K)].
 inline constexpr double kWaterHeatCapacity_j_per_kg_k = 4186.0;
+/// Dry air's specific gas constant [J/(kg·K)].
+inline constexpr double kAirGasConstant_j_per_kg_k = 287.05;
+
+/// How far the engine's settings go (vehicle::Tuning, which a puller turns
+/// before a pull; the garage sets the ranges, garage::Part). 0: the engine
+/// has no such setting, it runs as it comes.
+struct SettingRanges {
+    /// The fuel curve (with_fuel_curve): the most a full tilt moves the
+    /// torque at the ends of the band the engine works in, as a share of it.
+    double fuel_curve_tilt = 0.0;
+    /// An adjustable wastegate: how far below the turbo's full boost it
+    /// caps the boost (Params::boost_cap_pa), as a share of it, below 1:
+    /// a share, so it goes with whichever turbo is fitted.
+    double wastegate_range = 0.0;
+    /// An adjustable water pump: its most flow [kg/s]
+    /// (ChargeAir::water_kg_s); only with a charge air model.
+    double water_max_kg_s = 0.0;
+};
 
 /// How an engine wears with what a pull asks of it, and how likely a worn
 /// engine is to break (engine/wear.hpp). Wear runs from 0 (fresh) to 1
@@ -165,6 +190,13 @@ struct Params {
     /// ... and its time constant grows by this [s per bar]: a bigger
     /// turbine is heavier and needs more exhaust to get going.
     double turbo_lag_s_per_bar = 0.0;
+    /// The wastegate's cap on the boost, above the atmosphere [Pa]: the
+    /// boost rises with the revs as the turbo's own and stops at it, so a
+    /// lower cap flattens the top, not the onset or the lag; 0, or at or
+    /// above full_boost_pressure_pa: the turbo's own full boost.
+    double boost_cap_pa = 0.0;
+    /// How far the puller's settings go (vehicle::Tuning).
+    SettingRanges settings = {};
     /// For the engine's sound only: a four-stroke fires cylinders / 2 times
     /// a turn. 0 when not known.
     int cylinders = 0;
@@ -205,6 +237,10 @@ enum class ParamError : std::uint8_t {
     /// A durability with a value negative or not finite, or a rev limit
     /// below the rated speed.
     kDurabilityInvalid,
+    /// A setting's range or the wastegate's cap negative or not finite, a
+    /// fuel curve tilt of 1 or more, a wastegate range not below the
+    /// turbo's full boost, or water to set without a charge air model.
+    kSettingsInvalid,
 };
 
 /// The shortest droop a governor may have [rad/s] (25 rpm). The governor's
@@ -252,6 +288,21 @@ inline constexpr double kMinDroop_rad_s = units::rpm_to_rad_s(25.0);
 /// torque gain compounds).
 [[nodiscard]] std::optional<Params> with_boost_pressure(const Params& params,
                                                         double pressure_pa) noexcept;
+
+/// The engine with its fuel curve tilted by `tilt`, from -1 (all of
+/// settings.fuel_curve_tilt to the low end) to 1 (to the top end), held to
+/// that range: each point of the full-load curve scaled by 1 + tilt ×
+/// fuel_curve_tilt × x, x running from -1 at the curve's torque peak to 1
+/// at the rated speed (held there beyond either): the band a pulling
+/// engine works in under load. Then the whole curve is scaled so that its
+/// mean over that band stays as it was: torque moved between the ends,
+/// none added. Nothing if the result is not a valid engine. 0, or an
+/// engine without the setting, gives `params` unchanged.
+[[nodiscard]] std::optional<Params> with_fuel_curve(const Params& params, double tilt) noexcept;
+
+/// The boost's share (State::boost) the wastegate lets the turbo reach: 1
+/// without a cap.
+[[nodiscard]] double boost_cap_share(const Params& params) noexcept;
 
 struct State {
     double omega_rad_s = 0.0;
@@ -312,8 +363,16 @@ struct Prediction {
     double viscous_divisor = 1.0;
 };
 
-/// The charge air for `charge_air` at `pressure_ratio` (the compressor's
-/// outlet over its inlet pressure), with the intercooler's core at
+/// The water per kg of air [kg/kg] the pump injects at `boost` (State::
+/// boost) into the air the engine breathes at `omega_rad_s` and
+/// `pressure_ratio` (the compressor's outlet over its inlet pressure):
+/// water_kg_s × boost over the swept volume's air at that pressure and the
+/// ambient temperature. 0 when it breathes no air.
+[[nodiscard]] double water_per_air(const ChargeAir& charge_air, double boost, double pressure_ratio,
+                                   double omega_rad_s) noexcept;
+
+/// The charge air for `charge_air` at `pressure_ratio` with
+/// `water_per_air` kg of water per kg of air, the intercooler's core at
 /// `core_k`: its temperature behind the intercooler [K], the compressor's
 /// outlet temperature [K], and the share of torque the excess water leaves.
 struct ChargeAirAt {
@@ -322,7 +381,7 @@ struct ChargeAirAt {
     double drowned_share = 1.0;
 };
 [[nodiscard]] ChargeAirAt charge_air_at(const ChargeAir& charge_air, double pressure_ratio,
-                                        double core_k) noexcept;
+                                        double water_per_air, double core_k) noexcept;
 
 /// Running at idle speed, no boost; the intercooler's core at the ambient
 /// temperature, or at its coolant's (ChargeAir::coolant_start_k).

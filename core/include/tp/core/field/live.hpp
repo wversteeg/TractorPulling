@@ -6,6 +6,7 @@
 #include "tp/core/math/random.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
+#include "tp/core/vehicle/tuning.hpp"
 
 #include <array>
 #include <cstddef>
@@ -157,6 +158,10 @@ private:
     /// it went, then the next puller, or the event once all have one.
     void choose(const GearTrial& day) noexcept;
     void finish_weights(double reached_m) noexcept;
+    /// Starts setting the engine of the puller being tried at the first
+    /// setting from `from` its engine has; false if none is left.
+    bool next_engine_setting(std::size_t from) noexcept;
+    void finish_engine(double reached_m) noexcept;
     void next_trial_puller() noexcept;
     void finish_regear(const GearTrial& day) noexcept;
     /// After a rival's pull at the event.
@@ -204,6 +209,14 @@ private:
     std::array<sled::Params, event::kMaxPullers> geared_for_{};
     std::size_t trial_weight_ = 0;
     std::array<double, kWeightPositions.size()> weight_m_{};
+    /// Then setting the engine (engine_for_the_day): the setting (an index
+    /// into kEngineSettings) and its step being tried, how far each step
+    /// went, and the settings so far.
+    bool tuning_engine_ = false;
+    std::size_t engine_setting_ = 0;
+    std::size_t engine_step_ = 0;
+    std::array<double, kMaxEngineSteps> engine_m_{};
+    vehicle::Tuning engine_tuning_{};
     GearTrial day_{};
     std::array<int, event::kMaxPullers> gears_{};
     /// The rival's pull in progress at the event, and the puller as they are

@@ -8,6 +8,7 @@
 #include "tp/core/run/run.hpp"
 #include "tp/core/sled/sled.hpp"
 #include "tp/core/track/track.hpp"
+#include "tp/core/vehicle/tuning.hpp"
 #include "tp/core/vehicle/vehicle.hpp"
 
 #include <array>
@@ -241,6 +242,53 @@ inline constexpr int kWeightsSteps = 4;
                                                         const track::Params& track,
                                                         const run::Rules& rules,
                                                         math::SplitMix64& random) noexcept;
+
+/// The engine's settings a crew sets for the day (vehicle::Tuning), in the
+/// order it tries them: a coordinate search, one setting at a time with
+/// the others as already set. Not the wastegate: a cap on the boost only
+/// takes power (it saves the engine, engine::Durability), so a team
+/// pulling for distance leaves it open.
+enum class EngineSetting : std::uint8_t { kFuelCurve, kWater };
+inline constexpr std::array<EngineSetting, 2> kEngineSettings = {EngineSetting::kFuelCurve,
+                                                                 EngineSetting::kWater};
+/// The most steps a setting has (vehicle::kWaterSteps).
+inline constexpr std::size_t kMaxEngineSteps = 4;
+
+/// How many steps `setting` has (vehicle::kFuelCurveSteps, kWaterSteps).
+[[nodiscard]] std::size_t step_count(EngineSetting setting) noexcept;
+
+/// Whether `puller`'s engine has `setting` to turn (engine::SettingRanges).
+[[nodiscard]] bool sets_engine(const Puller& puller, EngineSetting setting) noexcept;
+
+/// `tuning` with `setting` at its step `step` on `tractor`'s engine.
+[[nodiscard]] vehicle::Tuning with_engine_step(const vehicle::Params& tractor,
+                                               vehicle::Tuning tuning, EngineSetting setting,
+                                               std::size_t step) noexcept;
+
+/// The best of a setting's steps' `reached_m` (one trial pull per step,
+/// the first `step_count` of them): the furthest; on a tie (full pulls)
+/// the one nearest the engine as it comes on `tractor` (the fuel curve
+/// even, the water nearest the pump's own flow).
+[[nodiscard]] std::size_t best_engine_step(const std::array<double, kMaxEngineSteps>& reached_m,
+                                           const vehicle::Params& tractor,
+                                           EngineSetting setting) noexcept;
+
+/// The step a driver sets of `count`: the best as often as they read the
+/// track right, otherwise one step off (as guess_weights).
+[[nodiscard]] std::size_t guess_step(const Puller& puller, std::size_t best, std::size_t count,
+                                     math::SplitMix64& random) noexcept;
+
+/// `puller` (its gear, throttle and weights for the day set) with the
+/// engine settings the crew sets for `sled` and `track`: each setting in
+/// kEngineSettings's order its engine has, a trial pull per step on `sled`
+/// kWeightsSteps heavier with the settings before it as set, then
+/// guess_step. `puller` unchanged if its engine has no settings; nothing if
+/// a trial is refused. Runs a pull per step; for setup, not inside a frame.
+[[nodiscard]] std::optional<Puller> engine_for_the_day(const Puller& puller,
+                                                       const sled::Params& sled,
+                                                       const track::Params& track,
+                                                       const run::Rules& rules,
+                                                       math::SplitMix64& random) noexcept;
 
 /// One pull as it goes for a scripted puller: the puller as they are on
 /// it (grip and clutch timing), and the sled on the spot it ploughs.

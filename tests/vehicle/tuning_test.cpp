@@ -1,5 +1,7 @@
 #include "tp/core/vehicle/tuning.hpp"
 
+#include "tp/core/units/conversions.hpp"
+
 #include <gtest/gtest.h>
 
 #include <cmath>
@@ -82,6 +84,77 @@ TEST(Tuning, AHitchInTheTopHoleFollowsAHigherDrawbar) {
     EXPECT_EQ(hitch_setting(stock, 0.0), 0.0);
     EXPECT_EQ(hitch_setting(stock, -1.0), 0.0);
     EXPECT_EQ(hitch_setting(stock, std::nan("")), 0.0);
+}
+
+// A tractor whose engine has every setting: a turbo of 3 bar, a charge air
+// model and the ranges.
+Params with_engine_settings() {
+    Params params = reference_params();
+    params.engine.full_boost_pressure_pa = units::bar_to_pa(3.0);
+    params.engine.charge_air = engine::ChargeAir{.ambient_k = 293.15,
+                                                 .atmosphere_pa = 101325.0,
+                                                 .compressor_efficiency = 0.72,
+                                                 .cooler_effectiveness = 0.75,
+                                                 .core_soak_share = 0.15,
+                                                 .core_time_constant_s = 15.0,
+                                                 .water_kg_s = 0.010,
+                                                 .displacement_m3 = 4.4e-3,
+                                                 .volumetric_efficiency = 0.9,
+                                                 .water_cooling_max_k = 30.0,
+                                                 .drowned_torque_per_water = 4.0};
+    params.engine.settings = {
+        .fuel_curve_tilt = 0.15, .wastegate_range = 0.4, .water_max_kg_s = 0.030};
+    return params;
+}
+
+// The engine's settings reach the engine, each held to its range; as
+// built (0) each leaves it as it comes, and an engine without a setting
+// ignores it.
+TEST(Tuning, SetsTheEngineWithinItsRanges) {
+    const Params params = with_engine_settings();
+    ASSERT_EQ(validate(params), std::nullopt);
+    const Tuning built = as_built(params);
+    EXPECT_EQ(built.fuel_curve, 0.0);
+    EXPECT_EQ(built.boost_cap_pa, 0.0);
+    EXPECT_EQ(built.water_kg_s, 0.0);
+    const Params same = tuned(params, built);
+    EXPECT_EQ(same.engine.boost_cap_pa, 0.0);
+    EXPECT_EQ(same.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.010);
+    EXPECT_EQ(same.engine.full_load_torque_nm.max_y(), params.engine.full_load_torque_nm.max_y());
+
+    Tuning set = built;
+    set.fuel_curve = 1.0;
+    set.boost_cap_pa = units::bar_to_pa(2.0);
+    set.water_kg_s = 0.020;
+    const Params on = tuned(params, set);
+    EXPECT_NE(on.engine.full_load_torque_nm.max_y(), params.engine.full_load_torque_nm.max_y());
+    EXPECT_EQ(on.engine.boost_cap_pa, units::bar_to_pa(2.0));
+    EXPECT_EQ(on.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.020);
+    EXPECT_EQ(validate(on), std::nullopt);
+
+    Tuning beyond = built;
+    beyond.boost_cap_pa = units::bar_to_pa(0.5);
+    beyond.water_kg_s = 1.0;
+    const Params held = tuned(params, beyond);
+    EXPECT_DOUBLE_EQ(held.engine.boost_cap_pa, units::bar_to_pa(3.0 * 0.6));
+    EXPECT_EQ(held.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.030);
+
+    const Params plain = reference_params();
+    const Params ignored = tuned(plain, set);
+    EXPECT_EQ(ignored.engine.boost_cap_pa, 0.0);
+    EXPECT_EQ(ignored.engine.full_load_torque_nm.max_y(), plain.engine.full_load_torque_nm.max_y());
+}
+
+// The settings' steps: the wastegate's from the turbo's own boost down by
+// its range, the water's shares of the pump's most.
+TEST(Tuning, TheEngineSettingsSteps) {
+    const Params params = with_engine_settings();
+    EXPECT_EQ(boost_cap_step_pa(params, 0.0), 0.0) << "the turbo's own";
+    EXPECT_DOUBLE_EQ(boost_cap_step_pa(params, 1.0), units::bar_to_pa(3.0 * 0.6));
+    EXPECT_DOUBLE_EQ(boost_cap_step_pa(params, 0.5), units::bar_to_pa(3.0 * 0.8));
+    EXPECT_DOUBLE_EQ(water_step_kg_s(params, 0.5), 0.015);
+    EXPECT_EQ(boost_cap_step_pa(reference_params(), 1.0), 0.0) << "no wastegate";
+    EXPECT_EQ(water_step_kg_s(reference_params(), 1.0), 0.0) << "no pump";
 }
 
 }  // namespace

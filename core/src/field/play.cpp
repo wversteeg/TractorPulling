@@ -101,7 +101,7 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
             guess_gear(puller, best->gear, variation.lowest_gear, variation.highest_gear, guesses);
         puller.driver.throttle = best->throttle;
         played.gears[static_cast<std::size_t>(i)] = puller.driver.gear;
-        // Then the weights, tried in the best gear.
+        // Then the weights and the engine, tried in the best gear.
         Puller trying = puller;
         trying.driver.gear = best->gear;
         const std::optional<Puller> weighed =
@@ -110,7 +110,14 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
         if (!weighed) {
             return std::nullopt;
         }
-        puller.tractor = weighed->tractor;
+        // Then the engine's settings, with the weights as set.
+        const std::optional<Puller> tuned =
+            engine_for_the_day(*weighed, venue.sled, venue.track,
+                               trial_pull_rules(rules, venue, rules.full_pull_m), guesses);
+        if (!tuned) {
+            return std::nullopt;
+        }
+        puller.tractor = tuned->tractor;
     }
 
     // The sled each driver last picked their gear for.

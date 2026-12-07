@@ -422,21 +422,26 @@ std::size_t best_weights(const std::array<double, kWeightPositions.size()>& reac
     return best;
 }
 
-std::size_t guess_weights(const Puller& puller, std::size_t best,
-                          math::SplitMix64& random) noexcept {
+std::size_t guess_step(const Puller& puller, std::size_t best, std::size_t count,
+                       math::SplitMix64& random) noexcept {
     // Two draws whatever the outcome, as guess_gear: the stream stays in step.
     const bool reads_it = random.uniform() < puller.track_reading;
     const bool further = random.uniform() < 0.5;
-    if (reads_it) {
+    if (reads_it || count < 2) {
         return best;
     }
     if (best == 0) {
         return 1;
     }
-    if (best + 1 == kWeightPositions.size()) {
+    if (best + 1 >= count) {
         return best - 1;
     }
     return further ? best + 1 : best - 1;
+}
+
+std::size_t guess_weights(const Puller& puller, std::size_t best,
+                          math::SplitMix64& random) noexcept {
+    return guess_step(puller, best, kWeightPositions.size(), random);
 }
 
 std::optional<Puller> weights_for_the_day(const Puller& puller, const sled::Params& sled,
@@ -456,6 +461,117 @@ std::optional<Puller> weights_for_the_day(const Puller& puller, const sled::Para
     }
     const double as_built = vehicle::as_built(puller.tractor).ballast_position;
     return with_weights(puller, guess_weights(puller, best_weights(reached_m, as_built), random));
+}
+
+std::size_t step_count(EngineSetting setting) noexcept {
+    switch (setting) {
+        case EngineSetting::kFuelCurve:
+            return vehicle::kFuelCurveSteps.size();
+        case EngineSetting::kWater:
+            return vehicle::kWaterSteps.size();
+    }
+    return 0;
+}
+
+bool sets_engine(const Puller& puller, EngineSetting setting) noexcept {
+    const engine::Params& engine = puller.tractor.engine;
+    switch (setting) {
+        case EngineSetting::kFuelCurve:
+            return engine.settings.fuel_curve_tilt > 0.0;
+        case EngineSetting::kWater:
+            return engine.settings.water_max_kg_s > 0.0 && engine.charge_air.has_value();
+    }
+    return false;
+}
+
+namespace {
+
+// A setting's step `step`, and the engine as it comes, in one measure: the
+// fuel curve's tilt, the water's flow [kg/s].
+double step_value(const vehicle::Params& tractor, EngineSetting setting,
+                  std::size_t step) noexcept {
+    const std::size_t at = std::min(step, step_count(setting) - 1);
+    switch (setting) {
+        case EngineSetting::kFuelCurve:
+            return vehicle::kFuelCurveSteps.at(at);
+        case EngineSetting::kWater:
+            return vehicle::water_step_kg_s(tractor, vehicle::kWaterSteps.at(at));
+    }
+    return 0.0;
+}
+
+double as_it_comes(const vehicle::Params& tractor, EngineSetting setting) noexcept {
+    if (setting == EngineSetting::kWater && tractor.engine.charge_air) {
+        return tractor.engine.charge_air->water_kg_s;
+    }
+    return 0.0;
+}
+
+}  // namespace
+
+vehicle::Tuning with_engine_step(const vehicle::Params& tractor, vehicle::Tuning tuning,
+                                 EngineSetting setting, std::size_t step) noexcept {
+    const double value = step_value(tractor, setting, step);
+    switch (setting) {
+        case EngineSetting::kFuelCurve:
+            tuning.fuel_curve = value;
+            break;
+        case EngineSetting::kWater:
+            tuning.water_kg_s = value;
+            break;
+    }
+    return tuning;
+}
+
+std::size_t best_engine_step(const std::array<double, kMaxEngineSteps>& reached_m,
+                             const vehicle::Params& tractor, EngineSetting setting) noexcept {
+    const double own = as_it_comes(tractor, setting);
+    std::size_t best = 0;
+    for (std::size_t i = 1; i < step_count(setting); ++i) {
+        // Exactly equal: full pulls stop at the line, to the bit.
+        const bool further = reached_m.at(i) > reached_m.at(best);
+        const bool nearer = reached_m.at(i) == reached_m.at(best) &&
+                            std::abs(step_value(tractor, setting, i) - own) <
+                                std::abs(step_value(tractor, setting, best) - own);
+        if (further || nearer) {
+            best = i;
+        }
+    }
+    return best;
+}
+
+std::optional<Puller> engine_for_the_day(const Puller& puller, const sled::Params& sled,
+                                         const track::Params& track, const run::Rules& rules,
+                                         math::SplitMix64& random) noexcept {
+    if (std::ranges::none_of(kEngineSettings,
+                             [&](EngineSetting s) { return sets_engine(puller, s); })) {
+        return puller;
+    }
+    // Each trial tunes the engine as it comes: the settings never compound.
+    vehicle::Tuning tuning = vehicle::as_built(puller.tractor);
+    const sled::Params trial_sled = sled::heavier(sled, kWeightsSteps);
+    for (const EngineSetting setting : kEngineSettings) {
+        if (!sets_engine(puller, setting)) {
+            continue;
+        }
+        std::array<double, kMaxEngineSteps> reached_m{};
+        for (std::size_t i = 0; i < step_count(setting); ++i) {
+            Puller trying = puller;
+            trying.tractor = vehicle::tuned(puller.tractor,
+                                            with_engine_step(puller.tractor, tuning, setting, i));
+            const std::optional<run::Result> result = run_pull(trying, trial_sled, track, rules);
+            if (!result) {
+                return std::nullopt;
+            }
+            reached_m.at(i) = result->distance_m;
+        }
+        const std::size_t best = best_engine_step(reached_m, puller.tractor, setting);
+        tuning = with_engine_step(puller.tractor, tuning, setting,
+                                  guess_step(puller, best, step_count(setting), random));
+    }
+    Puller out = puller;
+    out.tractor = vehicle::tuned(puller.tractor, tuning);
+    return out;
 }
 
 ThisPull on_this_pull(const Puller& puller, const sled::Params& sled, const PullToPull& variation,

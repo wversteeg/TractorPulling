@@ -446,6 +446,101 @@ TEST(Driver, MovesTheWeights) {
     EXPECT_LT(back.tractor.chassis.ballast.position, forward.tractor.chassis.ballast.position);
 }
 
+// The reference puller with an engine that has every setting: a 3 bar
+// turbo, a charge air model and the ranges.
+Puller with_engine_settings() {
+    Puller puller = reference();
+    engine::Params& e = puller.tractor.engine;
+    e.full_boost_pressure_pa = units::bar_to_pa(3.0);
+    e.charge_air = engine::ChargeAir{.ambient_k = 293.15,
+                                     .atmosphere_pa = 101325.0,
+                                     .compressor_efficiency = 0.72,
+                                     .cooler_effectiveness = 0.75,
+                                     .core_soak_share = 0.15,
+                                     .core_time_constant_s = 15.0,
+                                     .water_kg_s = 0.004,
+                                     .displacement_m3 = 4.4e-3,
+                                     .volumetric_efficiency = 0.9,
+                                     .water_cooling_max_k = 30.0,
+                                     .drowned_torque_per_water = 4.0};
+    e.settings = {.fuel_curve_tilt = 0.15, .wastegate_range = 0.4, .water_max_kg_s = 0.012};
+    return puller;
+}
+
+// Each setting's step for the day: the furthest of the trials; a tie (full
+// pulls) to the step nearest the engine as it comes: the fuel curve even,
+// the water nearest the pump's own flow.
+TEST(Driver, SetsTheEngineStepThatPullsFurthest) {
+    const vehicle::Params tractor = with_engine_settings().tractor;
+    constexpr std::array<double, kMaxEngineSteps> kTie = {100.0, 100.0, 100.0, 100.0};
+    EXPECT_EQ(best_engine_step({80.0, 90.0, 85.0, 0.0}, tractor, EngineSetting::kFuelCurve), 1U);
+    EXPECT_EQ(best_engine_step({80.0, 90.0, 95.0, 99.0}, tractor, EngineSetting::kFuelCurve), 2U)
+        << "only its own three steps";
+    EXPECT_EQ(best_engine_step(kTie, tractor, EngineSetting::kFuelCurve), 1U);
+    // 4 g/s of a 12 g/s pump: nearest its first step, 3 g/s.
+    EXPECT_EQ(best_engine_step(kTie, tractor, EngineSetting::kWater), 0U);
+    EXPECT_EQ(best_engine_step({90.0, 95.0, 97.0, 96.0}, tractor, EngineSetting::kWater), 2U);
+    Puller lost = with_engine_settings();
+    lost.track_reading = 0.0;
+    math::SplitMix64 random{5};
+    for (int i = 0; i < 50; ++i) {
+        const std::size_t guess = guess_step(lost, 1, 3, random);
+        EXPECT_TRUE(guess == 0 || guess == 2) << guess;
+        EXPECT_EQ(guess_step(lost, 2, 3, random), 1U);
+    }
+}
+
+// An engine without settings is left as it comes; one with them is set by
+// a coordinate search: with the settings before it as chosen, no other step
+// of the last one pulls the trial sled further than the one a sharp driver
+// sets.
+TEST(Driver, SetsTheEngineForTheDay) {
+    const sled::Params sled = sled::testing::reference_params();
+    const track::Params track = track::testing::reference_params();
+    math::SplitMix64 random{6};
+    const Puller plain = reference();
+    for (const EngineSetting setting : kEngineSettings) {
+        EXPECT_FALSE(sets_engine(plain, setting));
+    }
+    const std::optional<Puller> untouched = engine_for_the_day(plain, sled, track, kRules, random);
+    if (!untouched) {
+        FAIL();
+    }
+    EXPECT_EQ(untouched->tractor.engine.full_load_torque_nm.max_y(),
+              plain.tractor.engine.full_load_torque_nm.max_y());
+
+    Puller sharp = with_engine_settings();
+    sharp.track_reading = 1.0;
+    ASSERT_EQ(vehicle::validate(sharp.tractor), std::nullopt);
+    for (const EngineSetting setting : kEngineSettings) {
+        EXPECT_TRUE(sets_engine(sharp, setting));
+    }
+    const std::optional<Puller> set = engine_for_the_day(sharp, sled, track, kRules, random);
+    ASSERT_TRUE(set.has_value());
+    if (!set) {
+        return;
+    }
+    EXPECT_EQ(vehicle::validate(set->tractor), std::nullopt);
+    const double set_m = run_pull(*set, sled::heavier(sled, kWeightsSteps), track, kRules)
+                             .value_or(run::Result{})
+                             .distance_m;
+    const double water_kg_s =
+        set->tractor.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s;
+    for (std::size_t step = 0; step < step_count(EngineSetting::kWater); ++step) {
+        Puller other = *set;
+        if (!other.tractor.engine.charge_air) {
+            FAIL();
+        }
+        other.tractor.engine.charge_air->water_kg_s =
+            vehicle::water_step_kg_s(sharp.tractor, vehicle::kWaterSteps.at(step));
+        EXPECT_LE(run_pull(other, sled::heavier(sled, kWeightsSteps), track, kRules)
+                      .value_or(run::Result{})
+                      .distance_m,
+                  set_m)
+            << "water " << step << " against " << water_kg_s;
+    }
+}
+
 // In a pull-off the teams gear again when the sled has been made heavier;
 // not for other pulls, nor on the same sled.
 TEST(Driver, GearsAgainForAHeavierPullOffSled) {

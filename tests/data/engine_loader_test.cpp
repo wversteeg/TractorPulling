@@ -88,13 +88,17 @@ compressor_efficiency = 0.72
 cooler_effectiveness = 0.75
 core_soak_share = 0.15
 core_time_constant_s = 15.0
-water_share = 1.0
+water_kg_s = 0.010
+displacement_l = 8.36
+volumetric_efficiency = 0.9
 water_cooling_max_k = 30.0
 drowned_torque_per_water = 4.0)";
     const auto read = parse_engine(with("full_boost_rpm = 1600", section), "test.toml");
     ASSERT_TRUE(read.ok()) << read.error().message;
     ASSERT_TRUE(read.value().charge_air.has_value());
     EXPECT_DOUBLE_EQ(read.value().charge_air.value_or(engine::ChargeAir{}).ambient_k, 293.15);
+    EXPECT_DOUBLE_EQ(read.value().charge_air.value_or(engine::ChargeAir{}).displacement_m3,
+                     8.36e-3);
     std::string no_pressure = section;
     no_pressure.replace(no_pressure.find("full_boost_bar = 3.0"), 20, "");
     EXPECT_NE(

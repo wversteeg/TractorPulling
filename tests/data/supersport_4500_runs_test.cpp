@@ -224,3 +224,104 @@ TEST(SupersportRuns, MoreBoostWearsTheEngineMore) {
 
 }  // namespace
 }  // namespace tp::field
+
+namespace tp::field {
+namespace {
+
+data::SeasonDefinition promo_season() {
+    auto loaded = data::load_season(std::filesystem::path{TP_DATA_DIR} / "seasons" /
+                                    "supersport_4500_promo.toml");
+    if (!loaded.ok()) {
+        throw std::runtime_error(loaded.error().message);
+    }
+    return std::move(loaded).value();
+}
+
+// The field's first rival of `d`, and its sled `steps` pull-off steps
+// heavier on `on`, in the gear that pulls it furthest as the engine comes.
+struct Trial {
+    Puller puller;
+    Venue venue;
+    run::Rules rules;
+};
+
+Trial trial_of(const data::SeasonDefinition& d, const char* on, int steps,
+               const engine::SettingRanges& ranges) {
+    const data::EventDefinition& e = d.event;
+    const std::optional<Field> field =
+        generate(e.reference, e.variation, e.class_rules, e.pullers, e.seed);
+    EXPECT_TRUE(field.has_value());
+    Trial out{.puller = field ? field->pullers[0] : e.reference,
+              .venue = data::venue(e.sled, track(on)),
+              .rules = {}};
+    out.puller.tractor.engine.settings = ranges;
+    out.venue.sled = sled::heavier(out.venue.sled, steps);
+    out.rules = trial_pull_rules(e.rules, out.venue, e.rules.full_pull_m);
+    const std::optional<int> gear =
+        best_gear(out.puller, out.venue.sled, out.venue.track, e.variation.lowest_gear,
+                  e.variation.highest_gear, out.rules);
+    EXPECT_TRUE(gear.has_value());
+    out.puller.driver.gear = gear.value_or(out.puller.driver.gear);
+    return out;
+}
+
+// The settings' ranges the top teams have (engines/supersport_4500_*_iced.toml).
+engine::SettingRanges top_ranges() {
+    return top_season()
+        .event.variation.alternate.value_or(top_season().event.reference.tractor)
+        .engine.settings;
+}
+
+// `trial`'s pull with its engine tuned as `set` says.
+run::Result tuned_pull(const Trial& trial, const auto& set) {
+    Puller puller = trial.puller;
+    vehicle::Tuning tuning = vehicle::as_built(puller.tractor);
+    set(tuning);
+    puller.tractor = vehicle::tuned(puller.tractor, tuning);
+    const std::optional<run::Result> result =
+        run_pull(puller, trial.venue.sled, trial.venue.track, trial.rules);
+    EXPECT_TRUE(result.has_value());
+    return result.value_or(run::Result{});
+}
+
+double fuel_curve_m(const Trial& trial, double curve) {
+    return tuned_pull(trial, [&](vehicle::Tuning& t) { t.fuel_curve = curve; }).distance_m;
+}
+
+// No fuel curve is best everywhere (K-17): a promo tractor, its engine
+// given the top teams' ranges, on a tough, heavy clay is lugged down below
+// its rated speed and the low end pulls furthest, the top end far shorter;
+// on a fast clay-sand it stays up at its governor and the top end pulls
+// furthest.
+TEST(SupersportRuns, NoFuelCurveIsBestOnEveryTrack) {
+    constexpr int kHeavier = 6;
+    const data::SeasonDefinition promo = promo_season();
+    const Trial heavy = trial_of(promo, "covered_heavy_clay.toml", kHeavier, top_ranges());
+    const Trial fast = trial_of(promo, "ideal_clay_sand.toml", kHeavier, top_ranges());
+    ASSERT_TRUE(sets_engine(heavy.puller, EngineSetting::kFuelCurve));
+    const double heavy_low_m = fuel_curve_m(heavy, -1.0);
+    const double fast_top_m = fuel_curve_m(fast, 1.0);
+    EXPECT_GT(heavy_low_m, fuel_curve_m(heavy, 0.0) + 1.0);
+    EXPECT_GT(heavy_low_m, fuel_curve_m(heavy, 1.0) + 10.0);
+    EXPECT_GT(fast_top_m, fuel_curve_m(fast, 0.0));
+    EXPECT_GT(fast_top_m, fuel_curve_m(fast, -1.0) + 1.0);
+}
+
+// The wastegate trades distance for the engine (K-17): a cap only takes
+// power, so it never pulls further, but under the boost's wear limit the
+// pull wears the engine far less.
+TEST(SupersportRuns, AWastegateCapSavesTheEngineForDistance) {
+    const Trial trial = trial_of(top_season(), "ideal_clay_sand.toml", 9, top_ranges());
+    const engine::Params& engine = trial.puller.tractor.engine;
+    ASSERT_TRUE(engine.durability.has_value());
+    const engine::Durability wears = engine.durability.value_or(engine::Durability{});
+    const run::Result open = tuned_pull(trial, [](vehicle::Tuning&) {});
+    const run::Result capped = tuned_pull(trial, [&](vehicle::Tuning& t) {
+        t.boost_cap_pa = vehicle::boost_cap_step_pa(trial.puller.tractor, 1.0);
+    });
+    EXPECT_LT(capped.distance_m, open.distance_m);
+    EXPECT_LT(engine::wear_of(wears, capped.stress), 0.6 * engine::wear_of(wears, open.stress));
+}
+
+}  // namespace
+}  // namespace tp::field

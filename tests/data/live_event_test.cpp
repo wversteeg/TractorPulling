@@ -136,6 +136,46 @@ std::unique_ptr<LiveEvent> replay(const EventSetup& s, const PlayedEvent& played
     return live;
 }
 
+// The live event with `player` pulling as `played`'s scripted puller did
+// is `played`, line for line.
+void expect_live_is_played(const EventSetup& s, const PlayedEvent& played, int player) {
+    SCOPED_TRACE(player);
+    const std::unique_ptr<LiveEvent> live = replay(s, played, player);
+    ASSERT_NE(live, nullptr);
+    ASSERT_EQ(live->turn(), LiveEvent::Turn::kFinished) << "player " << player;
+    ASSERT_EQ(live->log().size(), played.log_size) << "player " << player;
+    for (std::size_t i = 0; i < played.log_size; ++i) {
+        const LogEntry& a = played.log[i];
+        const LogEntry& b = live->log()[i];
+        EXPECT_EQ(a.deciding, b.deciding) << i;
+        EXPECT_EQ(a.keep, b.keep) << i;
+        EXPECT_EQ(a.pull.puller, b.pull.puller) << i;
+        EXPECT_EQ(a.pull.kind, b.pull.kind) << i;
+        EXPECT_EQ(a.reached_m, b.reached_m) << i;
+        EXPECT_EQ(a.outcome.change, b.outcome.change) << i;
+        EXPECT_EQ(a.outcome.steps, b.outcome.steps) << i;
+        EXPECT_EQ(a.full_pull_m, b.full_pull_m) << i;
+        EXPECT_EQ(a.knives, b.knives) << i;
+        if (a.deciding < 0 && a.pull.puller != player) {
+            EXPECT_EQ(a.gear, b.gear) << i;
+        }
+    }
+    for (int p = 0; p < kPullers; ++p) {
+        if (p != player) {
+            EXPECT_EQ(live->gear(p), played.gears[static_cast<std::size_t>(p)]) << p;
+        }
+    }
+    event::Event ended = played.event;
+    const auto expected = ended.standings();
+    const auto actual = live->standings();
+    ASSERT_EQ(actual.size(), expected.size());
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        EXPECT_EQ(actual[i].puller, expected[i].puller) << i;
+        EXPECT_EQ(actual[i].place, expected[i].place) << i;
+        EXPECT_EQ(actual[i].distance_m, expected[i].distance_m) << i;
+    }
+}
+
 // With the player pulling what the scripted puller pulled, the live event
 // is play_event's, line for line: the rivals' gears, every pull (each from
 // where its crew put the sled), the operator's verdicts, the decisions and
@@ -164,41 +204,28 @@ TEST(LiveEvent, IsPlayEventWithThePlayerPullingAsScripted) {
         }
         EXPECT_TRUE(heavier_pull_off) << "the event reaches a heavier pull-off";
         for (int player = 0; player < kPullers; ++player) {
-            const std::unique_ptr<LiveEvent> live = replay(s, *played, player);
-            ASSERT_NE(live, nullptr);
-            ASSERT_EQ(live->turn(), LiveEvent::Turn::kFinished) << "player " << player;
-            ASSERT_EQ(live->log().size(), played->log_size) << "player " << player;
-            for (std::size_t i = 0; i < played->log_size; ++i) {
-                const LogEntry& a = played->log[i];
-                const LogEntry& b = live->log()[i];
-                EXPECT_EQ(a.deciding, b.deciding) << i;
-                EXPECT_EQ(a.keep, b.keep) << i;
-                EXPECT_EQ(a.pull.puller, b.pull.puller) << i;
-                EXPECT_EQ(a.pull.kind, b.pull.kind) << i;
-                EXPECT_EQ(a.reached_m, b.reached_m) << i;
-                EXPECT_EQ(a.outcome.change, b.outcome.change) << i;
-                EXPECT_EQ(a.outcome.steps, b.outcome.steps) << i;
-                EXPECT_EQ(a.full_pull_m, b.full_pull_m) << i;
-                EXPECT_EQ(a.knives, b.knives) << i;
-                if (a.deciding < 0 && a.pull.puller != player) {
-                    EXPECT_EQ(a.gear, b.gear) << i;
-                }
-            }
-            for (int p = 0; p < kPullers; ++p) {
-                if (p != player) {
-                    EXPECT_EQ(live->gear(p), played->gears[static_cast<std::size_t>(p)]) << p;
-                }
-            }
-            event::Event ended = played->event;
-            const auto expected = ended.standings();
-            const auto actual = live->standings();
-            ASSERT_EQ(actual.size(), expected.size());
-            for (std::size_t i = 0; i < expected.size(); ++i) {
-                EXPECT_EQ(actual[i].puller, expected[i].puller) << i;
-                EXPECT_EQ(actual[i].place, expected[i].place) << i;
-                EXPECT_EQ(actual[i].distance_m, expected[i].distance_m) << i;
-            }
+            expect_live_is_played(s, *played, player);
         }
+    }
+}
+
+// The rivals set their engines as play_event's do (engine_for_the_day),
+// a trial pull at a time, and the player's guesses are drawn unused: with
+// half the field's engines given a fuel curve to set, the player one of
+// them or not, the live event is still play_event's.
+TEST(LiveEvent, IsPlayEventWithTheRivalsSettingTheirEngines) {
+    EventSetup s = shipped();
+    for (int i = 0; i < kPullers; i += 2) {
+        s.field.pullers[static_cast<std::size_t>(i)].tractor.engine.settings.fuel_curve_tilt = 0.15;
+    }
+    const std::optional<PlayedEvent> scripted = play_event(
+        s.rules, s.venue, s.field, s.variation, s.pull_to_pull, s.running_order(), kSeed);
+    if (!scripted.has_value()) {
+        FAIL() << "play_event refused the setup";
+    }
+    const auto played = std::make_unique<PlayedEvent>(*scripted);
+    for (const int player : {0, 1}) {
+        expect_live_is_played(s, *played, player);
     }
 }
 
