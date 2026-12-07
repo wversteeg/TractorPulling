@@ -1227,7 +1227,11 @@ double TractorPullEvent::player_engine_wear() const {
 
 godot::Dictionary TractorPullEvent::engine_health() const {
     godot::Dictionary out;
-    const garage::Maintenance& maintenance = definition_->garage.catalogue.maintenance;
+    if (!season_ || !definition_) {
+        return out;
+    }
+    const data::GarageDefinition& garage = definition_->garage;
+    const garage::Maintenance& maintenance = garage.catalogue.maintenance;
     if (maintenance.stage_count == 0) {
         return out;
     }
@@ -1238,7 +1242,7 @@ godot::Dictionary TractorPullEvent::engine_health() const {
     for (std::size_t i = 0; i < maintenance.stage_count; ++i) {
         const garage::MaintenanceStage& stage = maintenance.stages.at(i);
         godot::Dictionary line;
-        line["name"] = to_godot(definition_->garage.stage_names.at(i));
+        line["name"] = to_godot(garage.stage_names.at(i));
         line["takes_off"] = stage.takes_off;
         line["cost_eur"] = stage.cost_eur;
         stages.push_back(line);
