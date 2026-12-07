@@ -177,7 +177,8 @@ TEST(LiveSeason, PaysThePrizeOnceAndClosesTheGarageWhileThePlayerPulls) {
     EXPECT_GT(prize_eur, 0) << "place " << standing.value_or(event::Standing{}).place;
     EXPECT_TRUE(season->score_event(d.prize_money_eur, d.garage.catalogue, career));
     EXPECT_EQ(career.money_eur, 100 + prize_eur);
-    EXPECT_FALSE(season->score_event(d.prize_money_eur, d.garage.catalogue, career)) << "scored once";
+    EXPECT_FALSE(season->score_event(d.prize_money_eur, d.garage.catalogue, career))
+        << "scored once";
     EXPECT_EQ(career.money_eur, 100 + prize_eur) << "paid once";
 }
 
