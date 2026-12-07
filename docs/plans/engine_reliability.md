@@ -1,6 +1,6 @@
 # Plan: engine wear, breakage and maintenance (Supersport 4.5 t first)
 
-Status: draft, waiting for the owner's approval.
+Status: approved; the open questions answered (below).
 Remove this file once it is built (or move what is left to
 `docs/future_improvements.md`).
 
@@ -30,7 +30,9 @@ how much maintenance to pay for. Pro Stock (open rpm) and Super Stock
 - **Breakage** at the end of each pull: a chance from wear and that
   pull's stress, drawn from the event's seeded random stream (replays and
   hashes stay exact). A break ends the pull where the tractor stands
-  (as in a real pull) and the tractor is out of the event. The part that
+  (as in a real pull; the distance counts). Before the tractor's next
+  pull the engine is rebuilt (the rebuild's cost, wear back to 0), at the
+  track if need be. The part that
   broke is named (head gasket, piston, turbo, rod) by which stress was
   highest.
 - **Mid-pull failure** (the engine dies on the track): later, if wanted;
@@ -38,22 +40,24 @@ how much maintenance to pay for. Pro Stock (open rpm) and Super Stock
 
 ## Maintenance (garage, between events)
 
-Stages, each dearer and taking off more wear, never all of it:
+One maintenance, done in stages: the player picks how far to go, and
+each stage further costs more and takes off more wear, never all of it.
+Stages combine: the deepest picked includes the ones before it.
 
-| Stage | Takes off (of the wear) | Cost (4.5 t, game euros) |
+| Up to stage | Takes off (of the wear) | Cost (4.5 t, game euros) |
 |---|---|---|
 | Oil and filters | 15 % | low |
 | Valves and injectors | 35 % | medium |
 | Head off: gaskets, liners | 60 % | high |
 | Overhaul: bearings, rings, pistons | 85 % | very high |
 
-Only one stage per event break. A **full reset** comes only from
+As often as the player pays, between events. A **full reset** comes only from
 repairing a breakage (a rebuild of the broken engine, costly) or buying
 a **new engine** (dearest). Costs and shares in `data/garages/`.
 
 ## What the player sees
 
-- Garage: an engine-health bar (wear), the maintenance stages with their
+- Garage: an engine-health bar (wear, coloured green to red, no number), the maintenance stages with their
   cost and effect, and after a breakage the rebuild or a new engine.
 - Pit board: next to each setting, its risk (low / medium / high) for the
   next pull, from the stress that setting would add.
@@ -81,11 +85,10 @@ spread and the RivalDifficulty expectations are rechecked.
    breakage on the result screen; `flow_test.gd`.
 5. Balance: a season's breakages and money; requirements and docs.
 
-## Open questions
+## Answers (owner)
 
-1. Should a breakage end only that pull (it counts as stopped there) and
-   the event for that tractor, as proposed, or only the pull?
-2. Maintenance once per event break, or as often as the player pays?
-3. Wear shown as a number (percent) or only as a bar with colours?
-4. Later classes: Pro Stock's open rev limit uses the same model (revs
-   the main stress); Super Stock adds turbo stages and water. Agreed?
+1. A breakage ends the pull (its distance counts); the engine is
+   rebuilt before the tractor's next pull.
+2. One maintenance, in stages that combine; as often as paid for.
+3. Wear as a coloured bar.
+4. Pro Stock and Super Stock reuse this model.
