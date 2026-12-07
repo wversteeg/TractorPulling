@@ -40,7 +40,8 @@ Seen seen(std::span<const session::LogSample> samples, double launch_m, Holds ho
         if (pulled_m <= launch_m || !holds(s)) {
             continue;
         }
-        out.total_m += pulled_m - static_cast<double>(samples[i - 1].pulled_m);
+        // Only the part beyond the launch, where the step crosses it.
+        out.total_m += pulled_m - std::max(static_cast<double>(samples[i - 1].pulled_m), launch_m);
         if (!out.stretch) {
             out.stretch = Stretch{.from_m = pulled_m, .to_m = pulled_m};
         }

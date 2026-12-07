@@ -20,13 +20,13 @@ namespace tp::crew {
 /// What the crew chief sees in the log.
 enum class Sight : std::uint8_t {
     /// The revs sag well below the rated speed long before the pull's
-    /// end, the boost falling with them: the engine bogs as the sled loads.
+    /// end: the engine bogs as the sled loads.
     kBog,
     /// Water reaches the cylinders that does not evaporate: white smoke,
     /// the burn drowned (session::LogSample::drowned_share).
     kDrowned,
-    /// The engine at its governor nearly all the pull, the tires spinning:
-    /// it has revs to spare, not torque.
+    /// The engine at its governor nearly all the pull: it has revs to
+    /// spare.
     kAtTheGovernor,
 };
 

@@ -25,9 +25,9 @@ const SAVED_SIZE := 18
 const CREW_SIZE := 19
 # What the crew chief says of each mark, and of each advice.
 const SIGHT_WORDS := {
-	"bog": "The revs sag from %d m, the boost falling with them: the engine bogs.",
+	"bog": "The revs sag from %d m: the engine bogs.",
 	"drowned": "White smoke from %d m: the water drowns the burn.",
-	"governor": "At the governor from %d m, the wheels spinning: revs to spare.",
+	"governor": "At the governor from %d m: revs to spare.",
 }
 const ADVICE_WORDS := {
 	"low_end": "Try the fuel curve towards the low end.",
