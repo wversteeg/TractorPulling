@@ -1,0 +1,91 @@
+# Plan: engine wear, breakage and maintenance (Supersport 4.5 t first)
+
+Status: draft, waiting for the owner's approval.
+Remove this file once it is built (or move what is left to
+`docs/future_improvements.md`).
+
+## Why
+
+The Supersport 4.5 t is now a 3.6 t with more power. Its lesson is tuning
+during an event (`supersport_4500.md`); reliability puts a price on that
+tuning: an aggressive pit-board setting pulls further but wears the
+engine, and a worn engine can break. Between events the player decides
+how much maintenance to pay for. Pro Stock (open rpm) and Super Stock
+(turbo stages, water) build on the same model later.
+
+## The model (core, `tp::engine::Wear`, plain data)
+
+- **Stress per pull**, from what the run did, not from the knobs
+  directly, so the data log shows where it came from:
+  - revs above the rated speed (time above, how far above);
+  - cylinder pressure, from torque at boost above the engine's design
+    boost (the turbo and fuel settings);
+  - exhaust temperature, from charge air temperature and fuel (the
+    charge-air model already gives the charge temperature; a simple
+    exhaust-temperature estimate on top);
+  - water: too little at high boost costs, more costs power instead.
+- **Wear** 0 (fresh) to 1 (worn out), summed over pulls (stress ×
+  a per-engine durability, from the engine's data). Each run's stress is
+  deterministic.
+- **Breakage** at the end of each pull: a chance from wear and that
+  pull's stress, drawn from the event's seeded random stream (replays and
+  hashes stay exact). A break ends the pull where the tractor stands
+  (as in a real pull) and the tractor is out of the event. The part that
+  broke is named (head gasket, piston, turbo, rod) by which stress was
+  highest.
+- **Mid-pull failure** (the engine dies on the track): later, if wanted;
+  first only after the pull.
+
+## Maintenance (garage, between events)
+
+Stages, each dearer and taking off more wear, never all of it:
+
+| Stage | Takes off (of the wear) | Cost (4.5 t, game euros) |
+|---|---|---|
+| Oil and filters | 15 % | low |
+| Valves and injectors | 35 % | medium |
+| Head off: gaskets, liners | 60 % | high |
+| Overhaul: bearings, rings, pistons | 85 % | very high |
+
+Only one stage per event break. A **full reset** comes only from
+repairing a breakage (a rebuild of the broken engine, costly) or buying
+a **new engine** (dearest). Costs and shares in `data/garages/`.
+
+## What the player sees
+
+- Garage: an engine-health bar (wear), the maintenance stages with their
+  cost and effect, and after a breakage the rebuild or a new engine.
+- Pit board: next to each setting, its risk (low / medium / high) for the
+  next pull, from the stress that setting would add.
+- Data log: the stress per section (revs, boost, charge and exhaust
+  temperature), so the player sees what wore it.
+- Result screen: wear before and after the pull; on a breakage, what
+  broke.
+
+## Rivals
+
+Rivals wear and break by the same model (shared physics, R-rules): a
+rival's driver style sets how aggressive its settings are. A few
+breakages per season at the top level, fewer at promo. The field's
+spread and the RivalDifficulty expectations are rechecked.
+
+## Steps (one PR each)
+
+1. Core: `Wear`, stress from a run, breakage draw; engine data
+   (durability, rated stress limits); unit tests (monotonic in revs,
+   boost, temperature; deterministic draw).
+2. Event and season: wear carried across pulls and events, breakage
+   ends the event for that tractor; rivals' wear; hashes re-pinned.
+3. Garage: maintenance stages, rebuild and new engine; career save.
+4. Game: health bar, risk on the pit board, stress in the data log,
+   breakage on the result screen; `flow_test.gd`.
+5. Balance: a season's breakages and money; requirements and docs.
+
+## Open questions
+
+1. Should a breakage end only that pull (it counts as stopped there) and
+   the event for that tractor, as proposed, or only the pull?
+2. Maintenance once per event break, or as often as the player pays?
+3. Wear shown as a number (percent) or only as a bar with colours?
+4. Later classes: Pro Stock's open rev limit uses the same model (revs
+   the main stress); Super Stock adds turbo stages and water. Agreed?
