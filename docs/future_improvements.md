@@ -777,6 +777,10 @@ step 4a):
 - **Water and the track:** a fixed flow is right at one engine speed, so
   the right water follows the turbo and the governor more than the track;
   a track's day (the air's temperature, its humidity) could move it.
+- **Water at low boost:** water the air cannot evaporate below
+  `water_cooling_max_k`'s worth (at low boost, where the compressor heats
+  the air less) stays liquid uncounted; only water past saturation drowns
+  the burn. The pump's flow falls with the boost, so it is little there.
 - **A fuel curve's shape:** a straight tilt across the working band; a
   map with more points (a torque rise, a flat top) is left out.
 

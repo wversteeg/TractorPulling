@@ -374,6 +374,12 @@ ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double water_
     const double dry_out_k = c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
     const double evaporating_k =
         water_per_air * kWaterEvaporation_j_per_kg / kAirHeatCapacity_j_per_kg_k;
+    // Only water past what saturates the air drowns the burn. At low boost,
+    // where the compressor heats the air by less than water_cooling_max_k,
+    // part of the water below that stays liquid too; it is not counted: the
+    // pump's flow falls with the boost (water_per_air), so it is little
+    // there, and the burn at low boost is not where a pull is won or lost (a
+    // simplification, docs/future_improvements.md).
     const double excess_per_air = std::max(water_per_air - saturated_per_air(c), 0.0);
     const double out_k = dry_out_k - std::min(evaporating_k, water_cooling_k(c, dry_out_k));
     const double effectiveness =
@@ -519,7 +525,7 @@ Prediction predict(const State& state, const Params& params, double throttle,
             c, isentropic, water_per_air(c, p.boost_next, pressure_ratio, omega_rad_s),
             state.cooler_core_k);
         // The curve's own charge air: the core at the ambient temperature,
-        // all the water that evaporates (water_share 1).
+        // all the water that evaporates (the right water).
         const double dry_out_k =
             c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
         const double nominal_out_k = dry_out_k - water_cooling_k(c, dry_out_k);
