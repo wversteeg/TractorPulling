@@ -41,6 +41,7 @@ const TRACES := {
 	"boost_bar": {"label": "Boost", "colour": GarageArt.ORANGE, "unit": "bar"},
 	"charge_c": {"label": "Charge air", "colour": GarageArt.RED, "unit": "°C"},
 	"gear": {"label": "Gear", "colour": GarageArt.ORANGE, "unit": ""},
+	"wear_pct": {"label": "Engine wear", "colour": GarageArt.RED, "unit": "% of life"},
 }
 # The pages: the traces on the left axis, and on the right.
 const PAGES := [
@@ -49,6 +50,10 @@ const PAGES := [
 	{"name": "Weight", "left": ["front_pct", "rear_pct", "bar_pct"], "right": ["pitch_deg"]},
 	{"name": "Turbo", "left": ["boost_bar"], "right": ["charge_c"]},
 	{"name": "Driver", "left": ["throttle_pct", "clutch_pct"], "right": ["gear"]},
+	# The wear the pull has added so far: where it climbs, the revs (or the
+	# boost and the heat on the Turbo page) wore the engine. Only for an
+	# engine that wears (shown()).
+	{"name": "Wear", "left": ["rpm"], "right": ["wear_pct"], "wears": true},
 ]
 
 var page := 0
@@ -82,6 +87,12 @@ func show_page(index: int) -> void:
 func set_by_time(on: bool) -> void:
 	by_time = on
 	queue_redraw()
+
+
+# Whether page `index` has anything to show for `data`: the Wear page only
+# for an engine that wears.
+static func shown(index: int, data: Dictionary) -> bool:
+	return not (PAGES[index] as Dictionary).get("wears", false) or bool(data.get("engine_wears", false))
 
 
 # How many samples the log has.
@@ -136,6 +147,8 @@ static func _value(data: Dictionary, trace: String, i: int, weight_n: float) -> 
 			return k - ZERO_CELSIUS_K if k > 0.0 else 0.0
 		"gear":
 			return float((data["gear"] as PackedInt32Array)[i])
+		"wear_pct":
+			return (data["pull_wear"][i] if data.has("pull_wear") else 0.0) * PERCENT
 	return 0.0
 
 
@@ -154,7 +167,9 @@ func reading() -> String:
 	var p: Dictionary = PAGES[page]
 	for trace: String in (p["left"] as Array) + (p["right"] as Array):
 		var t: Dictionary = TRACES[trace]
-		parts.append(("%s %.0f %s" % [t["label"], values(_log, trace)[i], t["unit"]]).strip_edges())
+		var v := values(_log, trace)[i]
+		parts.append(("%s %s %s" % [t["label"], "%.0f" % v if absf(v) >= 10.0 else "%.1f" % v,
+				t["unit"]]).strip_edges())
 	return " · ".join(parts)
 
 

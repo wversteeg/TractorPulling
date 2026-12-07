@@ -28,7 +28,9 @@ const ENDINGS := {
 	"timed_out": "Time is up",
 	"out_of_bounds": "Out of bounds: a tire touched the chalk line",
 }
-const RESULT_SIZE := Vector2(960.0, 560.0)
+const RESULT_SIZE := Vector2(960.0, 600.0)
+const ENGINE_BAR_SIZE := Vector2(260.0, 18.0)
+const ENGINE_SIZE := 22
 const SAVE_SIZE := Vector2(90.0, 90.0)
 const SAVE_ICON_FONT_SIZE := 56
 const SAVED_SIZE := 18
@@ -50,6 +52,11 @@ var _ending: Label
 var _speed: Label
 var _verdict: Label
 var _saved: Label
+# The engine at an event, where it wears: its health after the pull (the
+# bar, before it pale), and what broke, if anything.
+var engine_row := HBoxContainer.new()
+var engine_bar := WearBar.new()
+var engine_words: Label
 
 
 func _init() -> void:
@@ -64,6 +71,20 @@ func _ready() -> void:
 	_ending = add_line(ENDING_SIZE)
 	_speed = add_line(LINE_SIZE - 4, GarageArt.DIM)
 	_verdict = add_line(LINE_SIZE)
+	engine_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	engine_row.add_theme_constant_override("separation", 14)
+	var heading := Label.new()
+	heading.text = "Engine"
+	heading.add_theme_font_size_override("font_size", ENGINE_SIZE)
+	heading.add_theme_color_override("font_color", GarageArt.DIM)
+	engine_row.add_child(heading)
+	engine_bar.custom_minimum_size = ENGINE_BAR_SIZE
+	engine_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	engine_row.add_child(engine_bar)
+	engine_words = Label.new()
+	engine_words.add_theme_font_size_override("font_size", ENGINE_SIZE)
+	engine_row.add_child(engine_words)
+	add_item(engine_row)
 	_saved = add_line(SAVED_SIZE, GarageArt.DIM)
 	var row := add_button_row()
 	again_button = add_button(row, "Again", "restart")
@@ -105,6 +126,7 @@ func show_result(title: String, result: Dictionary, entry: Dictionary,
 		_verdict.text = "You " + verdict
 	else:
 		_verdict.text = "" if verdict.is_empty() else "The sled operator: " + verdict
+	_show_engine(entry)
 	var practice := entry.is_empty()
 	again_button.visible = practice
 	menu_button.visible = practice
@@ -113,6 +135,32 @@ func show_result(title: String, result: Dictionary, entry: Dictionary,
 	log_button.visible = can_log
 	save_button.visible = not can_log
 	_saved.text = ""
+
+
+# The engine's line for an event's pull: hidden for a practice pull and an
+# engine that does not wear.
+func _show_engine(entry: Dictionary) -> void:
+	var broke := String(entry.get("breakage", ""))
+	var before := float(entry.get("wear_before", 0.0))
+	var after := float(entry.get("wear_after", 0.0))
+	engine_row.visible = entry.has("wear_before") and (before > 0.0 or after > 0.0
+			or not broke.is_empty())
+	engine_bar.wear = 1.0 if not broke.is_empty() else after
+	engine_bar.preview = before
+	engine_words.text = engine_text(entry)
+	engine_words.add_theme_color_override("font_color",
+			GarageArt.TEXT if broke.is_empty() else ENDING_COLOUR)
+
+
+# What the pull did to the engine: its health before and after, or what
+# broke.
+static func engine_text(entry: Dictionary) -> String:
+	var broke := String(entry.get("breakage", ""))
+	if not broke.is_empty():
+		return "The %s broke: rebuilt before your next pull" % broke
+	var before := WearBar.words(float(entry.get("wear_before", 0.0)))
+	var after := WearBar.words(float(entry.get("wear_after", 0.0)))
+	return after if before == after else "%s → %s" % [before, after]
 
 
 # How the run ended (TractorPullRun.get_result()): a full pull, as the run

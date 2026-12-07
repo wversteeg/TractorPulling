@@ -9,6 +9,9 @@
 #   dyno chart of what the next level adds (DynoChart).
 # - A choice's screen: the alternatives side by side, the fitted one picked
 #   out; an owned one fits for nothing, one not owned shows its price.
+# - The engine's maintenance, where the garage maintains engines: the
+#   engine's health (WearBar), the stages with what they take off and
+#   cost, and a new engine.
 #
 # The game asks the extension (TractorPullEvent.get_garage()), which holds
 # the money and the class's rules. During an event, once the player has
@@ -20,10 +23,13 @@ signal buy_requested(index: int)
 # Alternative `alternative` of choice `choice`: to buy (and fit) or to fit.
 signal choice_requested(choice: int, alternative: int)
 signal done
+# Maintenance up to stage `stage`, or a new engine.
+signal maintain_requested(stage: int)
+signal new_engine_requested
 # The paint shop (DealerScreen), from the workshop.
 signal paint_shop_requested
 
-enum View { WORKSHOP, UPGRADE, CHOICE }
+enum View { WORKSHOP, UPGRADE, CHOICE, ENGINE }
 
 const STAGE := Vector2(1280.0, 720.0)
 const BACKGROUND := Color(0.06, 0.07, 0.09, 0.985)
@@ -79,6 +85,11 @@ var upgrade_pins: Array[PartPin] = []
 var choice_pins: Array[PartPin] = []
 # The choice screen's buttons, one per alternative.
 var alternative_buttons: Array[TouchButton] = []
+# The workshop's engine card's button, and the maintenance view's: one per
+# stage, and the new engine.
+var maintenance_button: TouchButton
+var stage_buttons: Array[TouchButton] = []
+var new_engine_button: TouchButton
 
 var _garage: Dictionary = {}
 var _message := ""
@@ -86,6 +97,14 @@ var _stage := Control.new()
 var _workshop := Control.new()
 var _part := Control.new()
 var _choice := Control.new()
+var _engine := Control.new()
+var _engine_card: Panel
+var _card_bar := WearBar.new()
+var _card_words: Label
+var _health_bar := WearBar.new()
+var _health_words: Label
+var _stages_box := Control.new()
+var _rebuild_note: Label
 var _title: Label
 var _subtitle: Label
 var _money: Label
@@ -122,13 +141,14 @@ func _ready() -> void:
 	_stage.offset_top = -STAGE.y / 2.0
 	_stage.offset_bottom = STAGE.y / 2.0
 	add_child(_stage)
-	for control: Control in [_workshop, _part, _choice]:
+	for control: Control in [_workshop, _part, _choice, _engine]:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		control.size = STAGE
 		_stage.add_child(control)
 	_build_top_bar()
 	_build_workshop()
 	_build_part()
+	_build_engine()
 	_status = _label(_stage, Rect2(28, 676, 1000, 30), LINE_SIZE, GarageArt.DIM)
 
 
@@ -161,6 +181,12 @@ func open_choice(index: int) -> void:
 	_show_view()
 
 
+func open_engine() -> void:
+	view = View.ENGINE
+	_message = ""
+	_show_view()
+
+
 # Lets go of any finger on the buttons, as when the screen is hidden.
 func release_buttons() -> void:
 	for button in find_children("*", "TouchButton", true, false):
@@ -181,6 +207,7 @@ func _show_view() -> void:
 	_workshop.visible = view == View.WORKSHOP
 	_part.visible = view == View.UPGRADE
 	_choice.visible = view == View.CHOICE
+	_engine.visible = view == View.ENGINE
 	back_button.visible = view != View.WORKSHOP
 	done_button.visible = view == View.WORKSHOP
 	paint_shop_button.visible = view == View.WORKSHOP and has_paint_shop
@@ -192,6 +219,8 @@ func _show_view() -> void:
 			_show_upgrade()
 		View.CHOICE:
 			_show_choice()
+		View.ENGINE:
+			_show_engine()
 	_icon.queue_redraw()
 	if not _message.is_empty():
 		_status.text = _message
@@ -252,6 +281,15 @@ func _build_workshop() -> void:
 	paint_shop_button.rounded = true
 	paint_shop_button.icon = "paint"
 	paint_shop_button.tapped.connect(func() -> void: paint_shop_requested.emit())
+	_engine_card = _panel(_workshop, Rect2(1030, 422, 222, 236), GarageArt.PANEL, CORNER)
+	_label(_engine_card, Rect2(16, 12, 190, 20), 13, GarageArt.DIM).text = "ENGINE HEALTH"
+	_card_bar.position = Vector2(16, 42)
+	_card_bar.size = Vector2(190, 16)
+	_engine_card.add_child(_card_bar)
+	_card_words = _label(_engine_card, Rect2(16, 66, 190, 36), 24, GarageArt.TEXT)
+	maintenance_button = _button(_engine_card, "Maintenance", Rect2(16, 156, 190, 64), 22)
+	maintenance_button.rounded = true
+	maintenance_button.tapped.connect(open_engine)
 
 
 func _build_part() -> void:
@@ -291,6 +329,28 @@ func _build_part() -> void:
 	_line.position = Vector2(0, 30)
 	_line.size = Vector2(1224, 226)
 	line_panel.add_child(_line)
+
+
+func _build_engine() -> void:
+	var left := _panel(_engine, Rect2(28, 84, 610, 572), GarageArt.PANEL, CORNER)
+	_label(left, Rect2(20, 14, 400, 20), 13, GarageArt.DIM).text = "ENGINE HEALTH"
+	_health_bar.position = Vector2(20, 50)
+	_health_bar.size = Vector2(570, 30)
+	left.add_child(_health_bar)
+	_health_words = _label(left, Rect2(20, 94, 570, 44), BIG_SIZE, GarageArt.TEXT)
+	var about := _label(left, Rect2(20, 156, 570, 300), 18, GarageArt.DIM)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.text = ("Every pull wears the engine: long at full load, revs above what it is "
+			+ "built for, boost above its limit and hot charge air wear it most. The data "
+			+ "log's Wear page shows where. The more worn, the likelier a pull breaks it.\n\n"
+			+ "Each stage includes the ones before it and takes off a share of the wear, "
+			+ "never all of it: only a rebuild after a breakage or a new engine is fresh.")
+	_rebuild_note = _label(left, Rect2(20, 500, 570, 60), 16, GarageArt.ORANGE_LIGHT)
+	_rebuild_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_stages_box.position = Vector2(660, 84)
+	_stages_box.size = Vector2(592, 572)
+	_stages_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_engine.add_child(_stages_box)
 
 
 # ---------------------------------------------------------------- views
@@ -350,6 +410,10 @@ func _show_workshop() -> void:
 		var index := c
 		pin.tapped.connect(func() -> void: open_choice(index))
 		choice_pins.append(pin)
+	var engine: Dictionary = _garage.get("engine", {})
+	_engine_card.visible = not engine.is_empty()
+	_card_bar.wear = float(engine.get("wear", 0.0))
+	_card_words.text = WearBar.words(_card_bar.wear)
 	_power.text = "%d hp" % roundi(float(_garage.get("power_hp", 0.0)))
 	var share := _bought_share(upgrades, choices)
 	_bought.text = "%d %%" % roundi(share * 100.0)
@@ -503,6 +567,49 @@ func _show_choice() -> void:
 		var at := Vector2i(view_index, a)
 		button.tapped.connect(func() -> void: choice_requested.emit(at.x, at.y))
 		alternative_buttons.append(button)
+
+
+func _show_engine() -> void:
+	var engine: Dictionary = _garage.get("engine", {})
+	if engine.is_empty():
+		show_workshop()
+		return
+	_icon_part = "engine"
+	_title.text = "MAINTENANCE"
+	var wear := float(engine.get("wear", 0.0))
+	var can := bool(engine.get("can_maintain", false))
+	_subtitle.text = "Between events, as often as you pay for it" if can \
+			else "Between events only: the engine runs as it is until this event is over"
+	_health_bar.wear = wear
+	_health_words.text = WearBar.words(wear)
+	_rebuild_note.text = "A broken engine is rebuilt at the track before its next pull: %s." \
+			% euros(int(engine.get("rebuild_cost_eur", 0)))
+	for child in _stages_box.get_children():
+		child.queue_free()
+	stage_buttons.clear()
+	var money := int(_garage.get("money_eur", 0))
+	var stages: Array = engine.get("stages", [])
+	var y := 0.0
+	for i in stages.size():
+		var stage: Dictionary = stages[i]
+		var cost := int(stage["cost_eur"])
+		var button := _button(_stages_box, "%s  ·  %s" % [stage["name"], euros(cost)],
+				Rect2(0, y, 592, 70), 22)
+		button.disabled = not can or wear <= 0.0 or cost > money
+		var at := i
+		button.tapped.connect(func() -> void: maintain_requested.emit(at))
+		stage_buttons.append(button)
+		var note := _label(_stages_box, Rect2(8, y + 74, 584, 22), 15, GarageArt.DIM)
+		note.text = "takes off %d %% of the wear%s" % [roundi(float(stage["takes_off"]) * 100.0),
+				"" if i == 0 else ", with the stages above"]
+		y += 106.0
+	var engine_cost := int(engine.get("new_engine_cost_eur", 0))
+	new_engine_button = _button(_stages_box, "New engine  ·  %s" % euros(engine_cost),
+			Rect2(0, y + 10, 592, 70), 22)
+	new_engine_button.disabled = not can or wear <= 0.0 or engine_cost > money
+	new_engine_button.tapped.connect(func() -> void: new_engine_requested.emit())
+	var fresh := _label(_stages_box, Rect2(8, y + 84, 584, 22), 15, GarageArt.DIM)
+	fresh.text = "fresh: no wear at all"
 
 
 # ---------------------------------------------------------------- helpers

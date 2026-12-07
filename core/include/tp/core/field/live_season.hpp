@@ -117,6 +117,10 @@ public:
     /// Whether the player may change their tractor (the garage): between
     /// events, and in an event until their first pull, not after it.
     [[nodiscard]] bool player_may_change_tractor() const noexcept;
+    /// Whether no event is being pulled or waits to be scored: the
+    /// player's engine may then be maintained (garage::maintain), as the
+    /// next event starts from the career's wear.
+    [[nodiscard]] bool between_events() const noexcept { return scored_; }
     /// Scores the next event as pulled earlier, from its standings (a saved
     /// season's: each of the field's pullers once and each of the event's
     /// guests once, marked as guests, places 1 to their number), without

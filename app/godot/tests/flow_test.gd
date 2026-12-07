@@ -300,6 +300,10 @@ func _check_log(result: ResultScreen) -> void:
 		spun = spun or wheels[i] > ground[i] + 1.0
 	_expect(spun, "the wheels turn faster than the ground at times")
 	for i in LogChart.PAGES.size():
+		if not LogChart.shown(i, data):
+			_expect(not screen.page_buttons[i].visible and not bool(data.get("engine_wears", true)),
+					"the Wear page only for an engine that wears")
+			continue
 		_tap(screen.page_buttons[i])
 		await _frames(1)
 		_expect(screen.chart.page == i and screen.page_buttons[i].selected, "the log's page %d" % i)
@@ -322,10 +326,10 @@ func _check_log(result: ResultScreen) -> void:
 			"rear_axle_load_n": PackedFloat32Array([9000.0]),
 			"wheelie_bar_load_n": PackedFloat32Array([0.0]), "pitch_rad": PackedFloat32Array([PI / 36.0]),
 			"throttle": PackedFloat32Array([0.8]), "clutch_pedal": PackedFloat32Array([0.25]),
-			"tractor_weight_n": 10000.0}
+			"pull_wear": PackedFloat32Array([0.012]), "tractor_weight_n": 10000.0}
 	var expected := {"wheel_kmh": 72.0, "ground_kmh": 36.0, "slip_pct": 50.0, "rpm": 3000.0,
 			"engine_hp": 1000.0, "boost_bar": 3.0, "front_pct": 10.0, "rear_pct": 90.0,
-			"pitch_deg": 5.0, "throttle_pct": 80.0, "clutch_pct": 75.0}
+			"pitch_deg": 5.0, "throttle_pct": 80.0, "clutch_pct": 75.0, "wear_pct": 1.2}
 	for trace: String in expected:
 		var got: float = LogChart.values(one, trace)[0]
 		_expect(absf(got - float(expected[trace])) < 0.01 * maxf(1.0, absf(float(expected[trace]))),
@@ -517,6 +521,7 @@ func _play() -> void:
 	_expect(garage.view == GarageScreen.View.WORKSHOP and garage.upgrade_pins[0].complete,
 			"back in the workshop, the powershift complete")
 	await _check_garage_choice(event, garage)
+	await _check_garage_engine(event, garage)
 	await _check_board_scrolls(_pull.get("board"))
 	_check_officials_flags(_pull.get("venue_view"))
 	garage.show_garage(event.get_garage())
@@ -910,6 +915,47 @@ func _check_garage_choice(event: TractorPullEvent, garage: GarageScreen) -> void
 	advice["owned"] = true
 	_expect(GarageScreen.crew_advice({"advice": advice})
 			== "Crew chief: with the puller tires, fit the middle final drive.", "advice, owned")
+
+
+# The engine's health and maintenance: no card where the garage does not
+# maintain engines (the practice class); where it does, the card's bar
+# and the maintenance view, each stage priced and greyed when it cannot be
+# paid. The result's engine line in words.
+func _check_garage_engine(event: TractorPullEvent, garage: GarageScreen) -> void:
+	garage.show_garage(event.get_garage())
+	garage.show_workshop()
+	await _frames(1)
+	_expect(not garage.maintenance_button.is_visible_in_tree(), "no maintenance in the practice class")
+	var worn := event.get_garage()
+	worn["money_eur"] = 1000
+	worn["engine"] = {"wears": true, "wear": 0.4, "can_maintain": true,
+			"stages": [{"name": "Oil and filters", "takes_off": 0.15, "cost_eur": 400},
+					{"name": "Valves and injectors", "takes_off": 0.35, "cost_eur": 1200}],
+			"rebuild_cost_eur": 9000, "new_engine_cost_eur": 18000}
+	garage.show_garage(worn)
+	await _frames(1)
+	_expect(garage.maintenance_button.is_visible_in_tree(), "the engine's card")
+	_tap(garage.maintenance_button)
+	await _frames(2)
+	var stages := garage.stage_buttons
+	_expect(garage.view == GarageScreen.View.ENGINE and stages.size() == 2
+			and not stages[0].disabled and stages[1].disabled and garage.new_engine_button.disabled,
+			"the stages, the dearer ones out of reach")
+	await _shot("1e_garage_engine")
+	worn["engine"]["can_maintain"] = false
+	garage.show_garage(worn)
+	await _frames(1)
+	_expect(garage.stage_buttons[0].disabled, "no maintenance during an event")
+	garage.show_garage(event.get_garage())
+	_expect(garage.view == GarageScreen.View.WORKSHOP, "back to the workshop without an engine to maintain")
+	_expect(WearBar.words(0.0) == "Fresh" and WearBar.words(0.9) == "Worn out"
+			and WearBar.colour(0.0) == GarageArt.GREEN and WearBar.colour(1.0) == GarageArt.RED,
+			"the health in words and colours")
+	_expect(ResultScreen.engine_text({"wear_before": 0.05, "wear_after": 0.12, "breakage": ""})
+			== "Fresh → Good"
+			and ResultScreen.engine_text({"wear_before": 0.5, "wear_after": 0.0,
+					"breakage": "piston"}) == "The piston broke: rebuilt before your next pull",
+			"the result's engine line")
 
 
 # A title opened the level above (a save that says so: a season won, and

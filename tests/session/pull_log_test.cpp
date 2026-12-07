@@ -1,5 +1,6 @@
 #include "tp/core/session/pull_log.hpp"
 
+#include "tp/core/engine/wear.hpp"
 #include "tp/core/session/inspect.hpp"
 #include "tp/core/session/session.hpp"
 #include "tp/core/units/constants.hpp"
@@ -30,15 +31,15 @@ constexpr run::Rules kRules{.track_length_m = 100.0,
                             .full_pull_line_m = 100.0};
 constexpr int kMostSteps = 200000;
 
-Session make(const sled::Params& sled = sled::testing::reference_params()) {
-    std::optional<Session> session =
-        Session::create({.tractor = vehicle::testing::reference_params(),
-                         .sled = sled,
-                         .ground = track::testing::reference_params(),
-                         .rules = kRules,
-                         .layout = Layout::kPro,
-                         .easy = controls::testing::kReferenceEasy,
-                         .pro = controls::testing::kReferencePro});
+Session make(const sled::Params& sled = sled::testing::reference_params(),
+             const vehicle::Params& tractor = vehicle::testing::reference_params()) {
+    std::optional<Session> session = Session::create({.tractor = tractor,
+                                                      .sled = sled,
+                                                      .ground = track::testing::reference_params(),
+                                                      .rules = kRules,
+                                                      .layout = Layout::kPro,
+                                                      .easy = controls::testing::kReferenceEasy,
+                                                      .pro = controls::testing::kReferencePro});
     if (!session) {
         std::abort();
     }
@@ -138,6 +139,37 @@ TEST(PullLog, RecordsThePullAsItStood) {
         ++checked;
     }
     EXPECT_GT(checked, 100U);
+}
+
+// The pull's wear so far climbs from 0 to the wear the whole pull adds;
+// an engine that does not wear logs none.
+TEST(PullLog, LogsTheWearThePullAddsAsItGoes) {
+    vehicle::Params tractor = vehicle::testing::reference_params();
+    const engine::Durability durability{.wear_per_full_load_s = 0.001,
+                                        .rev_limit_rad_s = 100.0,
+                                        .wear_per_rev_share_s = 0.01,
+                                        .boost_limit_pa = 1.0e5,
+                                        .heat_limit_k = 330.0};
+    tractor.engine.durability = durability;
+    Session worn = make(sled::testing::reference_params(), tractor);
+    pull(worn);
+    const auto samples = worn.pull_log().samples();
+    ASSERT_FALSE(samples.empty());
+    ASSERT_TRUE(worn.result().has_value());
+    float before = 0.0F;
+    for (const LogSample& s : samples) {
+        EXPECT_GE(s.pull_wear, before) << s.time_s;
+        before = s.pull_wear;
+    }
+    EXPECT_GT(samples.back().pull_wear, 0.0F);
+    EXPECT_EQ(samples.back().pull_wear,
+              static_cast<float>(engine::wear_of(durability, worn.result()->stress)));
+
+    Session fresh = make();
+    pull(fresh);
+    for (const LogSample& s : fresh.pull_log().samples()) {
+        EXPECT_EQ(s.pull_wear, 0.0F);
+    }
 }
 
 // The log follows the pull's steps, not the frames: the same controls in

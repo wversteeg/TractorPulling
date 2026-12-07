@@ -741,6 +741,13 @@ for the big features; they are repeated at the end for completeness.
   second lets a new career keep the money there is; take them out, with
   "Start", before a release.
 
+- **The engine's risk per setting on the pit board.** The reliability plan
+  (`docs/plans/engine_reliability.md`) puts each engine setting's risk
+  (low, medium, high) next to it on the pit board. The pit board has no
+  engine settings yet (fuel curve, boost, water: the Supersport plan's step
+  4); until then it shows the engine's health only. Build the risk with the
+  settings, from the wear each step would add on the same pull.
+
 ## Roadmap features (from CLAUDE.md "Later")
 
 - Track changes: left and right differences, a lane that wears; pullers that

@@ -712,12 +712,16 @@ std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) n
     if (catalogue.maintenance.stage_count == 0) {
         return BuyError::kNoSuchUpgrade;
     }
+    double& wear = career.engine_wear.at(engine_slot(catalogue, career));
+    if (wear <= 0.0) {
+        return BuyError::kNotWorn;
+    }
     const std::int64_t cost_eur = catalogue.maintenance.new_engine_cost_eur;
     if (career.money_eur < cost_eur) {
         return BuyError::kNotEnoughMoney;
     }
     career.money_eur -= cost_eur;
-    career.engine_wear.at(engine_slot(catalogue, career)) = 0.0;
+    wear = 0.0;
     return std::nullopt;
 }
 

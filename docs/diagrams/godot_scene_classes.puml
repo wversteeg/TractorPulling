@@ -346,21 +346,26 @@ package "GDScript (app/godot/scripts)" {
     +time_s : float
   }
   class GarageScreen {
-    the workshop, a part's screen, a choice's screen
+    the workshop, a part's screen, a choice's screen,
+    the engine's maintenance
     +event : TractorPullEvent, for the dyno charts
-    +view : WORKSHOP, UPGRADE, CHOICE
+    +view : WORKSHOP, UPGRADE, CHOICE, ENGINE
     +upgrade_pins, choice_pins : Array[PartPin]
     +buy_button, back_button, done_button : TouchButton
     +alternative_buttons : Array[TouchButton]
     +paint_shop_button : TouchButton
+    +maintenance_button, new_engine_button : TouchButton
+    +stage_buttons : Array[TouchButton]
     +has_paint_shop : bool
     +show_garage(garage, message)
     +show_workshop()
     +open_upgrade(index)
     +open_choice(index)
+    +open_engine()
     +{static} euros(amount) : String
     ..signals..
     buy_requested(index), choice_requested(choice, alternative),
+    maintain_requested(stage), new_engine_requested,
     paint_shop_requested, done
   }
   class TractorSketch {
@@ -381,6 +386,12 @@ package "GDScript (app/godot/scripts)" {
   class LevelLine {
     a part's levels on one line (tires as treads)
     +show_levels(labels, costs, level, treads, counts)
+  }
+  class WearBar {
+    the engine's health: green to red, no number
+    +wear, preview : float
+    +{static} colour(wear) : Color
+    +{static} words(wear) : String
   }
   class DynoChart {
     power against engine speed
@@ -423,6 +434,7 @@ package "GDScript (app/godot/scripts)" {
     +open_track()
     +close_track()
     +show_values(tuning)
+    +show_engine(wear, wears)
     +start_y_m() : float
     +tip_text() : String : the crew chief: track, gear, hitch
     +release_sliders()
@@ -461,8 +473,10 @@ package "GDScript (app/godot/scripts)" {
     +again_button, menu_button : TouchButton
     +continue_button, replay_button, log_button : TouchButton
     +save_button : TouchButton, a floppy disk, without a logger
+    +engine_row : HBoxContainer, the engine before\n  and after, or what broke
     +show_result(title, result, entry, can_replay, can_log)
     +show_saved(where)
+    +{static} engine_text(entry) : String
     ..signals..
     again_requested, menu_requested,
     continue_requested, replay_requested, log_requested,
@@ -493,6 +507,7 @@ package "GDScript (app/godot/scripts)" {
     +reading() : String, every trace at the finger
     +{static} sample_count(data) : int
     +{static} values(data, trace) : PackedFloat32Array, in its unit
+    +{static} shown(index, data) : bool, Wear only where it wears
   }
   class PullReplay {
     +record(snapshot, delta)
@@ -633,6 +648,10 @@ GarageScreen *-- TractorSketch : the workshop
 GarageScreen *-- PartPin : a pin per part
 GarageScreen *-- LevelLine
 GarageScreen *-- DynoChart
+GarageScreen *-- WearBar : the engine's health
+SetupScreen *-- WearBar
+ResultScreen *-- WearBar
+Control <|-- WearBar
 TouchButton <|-- PartPin
 GarageScreen ..> GarageArt
 Pull ..> GameSettings : read at the start,\nwritten on a change

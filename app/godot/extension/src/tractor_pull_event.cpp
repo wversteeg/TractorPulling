@@ -140,6 +140,36 @@ godot::Dictionary dyno(const engine::Params& engine) {
     return out;
 }
 
+const char* breakage_name(engine::Breakage breakage) {
+    switch (breakage) {
+        case engine::Breakage::kNone:
+            return "";
+        case engine::Breakage::kBearings:
+            return "bearings";
+        case engine::Breakage::kRod:
+            return "connecting rod";
+        case engine::Breakage::kHeadGasket:
+            return "head gasket";
+        case engine::Breakage::kPiston:
+            return "piston";
+    }
+    return "";
+}
+
+godot::String maintenance_error(garage::BuyError error) {
+    switch (error) {
+        case garage::BuyError::kNotEnoughMoney:
+            return "not enough money";
+        case garage::BuyError::kNotWorn:
+            return "not worn";
+        case garage::BuyError::kNoSuchUpgrade:
+        case garage::BuyError::kTopLevel:
+        case garage::BuyError::kOwned:
+            break;
+    }
+    return "no such stage";
+}
+
 const char* turn_name(field::LiveEvent::Turn turn) {
     switch (turn) {
         case field::LiveEvent::Turn::kRivals:
@@ -674,6 +704,8 @@ godot::Dictionary TractorPullEvent::get_event() const {
     // the pit board and its track screen: the ground as prepared, not the
     // hard and weak spots, which only the crew's report tells.
     out["track"] = track_info(round.track, event.full_pull_m());
+    out["engine_wear"] = event.wear().at(static_cast<std::size_t>(field::LiveSeason::kPlayer));
+    out["engine_wears"] = player_tractor().engine.durability.has_value();
     return out;
 }
 
@@ -783,6 +815,8 @@ godot::Dictionary TractorPullEvent::entry(const field::LogEntry& e, double line_
     out["steps"] = e.outcome.steps;
     out["full_pull_m"] = e.full_pull_m;
     out["moved_back"] = e.moved_back;
+    out["wear_after"] = e.wear_after;
+    out["breakage"] = breakage_name(e.breakage);
     return out;
 }
 
@@ -1011,8 +1045,12 @@ godot::Dictionary TractorPullEvent::record_pull(const godot::Ref<TractorPullRun>
         return {};
     }
     const double line_before_m = event.full_pull_m();
+    const double wear_before =
+        event.wear().at(static_cast<std::size_t>(field::LiveSeason::kPlayer));
     event.record_player(*result, session->current().gear);
-    return entry(event.log().back(), line_before_m);
+    godot::Dictionary out = entry(event.log().back(), line_before_m);
+    out["wear_before"] = wear_before;
+    return out;
 }
 
 godot::Dictionary TractorPullEvent::move_back() {
@@ -1171,7 +1209,68 @@ godot::Dictionary TractorPullEvent::get_garage() const {
     }
     out["advice"] = advice;
     out["power_hp"] = units::w_to_metric_hp(engine::max_net_power_w(player_tractor().engine));
+    out["engine"] = engine_health();
     return out;
+}
+
+double TractorPullEvent::player_engine_wear() const {
+    if (!season_ || !definition_ || !career_) {
+        return 0.0;
+    }
+    // During an event the engine wears pull by pull; the career has it
+    // again once the event is scored.
+    if (!season_->between_events() && season_->event() != nullptr) {
+        return season_->event()->wear().at(static_cast<std::size_t>(field::LiveSeason::kPlayer));
+    }
+    return garage::engine_wear(definition_->garage.catalogue, *career_);
+}
+
+godot::Dictionary TractorPullEvent::engine_health() const {
+    godot::Dictionary out;
+    const garage::Maintenance& maintenance = definition_->garage.catalogue.maintenance;
+    if (maintenance.stage_count == 0) {
+        return out;
+    }
+    out["wears"] = player_tractor().engine.durability.has_value();
+    out["wear"] = player_engine_wear();
+    out["can_maintain"] = season_->between_events();
+    godot::Array stages;
+    for (std::size_t i = 0; i < maintenance.stage_count; ++i) {
+        const garage::MaintenanceStage& stage = maintenance.stages.at(i);
+        godot::Dictionary line;
+        line["name"] = to_godot(definition_->garage.stage_names.at(i));
+        line["takes_off"] = stage.takes_off;
+        line["cost_eur"] = stage.cost_eur;
+        stages.push_back(line);
+    }
+    out["stages"] = stages;
+    out["rebuild_cost_eur"] = maintenance.rebuild_cost_eur;
+    out["new_engine_cost_eur"] = maintenance.new_engine_cost_eur;
+    return out;
+}
+
+godot::String TractorPullEvent::maintain(std::int64_t stage) {
+    if (!season_ || !definition_ || !career_ || stage < 0) {
+        return "no such stage";
+    }
+    if (!season_->between_events()) {
+        return "not during an event";
+    }
+    const std::optional<garage::BuyError> error =
+        garage::maintain(*career_, definition_->garage.catalogue, static_cast<std::size_t>(stage));
+    return error ? maintenance_error(*error) : godot::String{};
+}
+
+godot::String TractorPullEvent::new_engine() {
+    if (!season_ || !definition_ || !career_) {
+        return "no such stage";
+    }
+    if (!season_->between_events()) {
+        return "not during an event";
+    }
+    const std::optional<garage::BuyError> error =
+        garage::new_engine(*career_, definition_->garage.catalogue);
+    return error ? maintenance_error(*error) : godot::String{};
 }
 
 godot::Dictionary TractorPullEvent::get_upgrade_dyno(std::int64_t index) const {
@@ -1451,6 +1550,8 @@ void TractorPullEvent::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_event_prize"), &TractorPullEvent::get_event_prize);
     ClassDB::bind_method(D_METHOD("get_garage"), &TractorPullEvent::get_garage);
     ClassDB::bind_method(D_METHOD("buy_upgrade", "index"), &TractorPullEvent::buy_upgrade);
+    ClassDB::bind_method(D_METHOD("maintain", "stage"), &TractorPullEvent::maintain);
+    ClassDB::bind_method(D_METHOD("new_engine"), &TractorPullEvent::new_engine);
     ClassDB::bind_method(D_METHOD("get_upgrade_dyno", "index"),
                          &TractorPullEvent::get_upgrade_dyno);
     ClassDB::bind_method(D_METHOD("get_choice_dynos", "choice"),

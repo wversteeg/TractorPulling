@@ -68,7 +68,7 @@ package "tp::session" {
     +time_s, pulled_m : float
     +ground_speed_m_s, wheel_speed_m_s, slip_ratio : float
     +engine_omega_rad_s, engine_power_w, boost_pa : float
-    +charge_air_k : float
+    +charge_air_k, pull_wear : float
     +chain_tension_n, drawbar_power_w : float
     +front_axle_load_n, rear_axle_load_n, wheelie_bar_load_n : float
     +pitch_rad, throttle, clutch_pedal : float

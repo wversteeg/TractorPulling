@@ -34,6 +34,10 @@ struct LogSample {
     /// The charge air behind the intercooler [K]: 0 for an engine without
     /// a charge air model (engine::ChargeAir).
     float charge_air_k = 0.0F;
+    /// The wear the pull has added to the engine so far, of its life (0 to
+    /// 1; engine::wear_of the stress so far): its slope shows where the
+    /// pull wore it. 0 for an engine that does not wear.
+    float pull_wear = 0.0F;
     /// The pull on the chain [N], and that times the sled's speed: the
     /// power that moves the sled [W].
     float chain_tension_n = 0.0F;
