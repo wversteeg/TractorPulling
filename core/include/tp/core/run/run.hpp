@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tp/core/engine/wear.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/vehicle/vehicle.hpp"
 
@@ -62,6 +63,9 @@ struct Result {
     double distance_m = 0.0;
     double time_s = 0.0;
     double top_speed_m_s = 0.0;
+    /// What the pull asked of the engine beyond its limits (engine wear);
+    /// empty for an engine that does not wear.
+    engine::Stress stress{};
     /// Out of bounds: how far down the track the sled had pulled when the
     /// tire touched the line (the distance counts 0 m); 0 otherwise [m].
     double out_of_bounds_at_m = 0.0;
@@ -88,6 +92,8 @@ struct State {
     /// running sum of dt would drift.
     std::uint64_t steps = 0;
     double top_speed_m_s = 0.0;
+    /// Derived from the steps, so not in the hash, as the top speed.
+    engine::Stress stress{};
     std::optional<Result> result;
 };
 

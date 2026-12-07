@@ -1,5 +1,7 @@
 #include "tp/core/engine/engine.hpp"
 
+#include "tp/core/engine/wear.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -119,6 +121,12 @@ std::optional<ParamError> turbo_error(const Params& params) noexcept {
     }
     if (params.charge_air && !charge_air_valid(*params.charge_air, params)) {
         return ParamError::kChargeAirInvalid;
+    }
+    // Heat wear needs the charge air's temperature, which only the charge
+    // air model gives.
+    if (params.durability && (!valid(*params.durability) ||
+                              (!params.charge_air && params.durability->wear_per_k_s > 0.0))) {
+        return ParamError::kDurabilityInvalid;
     }
     return std::nullopt;
 }

@@ -43,10 +43,12 @@ data::Track track(const char* file) {
 
 // How the pull went: the ground speed averaged through the middle of the
 // track, and how long the sled took from first moving to 100 m (0 if it
-// stopped short).
+// stopped short), and the engine's stress.
 struct TopPull {
     double ground_kmh = 0.0;
     double to_the_line_s = 0.0;
+    /// What it asked of the engine (engine wear).
+    engine::Stress stress{};
 };
 
 constexpr double kDt_s = 0.001;
@@ -59,15 +61,14 @@ constexpr double kMiddleUntil_m = 60.0;
 // A top rival's tractor (the 8.36 l iced on the pulling final drive) on
 // a 6 bar turbo, in `gear`, as the reference driver drives it, pulling the
 // top level's sled on `on`.
-TopPull top_pull(const char* on, int gear) {
-    constexpr double kTopBoost_pa = 6.0e5;
+TopPull top_pull(const char* on, int gear, double boost_pa = 6.0e5) {
     const data::SeasonDefinition d = top_season();
     const data::EventDefinition& e = d.event;
     Puller puller = e.reference;
     EXPECT_TRUE(e.variation.alternate.has_value());
     puller.tractor = e.variation.alternate.value_or(puller.tractor);
     puller.driver.gear = gear;
-    const auto boosted = engine::with_boost_pressure(puller.tractor.engine, kTopBoost_pa);
+    const auto boosted = engine::with_boost_pressure(puller.tractor.engine, boost_pa);
     EXPECT_TRUE(boosted.has_value());
     puller.tractor.engine = boosted.value_or(puller.tractor.engine);
     const Venue venue = data::venue(e.sled, track(on));
@@ -104,6 +105,7 @@ TopPull top_pull(const char* on, int gear) {
     if (middle_steps > 0) {
         out.ground_kmh /= middle_steps;
     }
+    out.stress = state.result.value_or(run::Result{}).stress;
     return out;
 }
 
@@ -196,6 +198,27 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
         EXPECT_GT(pulled_m[1], pulled_m[0] + kGain_m) << day.track;
         EXPECT_GE(pulled_m[2], pulled_m[1]) << day.track;
     }
+}
+
+// Each bar more on the pit board wears the engine more: a 6 bar top pull
+// about 2 to 3.5 % of its life, a 7 bar one clearly more (docs/plans/
+// engine_reliability.md); the extra bar comes from the boost and the
+// charge air's heat, not the revs (the pulling governor holds them).
+TEST(SupersportRuns, MoreBoostWearsTheEngineMore) {
+    const data::SeasonDefinition d = top_season();
+    const std::optional<engine::Durability>& durability =
+        d.event.variation.alternate.value_or(d.event.reference.tractor).engine.durability;
+    ASSERT_TRUE(durability.has_value());
+    const engine::Durability& wears = durability.value_or(engine::Durability{});
+    const TopPull six = top_pull("ideal_clay_sand.toml", 6, 6.0e5);
+    const TopPull seven = top_pull("ideal_clay_sand.toml", 6, 7.0e5);
+    const double six_wear = engine::wear_of(wears, six.stress);
+    const double seven_wear = engine::wear_of(wears, seven.stress);
+    EXPECT_GT(six_wear, 0.02);
+    EXPECT_LT(six_wear, 0.035);
+    EXPECT_GT(seven_wear, six_wear * 1.3);
+    EXPECT_GT(seven.stress.boost_bar_s, six.stress.boost_bar_s);
+    EXPECT_GT(seven.stress.heat_k_s, six.stress.heat_k_s);
 }
 
 }  // namespace

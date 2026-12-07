@@ -116,8 +116,11 @@ bool touches_line(const pull::Model& model, const pull::State& state, const Rule
 }
 
 State start(const pull::Model& model) noexcept {
-    return State{
-        .pull = pull::initial_state(model), .steps = 0, .top_speed_m_s = 0.0, .result = {}};
+    return State{.pull = pull::initial_state(model),
+                 .steps = 0,
+                 .top_speed_m_s = 0.0,
+                 .stress = {},
+                 .result = {}};
 }
 
 pull::Output step(State& state, const pull::Model& model, const Rules& rules,
@@ -131,6 +134,8 @@ pull::Output step(State& state, const pull::Model& model, const Rules& rules,
     const double time_s = static_cast<double>(state.steps) * dt_s;
     const sled::State& sled = state.pull.sled;
     state.top_speed_m_s = std::max(state.top_speed_m_s, sled.velocity_m_s);
+    engine::add_stress(state.stress, model.tractor().params().engine, state.pull.tractor.engine,
+                       out.tractor.engine, dt_s);
     // Measured down the track at the sled's front, like the chalk lines: a
     // sled that weaves travels further than it pulls (sled.distance_m is
     // that travel).
@@ -141,6 +146,7 @@ pull::Output step(State& state, const pull::Model& model, const Rules& rules,
                               .distance_m = distance_m,
                               .time_s = time_s,
                               .top_speed_m_s = state.top_speed_m_s,
+                              .stress = state.stress,
                               .out_of_bounds_at_m = out_of_bounds_at_m};
     };
     if (touches_line(model, state.pull, rules)) {

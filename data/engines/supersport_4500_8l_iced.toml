@@ -88,3 +88,22 @@ coolant_start_c = 2.0
 [engine.torque_curve]
 rpm       = [800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400]
 torque_nm = [1300, 1560, 1890, 2280, 2670, 2990, 3220, 3380, 3410, 3350, 3250, 3120, 2940, 2700]
+
+# How it wears (engine::Durability, engine/wear.hpp): every pull at full
+# load a little; boost over 5 bar (the cylinder pressure), charge air over
+# 40 °C (the pistons' heat) and revs over the rated speed much more. A
+# 5 bar pull wears it about 1.5 %, 6 bar about 2.7 %, 7 bar about 4 %:
+# a season driven hard wears it out unless it is maintained. A worn
+# engine driven hard breaks: at half worn a 7 bar pull about 2 % of the
+# time, at 80 % about 5 %. The same for all four Supersport 4.5 t
+# engines: the metal is the same, what differs is the stress each puts
+# on it (the iced ones run cooler charge air).
+[engine.durability]
+wear_per_full_load_s = 0.0005
+rev_limit_share = 1.0
+wear_per_rev_share_s = 0.1
+boost_limit_bar = 5.0
+wear_per_bar_s = 0.0007
+heat_limit_c = 40.0
+wear_per_k_s = 0.0001
+break_per_wear = 1.7

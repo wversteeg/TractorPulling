@@ -1,0 +1,97 @@
+#include "tp/core/engine/wear.hpp"
+
+#include "tp/core/units/conversions.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace tp::engine {
+
+namespace {
+
+struct Parts {
+    double full_load = 0.0;
+    double revs = 0.0;
+    double boost = 0.0;
+    double heat = 0.0;
+};
+
+Parts wear_parts(const Durability& d, const Stress& s) noexcept {
+    return {.full_load = d.wear_per_full_load_s * s.full_load_s,
+            .revs = d.wear_per_rev_share_s * s.rev_share_s,
+            .boost = d.wear_per_bar_s * s.boost_bar_s,
+            .heat = d.wear_per_k_s * s.heat_k_s};
+}
+
+}  // namespace
+
+void add_stress(Stress& stress, const Params& params, const State& state, const Output& output,
+                double dt_s) noexcept {
+    if (!params.durability) {
+        return;
+    }
+    const Durability& d = *params.durability;
+    if (output.fuel >= kFullLoadFuel) {
+        stress.full_load_s += dt_s;
+    }
+    if (params.rated_omega_rad_s > 0.0) {
+        const double over_share = state.omega_rad_s / params.rated_omega_rad_s - d.rev_limit_share;
+        stress.rev_share_s += std::max(over_share, 0.0) * dt_s;
+    }
+    const double boost_pa = state.boost * params.full_boost_pressure_pa;
+    stress.boost_bar_s += std::max(units::pa_to_bar(boost_pa - d.boost_limit_pa), 0.0) * dt_s;
+    if (output.charge_air_k > 0.0) {
+        stress.heat_k_s += std::max(output.charge_air_k - d.heat_limit_k, 0.0) * dt_s;
+    }
+}
+
+double wear_of(const Durability& durability, const Stress& stress) noexcept {
+    const Parts p = wear_parts(durability, stress);
+    return p.full_load + p.revs + p.boost + p.heat;
+}
+
+double break_chance(const Durability& durability, double wear_before, double pull_wear) noexcept {
+    const double after = wear_before + pull_wear;
+    // A pull that adds no wear (an engine never driven at full load) cannot
+    // break it; the event rebuilds a worn-out one before it pulls again.
+    if (pull_wear <= 0.0) {
+        return 0.0;
+    }
+    if (after >= 1.0) {
+        return 1.0;
+    }
+    return std::clamp(durability.break_per_wear * pull_wear * after * after, 0.0, 1.0);
+}
+
+Breakage weakest(const Durability& durability, const Stress& stress) noexcept {
+    const Parts p = wear_parts(durability, stress);
+    // On a tie the first: the order is the parts' from the bottom end up.
+    const std::array<std::pair<double, Breakage>, 4> parts{{{p.full_load, Breakage::kBearings},
+                                                            {p.revs, Breakage::kRod},
+                                                            {p.boost, Breakage::kHeadGasket},
+                                                            {p.heat, Breakage::kPiston}}};
+    std::pair<double, Breakage> worst = parts[0];
+    for (const auto& part : parts) {
+        if (part.first > worst.first) {
+            worst = part;
+        }
+    }
+    return worst.second;
+}
+
+Breakage breaks(const Durability& durability, double wear_before, const Stress& stress,
+                double draw) noexcept {
+    const double chance = break_chance(durability, wear_before, wear_of(durability, stress));
+    return draw < chance ? weakest(durability, stress) : Breakage::kNone;
+}
+
+bool valid(const Durability& d) noexcept {
+    const std::array values{d.wear_per_full_load_s, d.rev_limit_share, d.wear_per_rev_share_s,
+                            d.boost_limit_pa,       d.wear_per_bar_s,  d.heat_limit_k,
+                            d.wear_per_k_s,         d.break_per_wear};
+    return std::ranges::all_of(values, [](double v) { return std::isfinite(v) && v >= 0.0; }) &&
+           d.rev_limit_share >= 1.0 && d.boost_limit_pa > 0.0 && d.heat_limit_k > 0.0;
+}
+
+}  // namespace tp::engine
