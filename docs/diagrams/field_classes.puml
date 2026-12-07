@@ -72,11 +72,13 @@ package "tp::field" {
     +gear : int
     +full_pull_m, knives, pushdown_start_m, box_mass_kg
     +deciding : int, keep : bool
+    +wear_after : double, breakage : engine::Breakage\n  (hashed only when either is set)
   }
   class PlayedEvent <<struct>> {
     +event : event::Event
     +log : array<LogEntry, 160>
     +gears : array<int, 32>
+    +wear : Wear (each engine after the event)
     +entries() : span<const LogEntry>
   }
   class Range <<struct>> {
@@ -128,7 +130,7 @@ package "tp::field" {
     +guess_weights(const Puller&, best, SplitMix64&) : size_t
     +weights_for_the_day(const Puller&, sled, track, const run::Rules&, SplitMix64&) : optional<Puller>
     +on_this_pull(const Puller&, const sled::Params&, const PullToPull&,\n      SplitMix64&) : ThisPull
-    +play_event(rules, const Venue&, const Field&, variation, pull_to_pull,\n      running_order, seed, guests = 0) : optional<PlayedEvent>
+    +play_event(rules, const Venue&, const Field&, variation, pull_to_pull,\n      running_order, seed, guests = 0, wear = {}) : optional<PlayedEvent>
     +on_the_day(const Venue&, seed) : Venue (the event's own spots)
     +trial_pull_rules(const event::Rules&, const Venue&, full_pull_m) : run::Rules
     +pull_rules(const event::Rules&, const Venue&, full_pull_m, event::PullKind) : run::Rules
@@ -142,6 +144,8 @@ package "tp::field" {
     +guests_at(season_seed, number, const Guests&) : array<int, 8>
     +with_guests(const Field& competitors, const Field& pool, span<const int> chosen) : Field
     +log_hash(span<const LogEntry>) : uint64
+    +wear_pull(const engine::Params&, wear_before, const engine::Stress&, SplitMix64&) : Worn
+    +wear_of(span<const double> wear, puller) : double
     +good_buy(reference, const garage::Catalogue&, const garage::Career&, sled, track,\n      lowest, highest, const run::Rules&) : optional<GoodBuy> (metres per euro, kGoodBuySteps heavier)
     +with_buy(const garage::Catalogue&, const garage::Career&, const Buy&) : garage::Career
   }
@@ -154,7 +158,7 @@ package "tp::field" {
     kFailed
   }
   class LiveEvent {
-    +{static} create(rules, const Venue&, const Field&, variation, pull_to_pull,\n      running_order, player, seed, guests = 0) : optional<LiveEvent>
+    +{static} create(rules, const Venue&, const Field&, variation, pull_to_pull,\n      running_order, player, seed, guests = 0, wear = {}) : optional<LiveEvent>
     +guest(puller) : bool
     +turn() : Turn
     +advance(max_steps) : int64
@@ -169,6 +173,7 @@ package "tp::field" {
     +player_best_gear() : int : the player's trials' best, for the crew
     +log() : span<const LogEntry>
     +standings() : span<const event::Standing>
+    +wear() : const Wear&
     +full_pull_m() : double
     --
     -event_ : event::Event
@@ -196,6 +201,8 @@ package "tp::field" {
     +over() : bool
     +puller_count() : int
     +player() : const Puller&
+    +wear() : const Wear& (carried event to event)
+    +set_wear(span<const double>) : bool (between events)
     +points() : const season::Points&
     +standings() : span<const season::Standing>
     --
@@ -231,6 +238,11 @@ package "tp::field" {
   FieldFns ..> Venue
   FieldFns ..> PlayedEvent
   PlayedEvent *-- LogEntry
+  class Worn <<struct>> {
+    +wear_after : double
+    +breakage : engine::Breakage
+  }
+  FieldFns ..> Worn
 }
 Puller *-- Vehicle
 DriverFns ..> Vehicle

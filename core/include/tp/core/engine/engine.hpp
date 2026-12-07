@@ -97,9 +97,11 @@ inline constexpr double kWaterHeatCapacity_j_per_kg_k = 4186.0;
 struct Durability {
     /// Every second at full fuel wears it this much, whatever the setting.
     double wear_per_full_load_s = 0.0;
-    /// Revs above this share of the rated speed wear it...
-    double rev_limit_share = 1.0;
-    /// ... this much per second and per share of the rated speed above.
+    /// Revs above this wear it (the speed the engine is built for, not the
+    /// governor's setting: a governor set higher wears it more) [rad/s],
+    /// above 0...
+    double rev_limit_rad_s = 0.0;
+    /// ... this much per second and per share of the limit above it.
     double wear_per_rev_share_s = 0.0;
     /// Boost above this wears it (cylinder pressure) [Pa], above 0...
     double boost_limit_pa = 0.0;

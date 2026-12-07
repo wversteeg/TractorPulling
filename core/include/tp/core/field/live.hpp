@@ -47,15 +47,15 @@ public:
 
     /// The field (its pullers in `field`) pulls in `running_order`; puller
     /// `player` is the player, whose tractor `field` holds, and the last
-    /// `guests` are guests (event::Event::create). Nothing if play_event
-    /// would refuse these, or the player is a guest.
-    [[nodiscard]] static std::optional<LiveEvent> create(const event::Rules& rules,
-                                                         const Venue& venue, const Field& field,
-                                                         const Variation& variation,
-                                                         const PullToPull& pull_to_pull,
-                                                         std::span<const int> running_order,
-                                                         int player, std::uint64_t seed,
-                                                         int guests = 0) noexcept;
+    /// `guests` are guests (event::Event::create). Each engine starts at its
+    /// `wear` (by index; missing: fresh) and wears as in play_event, the
+    /// player's too. Nothing if play_event would refuse these, or the player
+    /// is a guest.
+    [[nodiscard]] static std::optional<LiveEvent> create(
+        const event::Rules& rules, const Venue& venue, const Field& field,
+        const Variation& variation, const PullToPull& pull_to_pull,
+        std::span<const int> running_order, int player, std::uint64_t seed, int guests = 0,
+        std::span<const double> wear = {}) noexcept;
 
     [[nodiscard]] Turn turn() const noexcept;
 
@@ -124,6 +124,8 @@ public:
     /// How far the sled operator expects `puller` to pull (their gear
     /// trials, the player's too) [m]; 0 before their trials.
     [[nodiscard]] double expected_m(int puller) const noexcept { return event_.expected_m(puller); }
+    /// Each puller's engine wear so far (0 to 1), by index.
+    [[nodiscard]] const Wear& wear() const noexcept { return wear_; }
 
 private:
     /// A scripted pull in progress: a gear trial or a pull at the event.
@@ -137,7 +139,8 @@ private:
 
     LiveEvent(const event::Rules& rules, const Venue& venue, const track::Model& track,
               const Field& field, const Variation& variation, const PullToPull& pull_to_pull,
-              const event::Event& event, int player, std::uint64_t seed) noexcept;
+              const event::Event& event, int player, std::uint64_t seed,
+              std::span<const double> wear) noexcept;
 
     /// Starts `job_` for `puller` on `sled`; false if the model is invalid.
     bool start_job(const Puller& puller, const sled::Params& sled,
@@ -161,6 +164,8 @@ private:
     /// Settles what needs no steps: the rivals' decisions.
     void settle() noexcept;
     LogEntry* next_entry() noexcept;
+    /// Wears `puller`'s engine by a pull's `stress` into `entry`.
+    void wear_engine(int puller, const engine::Stress& stress, LogEntry& entry) noexcept;
 
     event::Rules rules_;
     Venue venue_;
@@ -174,6 +179,8 @@ private:
     std::uint64_t seed_ = 0;
     math::SplitMix64 guesses_;
     math::SplitMix64 pulls_;
+    math::SplitMix64 breakages_;
+    Wear wear_{};
     /// Choosing gears: the puller and gear being tried, and the best so far.
     bool choosing_ = true;
     int trial_puller_ = 0;

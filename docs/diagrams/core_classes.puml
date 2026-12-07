@@ -92,7 +92,7 @@ skinparam classAttributeIconSize 0
     }
     class Durability <<struct>> {
       +wear_per_full_load_s
-      +rev_limit_share, wear_per_rev_share_s
+      +rev_limit_rad_s, wear_per_rev_share_s
       +boost_limit_pa, wear_per_bar_s
       +heat_limit_k, wear_per_k_s
       +break_per_wear

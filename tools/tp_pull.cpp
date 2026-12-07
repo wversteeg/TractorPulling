@@ -744,6 +744,29 @@ void report_change(const tp::field::LogEntry& entry) {
     }
 }
 
+std::string_view describe(tp::engine::Breakage breakage) {
+    switch (breakage) {
+        case tp::engine::Breakage::kNone:
+            return "nothing";
+        case tp::engine::Breakage::kBearings:
+            return "the bearings";
+        case tp::engine::Breakage::kRod:
+            return "a rod";
+        case tp::engine::Breakage::kHeadGasket:
+            return "the head gasket";
+        case tp::engine::Breakage::kPiston:
+            return "a piston";
+    }
+    return "?";
+}
+
+// A broken engine, rebuilt before its tractor's next pull.
+void report_breakage(const tp::field::LogEntry& entry) {
+    if (entry.breakage != tp::engine::Breakage::kNone) {
+        std::cout << "      engine broke: " << describe(entry.breakage) << "; rebuilt\n";
+    }
+}
+
 // The mark after a distance: a full pull, a disqualified pull, or nothing.
 std::string_view mark(bool full_pull, bool disqualified) {
     if (disqualified) {
@@ -806,6 +829,7 @@ int run_event(const tp::data::EventDefinition& definition, std::uint64_t seed, b
             std::cout << ' ' << pull.pull_off_round << " (" << entry.knives << " knives)";
         }
         std::cout << '\n';
+        report_breakage(entry);
         report_change(entry);
     }
     tp::event::Event event = played->event;
@@ -896,6 +920,12 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
               << guests.per_event << " guests, " << definition.rounds.size() << " events, seed "
               << seed << '\n';
     int number = 0;
+    // The competitors' engines wear from event to event; each event's
+    // guests start fresh.
+    tp::field::Wear wear{};
+    int breakages = 0;
+    double worn = 0.0;
+    int worn_pulls = 0;
     for (const tp::data::SeasonRound& round : definition.rounds) {
         // Every event its own draws: guests, running order, gears and pulls.
         const std::uint64_t event_seed = tp::field::event_seed(seed, number);
@@ -905,17 +935,36 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
             *field, *pool, std::span{chosen.data(), static_cast<std::size_t>(guests.per_event)});
         const auto order = tp::event::running_order(today.count, event_seed);
         const tp::field::Venue venue = tp::data::venue(base.sled, round.track);
-        const auto played =
-            tp::field::play_event(base.rules, venue, today, base.variation, base.pull_to_pull,
-                                  std::span{order.data(), static_cast<std::size_t>(today.count)},
-                                  event_seed + 1, guests.per_event);
+        const auto played = tp::field::play_event(
+            base.rules, venue, today, base.variation, base.pull_to_pull,
+            std::span{order.data(), static_cast<std::size_t>(today.count)}, event_seed + 1,
+            guests.per_event, std::span{wear.data(), static_cast<std::size_t>(base.pullers)});
         if (!played) {
             std::cerr << round.name << ": inconsistent event\n";
             return EXIT_FAILURE;
         }
+        tp::field::Wear before = wear;
+        for (const tp::field::LogEntry& entry : played->entries()) {
+            if (entry.deciding >= 0 || entry.pull.puller >= base.pullers) {
+                continue;
+            }
+            auto& was = before.at(static_cast<std::size_t>(entry.pull.puller));
+            if (entry.breakage != tp::engine::Breakage::kNone) {
+                ++breakages;
+            } else {
+                worn += entry.wear_after - was;
+                ++worn_pulls;
+            }
+            was = entry.wear_after;
+        }
+        std::copy_n(played->wear.begin(), base.pullers, wear.begin());
         tp::event::Event event = played->event;
         championship->add(event.standings());
         report_round(++number, round, *played, event, definition.points, today.count);
+    }
+    if (worn > 0.0) {
+        std::cout << "\nengines: " << breakages << " breakage(s) over the season; a pull wore one "
+                  << kPercent * worn / worn_pulls << " % on average\n";
     }
     std::cout << "\nchampionship (* on the field's other tractor)\n  place  puller  points  wins   "
                  "points per event\n";

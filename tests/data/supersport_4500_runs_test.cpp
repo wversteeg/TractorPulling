@@ -202,8 +202,9 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
 
 // Each bar more on the pit board wears the engine more: a 6 bar top pull
 // about 2 to 3.5 % of its life, a 7 bar one clearly more (docs/plans/
-// engine_reliability.md); the extra bar comes from the boost and the
-// charge air's heat, not the revs (the pulling governor holds them).
+// engine_reliability.md); the extra bar comes from the boost (the ice water
+// keeps the charge air below its limit, and the revs stay where the pulling
+// governor holds them).
 TEST(SupersportRuns, MoreBoostWearsTheEngineMore) {
     const data::SeasonDefinition d = top_season();
     const std::optional<engine::Durability>& durability =
@@ -218,7 +219,7 @@ TEST(SupersportRuns, MoreBoostWearsTheEngineMore) {
     EXPECT_LT(six_wear, 0.035);
     EXPECT_GT(seven_wear, six_wear * 1.3);
     EXPECT_GT(seven.stress.boost_bar_s, six.stress.boost_bar_s);
-    EXPECT_GT(seven.stress.heat_k_s, six.stress.heat_k_s);
+    EXPECT_GE(seven.stress.heat_k_s, six.stress.heat_k_s);
 }
 
 }  // namespace

@@ -35,8 +35,8 @@ void add_stress(Stress& stress, const Params& params, const State& state, const 
     if (output.fuel >= kFullLoadFuel) {
         stress.full_load_s += dt_s;
     }
-    if (params.rated_omega_rad_s > 0.0) {
-        const double over_share = state.omega_rad_s / params.rated_omega_rad_s - d.rev_limit_share;
+    if (d.rev_limit_rad_s > 0.0) {
+        const double over_share = state.omega_rad_s / d.rev_limit_rad_s - 1.0;
         stress.rev_share_s += std::max(over_share, 0.0) * dt_s;
     }
     const double boost_pa = state.boost * params.full_boost_pressure_pa;
@@ -87,11 +87,11 @@ Breakage breaks(const Durability& durability, double wear_before, const Stress& 
 }
 
 bool valid(const Durability& d) noexcept {
-    const std::array values{d.wear_per_full_load_s, d.rev_limit_share, d.wear_per_rev_share_s,
+    const std::array values{d.wear_per_full_load_s, d.rev_limit_rad_s, d.wear_per_rev_share_s,
                             d.boost_limit_pa,       d.wear_per_bar_s,  d.heat_limit_k,
                             d.wear_per_k_s,         d.break_per_wear};
     return std::ranges::all_of(values, [](double v) { return std::isfinite(v) && v >= 0.0; }) &&
-           d.rev_limit_share >= 1.0 && d.boost_limit_pa > 0.0 && d.heat_limit_k > 0.0;
+           d.rev_limit_rad_s > 0.0 && d.boost_limit_pa > 0.0 && d.heat_limit_k > 0.0;
 }
 
 }  // namespace tp::engine

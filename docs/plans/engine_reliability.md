@@ -86,8 +86,12 @@ spread and the RivalDifficulty expectations are rechecked.
    Exhaust temperature, water wear and a turbo failure are deferred to
    the Super Stock's turbo stages. The stress is not hashed in step 1;
    step 2 hashes the wear and breakages it decides.
-2. Event and season: wear carried across pulls and events, breakage
-   ends the event for that tractor; rivals' wear; hashes re-pinned.
+2. Event and season: wear carried across pulls and events, a breakage
+   ends the pull and the engine is rebuilt before the next (answer 1);
+   rivals' wear; the wear and breakages hashed in the event's log. The
+   rev limit became a fixed speed per engine (a governor set higher
+   wears more), and the season tool prints the breakages and the mean
+   wear per pull.
 3. Garage: maintenance stages, rebuild and new engine; career save.
 4. Game: health bar, risk on the pit board, stress in the data log,
    breakage on the result screen; `flow_test.gd`.

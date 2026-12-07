@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -270,9 +271,74 @@ TEST(LiveSeason, EachEventIsTheToolsEvent) {
             EXPECT_EQ(a.reached_m, b.reached_m) << n << ' ' << i;
             EXPECT_EQ(a.outcome.change, b.outcome.change) << n << ' ' << i;
             EXPECT_EQ(a.full_pull_m, b.full_pull_m) << n << ' ' << i;
+            EXPECT_EQ(a.wear_after, b.wear_after) << n << ' ' << i;
+            EXPECT_EQ(a.breakage, b.breakage) << n << ' ' << i;
         }
         ASSERT_TRUE(season->score_event());
     }
+}
+
+// The competitors' engines wear from event to event (the Supersport
+// 4.5 t's have a durability): the season carries what each event left,
+// the player's own pulls included, into the next; between events it may be
+// set (a saved season, a maintained engine), never during one.
+TEST(LiveSeason, EnginesWearFromEventToEvent) {
+    auto loaded = data::load_season(std::filesystem::path{TP_DATA_DIR} / "seasons" /
+                                    "supersport_4500_top.toml");
+    ASSERT_TRUE(loaded.ok()) << loaded.error().message;
+    data::SeasonDefinition d = loaded.value();
+    d.event.variation.lowest_gear = d.event.variation.highest_gear;
+    const data::EventDefinition& e = d.event;
+    std::optional<LiveSeason> created =
+        LiveSeason::create(e.rules, e.reference, e.variation, e.class_rules, e.pull_to_pull,
+                           d.points, kPullers, kEvents, kSeed);
+    if (!created.has_value()) {
+        FAIL() << "the season was refused";
+    }
+    const auto season = std::make_unique<LiveSeason>(*created);
+    ASSERT_TRUE(e.variation.alternate.has_value());
+    const vehicle::Params player = e.variation.alternate.value_or(e.reference.tractor);
+    ASSERT_TRUE(player.engine.durability.has_value());
+    ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[0].track), player));
+    LiveEvent* event = season->event();
+    ASSERT_NE(event, nullptr);
+    EXPECT_FALSE(season->set_wear(std::array{0.1})) << "not while an event is pulled";
+    // The player's pulls: short of the line, ten seconds at full load each.
+    for (int guard = 0; guard < 100'000 && event->turn() != LiveEvent::Turn::kFinished &&
+                        event->turn() != LiveEvent::Turn::kFailed;
+         ++guard) {
+        if (event->turn() == LiveEvent::Turn::kRivals) {
+            event->advance(kSlice);
+        } else if (event->turn() == LiveEvent::Turn::kPlayerPull) {
+            event->record_player({.ending = run::Ending::kStalled,
+                                  .distance_m = kPlayerReach_m,
+                                  .stress = {.full_load_s = 10.0}},
+                                 kPlayerGear);
+        } else {
+            event->decide_player(event->suggested_keep());
+        }
+    }
+    ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
+    const Wear after_first = event->wear();
+    ASSERT_TRUE(season->score_event());
+    for (int i = 0; i < kPullers; ++i) {
+        const auto who = static_cast<std::size_t>(i);
+        EXPECT_EQ(season->wear()[who], after_first[who]) << i;
+        const bool broke = std::ranges::any_of(event->log(), [i](const LogEntry& entry) {
+            return entry.pull.puller == i && entry.breakage != engine::Breakage::kNone;
+        });
+        EXPECT_TRUE(broke || season->wear()[who] > 0.0) << "puller " << i << " pulled";
+    }
+    EXPECT_FALSE(season->set_wear(std::array{1.0})) << "a worn-out engine is rebuilt";
+    EXPECT_FALSE(season->set_wear(std::array<double, kPullers + 1>{})) << "more than the field";
+    ASSERT_TRUE(season->set_wear(std::array{0.25, 0.5}));
+    EXPECT_EQ(season->wear()[1], 0.5);
+    EXPECT_EQ(season->wear()[2], 0.0) << "the rest fresh";
+    ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[1].track), player));
+    event = season->event();
+    ASSERT_NE(event, nullptr);
+    EXPECT_EQ(event->wear()[0], 0.25) << "the next event starts where the season stands";
+    EXPECT_EQ(event->wear()[1], 0.5);
 }
 
 // A season picked up again (a saved season): a new LiveSeason for the same

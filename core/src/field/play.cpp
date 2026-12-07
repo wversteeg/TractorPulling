@@ -48,6 +48,12 @@ std::uint64_t log_hash(std::span<const LogEntry> log) noexcept {
         if (entry.moved_back != 0) {
             add_int(hash, entry.moved_back);
         }
+        // Only an engine with a durability wears or breaks: an event of
+        // engines without one hashes as it always has.
+        if (entry.wear_after != 0.0 || entry.breakage != engine::Breakage::kNone) {
+            hash.add(entry.wear_after);
+            add_int(hash, static_cast<std::int64_t>(entry.breakage));
+        }
     }
     return hash.value();
 }
@@ -62,7 +68,7 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
                                       const Field& field, const Variation& variation,
                                       const PullToPull& pull_to_pull,
                                       std::span<const int> running_order, std::uint64_t seed,
-                                      int guests) noexcept {
+                                      int guests, std::span<const double> wear) noexcept {
     // The track's hard and weak spots, where they lie today.
     const Venue venue = on_the_day(track_venue, seed);
     if (running_order.size() != static_cast<std::size_t>(field.count)) {
@@ -73,7 +79,10 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
     if (!event) {
         return std::nullopt;
     }
-    PlayedEvent played{.event = *event, .log = {}, .log_size = 0, .gears = {}};
+    PlayedEvent played{.event = *event, .log = {}, .log_size = 0, .gears = {}, .wear = {}};
+    for (int i = 0; i < field.count; ++i) {
+        played.wear.at(static_cast<std::size_t>(i)) = wear_of(wear, i);
+    }
 
     // Every driver reads the track and picks a gear for the day.
     math::SplitMix64 guesses{seed};
@@ -108,6 +117,7 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
     std::array<sled::Params, event::kMaxPullers> geared_for{};
     geared_for.fill(venue.sled);
     math::SplitMix64 pulls{seed ^ kPullStream};
+    math::SplitMix64 breakages{seed ^ kWearStream};
     // The track the crews walk.
     const std::optional<track::Model> walked = track::Model::create(venue.track);
     if (!walked) {
@@ -164,6 +174,11 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
         entry.knives = ev.sled().knives.count;
         entry.pushdown_start_m = ev.sled().pushdown_start_m;
         entry.box_mass_kg = ev.sled().box_mass_kg;
+        const Worn worn =
+            wear_pull(puller.tractor.engine, played.wear.at(who), result->stress, breakages);
+        played.wear.at(who) = worn.wear_after;
+        entry.wear_after = worn.wear_after;
+        entry.breakage = worn.breakage;
     }
     if (!ev.finished()) {
         return std::nullopt;
