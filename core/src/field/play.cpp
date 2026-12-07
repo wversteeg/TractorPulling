@@ -64,6 +64,28 @@ Venue on_the_day(const Venue& venue, std::uint64_t seed) noexcept {
     return out;
 }
 
+namespace {
+
+// `trying`'s tractor with the weights and then the engine set for the day
+// (weights_for_the_day, engine_for_the_day); nothing if a trial is refused.
+std::optional<vehicle::Params> set_for_the_day(const Puller& trying, const Venue& venue,
+                                               const run::Rules& rules,
+                                               math::SplitMix64& guesses) noexcept {
+    const std::optional<Puller> weighed =
+        weights_for_the_day(trying, venue.sled, venue.track, rules, guesses);
+    if (!weighed) {
+        return std::nullopt;
+    }
+    const std::optional<Puller> tuned =
+        engine_for_the_day(*weighed, venue.sled, venue.track, rules, guesses);
+    if (!tuned) {
+        return std::nullopt;
+    }
+    return tuned->tractor;
+}
+
+}  // namespace
+
 std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& track_venue,
                                       const Field& field, const Variation& variation,
                                       const PullToPull& pull_to_pull,
@@ -104,20 +126,12 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
         // Then the weights and the engine, tried in the best gear.
         Puller trying = puller;
         trying.driver.gear = best->gear;
-        const std::optional<Puller> weighed =
-            weights_for_the_day(trying, venue.sled, venue.track,
-                                trial_pull_rules(rules, venue, rules.full_pull_m), guesses);
-        if (!weighed) {
+        const std::optional<vehicle::Params> set = set_for_the_day(
+            trying, venue, trial_pull_rules(rules, venue, rules.full_pull_m), guesses);
+        if (!set) {
             return std::nullopt;
         }
-        // Then the engine's settings, with the weights as set.
-        const std::optional<Puller> tuned =
-            engine_for_the_day(*weighed, venue.sled, venue.track,
-                               trial_pull_rules(rules, venue, rules.full_pull_m), guesses);
-        if (!tuned) {
-            return std::nullopt;
-        }
-        puller.tractor = tuned->tractor;
+        puller.tractor = *set;
     }
 
     // The sled each driver last picked their gear for.

@@ -1150,6 +1150,27 @@ Parsed parse_share(std::string_view value, std::optional<double>& share) {
     return Parsed::kOk;
 }
 
+// The engine's settings: --fuel-curve, --boost and --water.
+Parsed parse_engine_option(std::string_view arg, std::string_view value, PullOptions& pull) {
+    if (arg == "--fuel-curve") {
+        const auto curve = parse_number<double>(value);
+        if (!curve || *curve < -1.0 || *curve > 1.0) {
+            return Parsed::kInvalid;
+        }
+        pull.fuel_curve = curve;
+        return Parsed::kOk;
+    }
+    if (arg == "--boost" || arg == "--water") {
+        const auto number = parse_number<double>(value);
+        if (!number || *number <= 0.0) {
+            return Parsed::kInvalid;
+        }
+        (arg == "--boost" ? pull.boost_cap_bar : pull.water_g_s) = number;
+        return Parsed::kOk;
+    }
+    return Parsed::kUnknown;
+}
+
 Parsed parse_tuning_option(std::string_view arg, std::string_view value, PullOptions& pull) {
     if (arg == "--ballast") {
         const auto position = parse_number<double>(value);
@@ -1175,21 +1196,8 @@ Parsed parse_tuning_option(std::string_view arg, std::string_view value, PullOpt
         pull.hitch_height_m = height_m;
         return Parsed::kOk;
     }
-    if (arg == "--fuel-curve") {
-        const auto curve = parse_number<double>(value);
-        if (!curve || *curve < -1.0 || *curve > 1.0) {
-            return Parsed::kInvalid;
-        }
-        pull.fuel_curve = curve;
-        return Parsed::kOk;
-    }
-    if (arg == "--boost" || arg == "--water") {
-        const auto number = parse_number<double>(value);
-        if (!number || *number <= 0.0) {
-            return Parsed::kInvalid;
-        }
-        (arg == "--boost" ? pull.boost_cap_bar : pull.water_g_s) = number;
-        return Parsed::kOk;
+    if (const Parsed engine = parse_engine_option(arg, value, pull); engine != Parsed::kUnknown) {
+        return engine;
     }
     if (arg == "--launch-hold") {
         return parse_share(value, pull.launch_hold_share);
