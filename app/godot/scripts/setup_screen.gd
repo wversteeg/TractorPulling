@@ -72,10 +72,16 @@ const WEIGHT_COLOUR := Color(0.85, 0.6, 0.2, 0.9)
 const TIRE_COLOUR := Color(0.6, 0.6, 0.65, 0.9)
 const HITCH_COLOUR := Color(0.35, 0.55, 0.85, 0.9)
 const ENGINE_COLOUR := Color(0.88, 0.5, 0.2, 0.9)
+# The engine block (GarageArt.draw_icon()), on the button to its card.
+const ENGINE_ICON := "engine_torque"
+const ENGINE_BUTTON_AT := Vector2(1052, 366)
+const ENGINE_BUTTON_ON_CARD := Vector2(1052, 92)
+# The engine screen's dyno from this far below the torque peak [rpm].
+const DYNO_BELOW_PEAK_RPM := 400.0
 # The engine's settings move in steps of this much of their range.
-const FUEL_CURVE_STEP := 0.1
-const WASTEGATE_STEP := 0.1
-const WATER_STEP := 0.05
+const FUEL_CURVE_STEP := 0.05
+const WASTEGATE_STEP := 0.05
+const WATER_STEP := 0.025
 # The track card's scales: grip (the surface's grip factor) and firmness
 # (the cone index, on a log scale) [kPa].
 const GRIP_LOW := 0.7
@@ -140,6 +146,12 @@ var wastegate_slider := TouchSlider.new()
 var water_slider := TouchSlider.new()
 var engine_button: TouchButton
 var _engine_card: Panel
+var _dyno := DynoChart.new()
+var _dyno_legend: Label
+var _gain := DynoGainChart.new()
+var _dyno_tiles: Array[Label] = []
+# The pit board's panels, hidden under the engine's screen.
+var _pit_panels: Array[Control] = []
 # The tractor's view, which the engine's card takes the place of.
 var _view: Panel
 var _fuel_curve: Label
@@ -239,6 +251,8 @@ func _ready() -> void:
 	_hitch = _setting(Rect2(972, 440, 280, 204), "HITCH", "hitch_height_m", hitch_slider,
 			HITCH_COLOUR, "low", "top")
 	_hitch_panel = hitch_slider.get_parent() as Panel
+	_pit_panels = [card, view, ballast_slider.get_parent() as Control,
+			pressure_slider.get_parent() as Control, _hitch_panel]
 	_make_engine_card()
 
 	_sled_panel = make_panel(_stage, Rect2(28, 656, 1224, 56), GarageArt.PANEL, 14)
@@ -350,6 +364,7 @@ func show_values(tuning: Dictionary) -> void:
 	_fuel_curve.text = fuel_curve_words(tuning)
 	_wastegate.text = wastegate_words(tuning)
 	_water.text = water_words(tuning)
+	_show_dyno(tuning.get("engine_dyno", {}))
 	_shares.text = "At rest: %d %% on the rear axle, %d %% on the front" % [roundi(share * 100.0),
 			roundi((1.0 - share) * 100.0)] if share > 0.0 else ""
 	_sketch.ballast_share = float(tuning.get("ballast_position", 0.0)) if ballast else -1.0
@@ -482,12 +497,18 @@ func _hitch_m() -> float:
 	return 0.0 if hole >= top else hole
 
 
-# The engine's card in place of the tractor (`shown`), or the tractor.
+# The engine's screen over the pit board (`shown`), or the pit board: the
+# pit board's panels are hidden under it, so a tap meant for the engine's
+# screen does not reach them.
 func show_engine_card(shown: bool) -> void:
 	release_sliders()
 	_engine_card.visible = shown
-	_view.visible = not shown
+	for panel: Control in _pit_panels:
+		panel.visible = not shown
 	engine_button.text = "‹ Tractor" if shown else "Engine ›"
+	engine_button.icon = "" if shown else ENGINE_ICON
+	engine_button.primary = not shown
+	engine_button.position = ENGINE_BUTTON_ON_CARD if shown else ENGINE_BUTTON_AT
 
 
 # The engine card's sliders and the button that opens it, from
@@ -508,6 +529,63 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 	if not any:
 		show_engine_card(false)
 	_sent_engine = Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
+
+
+# The engine screen's dyno (TractorPullEvent.get_tuning()'s engine_dyno):
+# the power as set over the engine as it comes (dashed), zoomed to the
+# speeds that pull, the band above its torque peak shaded; what the settings gain or
+# lose at each speed; and the power at the band's low end, middle and top.
+func _show_dyno(dyno: Dictionary) -> void:
+	_dyno.visible = not dyno.is_empty()
+	_dyno_legend.visible = _dyno.visible
+	_gain.visible = _dyno.visible
+	for tile: Label in _dyno_tiles:
+		(tile.get_parent() as Control).visible = _dyno.visible
+	if dyno.is_empty():
+		return
+	var built: PackedVector2Array = dyno["as_built"]["points"]
+	var set: PackedVector2Array = dyno["set"]["points"]
+	# The band shaded from the torque peak as set: below it the crew chief
+	# reads a bog. The tiles at the band the fuel curve tilts over, as the
+	# engine comes, so they stay put as a slider moves.
+	var peak_rpm := float(dyno.get("peak_rpm", 0.0))
+	var band_from_rpm := float(dyno.get("band_from_rpm", peak_rpm))
+	var rated_rpm := float(dyno.get("rated_rpm", 0.0))
+	var lowest_rpm := minf(peak_rpm, band_from_rpm)
+	_dyno.rpm_from = lowest_rpm - DYNO_BELOW_PEAK_RPM if lowest_rpm > 0.0 else 0.0
+	_dyno.band = Vector2(peak_rpm, rated_rpm)
+	_gain.rpm_from = _dyno.rpm_from
+	_dyno.show_curves([{"points": built, "colour": GarageArt.DIM, "dashed": true},
+			{"points": set, "colour": GarageArt.ORANGE_LIGHT}])
+	_gain.show_gain(built, set)
+	_dyno_legend.text = dyno_words(dyno)
+	var names := ["LOW END", "MIDDLE", "TOP END"]
+	for i: int in _dyno_tiles.size():
+		var rpm := lerpf(band_from_rpm, rated_rpm, i / 2.0)
+		_dyno_tiles[i].text = tile_words(names[i], rpm, hp_at(built, rpm), hp_at(set, rpm))
+
+
+static func dyno_words(dyno: Dictionary) -> String:
+	var built := float(dyno["as_built"]["hp"])
+	var set := float(dyno["set"]["hp"])
+	return "DYNO   as set %d hp (%+d)   - - as it comes %d hp" % [roundi(set),
+			roundi(set - built), roundi(built)]
+
+
+static func tile_words(name: String, rpm: float, built_hp: float, set_hp: float) -> String:
+	return "%s  %d rpm\n%d hp  (%+d)" % [name, roundi(rpm), roundi(set_hp),
+			roundi(set_hp - built_hp)]
+
+
+# A dyno's power at `rpm` [hp], between its points (rpm, kW).
+static func hp_at(points: PackedVector2Array, rpm: float) -> float:
+	for i in range(1, points.size()):
+		if points[i].x >= rpm:
+			var a := points[i - 1]
+			var b := points[i]
+			var t := clampf((rpm - a.x) / maxf(b.x - a.x, 1.0), 0.0, 1.0)
+			return lerpf(a.y, b.y, t) * DynoChart.HP_PER_KW
+	return points[points.size() - 1].y * DynoChart.HP_PER_KW if not points.is_empty() else 0.0
 
 
 # The settings in words (TractorPullEvent.get_tuning()).
@@ -539,52 +617,71 @@ static func water_words(tuning: Dictionary) -> String:
 	return "%d g/s" % flow
 
 
-# The engine's card over the tractor's view, and the button that opens it.
+# The engine's screen, over the pit board: the settings down the left, the
+# dyno on the right; and the button that opens it.
 func _make_engine_card() -> void:
-	var rect := Rect2(380, 84, 872, 340)
-	_engine_card = make_panel(_stage, rect, GarageArt.PANEL, 14)
-	make_label(_engine_card, Rect2(18, 10, 600, 22), 15, GarageArt.DIM).text = \
+	_engine_card = make_panel(_stage, Rect2(28, 84, 1224, 560), GarageArt.PANEL, 14)
+	make_label(_engine_card, Rect2(18, 14, 700, 24), 17, GarageArt.TEXT).text = \
 			"ENGINE SETTINGS: set for today's track"
 	var about := [
-		"Torque to the low end pulls through a heavy track; to the top end runs a fast one. The same power on average.",
-		"A cap on the boost: less power, but the engine wears far less.",
-		"Water into the charge air cools it: the right flow is worth power, too much drowns the engine.",
+		"The low end pulls through a heavy track, the top end runs a fast one.",
+		"A cap on the boost: less power, far less wear.",
+		"The right flow cools the charge air; too much drowns the engine.",
 	]
-	var columns := [["FUEL CURVE", fuel_curve_slider, -1.0, 1.0, "low end", "top end"],
+	var rows := [["FUEL CURVE", fuel_curve_slider, -1.0, 1.0, "low end", "top end"],
 			["WASTEGATE", wastegate_slider, 0.0, 1.0, "open", "capped"],
 			["WATER", water_slider, 0.0, 1.0, "its own", "most"]]
 	var values: Array[Label] = []
-	for i: int in columns.size():
-		var column: Array = columns[i]
-		var box := Control.new()
-		box.position = Vector2(18 + 284 * i, 40)
-		box.size = Vector2(268, 290)
+	for i: int in rows.size():
+		var row: Array = rows[i]
+		var box := make_panel(_engine_card, Rect2(14, 58 + 166 * i, 420, 156),
+				Color(0.07, 0.08, 0.1, 0.5), 10)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_engine_card.add_child(box)
-		make_label(box, Rect2(0, 0, 268, 20), 13, GarageArt.DIM).text = column[0]
-		values.append(make_label(box, Rect2(0, 22, 268, 32), 22, GarageArt.TEXT))
-		var slider: TouchSlider = column[1]
+		make_label(box, Rect2(12, 8, 140, 20), 13, GarageArt.DIM).text = row[0]
+		var value := make_label(box, Rect2(130, 2, 278, 30), 20, GarageArt.TEXT)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		values.append(value)
+		var slider: TouchSlider = row[1]
 		slider.colour = ENGINE_COLOUR
-		slider.start_value = column[2]
-		slider.end_value = column[3]
-		slider.position = Vector2(0, 64)
-		slider.size = Vector2(268, SLIDER_HEIGHT)
+		slider.start_value = row[2]
+		slider.end_value = row[3]
+		slider.position = Vector2(12, 36)
+		slider.size = Vector2(396, SLIDER_HEIGHT)
 		slider.custom_minimum_size = slider.size
 		box.add_child(slider)
-		var ends := make_label(box, Rect2(0, 128, 268, 20), 13, GarageArt.DIM)
-		ends.text = column[4]
-		var right := make_label(box, Rect2(0, 128, 268, 20), 13, GarageArt.DIM)
-		right.text = column[5]
+		make_label(box, Rect2(12, 96, 396, 20), 13, GarageArt.DIM).text = row[4]
+		var right := make_label(box, Rect2(12, 96, 396, 20), 13, GarageArt.DIM)
+		right.text = row[5]
 		right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var words := make_label(box, Rect2(0, 158, 268, 90), 14, GarageArt.TEXT)
+		var words := make_label(box, Rect2(12, 116, 396, 36), 12, GarageArt.DIM)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.text = about[i]
 	_fuel_curve = values[0]
 	_wastegate = values[1]
 	_water = values[2]
+	# The engine on the dyno: as it comes, dashed, and as set; under it
+	# what the settings gain or lose; then the band's three speeds.
+	_dyno_legend = make_label(_engine_card, Rect2(452, 60, 756, 20), 14, GarageArt.TEXT)
+	_dyno.zoom = true
+	_dyno.position = Vector2(452, 84)
+	_dyno.size = Vector2(756, 248)
+	_engine_card.add_child(_dyno)
+	make_label(_engine_card, Rect2(452, 338, 756, 18), 13, GarageArt.DIM).text = \
+			"GAINED OR LOST against the engine as it comes"
+	_gain.position = Vector2(452, 358)
+	_gain.size = Vector2(756, 104)
+	_engine_card.add_child(_gain)
+	for i in 3:
+		var tile := make_panel(_engine_card, Rect2(452 + 256 * i, 474, 244, 72),
+				Color(0.07, 0.08, 0.1, 0.6), 10)
+		var words := make_label(tile, Rect2(12, 6, 224, 60), 17, GarageArt.TEXT)
+		_dyno_tiles.append(words)
 	fuel_curve_slider.set_ticks(PackedFloat64Array([-1.0, 0.0, 1.0]))
 	_engine_card.visible = false
-	engine_button = make_button(_stage, "Engine ›", Rect2(1082, 374, 156, 42), 20)
+	engine_button = make_button(_stage, "Engine ›", Rect2(ENGINE_BUTTON_AT, Vector2(186, 50)), 22)
+	engine_button.icon = ENGINE_ICON
+	engine_button.rounded = true
+	engine_button.primary = true
 	engine_button.visible = false
 	engine_button.tapped.connect(func() -> void: show_engine_card(not _engine_card.visible))
 

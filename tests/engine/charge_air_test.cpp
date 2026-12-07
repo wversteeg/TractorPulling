@@ -271,6 +271,28 @@ TEST(ChargeAir, TooLittleOrTooMuchWaterCostsTorque) {
     EXPECT_LT(torque_with(2.0 * right_kg_s), right);
 }
 
+// The dyno's curve (settled_net_torque_nm) takes the charge air as a pull
+// starts: too much water drowns it there too, and an iced core gains; the
+// curve's own charge air, the right water and a core at the ambient air,
+// leaves it as it is.
+TEST(ChargeAir, TheDynoShowsTheWaterAndTheCore) {
+    const double at_rad_s = rpm_to_rad_s(kSetRpm);
+    const Params right = with_charge_air();
+    Params none = right;
+    none.charge_air.reset();
+    EXPECT_NEAR(settled_net_torque_nm(right, at_rad_s), settled_net_torque_nm(none, at_rad_s),
+                1e-6 * settled_net_torque_nm(none, at_rad_s));
+    const Params drowned = with_charge_air(charge_air_with_flow(3.0 * right_flow_kg_s(kSetRpm)));
+    EXPECT_LT(settled_net_torque_nm(drowned, at_rad_s), settled_net_torque_nm(right, at_rad_s));
+    ChargeAir iced = charge_air();
+    iced.coolant_start_k = kAmbient_k - 18.0;
+    iced.tank_water_kg = 60.0;
+    iced.core_heat_capacity_j_per_k = 15000.0;
+    iced.water_cooled_effectiveness = 0.85;
+    EXPECT_GT(settled_net_torque_nm(with_charge_air(iced), at_rad_s),
+              settled_net_torque_nm(right, at_rad_s));
+}
+
 // The pump's flow is right at one speed: lugged below it, the engine gets
 // too much water for its air and loses torque the right flow there keeps;
 // above it, too little, and the air is hotter than with the right flow.

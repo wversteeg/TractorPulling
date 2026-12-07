@@ -170,6 +170,20 @@ TEST(LogReading, MarksComeInTheOrderOfWhereTheyStart) {
     EXPECT_EQ(r.marks[1].sight, Sight::kBog);
 }
 
+// Revs under the bog's share of the rated speed but above the torque
+// peak: the engine works there, its wheels spinning; below the peak it
+// bogs.
+TEST(LogReading, AboveTheTorquePeakTheEngineWorksBelowItItBogs) {
+    LogContext context = kAdjustable;
+    context.torque_peak_omega_rad_s = 0.75 * kRated_rad_s;
+    EXPECT_EQ(read_log(pull(80, at(0.78), at(1.0)), context, kParams).count, 0U);
+    const Reading r = read_log(pull(80, at(0.7), at(1.0)), context, kParams);
+    EXPECT_TRUE(mark_of(r, Sight::kBog).has_value());
+    // A peak above the bog's share leaves the share to decide.
+    context.torque_peak_omega_rad_s = 0.9 * kRated_rad_s;
+    EXPECT_EQ(read_log(pull(80, at(0.85), at(1.0)), context, kParams).count, 0U);
+}
+
 TEST(LogReading, TheContextComesFromTheEngineAndItsSettings) {
     engine::Params engine = engine::testing::reference_params();
     engine.settings = {};
@@ -177,6 +191,9 @@ TEST(LogReading, TheContextComesFromTheEngineAndItsSettings) {
     const vehicle::Tuning tuning{.fuel_curve = -0.5, .water = 0.25};
     const LogContext plain = log_context(engine, tuning);
     EXPECT_EQ(plain.rated_omega_rad_s, engine.rated_omega_rad_s);
+    EXPECT_EQ(plain.torque_peak_omega_rad_s, engine::torque_peak_omega_rad_s(engine));
+    EXPECT_GT(plain.torque_peak_omega_rad_s, 0.0);
+    EXPECT_LT(plain.torque_peak_omega_rad_s, engine.rated_omega_rad_s);
     EXPECT_FALSE(plain.fuel_curve_adjustable);
     EXPECT_FALSE(plain.water_adjustable);
     engine.settings = {.fuel_curve_tilt = 0.1, .water_max_kg_s = 0.03};

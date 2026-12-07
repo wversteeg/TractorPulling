@@ -9,9 +9,10 @@
 # clutch there, so they are not read [m].
 launch_m = 5.0
 
-# The revs below 80 % of the rated speed for 12 m of the pull in all: the
-# engine bogs. A driver working the clutch breaks a bog into pieces as the
-# revs recover, so the pieces add up.
+# The revs below 80 % of the rated speed, and below the engine's torque peak
+# (above it a loaded engine holds its revs: it works there), for 12 m of the
+# pull in all: the engine bogs. A driver working the clutch breaks a bog
+# into pieces as the revs recover, so the pieces add up.
 bog_speed_share = 0.8
 bog_min_m = 12.0
 

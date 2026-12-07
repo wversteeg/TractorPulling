@@ -93,6 +93,7 @@ std::optional<ReadingError> validate(const ReadingParams& p) noexcept {
 LogContext log_context(const engine::Params& engine, const vehicle::Tuning& tuning) noexcept {
     return {
         .rated_omega_rad_s = engine.rated_omega_rad_s,
+        .torque_peak_omega_rad_s = engine::torque_peak_omega_rad_s(engine),
         .fuel_curve_adjustable = engine.settings.fuel_curve_tilt > 0.0,
         .fuel_curve = tuning.fuel_curve,
         .water_adjustable = engine.charge_air.has_value() && engine.settings.water_max_kg_s > 0.0,
@@ -105,7 +106,10 @@ Reading read_log(std::span<const session::LogSample> samples, const LogContext& 
     if (samples.size() < 2 || !(context.rated_omega_rad_s > 0.0)) {
         return out;
     }
-    const double bog_rad_s = params.bog_speed_share * context.rated_omega_rad_s;
+    const double below_rated_rad_s = params.bog_speed_share * context.rated_omega_rad_s;
+    const double bog_rad_s = context.torque_peak_omega_rad_s > 0.0
+                                 ? std::min(below_rated_rad_s, context.torque_peak_omega_rad_s)
+                                 : below_rated_rad_s;
     const Seen bog = seen(samples, params.launch_m, [&](const session::LogSample& s) {
         return static_cast<double>(s.engine_omega_rad_s) < bog_rad_s;
     });

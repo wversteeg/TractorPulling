@@ -80,17 +80,12 @@ std::optional<Params> with_boost_pressure(const Params& params, double pressure_
     return out;
 }
 
-namespace {
-
-// The speed of the full-load curve's highest point, the first if several.
 double torque_peak_omega_rad_s(const Params& params) noexcept {
     const auto points = params.full_load_torque_nm.points();
     const auto peak = std::ranges::max_element(
         points, [](const math::CurvePoint& a, const math::CurvePoint& b) { return a.y < b.y; });
-    return peak->x;
+    return peak == points.end() ? 0.0 : peak->x;
 }
-
-}  // namespace
 
 std::optional<Params> with_fuel_curve(const Params& params, double tilt) noexcept {
     const double share = std::clamp(tilt, -1.0, 1.0) * params.settings.fuel_curve_tilt;
@@ -455,6 +450,34 @@ constexpr int kPowerSamples = 4096;
 
 }  // namespace
 
+namespace {
+
+// The charge air at `boost` and `omega_rad_s`, the intercooler's core at
+// `core_k`, and the share of the full-load curve's torque it gives: the
+// curve's own charge air over this one's, the drowned share and the fuel
+// map's limit.
+struct ChargeAirTorque {
+    ChargeAirAt at;
+    double share = 1.0;
+};
+
+ChargeAirTorque charge_air_torque(const Params& params, const ChargeAir& c, double boost,
+                                  double omega_rad_s, double core_k) noexcept {
+    const double pressure_ratio = 1.0 + (boost * params.full_boost_pressure_pa / c.atmosphere_pa);
+    const double isentropic = isentropic_ratio(pressure_ratio);
+    const ChargeAirAt now = charge_air_with(
+        c, isentropic, water_per_air(c, boost, pressure_ratio, omega_rad_s), core_k);
+    // The curve's own charge air: the core at the ambient temperature, all
+    // the water that evaporates (the right water).
+    const double dry_out_k = c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
+    const double nominal_out_k = dry_out_k - water_cooling_k(c, dry_out_k);
+    const double nominal_k = cooled_k(c.cooler_effectiveness, nominal_out_k, c.ambient_k);
+    return {.at = now,
+            .share = (nominal_k / now.charge_k) * now.drowned_share * map_share(c, now.charge_k)};
+}
+
+}  // namespace
+
 double full_throttle_net_torque_nm(const Params& params, double omega_rad_s) noexcept {
     return governor_fuel(params, 1.0, omega_rad_s) *
                params.full_load_torque_nm.evaluate(omega_rad_s) -
@@ -467,8 +490,15 @@ double settled_net_torque_nm(const Params& params, double omega_rad_s) noexcept 
         std::min(fuel * exhaust_energy(params, omega_rad_s), boost_cap_share(params));
     const double boost_factor =
         params.na_torque_fraction + ((1.0 - params.na_torque_fraction) * boost);
-    return (fuel * params.full_load_torque_nm.evaluate(omega_rad_s) * boost_factor) -
-           params.friction_torque_nm - (params.viscous_friction_nm_s_rad * omega_rad_s);
+    double combustion_nm = fuel * params.full_load_torque_nm.evaluate(omega_rad_s) * boost_factor;
+    if (params.charge_air) {
+        // As the pull starts: the intercooler's core not yet warmed.
+        combustion_nm *= charge_air_torque(params, *params.charge_air, boost, omega_rad_s,
+                                           initial_state(params).cooler_core_k)
+                             .share;
+    }
+    return combustion_nm - params.friction_torque_nm -
+           (params.viscous_friction_nm_s_rad * omega_rad_s);
 }
 
 double max_net_power_w(const Params& params) noexcept {
@@ -519,20 +549,10 @@ Prediction predict(const State& state, const Params& params, double throttle,
         p.output.fuel * params.full_load_torque_nm.evaluate(omega_rad_s) * boost_factor;
     if (params.charge_air) {
         const ChargeAir& c = *params.charge_air;
-        const double pressure_ratio =
-            1.0 + (p.boost_next * params.full_boost_pressure_pa / c.atmosphere_pa);
-        const double isentropic = isentropic_ratio(pressure_ratio);
-        const ChargeAirAt now = charge_air_with(
-            c, isentropic, water_per_air(c, p.boost_next, pressure_ratio, omega_rad_s),
-            state.cooler_core_k);
-        // The curve's own charge air: the core at the ambient temperature,
-        // all the water that evaporates (the right water).
-        const double dry_out_k =
-            c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
-        const double nominal_out_k = dry_out_k - water_cooling_k(c, dry_out_k);
-        const double nominal_k = cooled_k(c.cooler_effectiveness, nominal_out_k, c.ambient_k);
-        p.output.combustion_torque_nm *=
-            (nominal_k / now.charge_k) * now.drowned_share * map_share(c, now.charge_k);
+        const ChargeAirTorque charged =
+            charge_air_torque(params, c, p.boost_next, omega_rad_s, state.cooler_core_k);
+        const ChargeAirAt& now = charged.at;
+        p.output.combustion_torque_nm *= charged.share;
         p.output.charge_air_k = now.charge_k;
         p.output.drowned_share = now.drowned_share;
         // The core soaks up heat towards a share of the compressor's outlet

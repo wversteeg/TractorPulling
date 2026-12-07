@@ -290,6 +290,11 @@ inline constexpr double kMinDroop_rad_s = units::rpm_to_rad_s(25.0);
 [[nodiscard]] std::optional<Params> with_boost_pressure(const Params& params,
                                                         double pressure_pa) noexcept;
 
+/// The speed of the full-load curve's highest point, the first if several
+/// [rad/s]: the low end of the band a pulling engine works in. Below it the
+/// torque falls as the engine slows, so a loaded engine falls on to a stall.
+[[nodiscard]] double torque_peak_omega_rad_s(const Params& params) noexcept;
+
 /// The engine with its fuel curve tilted by `tilt`, from -1 (all of
 /// settings.fuel_curve_tilt to the low end) to 1 (to the top end), held to
 /// that range: each point of the full-load curve scaled by 1 + tilt ×
@@ -407,6 +412,9 @@ struct ChargeAirAt {
 /// As full_throttle_net_torque_nm(), with the boost the turbo holds at
 /// `omega_rad_s` once settled instead of full boost [N·m]: an engine
 /// dynamometer's curve, where a big turbo makes little torque low down.
+/// With a charge air model, the charge air as a pull starts (the
+/// intercooler's core not yet warmed, the water as set): the right water
+/// and a cold core gain, too much water drowns.
 /// For the garage's charts, not for the simulation step.
 [[nodiscard]] double settled_net_torque_nm(const Params& params, double omega_rad_s) noexcept;
 

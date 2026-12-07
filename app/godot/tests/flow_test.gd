@@ -987,17 +987,42 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	var tuning := event.get_tuning()
 	_expect(tuning.has("fuel_curve") and not tuning["fuel_curve"] and not tuning["wastegate"]
 			and not tuning["water"], "the practice engine has none: %s" % tuning)
+	var built := PackedVector2Array([Vector2(1000.0, 400.0), Vector2(2000.0, 900.0),
+			Vector2(3000.0, 1100.0)])
+	var tilted := PackedVector2Array([Vector2(1000.0, 450.0), Vector2(2000.0, 920.0),
+			Vector2(3000.0, 1000.0)])
 	tuning.merge({"fuel_curve": true, "fuel_curve_tilt": 0.15, "wastegate": true,
-			"full_boost_bar": 3.0, "boost_cap_bar": 3.0}, true)
+			"full_boost_bar": 3.0, "boost_cap_bar": 3.0,
+			"engine_dyno": {"as_built": {"points": built, "hp": 1500.0},
+					"set": {"points": tilted, "hp": 1360.0}, "peak_rpm": 2500.0,
+					"band_from_rpm": 2000.0, "rated_rpm": 3000.0}}, true)
 	setup.show_setup("Engine", tuning, false, false)
 	await _frames(1)
-	_expect(setup.engine_button.visible and not setup.fuel_curve_slider.is_visible_in_tree(),
-			"Engine ›, the tractor shown")
+	_expect(setup.engine_button.visible and not setup.fuel_curve_slider.is_visible_in_tree()
+			and setup.engine_button.icon == SetupScreen.ENGINE_ICON and setup.engine_button.primary,
+			"Engine ›, with its icon, the tractor shown")
+	await _shot("1b_engine_button")
 	_tap(setup.engine_button)
 	await _frames(2)
 	_expect(setup.fuel_curve_slider.is_visible_in_tree()
 			and setup.wastegate_slider.is_visible_in_tree() and not setup.water_slider.visible,
 			"the engine's card, a slider for each setting it has")
+	_expect(setup._dyno.is_visible_in_tree() and setup._dyno.curves.size() == 2
+			and setup._dyno_legend.text.contains("1360 hp (-140)"),
+			"the engine's dyno, as set over as it comes: %s" % setup._dyno_legend.text)
+	_expect(setup._dyno.band == Vector2(2500.0, 3000.0) and setup._gain.is_visible_in_tree()
+			and setup._gain.gains().size() == 2
+			and setup._dyno_tiles[0].text.contains("2000 rpm")
+			and setup._dyno_tiles[0].text.contains("(+27)")
+			and setup._dyno_tiles[2].text.contains("(-136)"),
+			"the band from the peak as set; the gains, and at the band's ends: %s, %s"
+			% [setup._dyno_tiles[0].text, setup._dyno_tiles[2].text])
+	_expect(not setup._view.is_visible_in_tree() and not setup.ballast_slider.is_visible_in_tree(),
+			"the engine's screen over the whole pit board")
+	_expect(setup.engine_button.icon.is_empty() and not setup.engine_button.primary
+			and setup.engine_button.position == SetupScreen.ENGINE_BUTTON_ON_CARD,
+			"‹ Tractor, plain, at the top")
+	await _shot("1b_engine_dyno")
 	_slide_to_start(setup.fuel_curve_slider)
 	await _frames(2)
 	_expect(float(event.get_tuning()["fuel_curve_share"]) == -1.0
@@ -1006,7 +1031,9 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	await _shot("1b_engine")
 	_tap(setup.engine_button)
 	await _frames(2)
-	_expect(not setup.fuel_curve_slider.is_visible_in_tree(), "‹ Tractor: the tractor again")
+	_expect(not setup.fuel_curve_slider.is_visible_in_tree() and setup._view.is_visible_in_tree()
+			and setup.engine_button.position == SetupScreen.ENGINE_BUTTON_AT,
+			"‹ Tractor: the tractor again")
 	event.set_engine_tuning(0.0, 0.0, 0.0)
 	_expect(SetupScreen.fuel_curve_words({"fuel_curve": true, "fuel_curve_share": -1.0,
 			"fuel_curve_tilt": 0.15}) == "15 % to the low end"
