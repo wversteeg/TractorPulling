@@ -102,6 +102,7 @@ package "tp::sled" {
     +pivot_n, cylinders_n : double
     +box_ahead_of_wheels_m : double
     +pushdown : double
+    +pan_back_up : double (1 held up, 0 down; drawn)
     +pan_friction : double
     +knives_n : double
     +berm_n : double

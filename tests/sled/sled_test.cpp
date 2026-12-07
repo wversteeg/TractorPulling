@@ -353,6 +353,10 @@ TEST(Sled, TheBoxTripsTheHeldPanDown) {
     const double after_m = trip_m + kPanDrop_m;
     EXPECT_NEAR(at(held, after_m).pan_n, at(flat, after_m).pan_n, 1e-6) << "dropped";
     EXPECT_GT(at(held, after_m).resistance_n, at(held, trip_m).resistance_n);
+    EXPECT_EQ(at(held, trip_m).pan_back_up, 1.0) << "drawn held up";
+    EXPECT_NEAR(at(held, trip_m + kPanDrop_m / 2.0).pan_back_up, 0.5, 1e-9) << "dropping";
+    EXPECT_EQ(at(held, after_m).pan_back_up, 0.0) << "drawn down";
+    EXPECT_EQ(at(flat, trip_m).pan_back_up, 0.0) << "never held";
     Params slower_box = held;
     slower_box.box_travel_distance_m += 10.0;
     Params slower_flat = flat;

@@ -98,6 +98,12 @@ func _check() -> void:
 			and SledView.transport_wanted({"stage": "parked", "chain_hooked": true}) == 0.0,
 			"the transport wheels down only to drive back")
 	_expect(sled_view.transport == 0.0, "pulling: the transport wheels are up")
+	# The class sled holds the pan's back up until the box trips it.
+	_expect(is_equal_approx(sled_view.pan_back_lift_m(), SledView.PAN_BACK_LIFT_M),
+			"at the start the pan's back is held up: %.3f m" % sled_view.pan_back_lift_m())
+	sled_view.call("_show_pan_back", 0.0)
+	_expect(is_zero_approx(sled_view.pan_back_lift_m()), "dropped, the pan's back is down")
+	sled_view.call("_show_pan_back", 1.0)
 	_check_sled_shape(sled_view, dimensions)
 
 	# The chain spans the hitch and the hook: about its length while it pulls.
@@ -746,8 +752,10 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 			rear_box.size.x])
 	var pan := sled.find_child("Pan", true, false) as MeshInstance3D
 	var pan_length_m := (pan.mesh as BoxMesh).size.z
+	# The plate hangs on its hinge: where its middle is on the sled.
+	var pan_at := sled.to_local(pan.global_position)
 	var middle_m := (hook_m + rear_m) / 2.0
-	_expect(absf(-pan.position.z - pan_length_m / 2.0 - SledView.pan_back_of(dimensions)) < 0.01
+	_expect(absf(-pan_at.z - pan_length_m / 2.0 - SledView.pan_back_of(dimensions)) < 0.01
 			and SledView.pan_back_of(dimensions) <= middle_m + 0.001 and pan_length_m > 4.0,
 			"the pan %.1f m long, back to the sled's middle" % pan_length_m)
 	_expect(absf((pan.mesh as BoxMesh).size.x - SledView.WIDTH_M) < 0.001,
@@ -755,7 +763,7 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 	# The transport wheels by the pan's front half: swung down, on the
 	# track outside it; swung up, on it beside the body (the width check
 	# above has them up, as for the pull).
-	var pan_front_m := -pan.position.z + pan_length_m / 2.0
+	var pan_front_m := -pan_at.z + pan_length_m / 2.0
 	var half_w := SledView.TRANSPORT_WIDTH_M / 2.0
 	var down := 0
 	var up := 0
