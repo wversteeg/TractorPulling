@@ -72,6 +72,22 @@ TEST(SeasonLoader, LoadsTheShippedSeason) {
     EXPECT_EQ(season.garage.texts.size(), 6U);
     EXPECT_EQ(season.garage.texts.front().name, "Injection pump");
     EXPECT_EQ(season.garage.catalogue.start_money_eur, 1000);
+    EXPECT_TRUE(season.crew_advice);
+}
+
+// The crew chief says what to try unless the season says not to (none of
+// the shipped seasons yet: a pro stock class's teams would find their own).
+TEST(SeasonLoader, ReadsWhetherTheCrewChiefAdvises) {
+    const auto top = load_season(kSeasons / "supersport_4500_top.toml");
+    ASSERT_TRUE(top.ok()) << top.error().message;
+    EXPECT_TRUE(top.value().crew_advice);
+    const auto quiet =
+        parse_season(with("seed = 7", "crew_advice = false\nseed = 7"), "season.toml", kSeasons);
+    ASSERT_TRUE(quiet.ok()) << quiet.error().message;
+    EXPECT_FALSE(quiet.value().crew_advice);
+    EXPECT_NE(error_of(with("seed = 7", "crew_advice = 1\nseed = 7"))
+                  .find("season.crew_advice: must be true or false"),
+              std::string::npos);
 }
 
 // Each event's size and time of day: a club event in the day when the file

@@ -683,6 +683,8 @@ for the big features; they are repeated at the end for completeness.
   engine tuning and data log come next (docs/plans/supersport_4500.md);
   then Pro Stock. Supersport 3.4 t and Limited Super Stock are left out
   for now.
+  With Pro Stock, its seasons may set `crew_advice = false`: the crew
+  chief then reads the data log without saying what to try.
 - **Sport's engine rules are not checked.** Sport and up limit the
   engine's build (cylinders, displacement, valves, the turbo's inlet, no
   intercooler at 2500 kg), not its power; the class rules have no PTO
@@ -787,6 +789,12 @@ step 4):
   setting in words; a dyno curve of the tilted torque, the capped boost
   and the water's gain at each speed would show what the slider does, as
   the garage's dyno shows a part.
+- **The crew chief's other marks:** the log reading (`crew::read_log`)
+  leaves out a slip spike at the launch (every clay-sand pull spins
+  there), heat fade (the water never goes below the engine's own flow)
+  and "less boost" (a cap only takes power). They come back if the
+  physics gives them a cause the player can set: a launch that spins
+  more with the low end, a pump that can be set too lean.
 - **The good buy's cost:** once a tractor has a setting, the crew chief
   weighs each buy with the engine set as well as it goes, a trial pull
   per step (seven more per weighing); the steps could be weighed once per

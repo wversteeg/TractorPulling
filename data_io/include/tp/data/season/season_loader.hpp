@@ -49,6 +49,11 @@ struct SeasonDefinition {
     GarageDefinition garage;
     std::vector<SeasonRound> rounds;
     std::uint64_t seed = 0;
+    /// Whether the crew chief, reading a pull's log, says what to try
+    /// (crew::Advice) or only what they see: a level's teams find their
+    /// own settings (`crew_advice = false`; no shipped season yet, meant for
+    /// a pro stock class).
+    bool crew_advice = true;
 };
 
 /// Loads and validates a season; paths are relative to the season file.

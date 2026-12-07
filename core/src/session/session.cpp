@@ -233,37 +233,8 @@ void Session::log_step() noexcept {
         return;
     }
     log_ended_ = ended;
-    const pull::State& pull = turn_.run.pull;
-    const vehicle::State& tractor = pull.tractor;
-    const vehicle::Params& params = model_.tractor().params();
-    const engine::Output& engine = output_.tractor.engine;
-    const chassis::AxleLoads& loads = output_.tractor.axle_loads;
-    const double omega_rad_s = tractor.engine.omega_rad_s;
-    // Float is plenty for a log that is only read back.
-    const auto f = [](double value) { return static_cast<float>(value); };
-    const LogSample sample{
-        .time_s = f(static_cast<double>(log_steps_) * clock_.step_s()),
-        .pulled_m = f(pull.sled.position_m - model_.sled_start_m()),
-        .ground_speed_m_s = f(tractor.chassis.velocity_m_s),
-        .wheel_speed_m_s = f(tractor.driveline.output_omega_rad_s * params.rear_tire.size.radius_m),
-        .slip_ratio = f(output_.tractor.slip_ratio),
-        .engine_omega_rad_s = f(omega_rad_s),
-        .engine_power_w =
-            f((engine.combustion_torque_nm - engine.friction_torque_nm) * omega_rad_s),
-        .boost_pa = f(tractor.engine.boost * params.engine.full_boost_pressure_pa),
-        .charge_air_k = f(engine.charge_air_k),
-        .pull_wear = f(params.engine.durability
-                           ? engine::wear_of(*params.engine.durability, turn_.run.stress)
-                           : 0.0),
-        .chain_tension_n = f(output_.chain.tension_n),
-        .drawbar_power_w = f(output_.chain.tension_n * pull.sled.velocity_m_s),
-        .front_axle_load_n = f(loads.front_n),
-        .rear_axle_load_n = f(loads.rear_n),
-        .wheelie_bar_load_n = f(loads.wheelie_bar_n),
-        .pitch_rad = f(tractor.chassis.pitch_rad),
-        .throttle = f(input_.throttle),
-        .clutch_pedal = f(input_.clutch_pedal),
-        .gear = static_cast<std::int8_t>(tractor.driveline.gear)};
+    const LogSample sample = sample_of(turn_.run, model_, output_, input_,
+                                       static_cast<double>(log_steps_) * clock_.step_s());
     if (ended) {
         log_.record_end(sample);
     } else {

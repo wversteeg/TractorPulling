@@ -7,6 +7,7 @@ add_executable(tp_core_tests
     clutch/clutch_test.cpp
     controls/controls_test.cpp
     crew/crew_test.cpp
+    crew/log_reading_test.cpp
     driveline/driveline_chain_test.cpp
     driveline/driveline_test.cpp
     driver/driver_test.cpp
@@ -63,6 +64,7 @@ if(TP_BUILD_DATA_IO)
         data/class_rules_loader_test.cpp
         data/clutch_loader_test.cpp
         data/controls_loader_test.cpp
+        data/log_reading_loader_test.cpp
         data/driveline_loader_test.cpp
         data/engine_loader_test.cpp
         data/event_loader_test.cpp

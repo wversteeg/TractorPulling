@@ -1,12 +1,14 @@
 #include "tractor_pull_run.hpp"
 
 #include "tp/core/chassis/chassis.hpp"
+#include "tp/core/crew/log_reading.hpp"
 #include "tp/core/engine/engine.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/turn/turn.hpp"
 #include "tp/core/units/constants.hpp"
 #include "tp/core/units/conversions.hpp"
 #include "tp/data/controls/controls_loader.hpp"
+#include "tp/data/crew/log_reading_loader.hpp"
 #include "tp/data/files.hpp"
 #include "tp/data/result.hpp"
 #include "tp/data/session/run_setup.hpp"
@@ -21,6 +23,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "godot_files.hpp"
 #include "tractor_pull_event.hpp"
@@ -512,6 +515,7 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     out["engine_power_w"] = channel(&session::LogSample::engine_power_w);
     out["boost_pa"] = channel(&session::LogSample::boost_pa);
     out["charge_air_k"] = channel(&session::LogSample::charge_air_k);
+    out["drowned_share"] = channel(&session::LogSample::drowned_share);
     out["pull_wear"] = channel(&session::LogSample::pull_wear);
     out["chain_tension_n"] = channel(&session::LogSample::chain_tension_n);
     out["drawbar_power_w"] = channel(&session::LogSample::drawbar_power_w);
@@ -529,6 +533,97 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     out["gear"] = gears;
     out["tractor_weight_n"] = setup_->tractor.chassis.mass_kg * units::kStandardGravity_m_s2;
     out["engine_wears"] = setup_->tractor.engine.durability.has_value();
+    // What the crew chief needs to read it (read_log()); the game adds the
+    // settings the pull was on (fuel_curve, water).
+    const crew::LogContext context = crew::log_context(setup_->tractor.engine, vehicle::Tuning{});
+    out["rated_omega_rad_s"] = context.rated_omega_rad_s;
+    out["fuel_curve_adjustable"] = context.fuel_curve_adjustable;
+    out["water_adjustable"] = context.water_adjustable;
+    return out;
+}
+
+namespace {
+
+const char* sight_name(crew::Sight sight) {
+    switch (sight) {
+        case crew::Sight::kBog:
+            return "bog";
+        case crew::Sight::kDrowned:
+            return "drowned";
+        case crew::Sight::kAtTheGovernor:
+            return "governor";
+    }
+    return "";
+}
+
+const char* advice_name(crew::Advice advice) {
+    switch (advice) {
+        case crew::Advice::kNone:
+            return "";
+        case crew::Advice::kFuelCurveLowEnd:
+            return "low_end";
+        case crew::Advice::kFuelCurveTopEnd:
+            return "top_end";
+        case crew::Advice::kLessWater:
+            return "less_water";
+        case crew::Advice::kLowerGear:
+            return "lower_gear";
+    }
+    return "";
+}
+
+// The samples of a log as get_pull_log() gives it, as far as the crew
+// chief reads them: the distance, the engine speed and the burn.
+std::vector<session::LogSample> samples_of(const godot::Dictionary& log) {
+    const godot::PackedFloat32Array pulled = log.get("pulled_m", godot::PackedFloat32Array());
+    const godot::PackedFloat32Array omega =
+        log.get("engine_omega_rad_s", godot::PackedFloat32Array());
+    const godot::PackedFloat32Array drowned = log.get("drowned_share", godot::PackedFloat32Array());
+    const std::int64_t size = std::min(pulled.size(), omega.size());
+    std::vector<session::LogSample> out(static_cast<std::size_t>(std::max<std::int64_t>(size, 0)));
+    for (std::int64_t i = 0; i < size; ++i) {
+        session::LogSample& s = out[static_cast<std::size_t>(i)];
+        s.pulled_m = pulled[i];
+        s.engine_omega_rad_s = omega[i];
+        // An older saved log has no burn: not drowned.
+        s.drowned_share = i < drowned.size() ? drowned[i] : 1.0F;
+    }
+    return out;
+}
+
+}  // namespace
+
+godot::Dictionary TractorPullRun::read_log(const godot::Dictionary& log,
+                                           const godot::String& reading_path) {
+    godot::Dictionary out;
+    const data::Result<crew::ReadingParams> params =
+        data::load_log_reading(to_std(reading_path), read_godot_file);
+    if (!params) {
+        out["error"] = to_godot(params.error().message);
+        out["marks"] = godot::Array();
+        return out;
+    }
+    const crew::LogContext context{
+        .rated_omega_rad_s = log.get("rated_omega_rad_s", 0.0),
+        .fuel_curve_adjustable = log.get("fuel_curve_adjustable", false),
+        .fuel_curve = log.get("fuel_curve", 0.0),
+        .water_adjustable = log.get("water_adjustable", false),
+        .water = log.get("water", 0.0),
+    };
+    const std::vector<session::LogSample> samples = samples_of(log);
+    const crew::Reading reading = crew::read_log(samples, context, params.value());
+    godot::Array marks;
+    for (std::size_t i = 0; i < reading.count; ++i) {
+        const crew::Mark& mark = reading.marks.at(i);
+        godot::Dictionary m;
+        m["sight"] = sight_name(mark.sight);
+        m["from_m"] = mark.from_m;
+        m["to_m"] = mark.to_m;
+        m["advice"] = advice_name(mark.advice);
+        marks.push_back(m);
+    }
+    out["error"] = "";
+    out["marks"] = marks;
     return out;
 }
 
@@ -753,6 +848,8 @@ void TractorPullRun::_bind_methods() {
     ClassDB::bind_method(D_METHOD("is_over"), &TractorPullRun::is_over);
     ClassDB::bind_method(D_METHOD("get_result"), &TractorPullRun::get_result);
     ClassDB::bind_method(D_METHOD("get_pull_log"), &TractorPullRun::get_pull_log);
+    ClassDB::bind_static_method("TractorPullRun", D_METHOD("read_log", "log", "reading_path"),
+                                &TractorPullRun::read_log);
     ClassDB::bind_method(D_METHOD("get_run_setup"), &TractorPullRun::get_run_setup);
     ClassDB::bind_method(D_METHOD("get_frames"), &TractorPullRun::get_frames);
     ClassDB::bind_method(D_METHOD("may_restart"), &TractorPullRun::may_restart);

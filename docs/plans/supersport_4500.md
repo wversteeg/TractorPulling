@@ -3,7 +3,8 @@
 Status: approved; open questions answered as assumed. Steps 1 to 3
 built (2 and 3 waiting for the owner's test); step 4 built in two, 4a
 (core, `tp_pull`, the rivals) and 4b (the garage's parts, the pit
-board's Engine card, the save); step 5 next.
+board's Engine card, the save); step 5 built (the crew chief's
+reading). Steps 2 to 5 wait for the owner's test.
 Remove this file once it is built (or move what is left to
 `docs/future_improvements.md`).
 
@@ -40,6 +41,20 @@ What came out differently from the plan:
   track. So the rivals leave the wastegate open and try 7 steps, not 10:
   a top event's setup takes about two thirds longer (2.4 to 3.9 s on a
   desktop).
+- Step 5: the crew chief reads three marks, not five: an rpm sag (the
+  low end, or a lower gear once at it), a drowned burn (less water) and
+  the governor most of the pull (the top end). Every clay-sand pull
+  spins about 75 % at its launch, whatever the setting, so a launch
+  spike says nothing; heat fade went with the water's floor (the
+  engine's own flow); and a cap on the boost never pulls further, so
+  "less boost" is never the advice. A driver working the clutch breaks
+  a bog into pieces, so the sag counts the metres in all, beyond the
+  launch, not the longest unbroken stretch. Whether the crew chief says
+  what to try is the season's (`crew_advice`, true in every shipped
+  season, the 4.5 t's top too; meant to be false for a pro stock class).
+  The last log per track is kept in the game's own folder, a file per
+  class and track, not in the season's save: a log is far larger than
+  the save, and the save stays the same for every front end.
 
 ## Why
 
@@ -198,7 +213,7 @@ owner has tested each.
 - Tests: `PullLog.*` (the samples' times, as the snapshot shows the pull,
   the same however the time is split into frames, a restart afresh),
   `GarageLoader.ReadsWhetherTheTractorsHaveADataLogger`, `flow_test.gd`.
-- Later, with step 5: the last log per track kept in the save.
+- With step 5: the last log per track kept between games.
 
 ### 3. Core: charge air temperature and water injection (`tp::engine`)
 

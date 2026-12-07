@@ -128,13 +128,25 @@ public:
     /// channel, a value per sample, in SI units as LogSample names them
     /// (time_s, pulled_m, ground_speed_m_s, wheel_speed_m_s, slip_ratio,
     /// engine_omega_rad_s, engine_power_w, boost_pa, charge_air_k,
-    /// pull_wear, chain_tension_n,
+    /// drowned_share, pull_wear, chain_tension_n,
     /// drawbar_power_w, front_axle_load_n, rear_axle_load_n,
     /// wheelie_bar_load_n, pitch_rad, throttle, clutch_pedal), gear as a
     /// PackedInt32Array, and the tractor's weight (tractor_weight_n) to
-    /// read the loads against, and whether its engine wears (engine_wears);
-    /// {} without a session.
+    /// read the loads against, whether its engine wears (engine_wears),
+    /// its rated speed (rated_omega_rad_s) and whether it has an
+    /// adjustable fuel curve and water (fuel_curve_adjustable,
+    /// water_adjustable); {} without a session.
     [[nodiscard]] godot::Dictionary get_pull_log() const;
+    /// The crew chief's reading of `log` (get_pull_log()'s, with the
+    /// settings it was pulled on added: fuel_curve and water, as
+    /// vehicle::Tuning has them; a saved one too), how the file
+    /// `reading_path` says (data/crew/log_reading.toml, crew::read_log):
+    /// {error, marks}, error "" or what is wrong with the file, marks an
+    /// Array of {sight ("bog", "drowned", "governor"), from_m, to_m,
+    /// advice ("" for none, "low_end", "top_end", "less_water",
+    /// "lower_gear")} in the order of where they start.
+    [[nodiscard]] static godot::Dictionary read_log(const godot::Dictionary& log,
+                                                    const godot::String& reading_path);
     /// Everything the run was set up with, for a saved run's diagnosis: the
     /// tractor as fitted and tuned (engine with its torque curve, turbo and
     /// governor; clutch; driveline and gears; rear and front tires; brakes,

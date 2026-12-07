@@ -16,8 +16,11 @@ const FALLBACK_DIR := "user://runs"
 
 
 # The file's contents. `context` is what the game knows of where the pull
-# was pulled and how it is played (the settings).
-static func build(run: TractorPullRun, context: Dictionary, previous_log: Dictionary) -> Dictionary:
+# was pulled and how it is played (the settings); `pull_log` the run's log
+# (get_pull_log(), with the settings the game adds), `previous_log` the one
+# before it.
+static func build(run: TractorPullRun, context: Dictionary, pull_log: Dictionary,
+		previous_log: Dictionary) -> Dictionary:
 	return {
 		"format": FORMAT,
 		"version": VERSION,
@@ -30,7 +33,7 @@ static func build(run: TractorPullRun, context: Dictionary, previous_log: Dictio
 		"setup": plain(run.get_run_setup()),
 		"dimensions": plain(run.get_dimensions()),
 		"frames": plain(run.get_frames()),
-		"log": plain(run.get_pull_log()),
+		"log": plain(pull_log),
 		"previous_log": plain(previous_log),
 	}
 

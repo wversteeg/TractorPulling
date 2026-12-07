@@ -4,6 +4,7 @@ add_library(tp_core STATIC
     src/clutch/clutch.cpp
     src/controls/controls.cpp
     src/crew/crew.cpp
+    src/crew/log_reading.cpp
     src/driveline/driveline.cpp
     src/driver/driver.cpp
     src/engine/engine.cpp

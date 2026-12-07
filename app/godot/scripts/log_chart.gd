@@ -40,6 +40,7 @@ const TRACES := {
 	"clutch_pct": {"label": "Clutch in", "colour": GarageArt.BLUE_LIGHT, "unit": "%"},
 	"boost_bar": {"label": "Boost", "colour": GarageArt.ORANGE, "unit": "bar"},
 	"charge_c": {"label": "Charge air", "colour": GarageArt.RED, "unit": "°C"},
+	"drowned_pct": {"label": "Drowned", "colour": GarageArt.BLUE_LIGHT, "unit": "%"},
 	"gear": {"label": "Gear", "colour": GarageArt.ORANGE, "unit": ""},
 	"wear_pct": {"label": "Engine wear", "colour": GarageArt.RED, "unit": "% of life"},
 }
@@ -54,13 +55,25 @@ const PAGES := [
 	# boost and the heat on the Turbo page) wore the engine. Only for an
 	# engine that wears (shown()).
 	{"name": "Wear", "left": ["rpm"], "right": ["wear_pct"], "wears": true},
+	# The share of the fuel's power the water takes, drowned (white smoke),
+	# with the charge air: only for an engine with an adjustable water pump.
+	{"name": "Water", "left": ["drowned_pct"], "right": ["charge_c"], "water": true},
 ]
+const MARK_ALPHA := 0.14
+# Each mark of the crew chief's (TractorPullRun.read_log()): its word on
+# the chart and its colour.
+const MARKS := {
+	"bog": {"label": "Bogging", "colour": GarageArt.RED},
+	"drowned": {"label": "White smoke", "colour": GarageArt.BLUE_LIGHT},
+	"governor": {"label": "At the governor", "colour": GarageArt.ORANGE},
+}
 
 var page := 0
 # Against the time instead of the distance.
 var by_time := false
 var _log := {}
 var _previous := {}
+var _marks: Array = []
 # Where the finger is, 0 to 1 across the chart; < 0 for none.
 var _cursor := -1.0
 
@@ -71,10 +84,12 @@ func _ready() -> void:
 
 
 # `data` the pull's log (TractorPullRun.get_pull_log()), `previous` the one
-# before it to lay under it ({} for none).
-func show_log(data: Dictionary, previous: Dictionary = {}) -> void:
+# before it to lay under it ({} for none), `marks` the crew chief's on it
+# (TractorPullRun.read_log()), shaded where they are.
+func show_log(data: Dictionary, previous: Dictionary = {}, marks: Array = []) -> void:
 	_log = data
 	_previous = previous
+	_marks = marks
 	_cursor = -1.0
 	queue_redraw()
 
@@ -90,9 +105,11 @@ func set_by_time(on: bool) -> void:
 
 
 # Whether page `index` has anything to show for `data`: the Wear page only
-# for an engine that wears.
+# for an engine that wears, the Water page for one with a water pump to set.
 static func shown(index: int, data: Dictionary) -> bool:
-	return not (PAGES[index] as Dictionary).get("wears", false) or bool(data.get("engine_wears", false))
+	var p: Dictionary = PAGES[index]
+	return (not p.get("wears", false) or bool(data.get("engine_wears", false))) \
+			and (not p.get("water", false) or bool(data.get("water_adjustable", false)))
 
 
 # How many samples the log has.
@@ -145,6 +162,8 @@ static func _value(data: Dictionary, trace: String, i: int, weight_n: float) -> 
 			var k: float = (data.get("charge_air_k", PackedFloat32Array()) as PackedFloat32Array)[i] \
 					if data.has("charge_air_k") else 0.0
 			return k - ZERO_CELSIUS_K if k > 0.0 else 0.0
+		"drowned_pct":
+			return (1.0 - (data["drowned_share"][i] if data.has("drowned_share") else 1.0)) * PERCENT
 		"gear":
 			return float((data["gear"] as PackedInt32Array)[i])
 		"wear_pct":
@@ -155,6 +174,19 @@ static func _value(data: Dictionary, trace: String, i: int, weight_n: float) -> 
 # The x of every sample: the distance or the time.
 func _xs(data: Dictionary) -> PackedFloat32Array:
 	return data.get("time_s" if by_time else "pulled_m", PackedFloat32Array())
+
+
+# Where the distance `distance_m` is along the x axis: itself, or by time
+# when the pull got there.
+func _x_of(distance_m: float) -> float:
+	if not by_time:
+		return distance_m
+	var pulled: PackedFloat32Array = _log.get("pulled_m", PackedFloat32Array())
+	var times: PackedFloat32Array = _log.get("time_s", PackedFloat32Array())
+	for i in mini(pulled.size(), times.size()):
+		if pulled[i] >= distance_m:
+			return times[i]
+	return times[times.size() - 1] if times.size() > 0 else 0.0
 
 
 # A line read at the finger: where, and each trace's value; "" without one.
@@ -263,6 +295,20 @@ func _draw() -> void:
 		x += x_step
 	draw_string(font, Vector2(area.end.x - 6.0, area.end.y + 18.0), "s" if by_time else "m",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+	# The crew chief's marks, shaded under the traces, a word in each.
+	var row := 0
+	for mark: Dictionary in _marks:
+		var look: Dictionary = MARKS.get(String(mark.get("sight", "")), {})
+		if look.is_empty():
+			continue
+		var from_px := area.position.x + _x_of(float(mark["from_m"])) / x_range.y * area.size.x
+		var to_px := area.position.x + _x_of(float(mark["to_m"])) / x_range.y * area.size.x
+		var colour: Color = look["colour"]
+		draw_rect(Rect2(from_px, area.position.y, maxf(to_px - from_px, 2.0), area.size.y),
+				Color(colour, MARK_ALPHA))
+		draw_string(font, Vector2(from_px + 4.0, area.position.y + 16.0 + 16.0 * row),
+				look["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, colour)
+		row += 1
 	for previous in [true, false]:
 		var data: Dictionary = _previous if previous else _log
 		if sample_count(data) == 0:

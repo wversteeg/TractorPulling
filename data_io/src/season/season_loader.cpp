@@ -107,6 +107,11 @@ Result<SeasonDefinition> read_season(const toml::table& root, std::string_view s
     if (seed < 0) {
         return detail::make_error(source, "season.seed", "must not be negative");
     }
+    // Without it the crew chief says what to try.
+    const toml::node_view<const toml::node> advice = root.at_path("season.crew_advice");
+    if (advice && !advice.is_boolean()) {
+        return detail::make_error(source, "season.crew_advice", "must be true or false");
+    }
 
     season::Points points;
     if (table.empty() || table.size() > points.by_place.size()) {
@@ -162,7 +167,8 @@ Result<SeasonDefinition> read_season(const toml::table& root, std::string_view s
                                 .prize_money_eur = *prize_money_eur,
                                 .garage = std::move(garage).value(),
                                 .rounds = {},
-                                .seed = static_cast<std::uint64_t>(seed)};
+                                .seed = static_cast<std::uint64_t>(seed),
+                                .crew_advice = advice.value_or(true)};
     for (const toml::node& node : *events) {
         auto round = read_round(node.as_table(), source, base, read);
         if (!round) {
