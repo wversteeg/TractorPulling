@@ -101,11 +101,13 @@ struct Durability {
     double rev_limit_share = 1.0;
     /// ... this much per second and per share of the rated speed above.
     double wear_per_rev_share_s = 0.0;
-    /// Boost above this wears it (cylinder pressure) [Pa]...
+    /// Boost above this wears it (cylinder pressure) [Pa], above 0...
     double boost_limit_pa = 0.0;
     /// ... this much per second and per bar above.
     double wear_per_bar_s = 0.0;
-    /// Charge air hotter than this wears it (pistons, exhaust heat) [K]...
+    /// Charge air hotter than this wears it (pistons, exhaust heat) [K],
+    /// above 0; only an engine with a charge air model has one, so without
+    /// it wear_per_k_s must be 0...
     double heat_limit_k = 0.0;
     /// ... this much per second and per kelvin above.
     double wear_per_k_s = 0.0;

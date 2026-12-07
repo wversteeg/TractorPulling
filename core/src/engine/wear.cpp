@@ -53,6 +53,11 @@ double wear_of(const Durability& durability, const Stress& stress) noexcept {
 
 double break_chance(const Durability& durability, double wear_before, double pull_wear) noexcept {
     const double after = wear_before + pull_wear;
+    // A pull that adds no wear (an engine never driven at full load) cannot
+    // break it; the event rebuilds a worn-out one before it pulls again.
+    if (pull_wear <= 0.0) {
+        return 0.0;
+    }
     if (after >= 1.0) {
         return 1.0;
     }
@@ -86,7 +91,7 @@ bool valid(const Durability& d) noexcept {
                             d.boost_limit_pa,       d.wear_per_bar_s,  d.heat_limit_k,
                             d.wear_per_k_s,         d.break_per_wear};
     return std::ranges::all_of(values, [](double v) { return std::isfinite(v) && v >= 0.0; }) &&
-           d.rev_limit_share >= 1.0;
+           d.rev_limit_share >= 1.0 && d.boost_limit_pa > 0.0 && d.heat_limit_k > 0.0;
 }
 
 }  // namespace tp::engine

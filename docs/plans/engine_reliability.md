@@ -78,6 +78,14 @@ spread and the RivalDifficulty expectations are rechecked.
 1. Core: `Wear`, stress from a run, breakage draw; engine data
    (durability, rated stress limits); unit tests (monotonic in revs,
    boost, temperature; deterministic draw).
+   Built simpler than the model above: the heat stress is the charge
+   air's temperature over a limit (no exhaust-temperature estimate yet,
+   and only engines with a charge air model have it), the water's cost
+   stays in the charge air model (drowned torque) and wears nothing, and
+   the parts are bearings, rod, head gasket and piston (no turbo yet).
+   Exhaust temperature, water wear and a turbo failure are deferred to
+   the Super Stock's turbo stages. The stress is not hashed in step 1;
+   step 2 hashes the wear and breakages it decides.
 2. Event and season: wear carried across pulls and events, breakage
    ends the event for that tractor; rivals' wear; hashes re-pinned.
 3. Garage: maintenance stages, rebuild and new engine; career save.

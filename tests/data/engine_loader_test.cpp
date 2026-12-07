@@ -127,7 +127,8 @@ drowned_torque_per_water = 4.0)";
 
 // How an engine wears is optional, read in its units: the boost limit in
 // bar into pascal, the charge air's in degrees Celsius into kelvin; a
-// negative rate or a rev limit below the rated speed is rejected.
+// negative rate, a rev limit below the rated speed or heat wear without a
+// charge air model is rejected.
 TEST(EngineLoader, ReadsTheDurability) {
     const auto plain = parse_engine(kValidEngine, "test.toml");
     ASSERT_TRUE(plain.ok()) << plain.error().message;
@@ -140,7 +141,7 @@ wear_per_rev_share_s = 0.1
 boost_limit_bar = 5.0
 wear_per_bar_s = 0.0007
 heat_limit_c = 40.0
-wear_per_k_s = 0.0001
+wear_per_k_s = 0.0
 break_per_wear = 1.7
 )";
     const auto read = parse_engine(section, "test.toml");
@@ -150,11 +151,15 @@ break_per_wear = 1.7
     EXPECT_DOUBLE_EQ(d.heat_limit_k, 313.15);
     EXPECT_DOUBLE_EQ(d.break_per_wear, 1.7);
     std::string negative = section;
-    negative.replace(negative.find("wear_per_k_s = 0.0001"), 21, "wear_per_k_s = -0.0001");
+    negative.replace(negative.find("wear_per_bar_s = 0.0007"), 23, "wear_per_bar_s = -0.0007");
     EXPECT_NE(error_of(negative).find("test.toml: engine.durability"), std::string::npos);
     std::string below_rated = section;
     below_rated.replace(below_rated.find("rev_limit_share = 1.0"), 21, "rev_limit_share = 0.9");
     EXPECT_NE(error_of(below_rated).find("engine.durability"), std::string::npos);
+    std::string heat_without_charge_air = section;
+    heat_without_charge_air.replace(heat_without_charge_air.find("wear_per_k_s = 0.0"), 18,
+                                    "wear_per_k_s = 0.0001");
+    EXPECT_NE(error_of(heat_without_charge_air).find("[engine.charge_air]"), std::string::npos);
     for (const char* name : {"supersport_4500_9l", "supersport_4500_9l_iced", "supersport_4500_8l",
                              "supersport_4500_8l_iced"}) {
         const auto shipped = load_engine(std::string{TP_DATA_DIR} + "/engines/" + name + ".toml");

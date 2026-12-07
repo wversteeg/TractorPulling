@@ -90,7 +90,9 @@ torque_nm = [1810, 2190, 2690, 3250, 3690, 3940, 4000, 3900, 3730, 3480, 3200, 2
 # 5 bar pull wears it about 1.5 %, 6 bar about 2.7 %, 7 bar about 4 %:
 # a season driven hard wears it out unless it is maintained. A worn
 # engine driven hard breaks: at half worn a 7 bar pull about 2 % of the
-# time, at 80 % about 5 %.
+# time, at 80 % about 5 %. The same for all four Supersport 4.5 t
+# engines: the metal is the same, what differs is the stress each puts
+# on it (the iced ones run cooler charge air).
 [engine.durability]
 wear_per_full_load_s = 0.0005
 rev_limit_share = 1.0

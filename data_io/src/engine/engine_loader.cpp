@@ -68,7 +68,9 @@ FieldError describe(engine::ParamError error) {
                     "must span idle_rpm to high_idle_rpm and max_high_idle_rpm"};
         case ParamError::kDurabilityInvalid:
             return {"engine.durability",
-                    "needs every value finite and not negative, rev_limit_share at least 1"};
+                    "needs every value finite and not negative, rev_limit_share at least 1, "
+                    "boost_limit_bar and heat_limit_c above 0, and wear_per_k_s 0 without "
+                    "[engine.charge_air]"};
         case ParamError::kChargeAirInvalid:
             return {"engine.charge_air",
                     "needs turbo.full_boost_bar > 0, a positive ambient temperature, "

@@ -102,6 +102,7 @@ TEST(EngineWear, AWornEngineBreaksMoreOftenAndAWornOutOneAlways) {
     EXPECT_GT(nearly, half);
     EXPECT_LT(nearly, 1.0);
     EXPECT_EQ(break_chance(d, 0.99, kPull), 1.0) << "worn out";
+    EXPECT_EQ(break_chance(d, 1.0, 0.0), 0.0) << "a pull that wears nothing breaks nothing";
     const Stress hard = ten_seconds(1.1, 0.9, 340.0);
     const double chance = break_chance(d, 0.5, wear_of(d, hard));
     ASSERT_GT(chance, 0.0);
@@ -111,20 +112,26 @@ TEST(EngineWear, AWornEngineBreaksMoreOftenAndAWornOutOneAlways) {
 }
 
 TEST(EngineWear, NonsenseDurabilityIsRefused) {
+    // reference_params has no charge air model, so no heat wear.
+    Durability cool = durability();
+    cool.wear_per_k_s = 0.0;
     Params p = wearing();
+    p.durability = cool;
     ASSERT_EQ(validate(p), std::nullopt);
-    Durability d = durability();
-    d.wear_per_bar_s = -1.0;
-    p.durability = d;
-    EXPECT_EQ(validate(p), ParamError::kDurabilityInvalid);
-    d = durability();
-    d.rev_limit_share = 0.9;
-    p.durability = d;
-    EXPECT_EQ(validate(p), ParamError::kDurabilityInvalid);
-    d = durability();
-    d.heat_limit_k = std::numeric_limits<double>::quiet_NaN();
-    p.durability = d;
-    EXPECT_EQ(validate(p), ParamError::kDurabilityInvalid);
+    const auto refused = [&p, &cool](auto spoil) {
+        Durability d = cool;
+        spoil(d);
+        p.durability = d;
+        return validate(p) == ParamError::kDurabilityInvalid;
+    };
+    EXPECT_TRUE(refused([](Durability& d) { d.wear_per_bar_s = -1.0; }));
+    EXPECT_TRUE(refused([](Durability& d) { d.rev_limit_share = 0.9; }));
+    EXPECT_TRUE(refused([](Durability& d) { d.boost_limit_pa = 0.0; }));
+    EXPECT_TRUE(refused([](Durability& d) { d.heat_limit_k = 0.0; }));
+    EXPECT_TRUE(
+        refused([](Durability& d) { d.heat_limit_k = std::numeric_limits<double>::quiet_NaN(); }));
+    EXPECT_TRUE(refused([](Durability& d) { d.wear_per_k_s = 0.0005; }))
+        << "heat wear without a charge air model to give the heat";
 }
 
 }  // namespace
