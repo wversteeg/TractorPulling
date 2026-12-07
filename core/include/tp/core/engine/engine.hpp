@@ -407,6 +407,9 @@ struct ChargeAirAt {
 /// As full_throttle_net_torque_nm(), with the boost the turbo holds at
 /// `omega_rad_s` once settled instead of full boost [N·m]: an engine
 /// dynamometer's curve, where a big turbo makes little torque low down.
+/// With a charge air model, the charge air as a pull starts (the
+/// intercooler's core not yet warmed, the water as set): the right water
+/// and a cold core gain, too much water drowns.
 /// For the garage's charts, not for the simulation step.
 [[nodiscard]] double settled_net_torque_nm(const Params& params, double omega_rad_s) noexcept;
 

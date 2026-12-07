@@ -785,10 +785,6 @@ step 4):
   the burn. The pump's flow falls with the boost, so it is little there.
 - **A fuel curve's shape:** a straight tilt across the working band; a
   map with more points (a torque rise, a flat top) is left out.
-- **The engine card's dyno:** the pit board's engine card names each
-  setting in words; a dyno curve of the tilted torque, the capped boost
-  and the water's gain at each speed would show what the slider does, as
-  the garage's dyno shows a part.
 - **The crew chief's other marks:** the log reading (`crew::read_log`)
   leaves out a slip spike at the launch (every clay-sand pull spins
   there), heat fade (the water never goes below the engine's own flow)

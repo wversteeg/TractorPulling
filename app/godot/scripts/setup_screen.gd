@@ -72,6 +72,8 @@ const WEIGHT_COLOUR := Color(0.85, 0.6, 0.2, 0.9)
 const TIRE_COLOUR := Color(0.6, 0.6, 0.65, 0.9)
 const HITCH_COLOUR := Color(0.35, 0.55, 0.85, 0.9)
 const ENGINE_COLOUR := Color(0.88, 0.5, 0.2, 0.9)
+# The engine block (GarageArt.draw_icon()), on the button to its card.
+const ENGINE_ICON := "engine_torque"
 # The engine's settings move in steps of this much of their range.
 const FUEL_CURVE_STEP := 0.1
 const WASTEGATE_STEP := 0.1
@@ -140,6 +142,8 @@ var wastegate_slider := TouchSlider.new()
 var water_slider := TouchSlider.new()
 var engine_button: TouchButton
 var _engine_card: Panel
+var _dyno := DynoChart.new()
+var _dyno_legend: Label
 # The tractor's view, which the engine's card takes the place of.
 var _view: Panel
 var _fuel_curve: Label
@@ -350,6 +354,7 @@ func show_values(tuning: Dictionary) -> void:
 	_fuel_curve.text = fuel_curve_words(tuning)
 	_wastegate.text = wastegate_words(tuning)
 	_water.text = water_words(tuning)
+	_show_dyno(tuning.get("engine_dyno", {}))
 	_shares.text = "At rest: %d %% on the rear axle, %d %% on the front" % [roundi(share * 100.0),
 			roundi((1.0 - share) * 100.0)] if share > 0.0 else ""
 	_sketch.ballast_share = float(tuning.get("ballast_position", 0.0)) if ballast else -1.0
@@ -488,6 +493,8 @@ func show_engine_card(shown: bool) -> void:
 	_engine_card.visible = shown
 	_view.visible = not shown
 	engine_button.text = "‹ Tractor" if shown else "Engine ›"
+	engine_button.icon = "" if shown else ENGINE_ICON
+	engine_button.primary = not shown
 
 
 # The engine card's sliders and the button that opens it, from
@@ -508,6 +515,27 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 	if not any:
 		show_engine_card(false)
 	_sent_engine = Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
+
+
+# The engine card's dyno (TractorPullEvent.get_tuning()'s engine_dyno): the
+# engine as it comes dashed, as set over it, and the peaks in words.
+func _show_dyno(dyno: Dictionary) -> void:
+	_dyno.visible = not dyno.is_empty()
+	_dyno_legend.visible = _dyno.visible
+	if dyno.is_empty():
+		return
+	var built: Dictionary = dyno["as_built"]
+	var set: Dictionary = dyno["set"]
+	_dyno.show_curves([{"points": built["points"], "colour": GarageArt.DIM, "dashed": true},
+			{"points": set["points"], "colour": GarageArt.ORANGE_LIGHT}])
+	_dyno_legend.text = dyno_words(dyno)
+
+
+static func dyno_words(dyno: Dictionary) -> String:
+	var built := float(dyno["as_built"]["hp"])
+	var set := float(dyno["set"]["hp"])
+	return "DYNO   as set %d hp (%+d)   - - as it comes %d hp" % [roundi(set),
+			roundi(set - built), roundi(built)]
 
 
 # The settings in words (TractorPullEvent.get_tuning()).
@@ -546,9 +574,9 @@ func _make_engine_card() -> void:
 	make_label(_engine_card, Rect2(18, 10, 600, 22), 15, GarageArt.DIM).text = \
 			"ENGINE SETTINGS: set for today's track"
 	var about := [
-		"Torque to the low end pulls through a heavy track; to the top end runs a fast one. The same power on average.",
-		"A cap on the boost: less power, but the engine wears far less.",
-		"Water into the charge air cools it: the right flow is worth power, too much drowns the engine.",
+		"The low end pulls through a heavy track, the top end runs a fast one.",
+		"A cap on the boost: less power, far less wear.",
+		"The right flow cools the charge air; too much drowns the engine.",
 	]
 	var columns := [["FUEL CURVE", fuel_curve_slider, -1.0, 1.0, "low end", "top end"],
 			["WASTEGATE", wastegate_slider, 0.0, 1.0, "open", "capped"],
@@ -576,15 +604,23 @@ func _make_engine_card() -> void:
 		var right := make_label(box, Rect2(0, 128, 268, 20), 13, GarageArt.DIM)
 		right.text = column[5]
 		right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var words := make_label(box, Rect2(0, 158, 268, 90), 14, GarageArt.TEXT)
+		var words := make_label(box, Rect2(0, 148, 268, 36), 12, GarageArt.DIM)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.text = about[i]
 	_fuel_curve = values[0]
 	_wastegate = values[1]
 	_water = values[2]
+	# The engine on the dyno: as it comes, dashed, and as set.
+	_dyno_legend = make_label(_engine_card, Rect2(18, 228, 650, 18), 13, GarageArt.DIM)
+	_dyno.position = Vector2(18, 248)
+	_dyno.size = Vector2(650, 84)
+	_engine_card.add_child(_dyno)
 	fuel_curve_slider.set_ticks(PackedFloat64Array([-1.0, 0.0, 1.0]))
 	_engine_card.visible = false
-	engine_button = make_button(_stage, "Engine ›", Rect2(1082, 374, 156, 42), 20)
+	engine_button = make_button(_stage, "Engine ›", Rect2(1052, 366, 186, 50), 22)
+	engine_button.icon = ENGINE_ICON
+	engine_button.rounded = true
+	engine_button.primary = true
 	engine_button.visible = false
 	engine_button.tapped.connect(func() -> void: show_engine_card(not _engine_card.visible))
 

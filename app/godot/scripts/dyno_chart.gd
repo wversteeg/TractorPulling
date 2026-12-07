@@ -9,6 +9,8 @@ const MARGIN := Vector2(46.0, 24.0)
 const LABEL_SIZE := 12
 const GRID := Color(0.17, 0.19, 0.24)
 const DASH := 9.0
+const LABEL_ALL_FROM := 120.0
+const RPM_LABEL_ROOM := 48.0
 
 var curves: Array[Dictionary] = []
 
@@ -43,9 +45,13 @@ func _draw() -> void:
 		return Vector2(area.position.x + (p.x - rpm_low) / (rpm_high - rpm_low) * area.size.x,
 				area.end.y - p.y / kw_high * area.size.y)
 	var font := get_theme_default_font()
+	# A short chart (the engine card's) labels every other line.
+	var label_every := 1 if area.size.y >= LABEL_ALL_FROM else 2
 	for i in 5:
 		var y := area.position.y + area.size.y * i / 4.0
 		draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), GRID, 1.0)
+		if i % label_every != 0:
+			continue
 		var kw := kw_high * (4 - i) / 4.0
 		draw_string(font, Vector2(4.0, y + 4.0), "%d kW" % roundi(kw), HORIZONTAL_ALIGNMENT_LEFT,
 				-1, LABEL_SIZE, GarageArt.DIM)
@@ -54,8 +60,10 @@ func _draw() -> void:
 	while rpm <= rpm_high:
 		var x: float = to_px.call(Vector2(rpm, 0.0)).x
 		draw_line(Vector2(x, area.position.y), Vector2(x, area.end.y), GRID, 1.0)
-		draw_string(font, Vector2(x - 14.0, area.end.y + 16.0), "%d" % roundi(rpm),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+		# None under the "rpm" at the end.
+		if x < area.end.x - RPM_LABEL_ROOM:
+			draw_string(font, Vector2(x - 14.0, area.end.y + 16.0), "%d" % roundi(rpm),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
 		rpm += step
 	draw_string(font, Vector2(area.end.x - 30.0, area.end.y + 16.0), "rpm",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)

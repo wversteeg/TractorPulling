@@ -274,7 +274,9 @@ public:
     /// fuel_curve_tilt, wastegate, wastegate_share, full_boost_bar,
     /// boost_cap_bar, min_boost_cap_bar, water, water_share, water_g_s,
     /// own_water_g_s, max_water_g_s}; `fuel_curve`, `wastegate` and
-    /// `water` say whether the engine has them (garage parts). {} before a
+    /// `water` say whether the engine has them (garage parts); with any,
+    /// engine_dyno {as_built, set}, each {points, hp} as
+    /// get_upgrade_dyno()'s: the engine as it comes and as set. {} before a
     /// season.
     [[nodiscard]] godot::Dictionary get_tuning() const;
     /// Sets the player's engine (vehicle::Tuning): the fuel curve from -1

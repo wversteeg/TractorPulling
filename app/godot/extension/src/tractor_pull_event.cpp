@@ -793,6 +793,14 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
     out["own_water_g_s"] =
         tractor.engine.charge_air ? tractor.engine.charge_air->water_kg_s * kGramsPerKilogram : 0.0;
     out["max_water_g_s"] = ranges.water_max_kg_s * kGramsPerKilogram;
+    // The engine card's dyno: as it comes, and as set.
+    if (ranges.fuel_curve_tilt > 0.0 || ranges.wastegate_range > 0.0 ||
+        ranges.water_max_kg_s > 0.0) {
+        godot::Dictionary engine_dyno;
+        engine_dyno["as_built"] = dyno(tractor.engine);
+        engine_dyno["set"] = dyno(set.engine);
+        out["engine_dyno"] = engine_dyno;
+    }
     return out;
 }
 
