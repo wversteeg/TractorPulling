@@ -532,7 +532,7 @@ TEST(Driver, SetsTheEngineForTheDay) {
             FAIL();
         }
         other.tractor.engine.charge_air->water_kg_s =
-            vehicle::water_step_kg_s(sharp.tractor, vehicle::kWaterSteps.at(step));
+            vehicle::water_flow_kg_s(sharp.tractor.engine, vehicle::kWaterSteps.at(step));
         EXPECT_LE(run_pull(other, sled::heavier(sled, kWeightsSteps), track, kRules)
                       .value_or(run::Result{})
                       .distance_m,

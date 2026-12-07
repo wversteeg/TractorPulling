@@ -68,6 +68,18 @@ enum class Part : std::uint8_t {
     /// much of its free weights (chassis::with_tank): list it after the
     /// free weight (kBallastMass).
     kCoolant,
+    /// The adjustable fuel pump (engine::SettingRanges::fuel_curve_tilt): how
+    /// far the puller may tilt the fuel curve, a share of the torque; 0
+    /// fixed as it comes.
+    kFuelCurve,
+    /// An adjustable wastegate (engine::SettingRanges::wastegate_range): how
+    /// far below the turbo's full boost the puller may cap it, a share; 0
+    /// none.
+    kWastegate,
+    /// An adjustable water pump (engine::SettingRanges::water_max_kg_s): its
+    /// most flow [kg/s]; 0 the engine's own fixed flow. Needs the engine's
+    /// charge air model.
+    kWaterPump,
 };
 
 struct Level {

@@ -20,7 +20,7 @@ namespace tp::data {
 /// (before each class kept its own tractor) with no other class's tractor,
 /// version 6 (before the dealers) with each tractor as the dealer's first
 /// model in its first paint (SavedLook). Any other is refused.
-inline constexpr std::int64_t kSeasonSaveVersion = 8;
+inline constexpr std::int64_t kSeasonSaveVersion = 9;
 
 /// An upgrade's level, by the garage's name for it (data::UpgradeText), so
 /// that a save outlives a garage file whose order changes.

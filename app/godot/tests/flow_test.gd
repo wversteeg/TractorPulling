@@ -576,6 +576,7 @@ func _play() -> void:
 	_expect(float(event.get_crew_report().get("start_y_m", 1.0)) == 0.0, "the sled back in the middle")
 	_check_hitch_slider(setup)
 	_check_crew_tip(setup, event)
+	await _check_engine_card(setup, event)
 	_tap(setup.back_button)
 	await _frames(2)
 	_expect(start.visible and not setup.visible, "back to the start screen")
@@ -915,6 +916,51 @@ func _check_garage_choice(event: TractorPullEvent, garage: GarageScreen) -> void
 	advice["owned"] = true
 	_expect(GarageScreen.crew_advice({"advice": advice})
 			== "Crew chief: with the puller tires, fit the middle final drive.", "advice, owned")
+
+
+# The pit board's engine card: no "Engine ›" for an engine without
+# settings (the practice tractor's); with them (as get_tuning() gives an
+# engine whose garage parts are bought), the card over the tractor, a
+# slider for each setting the engine has; the fuel curve slid to the low
+# end is the season's (kept for the engine even while it lacks the part);
+# "‹ Tractor" back. The settings in words.
+func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
+	_expect(not setup.engine_button.visible, "no engine settings on the practice tractor")
+	var tuning := event.get_tuning()
+	_expect(tuning.has("fuel_curve") and not tuning["fuel_curve"] and not tuning["wastegate"]
+			and not tuning["water"], "the practice engine has none: %s" % tuning)
+	tuning.merge({"fuel_curve": true, "fuel_curve_tilt": 0.15, "wastegate": true,
+			"full_boost_bar": 3.0, "boost_cap_bar": 3.0}, true)
+	setup.show_setup("Engine", tuning, false, false)
+	await _frames(1)
+	_expect(setup.engine_button.visible and not setup.fuel_curve_slider.is_visible_in_tree(),
+			"Engine ›, the tractor shown")
+	_tap(setup.engine_button)
+	await _frames(2)
+	_expect(setup.fuel_curve_slider.is_visible_in_tree()
+			and setup.wastegate_slider.is_visible_in_tree() and not setup.water_slider.visible,
+			"the engine's card, a slider for each setting it has")
+	_slide_to_start(setup.fuel_curve_slider)
+	await _frames(2)
+	_expect(float(event.get_tuning()["fuel_curve_share"]) == -1.0
+			and event.get_save().contains("fuel_curve = -1"),
+			"the fuel curve to the low end, saved: %s" % event.get_tuning())
+	await _shot("1b_engine")
+	_tap(setup.engine_button)
+	await _frames(2)
+	_expect(not setup.fuel_curve_slider.is_visible_in_tree(), "‹ Tractor: the tractor again")
+	event.set_engine_tuning(0.0, 0.0, 0.0)
+	_expect(SetupScreen.fuel_curve_words({"fuel_curve": true, "fuel_curve_share": -1.0,
+			"fuel_curve_tilt": 0.15}) == "15 % to the low end"
+			and SetupScreen.fuel_curve_words({"fuel_curve": true}) == "Even"
+			and SetupScreen.wastegate_words({"wastegate": true, "boost_cap_bar": 2.4,
+					"full_boost_bar": 3.0}) == "Capped at 2.4 bar"
+			and SetupScreen.wastegate_words({"wastegate": true, "boost_cap_bar": 3.0,
+					"full_boost_bar": 3.0}) == "Open, 3.0 bar"
+			and SetupScreen.water_words({"water": true, "water_share": 0.5, "water_g_s": 15.0})
+					== "15 g/s"
+			and SetupScreen.water_words({"water": false, "water_g_s": 10.0}) == "Fixed pump, 10 g/s",
+			"the engine's settings in words")
 
 
 # The engine's health and maintenance: no card where the garage does not

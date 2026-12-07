@@ -34,7 +34,7 @@ struct PartName {
     bool value_optional = false;
 };
 
-constexpr std::array<PartName, 8> kParts = {{
+constexpr std::array<PartName, 11> kParts = {{
     {.key = "engine_torque", .part = garage::Part::kEngineTorque, .to_si = 1.0},
     {.key = "rear_traction", .part = garage::Part::kRearTraction, .to_si = 1.0},
     {.key = "ballast_kg", .part = garage::Part::kBallastMass, .to_si = 1.0},
@@ -48,6 +48,21 @@ constexpr std::array<PartName, 8> kParts = {{
      .part = garage::Part::kCoolant,
      .to_si = 1.0,
      .offset_si = units::kZeroCelsius_k,
+     .value_optional = true},
+    // The fuel curve's most tilt and the wastegate's range, as shares, and
+    // the water pump's most flow, as an engine's [engine.settings]. A level
+    // without a value is the part fixed as it comes.
+    {.key = "fuel_curve_tilt",
+     .part = garage::Part::kFuelCurve,
+     .to_si = 1.0,
+     .value_optional = true},
+    {.key = "wastegate_range",
+     .part = garage::Part::kWastegate,
+     .to_si = 1.0,
+     .value_optional = true},
+    {.key = "water_max_kg_s",
+     .part = garage::Part::kWaterPump,
+     .to_si = 1.0,
      .value_optional = true},
 }};
 

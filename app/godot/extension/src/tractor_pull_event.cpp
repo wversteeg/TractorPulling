@@ -95,6 +95,12 @@ const char* part_name(garage::Part part) {
             return "boost_bar";
         case garage::Part::kCoolant:
             return "coolant_c";
+        case garage::Part::kFuelCurve:
+            return "fuel_curve_tilt";
+        case garage::Part::kWastegate:
+            return "wastegate_range";
+        case garage::Part::kWaterPump:
+            return "water_max_kg_s";
     }
     return "";
 }
@@ -112,6 +118,7 @@ const char* slot_name(garage::Slot slot) {
 }
 
 constexpr double kWattsPerKw = 1000.0;
+constexpr double kGramsPerKilogram = 1000.0;
 // Points of a dyno curve, idle to high idle.
 constexpr int kDynoPoints = 41;
 // The track screen's profile: the ground every this far along [m].
@@ -595,6 +602,7 @@ godot::String TractorPullEvent::resume_season(const godot::String& season_path,
     }
     set_tuning(saved.tuning.ballast_position, saved.tuning.rear_tire_pressure_bar,
                saved.tuning.hitch_height_m);
+    set_engine_tuning(saved.tuning.fuel_curve, saved.tuning.wastegate, saved.tuning.water);
     return {};
 }
 
@@ -763,7 +771,40 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
     out["hitch_m"] = set.chassis.hitch_height_m;
     out["min_hitch_m"] = tractor.chassis.hitch_min_height_m;
     out["max_hitch_m"] = tractor.chassis.hitch_height_m;
+    // The engine's settings, and what they set (vehicle::tuned holds each
+    // to its range).
+    const engine::SettingRanges& ranges = tractor.engine.settings;
+    out["fuel_curve"] = ranges.fuel_curve_tilt > 0.0;
+    out["fuel_curve_share"] = tuning_.fuel_curve;
+    out["fuel_curve_tilt"] = ranges.fuel_curve_tilt;
+    out["wastegate"] = ranges.wastegate_range > 0.0;
+    out["wastegate_share"] = tuning_.wastegate;
+    out["full_boost_bar"] = units::pa_to_bar(tractor.engine.full_boost_pressure_pa);
+    out["boost_cap_bar"] =
+        units::pa_to_bar(set.engine.boost_cap_pa > 0.0 ? set.engine.boost_cap_pa
+                                                       : tractor.engine.full_boost_pressure_pa);
+    out["min_boost_cap_bar"] =
+        units::pa_to_bar(tractor.engine.full_boost_pressure_pa * (1.0 - ranges.wastegate_range));
+    out["water"] = ranges.water_max_kg_s > 0.0 && tractor.engine.charge_air.has_value();
+    out["water_share"] = tuning_.water;
+    out["water_g_s"] =
+        set.engine.charge_air ? set.engine.charge_air->water_kg_s * kGramsPerKilogram : 0.0;
+    out["own_water_g_s"] =
+        tractor.engine.charge_air ? tractor.engine.charge_air->water_kg_s * kGramsPerKilogram : 0.0;
+    out["max_water_g_s"] = ranges.water_max_kg_s * kGramsPerKilogram;
     return out;
+}
+
+void TractorPullEvent::set_engine_tuning(double fuel_curve, double wastegate, double water) {
+    if (!season_ || !std::isfinite(fuel_curve) || !std::isfinite(wastegate) ||
+        !std::isfinite(water)) {
+        return;
+    }
+    // Kept whatever the engine has, so a part bought later starts from the
+    // setting; vehicle::tuned ignores a setting the engine does not have.
+    tuning_.fuel_curve = std::clamp(fuel_curve, -1.0, 1.0);
+    tuning_.wastegate = std::clamp(wastegate, 0.0, 1.0);
+    tuning_.water = std::clamp(water, 0.0, 1.0);
 }
 
 void TractorPullEvent::set_tuning(double ballast_position, double pressure_bar, double hitch_m) {
@@ -1579,6 +1620,8 @@ void TractorPullEvent::_bind_methods() {
                          &TractorPullEvent::get_practice_sled, DEFVAL(godot::String()));
     ClassDB::bind_method(D_METHOD("set_practice_sled", "steps"),
                          &TractorPullEvent::set_practice_sled);
+    ClassDB::bind_method(D_METHOD("set_engine_tuning", "fuel_curve", "wastegate", "water"),
+                         &TractorPullEvent::set_engine_tuning);
     ClassDB::bind_method(D_METHOD("set_tuning", "ballast_position", "pressure_bar", "hitch_m"),
                          &TractorPullEvent::set_tuning, DEFVAL(0.0));
 }

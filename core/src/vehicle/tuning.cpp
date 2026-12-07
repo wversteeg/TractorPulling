@@ -19,19 +19,17 @@ double hitch_setting(const Params& params, double wanted_m) noexcept {
     return wanted_m;
 }
 
-double boost_cap_step_pa(const Params& params, double share) noexcept {
-    const engine::Params& e = params.engine;
-    if (!(share > 0.0) || e.settings.wastegate_range <= 0.0) {
+double water_flow_kg_s(const engine::Params& engine, double share) noexcept {
+    if (!engine.charge_air) {
         return 0.0;
     }
-    return e.full_boost_pressure_pa * (1.0 - (std::min(share, 1.0) * e.settings.wastegate_range));
-}
-
-double water_step_kg_s(const Params& params, double share) noexcept {
-    if (!(share > 0.0)) {
-        return 0.0;
+    const double own_kg_s = engine.charge_air->water_kg_s;
+    const double max_kg_s = engine.settings.water_max_kg_s;
+    // Written so that NaN keeps the engine's own flow too.
+    if (!(max_kg_s > 0.0) || !(share > 0.0)) {
+        return own_kg_s;
     }
-    return std::min(share, 1.0) * params.engine.settings.water_max_kg_s;
+    return own_kg_s + (std::min(share, 1.0) * (max_kg_s - own_kg_s));
 }
 
 namespace {
@@ -43,15 +41,15 @@ engine::Params tuned_engine(const engine::Params& params, const Tuning& tuning) 
     if (std::optional<engine::Params> curved = engine::with_fuel_curve(params, tuning.fuel_curve)) {
         out = *curved;
     }
-    const double full_pa = params.full_boost_pressure_pa;
-    // Written so that NaN keeps the turbo's own boost too.
-    if (params.settings.wastegate_range > 0.0 && tuning.boost_cap_pa > 0.0) {
-        out.boost_cap_pa = std::clamp(tuning.boost_cap_pa,
-                                      full_pa * (1.0 - params.settings.wastegate_range), full_pa);
+    // Written so that NaN keeps the turbo's own boost and the engine's own
+    // flow too.
+    const double range = params.settings.wastegate_range;
+    if (range > 0.0 && tuning.wastegate > 0.0) {
+        out.boost_cap_pa =
+            params.full_boost_pressure_pa * (1.0 - (std::min(tuning.wastegate, 1.0) * range));
     }
-    const double water_max_kg_s = params.settings.water_max_kg_s;
-    if (out.charge_air && water_max_kg_s > 0.0 && tuning.water_kg_s > 0.0) {
-        out.charge_air->water_kg_s = std::min(tuning.water_kg_s, water_max_kg_s);
+    if (out.charge_air && tuning.water > 0.0) {
+        out.charge_air->water_kg_s = water_flow_kg_s(params, tuning.water);
     }
     return out;
 }

@@ -103,6 +103,31 @@ TEST(GoodBuy, NothingToAdviseWhenEverythingIsBought) {
     EXPECT_FALSE(advice_for(d, career).has_value());
 }
 
+// A part that only lets the crew set the engine gains as the crew sets it
+// (best_engine): with the rest of the Supersport 4.5 t's garage bought,
+// the adjustable fuel pump is the good buy.
+TEST(GoodBuy, AnEngineSettingGainsAsTheCrewSetsIt) {
+    const data::SeasonDefinition d = season_named("supersport_4500_promo.toml");
+    const garage::Catalogue& catalogue = d.garage.catalogue;
+    garage::Career career = garage::new_career(catalogue);
+    std::optional<std::size_t> pump;
+    for (std::size_t i = 0; i < catalogue.count; ++i) {
+        const garage::Upgrade& upgrade = catalogue.upgrades.at(i);
+        if (upgrade.part == garage::Part::kFuelCurve) {
+            pump = i;
+            continue;
+        }
+        career.levels.at(i) = static_cast<int>(upgrade.level_count) - 1;
+    }
+    career.owned.fill(std::numeric_limits<std::uint8_t>::max());
+    ASSERT_TRUE(pump.has_value());
+    const std::optional<GoodBuy> advice = advice_for(d, career);
+    ASSERT_TRUE(advice.has_value());
+    EXPECT_EQ(advice.value_or(GoodBuy{}).buy.kind, BuyKind::kUpgrade);
+    EXPECT_EQ(advice.value_or(GoodBuy{}).buy.index, pump);
+    EXPECT_GT(advice.value_or(GoodBuy{}).gain_m, 0.0);
+}
+
 // A buy that cannot be made leaves the career as it is.
 TEST(GoodBuy, ABuyThatCannotBeMadeChangesNothing) {
     const data::SeasonDefinition d = season_named("supersport_3600_promo.toml");

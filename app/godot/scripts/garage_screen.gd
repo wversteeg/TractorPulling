@@ -54,6 +54,11 @@ const PIN_AT := {
 	"rear_tire": Vector2(40, 250),
 	"driveline": Vector2(380, 560),
 	"coolant_c": Vector2(700, 560),
+	# The engine's settings (the Supersport 4.5 t's): where the stage has
+	# room, the water pump by the intercooler.
+	"fuel_curve_tilt": Vector2(40, 75),
+	"wastegate_range": Vector2(40, 560),
+	"water_max_kg_s": Vector2(570, 560),
 }
 const SKETCH_RECT := Rect2(150, 250, 830, 340)
 # What each part does, for its screen when there is no dyno to show.
@@ -66,6 +71,9 @@ const ABOUT := {
 	"hitch_height_m": "The pulling hitch's top hole: higher puts more of the sled's pull on the rear tires, and lifts the front sooner.",
 	"load_downshift_gears": "Shift down under load, the clutch in: it saves a pull that bogs at the end.",
 	"coolant_c": "The intercooler: cooled by a tank of water at the front, then iced: colder air, more power, and it stays cool to the end of the pull.",
+	"fuel_curve_tilt": "An adjustable fuel pump: on the pit board, tilt the torque to the low end for a heavy track or to the top end for a fast one.",
+	"wastegate_range": "An adjustable wastegate: on the pit board, cap the boost to save the engine, at a cost in power.",
+	"water_max_kg_s": "An adjustable water pump: on the pit board, set the water into the charge air. The right flow cools it; too much drowns the engine.",
 }
 
 # For the engine's dyno charts; without it the part screens show text only.

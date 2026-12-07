@@ -338,6 +338,10 @@ func _ready() -> void:
 			hitch_m: float) -> void:
 		event.set_tuning(ballast_position, bar, hitch_m)
 		setup_screen.show_values(event.get_tuning()))
+	setup_screen.engine_changed.connect(func(fuel_curve: float, wastegate: float,
+			water: float) -> void:
+		event.set_engine_tuning(fuel_curve, wastegate, water)
+		setup_screen.show_values(event.get_tuning()))
 	setup_screen.start_changed.connect(func(y_m: float) -> void: event.set_start(y_m))
 	setup_screen.sled_changed.connect(func(steps: int) -> void:
 		event.set_practice_sled(steps)

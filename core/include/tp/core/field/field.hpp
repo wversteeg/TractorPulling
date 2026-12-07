@@ -290,6 +290,13 @@ inline constexpr std::size_t kMaxEngineSteps = 4;
                                                        const run::Rules& rules,
                                                        math::SplitMix64& random) noexcept;
 
+/// `puller` with each engine setting it has at the step that pulls `sled`
+/// furthest, as engine_for_the_day but on `sled` itself and without a
+/// guess: how far the settings can take a tractor (good_buy()).
+[[nodiscard]] std::optional<Puller> best_engine(const Puller& puller, const sled::Params& sled,
+                                                const track::Params& track,
+                                                const run::Rules& rules) noexcept;
+
 /// One pull as it goes for a scripted puller: the puller as they are on
 /// it (grip and clutch timing), and the sled on the spot it ploughs.
 struct ThisPull {
