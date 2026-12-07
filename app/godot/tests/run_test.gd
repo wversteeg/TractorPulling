@@ -281,9 +281,13 @@ func _check_maintenance() -> void:
 		if choice["slot"] == "engine":
 			engines = choice
 	var fitted := String(engines["alternatives"][int(engines["fitted"])]["label"])
-	var save := event.get_save().replace("[career]\n",
-			"[career]\nengine_wear = [{ engine = \"%s\", wear = 0.6 }]\n" % fitted)
-	_expect(event.resume_career(save).is_empty(), "a save with a worn engine")
+	# The career's engine_wear list (empty: a fresh engine) with the fitted
+	# engine worn.
+	var save := event.get_save()
+	var at := save.find("engine_wear = [\n", save.find("[career]")) + "engine_wear = [\n".length()
+	save = save.insert(at, "    { engine = \"%s\", wear = 0.6 },\n" % fitted)
+	var resumed := event.resume_career(save)
+	_expect(resumed.is_empty(), "a save with a worn engine: %s" % resumed)
 	engine = event.get_garage()["engine"]
 	_expect(is_equal_approx(float(engine["wear"]), 0.6), "the save's wear: %s" % engine)
 	event.add_money(100_000)
