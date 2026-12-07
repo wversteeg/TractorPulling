@@ -80,17 +80,12 @@ std::optional<Params> with_boost_pressure(const Params& params, double pressure_
     return out;
 }
 
-namespace {
-
-// The speed of the full-load curve's highest point, the first if several.
 double torque_peak_omega_rad_s(const Params& params) noexcept {
     const auto points = params.full_load_torque_nm.points();
     const auto peak = std::ranges::max_element(
         points, [](const math::CurvePoint& a, const math::CurvePoint& b) { return a.y < b.y; });
-    return peak->x;
+    return peak == points.end() ? 0.0 : peak->x;
 }
-
-}  // namespace
 
 std::optional<Params> with_fuel_curve(const Params& params, double tilt) noexcept {
     const double share = std::clamp(tilt, -1.0, 1.0) * params.settings.fuel_curve_tilt;

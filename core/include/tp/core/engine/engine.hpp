@@ -290,6 +290,11 @@ inline constexpr double kMinDroop_rad_s = units::rpm_to_rad_s(25.0);
 [[nodiscard]] std::optional<Params> with_boost_pressure(const Params& params,
                                                         double pressure_pa) noexcept;
 
+/// The speed of the full-load curve's highest point, the first if several
+/// [rad/s]: the low end of the band a pulling engine works in. Below it the
+/// torque falls as the engine slows, so a loaded engine falls on to a stall.
+[[nodiscard]] double torque_peak_omega_rad_s(const Params& params) noexcept;
+
 /// The engine with its fuel curve tilted by `tilt`, from -1 (all of
 /// settings.fuel_curve_tilt to the low end) to 1 (to the top end), held to
 /// that range: each point of the full-load curve scaled by 1 + tilt ×

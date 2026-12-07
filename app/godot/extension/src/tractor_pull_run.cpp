@@ -537,6 +537,7 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     // settings the pull was on (fuel_curve, water).
     const crew::LogContext context = crew::log_context(setup_->tractor.engine, vehicle::Tuning{});
     out["rated_omega_rad_s"] = context.rated_omega_rad_s;
+    out["torque_peak_omega_rad_s"] = context.torque_peak_omega_rad_s;
     out["fuel_curve_adjustable"] = context.fuel_curve_adjustable;
     out["water_adjustable"] = context.water_adjustable;
     return out;
@@ -605,6 +606,7 @@ godot::Dictionary TractorPullRun::read_log(const godot::Dictionary& log,
     }
     const crew::LogContext context{
         .rated_omega_rad_s = log.get("rated_omega_rad_s", 0.0),
+        .torque_peak_omega_rad_s = log.get("torque_peak_omega_rad_s", 0.0),
         .fuel_curve_adjustable = log.get("fuel_curve_adjustable", false),
         .fuel_curve = log.get("fuel_curve", 0.0),
         .water_adjustable = log.get("water_adjustable", false),

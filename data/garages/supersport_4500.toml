@@ -243,6 +243,7 @@ levels = [
     { cost_eur = 0, label = "Fixed fuel curve" },
     { value = 0.08, cost_eur = 3400, label = "Adjustable fuel pump" },
     { value = 0.15, cost_eur = 4800, label = "Pulling pump, a wide range" },
+    { value = 0.30, cost_eur = 6200, label = "Race pump, to the extremes" },
 ]
 
 [[garage.upgrades]]
@@ -260,6 +261,7 @@ levels = [
     { cost_eur = 0, label = "Fixed pump, 10 g/s" },
     { value = 0.020, cost_eur = 2600, label = "Adjustable pump, up to 20 g/s" },
     { value = 0.030, cost_eur = 3600, label = "Bigger pump, up to 30 g/s" },
+    { value = 0.045, cost_eur = 4600, label = "Race pump, up to 45 g/s" },
 ]
 
 [[garage.upgrades]]

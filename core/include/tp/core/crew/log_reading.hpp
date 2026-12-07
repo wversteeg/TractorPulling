@@ -19,8 +19,8 @@ namespace tp::crew {
 
 /// What the crew chief sees in the log.
 enum class Sight : std::uint8_t {
-    /// The revs sag well below the rated speed long before the pull's
-    /// end: the engine bogs as the sled loads.
+    /// The revs sag well below the rated speed, and below the torque peak,
+    /// long before the pull's end: the engine bogs as the sled loads.
     kBog,
     /// Water reaches the cylinders that does not evaporate: white smoke,
     /// the burn drowned (session::LogSample::drowned_share).
@@ -50,8 +50,10 @@ struct ReadingParams {
     /// The first metres, the launch, are not read: every pull spins and
     /// works the clutch there [m].
     double launch_m = 0.0;
-    /// Revs below this share of the rated speed: the engine bogs; for at
-    /// least `bog_min_m` of the pull beyond the launch, in all.
+    /// Revs below this share of the rated speed, and below the torque peak
+    /// (LogContext): the engine bogs; for at least `bog_min_m` of the pull
+    /// beyond the launch, in all. Above the peak a loaded engine holds its
+    /// revs, however hard its wheels spin: it works there.
     double bog_speed_share = 0.0;
     double bog_min_m = 0.0;
     /// The burn below this share (drowned_share): drowned; for at least
@@ -82,6 +84,9 @@ enum class ReadingError : std::uint8_t {
 /// [rad/s] and its settings (vehicle::Tuning; whether it has each).
 struct LogContext {
     double rated_omega_rad_s = 0.0;
+    /// The full-load curve's torque peak (engine::torque_peak_omega_rad_s);
+    /// 0 if not known [rad/s].
+    double torque_peak_omega_rad_s = 0.0;
     bool fuel_curve_adjustable = false;
     /// -1 (low end) to 1 (top end).
     double fuel_curve = 0.0;

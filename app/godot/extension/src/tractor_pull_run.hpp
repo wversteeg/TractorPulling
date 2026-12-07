@@ -133,7 +133,8 @@ public:
     /// wheelie_bar_load_n, pitch_rad, throttle, clutch_pedal), gear as a
     /// PackedInt32Array, and the tractor's weight (tractor_weight_n) to
     /// read the loads against, whether its engine wears (engine_wears),
-    /// its rated speed (rated_omega_rad_s) and whether it has an
+    /// its rated speed and torque peak (rated_omega_rad_s,
+    /// torque_peak_omega_rad_s) and whether it has an
     /// adjustable fuel curve and water (fuel_curve_adjustable,
     /// water_adjustable); {} without a session.
     [[nodiscard]] godot::Dictionary get_pull_log() const;

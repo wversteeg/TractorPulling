@@ -799,6 +799,11 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
         godot::Dictionary engine_dyno;
         engine_dyno["as_built"] = dyno(tractor.engine);
         engine_dyno["set"] = dyno(set.engine);
+        // The band a pulling engine works in, as it comes: from its torque
+        // peak to its rated speed.
+        engine_dyno["peak_rpm"] =
+            units::rad_s_to_rpm(engine::torque_peak_omega_rad_s(tractor.engine));
+        engine_dyno["rated_rpm"] = units::rad_s_to_rpm(tractor.engine.rated_omega_rad_s);
         out["engine_dyno"] = engine_dyno;
     }
     return out;
