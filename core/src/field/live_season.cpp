@@ -117,10 +117,23 @@ bool LiveSeason::start_event(const Venue& venue) noexcept {
     return start_with(venue, field_);
 }
 
-bool LiveSeason::start_event(const Venue& venue, const vehicle::Params& player_tractor) noexcept {
+bool LiveSeason::start_event(const Venue& venue, const vehicle::Params& player_tractor,
+                             double player_wear) noexcept {
+    // Written so that NaN is refused too.
+    if (!(player_wear >= 0.0) || !(player_wear < 1.0) || !scored_) {
+        return false;
+    }
+    // The season as it was if the event is refused.
+    double& wear = wear_.at(static_cast<std::size_t>(kPlayer));
+    const double was = wear;
+    wear = player_wear;
     Field field = field_;
     field.pullers[static_cast<std::size_t>(kPlayer)].tractor = player_tractor;
-    return start_with(venue, field);
+    if (!start_with(venue, field)) {
+        wear = was;
+        return false;
+    }
+    return true;
 }
 
 bool LiveSeason::start_with(const Venue& venue, const Field& competitors) noexcept {
@@ -173,15 +186,27 @@ bool LiveSeason::set_wear(std::span<const double> wear) noexcept {
 }
 
 bool LiveSeason::score_event(std::span<const std::int64_t> prize_by_place,
-                             garage::Career& career) noexcept {
+                             const garage::Catalogue& catalogue, garage::Career& career) noexcept {
     const std::optional<event::Standing> standing = player_standing();
+    const int breakages = player_breakages();
     if (!score_event()) {
         return false;
     }
     if (standing) {
         career.money_eur += garage::prize_eur(prize_by_place, *standing);
     }
+    garage::after_event(career, catalogue, wear_.at(static_cast<std::size_t>(kPlayer)), breakages);
     return true;
+}
+
+int LiveSeason::player_breakages() const noexcept {
+    if (!event_.has_value()) {
+        return 0;
+    }
+    return static_cast<int>(std::ranges::count_if(event_->log(), [](const LogEntry& entry) {
+        return entry.deciding < 0 && entry.pull.puller == kPlayer &&
+               entry.breakage != engine::Breakage::kNone;
+    }));
 }
 
 std::optional<event::Standing> LiveSeason::player_standing() noexcept {

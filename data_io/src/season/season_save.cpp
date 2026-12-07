@@ -2,6 +2,7 @@
 
 #include "tp/core/career/career.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <iomanip>
@@ -100,6 +101,41 @@ constexpr std::int64_t kBeforeTheLevels = 3;
 constexpr std::int64_t kBeforeTheChoices = 4;
 constexpr std::int64_t kBeforeTheTractors = 5;
 constexpr std::int64_t kBeforeTheDealers = 6;
+
+// An engine's wear: 0 to below 1 (a worn-out engine is rebuilt).
+bool wear_valid(double wear) {
+    return wear >= 0.0 && wear < 1.0;
+}
+
+// The engines' wear at `path` of `table` (none if it is not there) into
+// `out`; the error if it is broken.
+std::optional<LoadError> read_engine_wear(const toml::table& table, std::string_view source,
+                                          const std::string& path, std::vector<SavedWear>& out) {
+    const toml::node_view<const toml::node> wear = table.at_path("engine_wear");
+    if (!wear) {
+        return std::nullopt;
+    }
+    const toml::array* list = wear.as_array();
+    if (list == nullptr) {
+        return detail::make_error(source, path, "must be an array of tables");
+    }
+    for (const toml::node& node : *list) {
+        const toml::table* line = node.as_table();
+        const std::optional<std::string> engine =
+            line != nullptr ? line->at_path("engine").value<std::string>() : std::nullopt;
+        const std::optional<double> worn =
+            line != nullptr ? line->at_path("wear").value<double>() : std::nullopt;
+        if (!engine || !worn || !wear_valid(*worn)) {
+            return detail::make_error(source, path,
+                                      "every engine needs its name and its wear, 0 to below 1");
+        }
+        if (std::ranges::any_of(out, [&](const SavedWear& w) { return w.engine == *engine; })) {
+            return detail::make_error(source, path, "'" + *engine + "' is listed twice");
+        }
+        out.push_back({.engine = *engine, .wear = *worn});
+    }
+    return std::nullopt;
+}
 
 // The choices (version 5 on) at `path` of `root` into `out`; the error if
 // they are broken.
@@ -201,7 +237,8 @@ std::optional<LoadError> read_other_tractors(const toml::table& root, std::strin
         if (!name) {
             return detail::make_error(source, "career.tractors", "every tractor needs its class");
         }
-        SavedTractor tractor{.class_name = *name, .upgrades = {}, .choices = {}, .look = {}};
+        SavedTractor tractor{
+            .class_name = *name, .upgrades = {}, .choices = {}, .look = {}, .engine_wear = {}};
         if (std::optional<LoadError> error =
                 read_upgrades(*line, source, "upgrades", tractor.upgrades)) {
             return error;
@@ -212,6 +249,10 @@ std::optional<LoadError> read_other_tractors(const toml::table& root, std::strin
         }
         if (std::optional<LoadError> error =
                 read_look(*line, source, "career.tractors", version, tractor.look)) {
+            return error;
+        }
+        if (std::optional<LoadError> error = read_engine_wear(
+                *line, source, "career.tractors.engine_wear", tractor.engine_wear)) {
             return error;
         }
         career.other_tractors.push_back(std::move(tractor));
@@ -268,8 +309,34 @@ std::optional<LoadError> read_career(const toml::table& root, std::string_view s
                 read_look(*table, source, "career", version, career.look)) {
             return error;
         }
+        if (std::optional<LoadError> error =
+                read_engine_wear(*table, source, "career.engine_wear", career.engine_wear)) {
+            return error;
+        }
     }
     return read_upgrades(root, source, "career.upgrades", career.upgrades);
+}
+
+// The competitors' engine wear (version 8; none if it is not there) into
+// `out`; the error if it is broken.
+std::optional<LoadError> read_field_wear(const toml::table& root, std::string_view source,
+                                         std::vector<double>& out) {
+    const toml::node_view<const toml::node> wear = root.at_path("wear");
+    if (!wear) {
+        return std::nullopt;
+    }
+    const toml::array* list = wear.as_array();
+    if (list == nullptr || list->size() > event::kMaxPullers) {
+        return detail::make_error(source, "wear", "must list at most a field's wear");
+    }
+    for (const toml::node& node : *list) {
+        const std::optional<double> worn = node.value<double>();
+        if (!worn || !wear_valid(*worn)) {
+            return detail::make_error(source, "wear", "every wear must be 0 to below 1");
+        }
+        out.push_back(*worn);
+    }
+    return std::nullopt;
 }
 
 // The tuning is the tractor's to hold to its ranges; a save only needs to
@@ -328,6 +395,9 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
         return detail::make_error(source, "seed", "must be a whole number of 0 or more");
     }
     save.seed = *parsed;
+    if (std::optional<LoadError> error = read_field_wear(root, source, save.wear)) {
+        return *error;
+    }
 
     const toml::node_view<const toml::node> events = root.at_path("events");
     if (!events) {
@@ -360,7 +430,7 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
 
 // A tractor's model, paint, upgrades and choices, by name, as TOML keys.
 std::string parts(const std::optional<SavedLook>& look, const std::vector<SavedUpgrade>& upgrades,
-                  const std::vector<SavedChoice>& choices) {
+                  const std::vector<SavedChoice>& choices, const std::vector<SavedWear>& wear) {
     // Neither for a tractor from before the dealers: the dealer's first model
     // (data::career_from_names), not one still to buy (a model of "").
     std::string out;
@@ -384,6 +454,12 @@ std::string parts(const std::optional<SavedLook>& look, const std::vector<SavedU
         out += "] },\n";
     }
     out += "]\n";
+    out += "engine_wear = [\n";
+    for (const SavedWear& engine : wear) {
+        out += "    { engine = " + toml_string(engine.engine) + ", wear = " + exact(engine.wear) +
+               " },\n";
+    }
+    out += "]\n";
     return out;
 }
 
@@ -394,6 +470,11 @@ std::string write_season_save(const SeasonSave& save) {
     out += "version = " + std::to_string(kSeasonSaveVersion) + "\n";
     out += "season = " + toml_string(save.season) + "\n";
     out += "seed = \"" + std::to_string(save.seed) + "\"\n";
+    out += "wear = [";
+    for (std::size_t i = 0; i < save.wear.size(); ++i) {
+        out += (i == 0 ? "" : ", ") + exact(save.wear[i]);
+    }
+    out += "]\n";
     out += "\n[tuning]\n";
     out += "ballast_position = " + exact(save.tuning.ballast_position) + "\n";
     out += "rear_tire_pressure_bar = " + exact(save.tuning.rear_tire_pressure_bar) + "\n";
@@ -407,11 +488,11 @@ std::string write_season_save(const SeasonSave& save) {
     out += "unlocked_level = " + toml_string(career.unlocked_level) + "\n";
     out += "seasons_on_level = " + std::to_string(career.seasons_on_level) + "\n";
     out += std::string{"title_on_level = "} + (career.title_on_level ? "true" : "false") + "\n";
-    out += parts(career.look, career.upgrades, career.choices);
+    out += parts(career.look, career.upgrades, career.choices, career.engine_wear);
     for (const SavedTractor& tractor : career.other_tractors) {
         out += "\n[[career.tractors]]\n";
         out += "class = " + toml_string(tractor.class_name) + "\n";
-        out += parts(tractor.look, tractor.upgrades, tractor.choices);
+        out += parts(tractor.look, tractor.upgrades, tractor.choices, tractor.engine_wear);
     }
     for (const std::vector<event::Standing>& standings : save.events) {
         out += "\n[[events]]\nstandings = [\n";

@@ -502,6 +502,47 @@ TEST(GarageLoader, RefusesNonsenseAtTheDealer) {
               std::string::npos);
 }
 
+// The engine's maintenance, optional: its stages by name, each taking off
+// more and costing more; the rebuild and a new engine.
+TEST(GarageLoader, ReadsTheMaintenance) {
+    const std::string maintenance = std::string{kGarage} + R"(
+[garage.maintenance]
+rebuild_cost_eur = 9000
+new_engine_cost_eur = 18000
+stages = [
+    { name = "Oil", takes_off = 0.15, cost_eur = 400 },
+    { name = "Head off", takes_off = 0.6, cost_eur = 3000 },
+]
+)";
+    const auto result = parse_garage(maintenance, "garage.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    const garage::Maintenance& m = result.value().catalogue.maintenance;
+    ASSERT_EQ(m.stage_count, 2U);
+    EXPECT_EQ(m.stages[1].takes_off, 0.6);
+    EXPECT_EQ(m.stages[1].cost_eur, 3000);
+    EXPECT_EQ(m.rebuild_cost_eur, 9000);
+    EXPECT_EQ(m.new_engine_cost_eur, 18000);
+    EXPECT_EQ(result.value().stage_names, (std::vector<std::string>{"Oil", "Head off"}));
+    EXPECT_EQ(parse_garage(kGarage, "garage.toml").value().catalogue.maintenance.stage_count, 0U)
+        << "none without it";
+    const auto error = [&](std::string_view from, std::string_view to) {
+        std::string text = maintenance;
+        text.replace(text.find(from), from.size(), to);
+        return error_of(text);
+    };
+    EXPECT_NE(error("takes_off = 0.6", "takes_off = 0.1").find("larger share"), std::string::npos);
+    EXPECT_NE(error("takes_off = 0.6", "takes_off = 1.0").find("larger share"), std::string::npos);
+    EXPECT_NE(error("cost_eur = 3000", "cost_eur = 300").find("cost more"), std::string::npos);
+    EXPECT_NE(error("rebuild_cost_eur = 9000", "rebuild_cost_eur = -1").find("rebuild_cost_eur"),
+              std::string::npos);
+    EXPECT_NE(error("name = \"Oil\", ", "").find("every stage needs"), std::string::npos);
+    const auto shipped = load_garage(
+        (std::filesystem::path{TP_DATA_DIR} / "garages" / "supersport_4500.toml").generic_string(),
+        read_from_disk);
+    ASSERT_TRUE(shipped.ok()) << shipped.error().message;
+    EXPECT_EQ(shipped.value().catalogue.maintenance.stage_count, 4U);
+}
+
 // Each class's dealer: five models, the cheapest within the money a career
 // starts the class with (all of it at the start, none after: the wallet
 // carries over), all the same price (they differ only in looks), and a paint job a small

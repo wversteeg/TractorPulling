@@ -306,7 +306,40 @@ bool dealer_error(const Dealer& dealer) noexcept {
                                [](std::int64_t cost_eur) { return cost_eur < 0; });
 }
 
+// Whether the tractor's engine, or any the garage sells, wears
+// (engine::Durability).
+bool engines_wear(const Catalogue& catalogue, const vehicle::Params& tractor) noexcept {
+    if (tractor.engine.durability) {
+        return true;
+    }
+    return std::ranges::any_of(catalogue.choice_offer(), [](const Choice& choice) {
+        return std::ranges::any_of(
+            std::span{choice.alternatives.data(), choice.alternative_count},
+            [](const Alternative& a) { return a.engine && a.engine->durability; });
+    });
+}
+
 }  // namespace
+
+// Each stage takes off more and costs more than the one before it, never
+// all of the wear.
+bool maintenance_refused(const Maintenance& m) noexcept {
+    if (m.stage_count > kMaxMaintenanceStages || m.rebuild_cost_eur < 0 ||
+        m.new_engine_cost_eur < 0) {
+        return true;
+    }
+    double takes_off = 0.0;
+    std::int64_t cost_eur = -1;
+    for (const MaintenanceStage& stage : m.offer()) {
+        if (!(stage.takes_off > takes_off) || !(stage.takes_off < 1.0) ||
+            stage.cost_eur <= cost_eur) {
+            return true;
+        }
+        takes_off = stage.takes_off;
+        cost_eur = stage.cost_eur;
+    }
+    return false;
+}
 
 std::optional<ParamError> validate(const Catalogue& catalogue, const vehicle::Params& tractor,
                                    const rules::ClassRules& class_rules) noexcept {
@@ -318,6 +351,10 @@ std::optional<ParamError> validate(const Catalogue& catalogue, const vehicle::Pa
     }
     if (dealer_error(catalogue.dealer)) {
         return ParamError::kDealer;
+    }
+    if (maintenance_refused(catalogue.maintenance) ||
+        (catalogue.maintenance.stage_count == 0 && engines_wear(catalogue, tractor))) {
+        return ParamError::kMaintenance;
     }
     for (const Choice& choice : catalogue.choice_offer()) {
         if (const std::optional<ParamError> error = choice_error(choice)) {
@@ -627,6 +664,74 @@ std::optional<FitError> fit(Career& career, const Catalogue& catalogue, std::siz
     }
     career.fitted[choice] = static_cast<int>(alternative);
     return std::nullopt;
+}
+
+std::optional<std::size_t> engine_choice(const Catalogue& catalogue) noexcept {
+    for (std::size_t i = 0; i < catalogue.choice_count; ++i) {
+        if (catalogue.choices.at(i).slot == Slot::kEngine) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
+namespace {
+
+// The fitted engine's place in Career::engine_wear.
+std::size_t engine_slot(const Catalogue& catalogue, const Career& career) noexcept {
+    const std::optional<std::size_t> choice = engine_choice(catalogue);
+    return choice ? fitted(catalogue, career, *choice) : 0;
+}
+
+}  // namespace
+
+double engine_wear(const Catalogue& catalogue, const Career& career) noexcept {
+    return career.engine_wear.at(engine_slot(catalogue, career));
+}
+
+std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
+                                 std::size_t stage) noexcept {
+    const std::span<const MaintenanceStage> stages = catalogue.maintenance.offer();
+    if (stage >= stages.size()) {
+        return BuyError::kNoSuchUpgrade;
+    }
+    double& wear = career.engine_wear.at(engine_slot(catalogue, career));
+    if (wear <= 0.0) {
+        return BuyError::kNotWorn;
+    }
+    const MaintenanceStage& done = stages[stage];
+    if (career.money_eur < done.cost_eur) {
+        return BuyError::kNotEnoughMoney;
+    }
+    career.money_eur -= done.cost_eur;
+    wear *= 1.0 - done.takes_off;
+    return std::nullopt;
+}
+
+std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) noexcept {
+    if (catalogue.maintenance.stage_count == 0) {
+        return BuyError::kNoSuchUpgrade;
+    }
+    const std::int64_t cost_eur = catalogue.maintenance.new_engine_cost_eur;
+    if (career.money_eur < cost_eur) {
+        return BuyError::kNotEnoughMoney;
+    }
+    career.money_eur -= cost_eur;
+    career.engine_wear.at(engine_slot(catalogue, career)) = 0.0;
+    return std::nullopt;
+}
+
+std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear_after,
+                         int breakages) noexcept {
+    career.engine_wear.at(engine_slot(catalogue, career)) = wear_after;
+    std::int64_t paid_eur = 0;
+    for (int i = 0; i < breakages; ++i) {
+        const std::int64_t cost_eur = std::min(catalogue.maintenance.rebuild_cost_eur,
+                                               std::max<std::int64_t>(career.money_eur, 0));
+        career.money_eur -= cost_eur;
+        paid_eur += cost_eur;
+    }
+    return paid_eur;
 }
 
 std::int64_t prize_eur(std::span<const std::int64_t> by_place,

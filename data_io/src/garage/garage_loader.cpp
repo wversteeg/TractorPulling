@@ -598,6 +598,52 @@ std::optional<LoadError> read_dealer(const toml::table& root, std::string_view s
     return std::nullopt;
 }
 
+// The engine's maintenance, if the garage offers it, into `out`.
+std::optional<LoadError> read_maintenance(const toml::table& root, std::string_view source,
+                                          GarageDefinition& out) {
+    if (!root.at_path("garage.maintenance")) {
+        return std::nullopt;
+    }
+    garage::Maintenance& m = out.catalogue.maintenance;
+    const std::optional<std::int64_t> rebuild =
+        root.at_path("garage.maintenance.rebuild_cost_eur").value<std::int64_t>();
+    const std::optional<std::int64_t> fresh =
+        root.at_path("garage.maintenance.new_engine_cost_eur").value<std::int64_t>();
+    if (!rebuild || !fresh || *rebuild < 0 || *fresh < 0) {
+        return detail::make_error(source, "garage.maintenance",
+                                  "needs rebuild_cost_eur and new_engine_cost_eur, 0 or more");
+    }
+    m.rebuild_cost_eur = *rebuild;
+    m.new_engine_cost_eur = *fresh;
+    const toml::array* stages =
+        list_at(root, "garage.maintenance.stages", garage::kMaxMaintenanceStages);
+    if (stages == nullptr) {
+        return detail::make_error(
+            source, "garage.maintenance.stages",
+            "must list 1 to " + std::to_string(garage::kMaxMaintenanceStages) + " stages");
+    }
+    for (const toml::node& node : *stages) {
+        const toml::table* table = node.as_table();
+        const std::optional<std::string> name = text_at(table, "name");
+        const std::optional<double> takes_off =
+            table != nullptr ? (*table)["takes_off"].value<double>() : std::nullopt;
+        const std::optional<std::int64_t> cost =
+            table != nullptr ? (*table)["cost_eur"].value<std::int64_t>() : std::nullopt;
+        if (!name || name->empty() || !takes_off || !cost) {
+            return detail::make_error(source, "garage.maintenance.stages",
+                                      "every stage needs a name, takes_off and cost_eur");
+        }
+        m.stages.at(m.stage_count++) = {.takes_off = *takes_off, .cost_eur = *cost};
+        out.stage_names.push_back(*name);
+    }
+    if (garage::maintenance_refused(m)) {
+        return detail::make_error(source, "garage.maintenance.stages",
+                                  "each stage must take off a larger share, below 1, and cost "
+                                  "more than the one before it");
+    }
+    return std::nullopt;
+}
+
 Result<GarageDefinition> read_garage(const toml::table& root, std::string_view source,
                                      std::string_view base, const ReadFile& read) {
     detail::Reader reader{root, source};
@@ -631,6 +677,9 @@ Result<GarageDefinition> read_garage(const toml::table& root, std::string_view s
         }
     }
     if (std::optional<LoadError> error = read_dealer(root, source, out)) {
+        return *error;
+    }
+    if (std::optional<LoadError> error = read_maintenance(root, source, out)) {
         return *error;
     }
     return out;

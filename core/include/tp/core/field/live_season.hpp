@@ -93,16 +93,24 @@ public:
     /// tractor they pull today (their garage's, tuned): the sled operator's
     /// gear trials, which say how far each puller should get, see it rather
     /// than the field's reference. Their own pulls are run by the front end.
-    bool start_event(const Venue& venue, const vehicle::Params& player_tractor) noexcept;
+    /// Their engine starts at `player_wear` (the career's: garage::
+    /// engine_wear), in [0, 1); false, starting nothing, outside it.
+    bool start_event(const Venue& venue, const vehicle::Params& player_tractor,
+                     double player_wear = 0.0) noexcept;
     /// The event being pulled, from start_event() until the next one.
     [[nodiscard]] LiveEvent* event() noexcept { return event_ ? &*event_ : nullptr; }
     /// Scores the event once it is finished, in the championship; false if
     /// there is none to score.
     bool score_event() noexcept;
-    /// As score_event(), and pays the player's place into `career`
-    /// (garage::prize_eur by `prize_by_place`): once, as the event is scored
-    /// once.
-    bool score_event(std::span<const std::int64_t> prize_by_place, garage::Career& career) noexcept;
+    /// As score_event(), and settles the event with the player's `career`
+    /// once, as the event is scored once: pays their place
+    /// (garage::prize_eur by `prize_by_place`), and leaves their engine at
+    /// the wear the event left it, paying a rebuild for each breakage
+    /// (garage::after_event, by `catalogue`).
+    bool score_event(std::span<const std::int64_t> prize_by_place,
+                     const garage::Catalogue& catalogue, garage::Career& career) noexcept;
+    /// The player's engine breakages in the event being pulled.
+    [[nodiscard]] int player_breakages() const noexcept;
     /// The player's line in the event's standings so far; nothing before an
     /// event.
     [[nodiscard]] std::optional<event::Standing> player_standing() noexcept;

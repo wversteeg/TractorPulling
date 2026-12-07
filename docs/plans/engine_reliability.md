@@ -93,6 +93,10 @@ spread and the RivalDifficulty expectations are rechecked.
    wears more), and the season tool prints the breakages and the mean
    wear per pull.
 3. Garage: maintenance stages, rebuild and new engine; career save.
+   Each engine keeps its own wear in the career; the season takes the
+   player's at each event's start and hands it back with the rebuilds
+   paid. The rivals do not maintain yet (step 5 balances them); the game's
+   garage screen for it is step 4.
 4. Game: health bar, risk on the pit board, stress in the data log,
    breakage on the result screen; `flow_test.gd`.
 5. Balance: a season's breakages and money; requirements and docs.

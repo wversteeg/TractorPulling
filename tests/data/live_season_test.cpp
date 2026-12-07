@@ -175,9 +175,10 @@ TEST(LiveSeason, PaysThePrizeOnceAndClosesTheGarageWhileThePlayerPulls) {
     const std::int64_t prize_eur =
         garage::prize_eur(d.prize_money_eur, standing.value_or(event::Standing{}));
     EXPECT_GT(prize_eur, 0) << "place " << standing.value_or(event::Standing{}).place;
-    EXPECT_TRUE(season->score_event(d.prize_money_eur, career));
+    EXPECT_TRUE(season->score_event(d.prize_money_eur, d.garage.catalogue, career));
     EXPECT_EQ(career.money_eur, 100 + prize_eur);
-    EXPECT_FALSE(season->score_event(d.prize_money_eur, career)) << "scored once";
+    EXPECT_FALSE(season->score_event(d.prize_money_eur, d.garage.catalogue, career))
+        << "scored once";
     EXPECT_EQ(career.money_eur, 100 + prize_eur) << "paid once";
 }
 
@@ -278,46 +279,53 @@ TEST(LiveSeason, EachEventIsTheToolsEvent) {
     }
 }
 
+// The Supersport 4.5 t's top season, its engines wearing; one gear, so
+// the debug build plays it quickly.
+data::SeasonDefinition wearing_season() {
+    auto loaded = data::load_season(std::filesystem::path{TP_DATA_DIR} / "seasons" /
+                                    "supersport_4500_top.toml");
+    if (!loaded.ok()) {
+        throw std::runtime_error(loaded.error().message);
+    }
+    data::SeasonDefinition d = loaded.value();
+    d.event.variation.lowest_gear = d.event.variation.highest_gear;
+    return d;
+}
+
+// Plays the event to its end, the player's pulls short of the line at ten
+// seconds of full load each.
+void play_out_wearing(LiveEvent& event) {
+    for (int guard = 0; guard < 100'000 && event.turn() != LiveEvent::Turn::kFinished &&
+                        event.turn() != LiveEvent::Turn::kFailed;
+         ++guard) {
+        if (event.turn() == LiveEvent::Turn::kRivals) {
+            event.advance(kSlice);
+        } else if (event.turn() == LiveEvent::Turn::kPlayerPull) {
+            event.record_player({.ending = run::Ending::kStalled,
+                                 .distance_m = kPlayerReach_m,
+                                 .stress = {.full_load_s = 10.0}},
+                                kPlayerGear);
+        } else {
+            event.decide_player(event.suggested_keep());
+        }
+    }
+}
+
 // The competitors' engines wear from event to event (the Supersport
 // 4.5 t's have a durability): the season carries what each event left,
 // the player's own pulls included, into the next; between events it may be
 // set (a saved season, a maintained engine), never during one.
 TEST(LiveSeason, EnginesWearFromEventToEvent) {
-    auto loaded = data::load_season(std::filesystem::path{TP_DATA_DIR} / "seasons" /
-                                    "supersport_4500_top.toml");
-    ASSERT_TRUE(loaded.ok()) << loaded.error().message;
-    data::SeasonDefinition d = loaded.value();
-    d.event.variation.lowest_gear = d.event.variation.highest_gear;
+    const data::SeasonDefinition d = wearing_season();
     const data::EventDefinition& e = d.event;
-    std::optional<LiveSeason> created =
-        LiveSeason::create(e.rules, e.reference, e.variation, e.class_rules, e.pull_to_pull,
-                           d.points, kPullers, kEvents, kSeed);
-    if (!created.has_value()) {
-        FAIL() << "the season was refused";
-    }
-    const auto season = std::make_unique<LiveSeason>(*created);
-    ASSERT_TRUE(e.variation.alternate.has_value());
+    const std::unique_ptr<LiveSeason> season = start(d);
     const vehicle::Params player = e.variation.alternate.value_or(e.reference.tractor);
     ASSERT_TRUE(player.engine.durability.has_value());
     ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[0].track), player));
     LiveEvent* event = season->event();
     ASSERT_NE(event, nullptr);
     EXPECT_FALSE(season->set_wear(std::array{0.1})) << "not while an event is pulled";
-    // The player's pulls: short of the line, ten seconds at full load each.
-    for (int guard = 0; guard < 100'000 && event->turn() != LiveEvent::Turn::kFinished &&
-                        event->turn() != LiveEvent::Turn::kFailed;
-         ++guard) {
-        if (event->turn() == LiveEvent::Turn::kRivals) {
-            event->advance(kSlice);
-        } else if (event->turn() == LiveEvent::Turn::kPlayerPull) {
-            event->record_player({.ending = run::Ending::kStalled,
-                                  .distance_m = kPlayerReach_m,
-                                  .stress = {.full_load_s = 10.0}},
-                                 kPlayerGear);
-        } else {
-            event->decide_player(event->suggested_keep());
-        }
-    }
+    play_out_wearing(*event);
     ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
     const Wear after_first = event->wear();
     ASSERT_TRUE(season->score_event());
@@ -334,11 +342,45 @@ TEST(LiveSeason, EnginesWearFromEventToEvent) {
     ASSERT_TRUE(season->set_wear(std::array{0.25, 0.5}));
     EXPECT_EQ(season->wear()[1], 0.5);
     EXPECT_EQ(season->wear()[2], 0.0) << "the rest fresh";
-    ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[1].track), player));
+    // The player's engine as their career has it (garage::engine_wear).
+    const Venue second = data::venue(e.sled, d.rounds[1].track);
+    EXPECT_FALSE(season->start_event(second, player, 1.0)) << "a worn-out engine";
+    ASSERT_TRUE(season->start_event(second, player, 0.25));
     event = season->event();
     ASSERT_NE(event, nullptr);
     EXPECT_EQ(event->wear()[0], 0.25) << "the next event starts where the season stands";
     EXPECT_EQ(event->wear()[1], 0.5);
+}
+
+// The player's engine, worn out, breaks at its first pull: the career pays
+// a rebuild for each breakage, and takes the engine back as the event left
+// it. A start the season refuses leaves the player's wear as it was.
+TEST(LiveSeason, APlayersBrokenEngineIsRebuiltAndPaidFor) {
+    const data::SeasonDefinition d = wearing_season();
+    const data::EventDefinition& e = d.event;
+    const std::unique_ptr<LiveSeason> season = start(d);
+    const vehicle::Params player = e.variation.alternate.value_or(e.reference.tractor);
+    EXPECT_FALSE(season->start_event(Venue{}, player, 0.5)) << "a venue the event refuses";
+    EXPECT_EQ(season->wear()[0], 0.0) << "unchanged";
+    ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[0].track), player, 0.999));
+    LiveEvent* event = season->event();
+    ASSERT_NE(event, nullptr);
+    play_out_wearing(*event);
+    ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
+    const int breakages = season->player_breakages();
+    EXPECT_GE(breakages, 1) << "a worn-out engine breaks at its first pull";
+    const std::optional<event::Standing> standing = season->player_standing();
+    ASSERT_TRUE(standing.has_value());
+    const std::int64_t prize_eur =
+        garage::prize_eur(d.prize_money_eur, standing.value_or(event::Standing{}));
+    const garage::Catalogue& catalogue = d.garage.catalogue;
+    garage::Career career = garage::new_career(catalogue);
+    career.money_eur = 50'000;
+    ASSERT_TRUE(season->score_event(d.prize_money_eur, catalogue, career));
+    EXPECT_EQ(career.money_eur,
+              50'000 + prize_eur - breakages * catalogue.maintenance.rebuild_cost_eur);
+    EXPECT_EQ(garage::engine_wear(catalogue, career), season->wear()[0]);
+    EXPECT_LT(garage::engine_wear(catalogue, career), 0.1) << "rebuilt, then pulled on";
 }
 
 // A season picked up again (a saved season): a new LiveSeason for the same

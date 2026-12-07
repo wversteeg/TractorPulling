@@ -54,6 +54,8 @@ struct GarageDefinition {
     std::vector<ChoiceText> choice_texts;
     std::vector<ModelText> model_texts;
     std::vector<PaintText> paint_texts;
+    /// The maintenance stages' names, in their order.
+    std::vector<std::string> stage_names;
 };
 
 /// A garage from TOML text; `source_name` names it in error messages, and
@@ -67,7 +69,12 @@ struct GarageDefinition {
 /// that file's own message). Its dealer (`[garage.dealer]`, optional) must
 /// list 1 to garage::kMaxModels models, each with a name, style, cost_eur
 /// and about, and 1 to garage::kMaxPaints paints, each with a name and
-/// three "#rrggbb" colours; no name twice, no negative cost. Whether the levels fit a tractor and
+/// three "#rrggbb" colours; no name twice, no negative cost. Its
+/// maintenance (`[garage.maintenance]`, optional, for engines that wear)
+/// must list 1 to garage::kMaxMaintenanceStages stages, each with a name,
+/// takes_off (a share in (0, 1)) and cost_eur, each taking off more and
+/// costing more than the one before, and the rebuild_cost_eur and
+/// new_engine_cost_eur (0 or more). Whether the levels fit a tractor and
 /// its class is garage::validate's (the season loader checks).
 [[nodiscard]] Result<GarageDefinition> parse_garage(std::string_view toml_text,
                                                     std::string_view source_name,

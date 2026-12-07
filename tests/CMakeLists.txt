@@ -19,6 +19,7 @@ add_executable(tp_core_tests
     field/wear_test.cpp
     garage/garage_choice_test.cpp
     garage/garage_dealer_test.cpp
+    garage/garage_maintenance_test.cpp
     garage/garage_test.cpp
     hash/fnv1a_test.cpp
     math/curve_test.cpp

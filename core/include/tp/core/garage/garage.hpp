@@ -21,6 +21,7 @@ inline constexpr std::size_t kMaxChoices = 4;
 inline constexpr std::size_t kMaxAlternatives = 4;
 inline constexpr std::size_t kMaxModels = 8;
 inline constexpr std::size_t kMaxPaints = 12;
+inline constexpr std::size_t kMaxMaintenanceStages = 4;
 /// An upgrade that belongs to no choice's alternative: it always counts.
 inline constexpr int kNoChoice = -1;
 /// An upgrade that starts from no other's level when bought (Upgrade::carries_from).
@@ -148,6 +149,34 @@ struct Dealer {
     std::int64_t paint_cost_eur = 0;
 };
 
+/// One stage of the engine's maintenance, with every stage before it
+/// (oil and filters, then valves and injectors, ...): the deeper, the more
+/// it takes off and the more it costs, never all of the wear.
+struct MaintenanceStage {
+    /// The share of the engine's wear it takes off, in (0, 1).
+    double takes_off = 0.0;
+    /// What it costs, with the stages before it [EUR].
+    std::int64_t cost_eur = 0;
+};
+
+/// What the class's garage does for a wearing engine (engine::Durability):
+/// maintenance in stages between events, a rebuild after a breakage and a
+/// new engine, the only ways to a fresh one. A garage whose tractor's engine,
+/// or one it sells, wears must offer it (validate: kMaintenance); one
+/// without stages offers none of it.
+struct Maintenance {
+    std::array<MaintenanceStage, kMaxMaintenanceStages> stages{};
+    std::size_t stage_count = 0;
+    /// A broken engine rebuilt [EUR]: wear back to 0.
+    std::int64_t rebuild_cost_eur = 0;
+    /// A new engine of the kind fitted [EUR]: wear back to 0.
+    std::int64_t new_engine_cost_eur = 0;
+
+    [[nodiscard]] std::span<const MaintenanceStage> offer() const noexcept {
+        return {stages.data(), stage_count};
+    }
+};
+
 /// The garage's offer for one class: the parts the player can upgrade, each
 /// from the level the tractor starts at, and the money a career starts with.
 struct Catalogue {
@@ -157,6 +186,7 @@ struct Catalogue {
     std::array<Choice, kMaxChoices> choices{};
     std::size_t choice_count = 0;
     Dealer dealer;
+    Maintenance maintenance;
 
     [[nodiscard]] std::span<const Upgrade> offer() const noexcept {
         return {upgrades.data(), count};
@@ -182,6 +212,10 @@ struct Career {
     /// dealer's order); kNoModel before it is bought.
     int model = kNoModel;
     int paint = 0;
+    /// Each engine's wear, 0 fresh to below 1 (engine::Durability): by the
+    /// alternative of the engine choice (engine_choice()), [0] with none.
+    /// An engine not fitted keeps its wear.
+    std::array<double, kMaxAlternatives> engine_wear{};
 };
 
 enum class ParamError : std::uint8_t {
@@ -212,6 +246,10 @@ enum class ParamError : std::uint8_t {
     /// part, or back a negative number of levels; or it belongs to no
     /// choice's alternative (it is never bought as one).
     kCarry,
+    /// Maintenance stages beyond kMaxMaintenanceStages, a share not in
+    /// (0, 1), shares or costs that do not rise stage by stage, or a cost
+    /// below 0; or none for an engine that wears.
+    kMaintenance,
     /// An intercooler's tank (Part::kCoolant) listed before the free
     /// weight (Part::kBallastMass): the tank takes its mass from the
     /// weights, so it must come after them.
@@ -232,6 +270,10 @@ enum class ParamError : std::uint8_t {
 [[nodiscard]] std::optional<ParamError> validate(const Catalogue& catalogue,
                                                  const vehicle::Params& tractor,
                                                  const rules::ClassRules& class_rules) noexcept;
+
+/// Whether `maintenance` is refused (ParamError::kMaintenance; validate()
+/// checks it too).
+[[nodiscard]] bool maintenance_refused(const Maintenance& maintenance) noexcept;
 
 /// A career at its start: the catalogue's start money, every part at level 0,
 /// each choice's first alternative fitted.
@@ -277,6 +319,8 @@ enum class BuyError : std::uint8_t {
     kNotEnoughMoney,
     /// The alternative is owned already.
     kOwned,
+    /// Maintenance on an engine with no wear to take off.
+    kNotWorn,
 };
 
 /// Whether alternative `alternative` of choice `choice` is owned (the first
@@ -337,6 +381,32 @@ enum class FitError : std::uint8_t {
 /// its upgrades' levels.
 std::optional<FitError> fit(Career& career, const Catalogue& catalogue, std::size_t choice,
                             std::size_t alternative) noexcept;
+
+/// The first choice whose slot is the engine (Slot::kEngine); none if the
+/// tractor's engine is not a choice.
+[[nodiscard]] std::optional<std::size_t> engine_choice(const Catalogue& catalogue) noexcept;
+
+/// The fitted engine's wear (Career::engine_wear).
+[[nodiscard]] double engine_wear(const Catalogue& catalogue, const Career& career) noexcept;
+
+/// Maintains the fitted engine up to stage `stage` (0 the first): takes
+/// that stage's share off its wear, paying its cost. As often as the
+/// player pays. The career is unchanged if that cannot be done
+/// (kNoSuchUpgrade: no such stage; kNotWorn: no wear).
+std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
+                                 std::size_t stage) noexcept;
+
+/// Fits a new engine of the kind fitted, paying its cost: wear 0
+/// (kNoSuchUpgrade: the garage sells none).
+std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) noexcept;
+
+/// After an event: the fitted engine's wear as the event left it
+/// (`wear_after`), and a rebuild paid for each of its `breakages` (the
+/// engine is rebuilt at the track before its next pull, whatever the
+/// money: a team short of it pays what it has). Returns what was paid
+/// [EUR].
+std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear_after,
+                         int breakages) noexcept;
 
 /// What an event pays for `standing`: `by_place[place - 1]` [EUR], nothing
 /// past the list or when disqualified.

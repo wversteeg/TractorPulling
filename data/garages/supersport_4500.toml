@@ -325,3 +325,18 @@ name = "Royal purple"
 paint = "#5c1a6e"
 trim = "#f2f0e8"
 rims = "#d8d8dc"
+
+# The engine wears (engines/supersport_4500_*.toml: [engine.durability]),
+# about 2.5 % a top pull. Maintenance between events, in stages: each
+# includes the ones before it, takes off a larger share of the wear and
+# costs more; none takes off all of it. Only a rebuild after a breakage
+# (paid at the track, whatever the money) or a new engine is fresh.
+[garage.maintenance]
+rebuild_cost_eur = 9000
+new_engine_cost_eur = 18000
+stages = [
+    { name = "Oil and filters", takes_off = 0.15, cost_eur = 400 },
+    { name = "Valves and injectors", takes_off = 0.35, cost_eur = 1200 },
+    { name = "Head off: gaskets and liners", takes_off = 0.60, cost_eur = 3000 },
+    { name = "Overhaul: bearings, rings and pistons", takes_off = 0.85, cost_eur = 6000 },
+]

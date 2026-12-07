@@ -279,7 +279,8 @@ godot::Dictionary TractorPullEvent::get_career() const {
                                                   .seasons_on_level = 0,
                                                   .title_on_level = false,
                                                   .other_tractors = {},
-                                                  .look = kept.look};
+                                                  .look = kept.look,
+                                                  .engine_wear = kept.engine_wear};
                     tractor = data::career_from_names(named, *garage);
                 }
             }
@@ -481,8 +482,12 @@ godot::String TractorPullEvent::get_save() const {
     if (!season_) {
         return {};
     }
-    data::SeasonSave save{
-        .season = season_path_, .seed = seed_, .tuning = tuning_, .career = {}, .events = {}};
+    data::SeasonSave save{.season = season_path_,
+                          .seed = seed_,
+                          .tuning = tuning_,
+                          .career = {},
+                          .events = {},
+                          .wear = {}};
     if (career_ && definition_) {
         data::SavedCareer career{.money_eur = career_->money_eur,
                                  .upgrades = {},
@@ -494,7 +499,8 @@ godot::String TractorPullEvent::get_save() const {
                                  .seasons_on_level = 0,
                                  .title_on_level = false,
                                  .other_tractors = {},
-                                 .look = {}};
+                                 .look = {},
+                                 .engine_wear = {}};
         if (career_definition_) {
             const std::vector<data::CareerRung>& rungs = career_definition_->rungs;
             const data::CareerRung& here = rungs.at(static_cast<std::size_t>(progress_.rung));
@@ -514,6 +520,9 @@ godot::String TractorPullEvent::get_save() const {
         const std::span<const event::Standing> standings = season_->event_standings(i);
         save.events.emplace_back(standings.begin(), standings.end());
     }
+    // The competitors' engines as the last event left them.
+    const field::Wear& wear = season_->wear();
+    save.wear.assign(wear.begin(), wear.begin() + season_->puller_count());
     return to_godot(data::write_season_save(save));
 }
 
@@ -550,6 +559,10 @@ godot::String TractorPullEvent::resume_season(const godot::String& season_path,
             return "the saved events do not fit the season";
         }
     }
+    if (!saved.wear.empty() && !season_->set_wear(saved.wear)) {
+        season_.reset();
+        return "the saved engines' wear does not fit the season";
+    }
     set_tuning(saved.tuning.ballast_position, saved.tuning.rear_tire_pressure_bar,
                saved.tuning.hitch_height_m);
     return {};
@@ -582,8 +595,11 @@ godot::String TractorPullEvent::start_event() {
     const auto index = static_cast<std::size_t>(season_->events_started());
     const data::SeasonRound& round = definition_->rounds.at(index);
     // The sled operator's trials see the player's own tractor, tuned.
+    // The player's engine as the career left it (garage maintenance).
+    const double wear =
+        career_ ? garage::engine_wear(definition_->garage.catalogue, *career_) : 0.0;
     if (!season_->start_event(data::venue(definition_->event.sled, round.track),
-                              vehicle::tuned(player_tractor(), tuning_))) {
+                              vehicle::tuned(player_tractor(), tuning_), wear)) {
         return godot::vformat("cannot start %s", to_godot(round.name));
     }
     start_y_m_ = 0.0;
@@ -1025,7 +1041,8 @@ bool TractorPullEvent::score_event() {
     if (!season_ || !definition_ || !career_) {
         return false;
     }
-    if (!season_->score_event(definition_->prize_money_eur, *career_)) {
+    if (!season_->score_event(definition_->prize_money_eur, definition_->garage.catalogue,
+                              *career_)) {
         return false;
     }
     // A season in the career's class counts, once: its last event is
@@ -1213,6 +1230,7 @@ godot::String TractorPullEvent::buy_alternative(std::int64_t choice, std::int64_
         switch (*error) {
             case garage::BuyError::kNoSuchUpgrade:
             case garage::BuyError::kTopLevel:
+            case garage::BuyError::kNotWorn:
                 return "no such part";
             case garage::BuyError::kOwned:
                 return "owned already";
@@ -1260,6 +1278,7 @@ godot::String TractorPullEvent::buy_upgrade(std::int64_t index) {
             case garage::BuyError::kNoSuchUpgrade:
                 return "no such upgrade";
             case garage::BuyError::kTopLevel:
+            case garage::BuyError::kNotWorn:
                 return "top level";
             case garage::BuyError::kNotEnoughMoney:
                 return "not enough money";
@@ -1337,6 +1356,7 @@ godot::String TractorPullEvent::buy_tractor(std::int64_t model, std::int64_t pai
             return "not enough money";
         case garage::BuyError::kNoSuchUpgrade:
         case garage::BuyError::kTopLevel:
+        case garage::BuyError::kNotWorn:
             break;
     }
     return "no such model";
@@ -1364,6 +1384,7 @@ godot::String TractorPullEvent::repaint(std::int64_t paint) {
             return "not enough money";
         case garage::BuyError::kNoSuchUpgrade:
         case garage::BuyError::kTopLevel:
+        case garage::BuyError::kNotWorn:
             break;
     }
     return "no such paint";
