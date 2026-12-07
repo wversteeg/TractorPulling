@@ -292,7 +292,9 @@ TEST(LiveSeason, EnginesWearFromEventToEvent) {
     std::optional<LiveSeason> created =
         LiveSeason::create(e.rules, e.reference, e.variation, e.class_rules, e.pull_to_pull,
                            d.points, kPullers, kEvents, kSeed);
-    ASSERT_TRUE(created.has_value());
+    if (!created.has_value()) {
+        FAIL() << "the season was refused";
+    }
     const auto season = std::make_unique<LiveSeason>(*created);
     ASSERT_TRUE(e.variation.alternate.has_value());
     const vehicle::Params player = e.variation.alternate.value_or(e.reference.tractor);
