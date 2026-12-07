@@ -171,6 +171,11 @@ struct Maintenance {
     std::int64_t rebuild_cost_eur = 0;
     /// A new engine of the kind fitted [EUR]: wear back to 0.
     std::int64_t new_engine_cost_eur = 0;
+    /// A team maintains its engine between events once it is this worn, in
+    /// (0, 1) (the rivals, rival_upkeep(); the career simulation's player).
+    double maintain_from = 0.0;
+    /// The stage the rivals' teams then do (an index into the stages).
+    std::size_t rivals_stage = 0;
 
     [[nodiscard]] std::span<const MaintenanceStage> offer() const noexcept {
         return {stages.data(), stage_count};
@@ -248,7 +253,8 @@ enum class ParamError : std::uint8_t {
     kCarry,
     /// Maintenance stages beyond kMaxMaintenanceStages, a share not in
     /// (0, 1), shares or costs that do not rise stage by stage, or a cost
-    /// below 0; or none for an engine that wears.
+    /// below 0, a maintain_from not in (0, 1) or no such rivals' stage; or
+    /// none for an engine that wears.
     kMaintenance,
     /// An intercooler's tank (Part::kCoolant) listed before the free
     /// weight (Part::kBallastMass): the tank takes its mass from the
@@ -395,6 +401,11 @@ std::optional<FitError> fit(Career& career, const Catalogue& catalogue, std::siz
 /// (kNoSuchUpgrade: no such stage; kNotWorn: no wear).
 std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
                                  std::size_t stage) noexcept;
+
+/// A rival team's engine worn `wear` after the team's maintenance between
+/// events: the rivals' stage once it is maintain_from worn, else as it
+/// is. The rivals pay nothing: their money is not modelled.
+[[nodiscard]] double rival_upkeep(const Maintenance& maintenance, double wear) noexcept;
 
 /// Fits a new engine of the kind fitted, paying its cost: wear 0
 /// (kNoSuchUpgrade: the garage sells none; kNotWorn: the fitted one is

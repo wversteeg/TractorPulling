@@ -201,8 +201,8 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
 }
 
 // Each bar more on the pit board wears the engine more: a 6 bar top pull
-// about 2 to 3.5 % of its life, a 7 bar one clearly more (docs/plans/
-// engine_reliability.md); the extra bar comes from the boost (the ice water
+// about 2 to 3.5 % of its life, a 7 bar one clearly more (P-38); the
+// extra bar comes from the boost (the ice water
 // keeps the charge air below its limit, and the revs stay where the pulling
 // governor holds them).
 TEST(SupersportRuns, MoreBoostWearsTheEngineMore) {

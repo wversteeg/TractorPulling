@@ -387,6 +387,36 @@ TEST(LiveSeason, APlayersBrokenEngineIsRebuiltAndPaidFor) {
     EXPECT_LT(garage::engine_wear(catalogue, career), 0.1) << "rebuilt, then pulled on";
 }
 
+// After an event the rivals' teams maintain their engines once worn
+// (garage::rival_upkeep); the player's stays as the event left it, theirs
+// to maintain.
+TEST(LiveSeason, RivalsMaintainTheirEnginesBetweenEvents) {
+    const data::SeasonDefinition d = wearing_season();
+    const data::EventDefinition& e = d.event;
+    const garage::Maintenance& upkeep = d.garage.catalogue.maintenance;
+    ASSERT_GT(upkeep.stage_count, 0U);
+    const std::unique_ptr<LiveSeason> season = start(d);
+    std::array<double, kPullers> worn{};
+    worn.fill(0.6);
+    ASSERT_TRUE(season->set_wear(worn));
+    const vehicle::Params player = e.variation.alternate.value_or(e.reference.tractor);
+    ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[0].track), player, 0.6));
+    LiveEvent* event = season->event();
+    ASSERT_NE(event, nullptr);
+    play_out_wearing(*event);
+    const Wear after = event->wear();
+    garage::Career career = garage::new_career(d.garage.catalogue);
+    career.money_eur = 100'000;
+    ASSERT_TRUE(season->score_event(d.prize_money_eur, d.garage.catalogue, career));
+    EXPECT_EQ(season->wear()[0], after[0]) << "the player's own to maintain";
+    int maintained = 0;
+    for (std::size_t i = 1; i < kPullers; ++i) {
+        EXPECT_EQ(season->wear()[i], garage::rival_upkeep(upkeep, after[i])) << i;
+        maintained += season->wear()[i] < after[i] ? 1 : 0;
+    }
+    EXPECT_GT(maintained, 0) << "worn engines maintained";
+}
+
 // A season picked up again (a saved season): a new LiveSeason for the same
 // seed, the first event scored from the first's standings, has the same
 // championship and goes on with the same next event, pull for pull.

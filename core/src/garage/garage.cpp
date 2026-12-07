@@ -338,7 +338,9 @@ bool maintenance_refused(const Maintenance& m) noexcept {
         takes_off = stage.takes_off;
         cost_eur = stage.cost_eur;
     }
-    return false;
+    // Written so that NaN is refused too.
+    return m.stage_count > 0 && (!(m.maintain_from > 0.0) || !(m.maintain_from < 1.0) ||
+                                 m.rivals_stage >= m.stage_count);
 }
 
 std::optional<ParamError> validate(const Catalogue& catalogue, const vehicle::Params& tractor,
@@ -706,6 +708,13 @@ std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
     career.money_eur -= done.cost_eur;
     wear *= 1.0 - done.takes_off;
     return std::nullopt;
+}
+
+double rival_upkeep(const Maintenance& maintenance, double wear) noexcept {
+    if (maintenance.stage_count == 0 || wear < maintenance.maintain_from) {
+        return wear;
+    }
+    return wear * (1.0 - maintenance.stages.at(maintenance.rivals_stage).takes_off);
 }
 
 std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) noexcept {

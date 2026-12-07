@@ -948,6 +948,9 @@ func _check_garage_engine(event: TractorPullEvent, garage: GarageScreen) -> void
 	_expect(garage.stage_buttons[0].disabled, "no maintenance during an event")
 	garage.show_garage(event.get_garage())
 	_expect(garage.view == GarageScreen.View.WORKSHOP, "back to the workshop without an engine to maintain")
+	_expect(not GarageScreen.shows_engine({"wears": false, "wear": 0.0, "stages": []})
+			and GarageScreen.shows_engine(worn["engine"]),
+			"the engine's card only for an engine that wears")
 	_expect(WearBar.words(0.0) == "Fresh" and WearBar.words(0.9) == "Worn out"
 			and WearBar.colour(0.0) == GarageArt.GREEN and WearBar.colour(1.0) == GarageArt.RED,
 			"the health in words and colours")

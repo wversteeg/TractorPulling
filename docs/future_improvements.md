@@ -741,12 +741,26 @@ for the big features; they are repeated at the end for completeness.
   second lets a new career keep the money there is; take them out, with
   "Start", before a release.
 
-- **The engine's risk per setting on the pit board.** The reliability plan
-  (`docs/plans/engine_reliability.md`) puts each engine setting's risk
-  (low, medium, high) next to it on the pit board. The pit board has no
+## Engine wear and breakage (P-38 to P-40, U-36)
+
+Left out when the engine's wear, breakage and maintenance were built (the
+Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
+
+- **The engine's risk per setting on the pit board:** each engine
+  setting's risk (low, medium, high) next to it. The pit board has no
   engine settings yet (fuel curve, boost, water: the Supersport plan's step
   4); until then it shows the engine's health only. Build the risk with the
   settings, from the wear each step would add on the same pull.
+- **A failure during the pull:** an engine breaks only after a pull (its
+  distance counts); one that dies on the track could come later.
+- **Exhaust temperature, water and the turbo:** the heat stress is the
+  charge air over its limit; an exhaust-temperature estimate, wear from
+  too little water at high boost and a turbo that fails are deferred to
+  the Super Stock's turbo stages.
+- **The rivals' money:** their teams maintain at the garage's
+  `rivals_stage` once `maintain_from` worn, and pay nothing; a team's
+  budget (or a driver style that runs its engine harder) could set how far
+  it goes.
 
 ## Roadmap features (from CLAUDE.md "Later")
 

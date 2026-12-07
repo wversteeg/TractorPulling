@@ -106,7 +106,8 @@ public:
     /// once, as the event is scored once: pays their place
     /// (garage::prize_eur by `prize_by_place`), and leaves their engine at
     /// the wear the event left it, paying a rebuild for each breakage
-    /// (garage::after_event, by `catalogue`).
+    /// (garage::after_event, by `catalogue`); the rivals' teams maintain
+    /// their engines for the next event (garage::rival_upkeep).
     bool score_event(std::span<const std::int64_t> prize_by_place,
                      const garage::Catalogue& catalogue, garage::Career& career) noexcept;
     /// The player's engine breakages in the event being pulled.

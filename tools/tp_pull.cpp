@@ -85,6 +85,7 @@
 #include "tp/core/field/field.hpp"
 #include "tp/core/field/live_season.hpp"
 #include "tp/core/field/play.hpp"
+#include "tp/core/garage/garage.hpp"
 #include "tp/core/math/random.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/rules/class_rules.hpp"
@@ -489,9 +490,9 @@ struct RunOutcome {
 // shows.
 void write_log_header(std::ostream& log) {
     log << "round,time_s,distance_m,ground_kmh,wheel_kmh,slip_pct,engine_rpm,engine_hp,boost_bar,"
-           "charge_air_c,pull_wear_pct,"
+           "charge_air_c,"
            "chain_kn,drawbar_hp,front_load_kn,rear_load_kn,wheelie_bar_kn,pitch_deg,throttle,"
-           "clutch_pedal,gear\n";
+           "clutch_pedal,gear,pull_wear_pct\n";
 }
 
 void write_log(const tp::session::PullLog& pull_log, int round, std::ostream& log) {
@@ -505,13 +506,13 @@ void write_log(const tp::session::PullLog& pull_log, int round, std::ostream& lo
             << tp::units::w_to_metric_hp(d(s.engine_power_w)) << ','
             << tp::units::pa_to_bar(d(s.boost_pa)) << ','
             << (s.charge_air_k > 0.0F ? d(s.charge_air_k) - tp::units::kZeroCelsius_k : 0.0) << ','
-            << d(s.pull_wear) * kPercent << ',' << d(s.chain_tension_n) / kNewtonsPerKilonewton
-            << ',' << tp::units::w_to_metric_hp(d(s.drawbar_power_w)) << ','
+            << d(s.chain_tension_n) / kNewtonsPerKilonewton << ','
+            << tp::units::w_to_metric_hp(d(s.drawbar_power_w)) << ','
             << d(s.front_axle_load_n) / kNewtonsPerKilonewton << ','
             << d(s.rear_axle_load_n) / kNewtonsPerKilonewton << ','
             << d(s.wheelie_bar_load_n) / kNewtonsPerKilonewton << ',' << rad_to_deg(d(s.pitch_rad))
-            << ',' << s.throttle << ',' << s.clutch_pedal << ',' << static_cast<int>(s.gear)
-            << '\n';
+            << ',' << s.throttle << ',' << s.clutch_pedal << ',' << static_cast<int>(s.gear) << ','
+            << d(s.pull_wear) * kPercent << '\n';
     }
 }
 
@@ -957,7 +958,13 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
             }
             was = entry.wear_after;
         }
-        std::copy_n(played->wear.begin(), base.pullers, wear.begin());
+        // Each team maintains its engine before the next event, as the
+        // game's rivals do (field::LiveSeason::score_event).
+        for (int i = 0; i < base.pullers; ++i) {
+            double& engine = wear.at(static_cast<std::size_t>(i));
+            engine = tp::garage::rival_upkeep(definition.garage.catalogue.maintenance,
+                                              played->wear.at(static_cast<std::size_t>(i)));
+        }
         tp::event::Event event = played->event;
         championship->add(event.standings());
         report_round(++number, round, *played, event, definition.points, today.count);
@@ -1369,7 +1376,7 @@ int career_command(const Options& options) {
     std::string class_name;
     std::vector<tp::data::SavedTractor> parked;
     std::cout << "class            level    season  first events        champ  wins  garage  "
-                 "money\n";
+                 "money     breaks  upkeep\n";
     for (std::size_t r = 0; r < career->rungs.size(); ++r) {
         const tp::data::CareerRung& rung = career->rungs[r];
         if (options.class_name && rung.class_name != *options.class_name) {
@@ -1415,7 +1422,8 @@ int career_command(const Options& options) {
                       << rung.level_name << std::setw(8) << (s + 1) << std::setw(20) << first.str()
                       << std::setw(7) << got.championship_place << std::setw(6) << got.wins
                       << std::setw(8) << std::fixed << std::setprecision(2) << got.garage_share
-                      << got.money_eur << '\n';
+                      << std::setw(10) << got.money_eur << std::setw(8) << got.breakages
+                      << got.upkeep_eur << '\n';
         }
     }
     return EXIT_SUCCESS;

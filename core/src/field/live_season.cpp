@@ -196,6 +196,14 @@ bool LiveSeason::score_event(std::span<const std::int64_t> prize_by_place,
         career.money_eur += garage::prize_eur(prize_by_place, *standing);
     }
     garage::after_event(career, catalogue, wear_.at(static_cast<std::size_t>(kPlayer)), breakages);
+    // The rivals' teams maintain their engines before the next event; the
+    // player's is the player's to maintain.
+    for (int i = 0; i < field_.count; ++i) {
+        if (i != kPlayer) {
+            double& wear = wear_.at(static_cast<std::size_t>(i));
+            wear = garage::rival_upkeep(catalogue.maintenance, wear);
+        }
+    }
     return true;
 }
 
