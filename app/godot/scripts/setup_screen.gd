@@ -9,8 +9,9 @@
 # footprint, and under it the three settings:
 #
 # - the weights move from the carrier behind the rear wheels to the front
-#   bracket a weight at a time (BALLAST_STEP_KG), shown in kg front and
-#   rear (more on the rear axle grips harder but lifts the nose sooner);
+#   bracket a weight at a time (BALLAST_STEP_KG), shown in kg rear then
+#   front, as the slider runs (more on the rear axle grips harder but lifts
+#   the nose sooner);
 # - the rear tires' pressure from soft (a bigger footprint for soft tracks)
 #   to hard (lugs that bite on firm ones);
 # - an adjustable pulling hitch from its lowest hole to its top one, a hole
@@ -427,10 +428,11 @@ static func hitch_holes(low_m: float, top_m: float) -> PackedFloat64Array:
 
 
 # The weights at `position` (0 rearmost, 1 foremost) of `free_kg`, in kg
-# at the front and the rear.
+# at the rear and the front: in the order the tractor and the slider run,
+# the rear on the left.
 static func ballast_words(position: float, free_kg: float) -> String:
 	var front_kg := roundi(clampf(position, 0.0, 1.0) * free_kg)
-	return "%d kg front · %d kg rear" % [front_kg, roundi(free_kg) - front_kg]
+	return "%d kg rear · %d kg front" % [roundi(free_kg) - front_kg, front_kg]
 
 
 # The hitch's hole the slider is at, from the top one down; 0 for the top
