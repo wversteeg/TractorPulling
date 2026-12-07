@@ -535,8 +535,7 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     out["engine_wears"] = setup_->tractor.engine.durability.has_value();
     // What the crew chief needs to read it (read_log()); the game adds the
     // settings the pull was on (fuel_curve, water).
-    const crew::LogContext context =
-        crew::log_context(setup_->tractor.engine, vehicle::Tuning{});
+    const crew::LogContext context = crew::log_context(setup_->tractor.engine, vehicle::Tuning{});
     out["rated_omega_rad_s"] = context.rated_omega_rad_s;
     out["fuel_curve_adjustable"] = context.fuel_curve_adjustable;
     out["water_adjustable"] = context.water_adjustable;
@@ -579,8 +578,7 @@ std::vector<session::LogSample> samples_of(const godot::Dictionary& log) {
     const godot::PackedFloat32Array pulled = log.get("pulled_m", godot::PackedFloat32Array());
     const godot::PackedFloat32Array omega =
         log.get("engine_omega_rad_s", godot::PackedFloat32Array());
-    const godot::PackedFloat32Array drowned =
-        log.get("drowned_share", godot::PackedFloat32Array());
+    const godot::PackedFloat32Array drowned = log.get("drowned_share", godot::PackedFloat32Array());
     const std::int64_t size = std::min(pulled.size(), omega.size());
     std::vector<session::LogSample> out(static_cast<std::size_t>(std::max<std::int64_t>(size, 0)));
     for (std::int64_t i = 0; i < size; ++i) {
