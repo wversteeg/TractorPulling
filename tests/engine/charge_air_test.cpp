@@ -19,21 +19,40 @@ using units::rpm_to_rad_s;
 constexpr double kDt_s = 0.001;
 constexpr double kAmbient_k = 293.15;
 constexpr double kAtmosphere_pa = 101325.0;
-// The most the evaporating water cools the air, and the right water: all
-// of it evaporating.
+// The most the evaporating water cools the air, and the water per kg of
+// air that does it: the right water, all of it evaporating.
 constexpr double kCooling_k = 30.0;
-constexpr double kRightWater = 1.0;
+constexpr double kRightPerAir =
+    kCooling_k * kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
+// The speed and pressure ratio the pump's flow is set right for, at full
+// boost (3 bar).
+constexpr double kSetRpm = 1800.0;
+constexpr double kFullRatio = 1.0 + (3.0e5 / kAtmosphere_pa);
 
-ChargeAir charge_air() {
+ChargeAir charge_air_with_flow(double water_kg_s) {
     return {.ambient_k = kAmbient_k,
             .atmosphere_pa = kAtmosphere_pa,
             .compressor_efficiency = 0.75,
             .cooler_effectiveness = 0.75,
             .core_soak_share = 0.3,
             .core_time_constant_s = 10.0,
-            .water_share = kRightWater,
+            .water_kg_s = water_kg_s,
+            .displacement_m3 = 4.4e-3,
+            .volumetric_efficiency = 0.9,
             .water_cooling_max_k = kCooling_k,
             .drowned_torque_per_water = 5.0};
+}
+
+// The pump's flow that is right at `rpm` and full boost [kg/s]: the air the
+// engine breathes there (one kg/s of water over the water per air it
+// makes) times the right water per kg of it.
+double right_flow_kg_s(double rpm) {
+    return kRightPerAir /
+           water_per_air(charge_air_with_flow(1.0), 1.0, kFullRatio, rpm_to_rad_s(rpm));
+}
+
+ChargeAir charge_air() {
+    return charge_air_with_flow(right_flow_kg_s(kSetRpm));
 }
 
 Params with_charge_air(const ChargeAir& c = charge_air()) {
@@ -74,10 +93,16 @@ TEST(ChargeAir, IsValidatedWithTheBoostItNeeds) {
                 c.core_time_constant_s = 0.0;
                 break;
             case 3:
-                c.water_share = -0.01;
+                c.water_kg_s = -0.01;
                 break;
             case 4:
                 c.water_cooling_max_k = 400.0;
+                break;
+            case 5:
+                c.displacement_m3 = 0.0;
+                break;
+            case 6:
+                c.volumetric_efficiency = 1.2;
                 break;
             default:
                 c.ambient_k = std::numeric_limits<double>::quiet_NaN();
@@ -85,7 +110,7 @@ TEST(ChargeAir, IsValidatedWithTheBoostItNeeds) {
         }
         return c;
     };
-    constexpr int kSpoilt = 6;
+    constexpr int kSpoilt = 8;
     for (int which = 0; which < kSpoilt; ++which) {
         EXPECT_EQ(validate(with_charge_air(spoilt(which))), ParamError::kChargeAirInvalid) << which;
     }
@@ -95,44 +120,59 @@ TEST(ChargeAir, IsValidatedWithTheBoostItNeeds) {
 // isentropic rise over its efficiency: at a pressure ratio of 4 the air
 // leaves at (4^(2/7) - 1) / 0.75 more than it came in.
 TEST(ChargeAir, TheCompressorHeatsTheAirWithTheBoost) {
-    ChargeAir dry = charge_air();
-    dry.water_share = 0.0;
-    const ChargeAirAt at4 = charge_air_at(dry, 4.0, kAmbient_k);
+    const ChargeAir c = charge_air();
+    const ChargeAirAt at4 = charge_air_at(c, 4.0, 0.0, kAmbient_k);
     EXPECT_NEAR(at4.compressor_out_k,
                 kAmbient_k * (1.0 + ((std::pow(4.0, 2.0 / 7.0) - 1.0) / 0.75)), 1e-9);
-    EXPECT_DOUBLE_EQ(charge_air_at(dry, 1.0, kAmbient_k).compressor_out_k, kAmbient_k);
+    EXPECT_DOUBLE_EQ(charge_air_at(c, 1.0, 0.0, kAmbient_k).compressor_out_k, kAmbient_k);
     double last_k = 0.0;
     // Pressure ratios 1 to 9 in halves.
     constexpr int kRatios = 17;
     for (int i = 0; i < kRatios; ++i) {
         const double ratio = 1.0 + (0.5 * i);
-        const double out_k = charge_air_at(dry, ratio, kAmbient_k).compressor_out_k;
+        const double out_k = charge_air_at(c, ratio, 0.0, kAmbient_k).compressor_out_k;
         EXPECT_GT(out_k, last_k) << ratio;
         last_k = out_k;
     }
 }
 
-// The water cools the compressed air, after the compression: by its share
-// of the most it can, the same at any boost high enough (before the
-// compression, the compression would multiply it); and never below the
-// air it came in as, which with no boost it finds no hot air to evaporate
-// in.
+// The pump injects a fixed flow at full boost, its valve opening with the
+// boost, into the air the engine breathes: its swept volume every other
+// turn at the boost's pressure. So the water per kg of air grows with the
+// boost and falls with the revs and the pressure, in proportion.
+TEST(ChargeAir, TheWaterIsAFixedFlowAgainstTheAirTheEngineBreathes) {
+    const ChargeAir c = charge_air();
+    const double omega_rad_s = rpm_to_rad_s(kSetRpm);
+    const double set = water_per_air(c, 1.0, kFullRatio, omega_rad_s);
+    EXPECT_NEAR(set, kRightPerAir, 1e-12) << "right where it is set";
+    EXPECT_NEAR(water_per_air(c, 0.5, kFullRatio, omega_rad_s), 0.5 * set, 1e-12);
+    EXPECT_NEAR(water_per_air(c, 1.0, kFullRatio, 0.5 * omega_rad_s), 2.0 * set, 1e-12);
+    EXPECT_NEAR(water_per_air(c, 1.0, 0.5 * kFullRatio, omega_rad_s), 2.0 * set, 1e-12);
+    EXPECT_EQ(water_per_air(c, 0.0, kFullRatio, omega_rad_s), 0.0);
+    EXPECT_EQ(water_per_air(c, 1.0, kFullRatio, 0.0), 0.0) << "no air, none per kg of it";
+    // Its own numbers: 4.4 l at 1800 rpm, 90 % filled, air at 4 bar
+    // absolute and 20 °C, is 0.9 × 4.4e-3 × 15 / s × 4.8 kg/m³.
+    const double air_kg_s = 0.9 * 4.4e-3 * (kSetRpm / 120.0) * kAtmosphere_pa * kFullRatio /
+                            (kAirGasConstant_j_per_kg_k * kAmbient_k);
+    EXPECT_NEAR(c.water_kg_s, kRightPerAir * air_kg_s, 1e-12);
+}
+
+// The water cools the compressed air, after the compression: by what
+// evaporates, the same at any boost high enough (before the compression,
+// the compression would multiply it); and never below the air it came in
+// as, which with no boost it finds no hot air to evaporate in.
 TEST(ChargeAir, TheWaterCoolsTheCompressedAir) {
-    ChargeAir dry = charge_air();
-    dry.water_share = 0.0;
-    ChargeAir wet = charge_air();
+    const ChargeAir c = charge_air();
     constexpr double kShare = 0.6;
-    wet.water_share = kShare;
     for (const double ratio : {3.0, 8.0}) {
-        EXPECT_NEAR(charge_air_at(wet, ratio, kAmbient_k).compressor_out_k,
-                    charge_air_at(dry, ratio, kAmbient_k).compressor_out_k - (kShare * kCooling_k),
-                    1e-9)
+        EXPECT_NEAR(
+            charge_air_at(c, ratio, kShare * kRightPerAir, kAmbient_k).compressor_out_k,
+            charge_air_at(c, ratio, 0.0, kAmbient_k).compressor_out_k - (kShare * kCooling_k), 1e-9)
             << ratio;
     }
-    ChargeAir drenched = charge_air();
-    drenched.water_share = 1.0;
     for (const double ratio : {1.0, 1.05, 1.2, 2.0}) {
-        EXPECT_GE(charge_air_at(drenched, ratio, kAmbient_k).compressor_out_k, kAmbient_k - 1e-9)
+        EXPECT_GE(charge_air_at(c, ratio, kRightPerAir, kAmbient_k).compressor_out_k,
+                  kAmbient_k - 1e-9)
             << ratio;
     }
 }
@@ -141,15 +181,14 @@ TEST(ChargeAir, TheWaterCoolsTheCompressedAir) {
 // no more than that, never below the ambient air, however much is injected
 // (shared physics: every engine with water injection).
 TEST(ChargeAir, AtLowBoostTheWaterCoolsOnlyWhatTheCompressorHeated) {
-    ChargeAir dry = charge_air();
-    dry.water_share = 0.0;
+    const ChargeAir c = charge_air();
     for (const double share : {0.5, 1.0, 2.0}) {
-        ChargeAir wet = charge_air();
-        wet.water_share = share;
-        EXPECT_DOUBLE_EQ(charge_air_at(wet, 1.0, kAmbient_k).compressor_out_k, kAmbient_k) << share;
+        const double water = share * kRightPerAir;
+        EXPECT_DOUBLE_EQ(charge_air_at(c, 1.0, water, kAmbient_k).compressor_out_k, kAmbient_k)
+            << share;
         for (const double ratio : {1.02, 1.1, 1.3}) {
-            const double dry_out_k = charge_air_at(dry, ratio, kAmbient_k).compressor_out_k;
-            const double wet_out_k = charge_air_at(wet, ratio, kAmbient_k).compressor_out_k;
+            const double dry_out_k = charge_air_at(c, ratio, 0.0, kAmbient_k).compressor_out_k;
+            const double wet_out_k = charge_air_at(c, ratio, water, kAmbient_k).compressor_out_k;
             EXPECT_GE(wet_out_k, kAmbient_k - 1e-9) << share << " " << ratio;
             EXPECT_LE(wet_out_k, dry_out_k) << share << " " << ratio;
         }
@@ -159,25 +198,24 @@ TEST(ChargeAir, AtLowBoostTheWaterCoolsOnlyWhatTheCompressorHeated) {
 // Water cools the air as it evaporates, to the most it can take and no
 // further; past that it drowns the burn.
 TEST(ChargeAir, WaterCoolsToAFloorThenDrowns) {
-    ChargeAir c = charge_air();
+    const ChargeAir c = charge_air();
     double last_k = std::numeric_limits<double>::infinity();
     constexpr int kTenths = 10;
     for (int i = 0; i <= kTenths; ++i) {
-        const double water = kRightWater * i / kTenths;
-        c.water_share = water;
-        const ChargeAirAt at = charge_air_at(c, 3.0, kAmbient_k);
+        const double water = kRightPerAir * i / kTenths;
+        const ChargeAirAt at = charge_air_at(c, 3.0, water, kAmbient_k);
         EXPECT_LT(at.charge_k, last_k) << water;
         EXPECT_DOUBLE_EQ(at.drowned_share, 1.0);
         last_k = at.charge_k;
     }
-    c.water_share = 2.0 * kRightWater;
-    const ChargeAirAt drowned = charge_air_at(c, 3.0, kAmbient_k);
+    const ChargeAirAt drowned = charge_air_at(c, 3.0, 2.0 * kRightPerAir, kAmbient_k);
     EXPECT_NEAR(drowned.charge_k, last_k, 1e-6) << "no cooler than the floor";
     EXPECT_LT(drowned.drowned_share, 1.0);
 }
 
 // The full-load curve is the cool core's with the water right: at the
-// pull's start the engine makes the torque it makes without the model.
+// pull's start, where the pump is set right, the engine makes the torque it
+// makes without the model.
 TEST(ChargeAir, ACoolCoreAndTheRightWaterGiveTheCurvesTorque) {
     const Params plain = [] {
         Params p = with_charge_air();
@@ -188,7 +226,7 @@ TEST(ChargeAir, ACoolCoreAndTheRightWaterGiveTheCurvesTorque) {
     State a = initial_state(plain);
     State b = initial_state(modelled);
     EXPECT_EQ(b.cooler_core_k, kAmbient_k);
-    a.omega_rad_s = b.omega_rad_s = rpm_to_rad_s(1800.0);
+    a.omega_rad_s = b.omega_rad_s = rpm_to_rad_s(kSetRpm);
     a.boost = b.boost = 1.0;
     const Prediction pa = predict(a, plain, 1.0, kDt_s);
     const Prediction pb = predict(b, modelled, 1.0, kDt_s);
@@ -221,17 +259,33 @@ TEST(ChargeAir, TheCoreSoaksUpHeatAndTheTorqueFades) {
 // Without water the air is hotter and the engine weaker; too much water
 // costs power too.
 TEST(ChargeAir, TooLittleOrTooMuchWaterCostsTorque) {
-    const auto torque_with = [](double water) {
-        ChargeAir c = charge_air();
-        c.water_share = water;
-        const Params p = with_charge_air(c);
+    const auto torque_with = [](double water_kg_s) {
+        const Params p = with_charge_air(charge_air_with_flow(water_kg_s));
         State state = initial_state(p);
-        return run_at(p, state, 1800.0, 5.0).combustion_torque_nm;
+        return run_at(p, state, kSetRpm, 5.0).combustion_torque_nm;
     };
-    const double right = torque_with(kRightWater);
+    const double right_kg_s = right_flow_kg_s(kSetRpm);
+    const double right = torque_with(right_kg_s);
     EXPECT_LT(torque_with(0.0), right);
-    EXPECT_LT(torque_with(0.5 * kRightWater), right);
-    EXPECT_LT(torque_with(2.0 * kRightWater), right);
+    EXPECT_LT(torque_with(0.5 * right_kg_s), right);
+    EXPECT_LT(torque_with(2.0 * right_kg_s), right);
+}
+
+// The pump's flow is right at one speed: lugged below it, the engine gets
+// too much water for its air and loses torque the right flow there keeps;
+// above it, too little, and the air is hotter than with the right flow.
+TEST(ChargeAir, AFixedFlowIsRightAtOneSpeed) {
+    const auto at = [](double flow_rpm, double rpm) {
+        const Params p = with_charge_air(charge_air_with_flow(right_flow_kg_s(flow_rpm)));
+        State state = initial_state(p);
+        return run_at(p, state, rpm, 5.0);
+    };
+    // Full boost from 1600 rpm (reference_params).
+    constexpr double kLugged_rpm = 1600.0;
+    constexpr double kRevved_rpm = 2150.0;
+    EXPECT_LT(at(kSetRpm, kLugged_rpm).combustion_torque_nm,
+              at(kLugged_rpm, kLugged_rpm).combustion_torque_nm);
+    EXPECT_GT(at(kSetRpm, kRevved_rpm).charge_air_k, at(kRevved_rpm, kRevved_rpm).charge_air_k);
 }
 
 // The core is hashed only for an engine with the model: every other

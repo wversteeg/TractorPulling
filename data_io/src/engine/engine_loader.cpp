@@ -17,6 +17,7 @@ using units::rpm_to_rad_s;
 
 // Rpm per "1000 rpm", for friction given per 1000 rpm in the data files.
 constexpr double kRpmPerKiloRpm = 1000.0;
+constexpr double kCubicMetresPerLitre = 1e-3;
 
 // The message for engine.cylinders names the limit; it must follow it.
 static_assert(engine::kMaxCylinders == 16, "update engine.cylinders' message below");
@@ -76,7 +77,13 @@ FieldError describe(engine::ParamError error) {
                     "needs turbo.full_boost_bar > 0, a positive ambient temperature, "
                     "atmosphere and core_time_constant_s, compressor_efficiency in (0, 1], "
                     "cooler_effectiveness and core_soak_share in [0, 1], water and its "
-                    "cooling and loss not negative, the cooling below the ambient"};
+                    "cooling and loss not negative, the cooling below the ambient, "
+                    "displacement_l > 0 and volumetric_efficiency in (0, 1]"};
+        case ParamError::kSettingsInvalid:
+            return {"engine.settings",
+                    "needs every value finite and not negative, fuel_curve_tilt and "
+                    "wastegate_range below 1, turbo.full_boost_bar with a wastegate_range, "
+                    "and water_max_kg_s 0 without [engine.charge_air]"};
     }
     return {"engine", "invalid"};
 }
@@ -126,6 +133,13 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
             .break_per_wear = reader.number("engine.durability.break_per_wear"),
         };
     }
+    // The settings a puller turns, as the engine comes (a rival's; the
+    // garage sets the player's).
+    const engine::SettingRanges settings{
+        .fuel_curve_tilt = reader.optional_number("engine.settings.fuel_curve_tilt").value_or(0.0),
+        .wastegate_range = reader.optional_number("engine.settings.wastegate_range").value_or(0.0),
+        .water_max_kg_s = reader.optional_number("engine.settings.water_max_kg_s").value_or(0.0),
+    };
     // The charge air (engine::ChargeAir): temperatures in °C in the file.
     std::optional<engine::ChargeAir> charge_air;
     if (reader.has("engine.charge_air")) {
@@ -136,7 +150,10 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
             .cooler_effectiveness = reader.number("engine.charge_air.cooler_effectiveness"),
             .core_soak_share = reader.number("engine.charge_air.core_soak_share"),
             .core_time_constant_s = reader.number("engine.charge_air.core_time_constant_s"),
-            .water_share = reader.number("engine.charge_air.water_share"),
+            .water_kg_s = reader.number("engine.charge_air.water_kg_s"),
+            .displacement_m3 =
+                reader.number("engine.charge_air.displacement_l") * kCubicMetresPerLitre,
+            .volumetric_efficiency = reader.number("engine.charge_air.volumetric_efficiency"),
             .water_cooling_max_k = reader.number("engine.charge_air.water_cooling_max_k"),
             .coolant_start_k =
                 reader.has("engine.charge_air.coolant_start_c")
@@ -198,6 +215,7 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         .turbo_torque_gain_per_bar = torque_gain_per_bar,
         .turbo_spool_omega_per_bar_rad_s = rpm_to_rad_s(spool_rpm_per_bar),
         .turbo_lag_s_per_bar = lag_s_per_bar,
+        .settings = settings,
         .cylinders = whole_cylinders,
         .charge_air = charge_air,
         .durability = durability,

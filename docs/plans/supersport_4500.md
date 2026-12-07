@@ -1,7 +1,9 @@
 # Plan: Supersport 4.5 t, the tuning class
 
 Status: approved; open questions answered as assumed. Steps 1 to 3
-built (2 and 3 waiting for the owner's test).
+built (2 and 3 waiting for the owner's test); step 4 split in two, 4a
+(core, `tp_pull`, the rivals) built, 4b (the garage's parts, the pit
+board's Engine card, the save) next.
 Remove this file once it is built (or move what is left to
 `docs/future_improvements.md`).
 
@@ -21,6 +23,23 @@ What came out differently from the plan:
   bigger engine) are the class's own: with the 3.6 t's turbo carried
   over, the career simulation won promo at once and was fully built in
   its second season.
+
+- Step 4: the water is a flow (kg/s) as planned, which step 3 had left
+  as a share of the right water: a pump whose valve opens with the boost,
+  against the air the engine breathes (its swept volume at the boost's
+  pressure), so a flow is right at one engine speed. The fuel curve tilts
+  across the band the engine works in, its torque peak to its rated
+  speed, not idle to rated: across that, the top end gained everywhere.
+  The wastegate's range is a share of the turbo's boost, so it goes with
+  whichever turbo is fitted.
+- K-17 holds for the fuel curve only: low end on the heavy clay, top end
+  on the fast tracks (clearest at promo; a top tractor has more power than
+  grip and gains little from the top end). A cap on the boost never pulls
+  further: its use is the engine's wear (the reliability plan's risk per
+  setting). The right water follows the turbo and governor more than the
+  track. So the rivals leave the wastegate open and try 7 steps, not 10:
+  a top event's setup takes about two thirds longer (2.4 to 3.9 s on a
+  desktop).
 
 ## Why
 
@@ -217,6 +236,12 @@ A first-order model of the charge air behind the intercooler:
   the section is unchanged; a benchmark for the step's cost.
 
 ### 4. Core, data and game: the engine settings (`vehicle::Tuning`, `tp::garage`)
+
+4a (built): `vehicle::Tuning`'s settings, the engine model, the rivals'
+search, `tp_pull`'s flags, K-17 and K-18. 4b: the garage's parts that
+set the ranges, the pit board's Engine card, the save, and the career
+simulation's player setting its engine.
+
 
 - `vehicle::Tuning` gains `fuel_curve` (-1 low end to 1 top end),
   `wastegate_pa` (a cap on the boost) and `water_kg_s`; `as_built()`

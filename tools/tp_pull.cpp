@@ -3,16 +3,17 @@
 //   tp_pull engine-dyno <engine.toml> [-o <out.csv>]
 //   tp_pull pull <tractor.toml> [--gear N] [--resistance-kn F] [--dump]
 //                [--steer-deg A] [--brake-left P] [--brake-right P]
-//                [--ballast B] [--pressure BAR] [--hitch M] [-o <out.csv>]
+//                [--ballast B] [--pressure BAR] [--hitch M] [--fuel-curve C]
+//                [--boost BAR] [--water G] [-o <out.csv>]
 //   tp_pull run <tractor.toml> <sled.toml> <track.toml> [--gear N] [--dump]
 //               [--steer-deg A] [--brake-left P] [--brake-right P]
 //               [--easy <easy.toml> | --pro <pro.toml>] [--stick S] [--hash]
 //               [--ballast B] [--pressure BAR] [--hitch M] [--downshift S]
 //               [--launch-hold S] [--feather F] [--start-y M] [--log <log.csv>]
-//               [-o <out.csv>]
+//               [--fuel-curve C] [--boost BAR] [--water G] [-o <out.csv>]
 //   tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...
 //                          [--gear N] [--dump] [--ballast B] [--pressure BAR]
-//                          [--hitch M]
+//                          [--hitch M] [--fuel-curve C] [--boost BAR] [--water G]
 //   tp_pull event <event.toml> [--seed N] [--hash]
 //   tp_pull season <season.toml> [--seed N]
 //   tp_pull career <career.toml> [--seed N] [--class NAME]
@@ -56,7 +57,10 @@
 //
 // --ballast, --pressure and --hitch tune the tractor first
 // (vehicle::Tuning): its ballast moved to B (0 rearmost, 1 foremost), its
-// rear tires at BAR and its adjustable pulling hitch at M metres.
+// rear tires at BAR and its adjustable pulling hitch at M metres; and the
+// engine's settings (engine::SettingRanges): --fuel-curve C (-1 low end to
+// 1 top end), --boost BAR (the wastegate's cap) and --water G (the pump's
+// flow at full boost, g/s).
 //
 // Both write one CSV row every 10 ms so curves can be plotted and checked
 // for plausibility.
@@ -147,6 +151,7 @@ constexpr double kWattsPerKilowatt = 1000.0;
 constexpr double kJoulesPerKilojoule = 1000.0;
 constexpr double kNewtonsPerKilonewton = 1000.0;
 constexpr double kPercent = 100.0;
+constexpr double kGramsPerKilogram = 1000.0;
 // The constant-force pull runs on the reference track's soil: moist, rolled
 // clay and sand (data/tracks/ideal_clay_sand.toml).
 constexpr tp::soil::Composition kReferenceSoil{
@@ -243,6 +248,11 @@ struct PullOptions {
     std::optional<double> rear_pressure_bar;
     /// The adjustable pulling hitch's height [m].
     std::optional<double> hitch_height_m;
+    /// The engine's settings: the fuel curve (-1 to 1), the wastegate's cap
+    /// [bar] and the water pump's flow [g/s].
+    std::optional<double> fuel_curve;
+    std::optional<double> boost_cap_bar;
+    std::optional<double> water_g_s;
     /// run: shift down under load (the gearbox's powershift step, the
     /// clutch in) once the sled pulls the engine below this share of its
     /// rated speed, after the launch; as the scripted pullers do.
@@ -260,6 +270,50 @@ struct PullOptions {
     /// log screen shows it, written here as CSV rows tagged with the round.
     std::ostream* log = nullptr;
 };
+
+// The tractor with `tuning` and the engine as --fuel-curve, --boost and
+// --water set it; nothing (with a message) for a setting outside its range
+// or one the engine does not have.
+std::optional<tp::vehicle::Params> tune_engine(const tp::vehicle::Params& tractor,
+                                               const PullOptions& options,
+                                               tp::vehicle::Tuning tuning) {
+    const tp::engine::Params& engine = tractor.engine;
+    const tp::engine::SettingRanges& ranges = engine.settings;
+    if (options.fuel_curve) {
+        if (ranges.fuel_curve_tilt <= 0.0) {
+            std::cerr << "--fuel-curve: this engine's fuel curve is fixed\n";
+            return std::nullopt;
+        }
+        tuning.fuel_curve = *options.fuel_curve;
+    }
+    if (options.boost_cap_bar) {
+        const double full_bar = tp::units::pa_to_bar(engine.full_boost_pressure_pa);
+        const double low_bar = full_bar * (1.0 - ranges.wastegate_range);
+        if (ranges.wastegate_range <= 0.0) {
+            std::cerr << "--boost: this engine has no adjustable wastegate\n";
+            return std::nullopt;
+        }
+        if (*options.boost_cap_bar < low_bar || *options.boost_cap_bar > full_bar) {
+            std::cerr << "--boost: must be " << low_bar << " to " << full_bar
+                      << " bar on this turbo\n";
+            return std::nullopt;
+        }
+        tuning.boost_cap_pa = tp::units::bar_to_pa(*options.boost_cap_bar);
+    }
+    if (options.water_g_s) {
+        const double max_g_s = ranges.water_max_kg_s * kGramsPerKilogram;
+        if (max_g_s <= 0.0) {
+            std::cerr << "--water: this engine's water pump is fixed\n";
+            return std::nullopt;
+        }
+        if (*options.water_g_s > max_g_s) {
+            std::cerr << "--water: must be above 0 to " << max_g_s << " g/s on this pump\n";
+            return std::nullopt;
+        }
+        tuning.water_kg_s = *options.water_g_s / kGramsPerKilogram;
+    }
+    return tp::vehicle::tuned(tractor, tuning);
+}
 
 // The tractor as --ballast, --pressure and --hitch tune it; nothing (with a message)
 // for a setting outside its range or one the tractor does not have.
@@ -301,7 +355,7 @@ std::optional<tp::vehicle::Params> tune(const tp::vehicle::Params& tractor,
         }
         tuning.hitch_height_m = *options.hitch_height_m;
     }
-    return tp::vehicle::tuned(tractor, tuning);
+    return tune_engine(tractor, options, tuning);
 }
 
 tp::vehicle::Input pull_input(double t_s, const PullOptions& options) {
@@ -1096,6 +1150,27 @@ Parsed parse_share(std::string_view value, std::optional<double>& share) {
     return Parsed::kOk;
 }
 
+// The engine's settings: --fuel-curve, --boost and --water.
+Parsed parse_engine_option(std::string_view arg, std::string_view value, PullOptions& pull) {
+    if (arg == "--fuel-curve") {
+        const auto curve = parse_number<double>(value);
+        if (!curve || *curve < -1.0 || *curve > 1.0) {
+            return Parsed::kInvalid;
+        }
+        pull.fuel_curve = curve;
+        return Parsed::kOk;
+    }
+    if (arg == "--boost" || arg == "--water") {
+        const auto number = parse_number<double>(value);
+        if (!number || *number <= 0.0) {
+            return Parsed::kInvalid;
+        }
+        (arg == "--boost" ? pull.boost_cap_bar : pull.water_g_s) = number;
+        return Parsed::kOk;
+    }
+    return Parsed::kUnknown;
+}
+
 Parsed parse_tuning_option(std::string_view arg, std::string_view value, PullOptions& pull) {
     if (arg == "--ballast") {
         const auto position = parse_number<double>(value);
@@ -1120,6 +1195,9 @@ Parsed parse_tuning_option(std::string_view arg, std::string_view value, PullOpt
         }
         pull.hitch_height_m = height_m;
         return Parsed::kOk;
+    }
+    if (const Parsed engine = parse_engine_option(arg, value, pull); engine != Parsed::kUnknown) {
+        return engine;
     }
     if (arg == "--launch-hold") {
         return parse_share(value, pull.launch_hold_share);
@@ -1209,16 +1287,19 @@ int usage() {
                  "       tp_pull pull <tractor.toml> [--gear N] [--resistance-kn F] [--dump]\n"
                  "                    [--steer-deg A] [--brake-left P] [--brake-right P]\n"
                  "                    [--ballast B] [--pressure BAR] [--hitch M]\n"
+                 "                    [--fuel-curve C] [--boost BAR] [--water G]\n"
                  "                    [-o <out.csv>]\n"
                  "       tp_pull run <tractor.toml> <sled.toml> <track.toml> [--gear N]\n"
                  "                   [--dump] [--steer-deg A] [--brake-left P] [--brake-right P]\n"
                  "                   [--easy <easy.toml> | --pro <pro.toml>] [--stick S]\n"
                  "                   [--hash] [--ballast B] [--pressure BAR] [--hitch M]\n"
                  "                   [--downshift S] [--launch-hold S] [--start-y M]\n"
+                 "                   [--fuel-curve C] [--boost BAR] [--water G]\n"
                  "                   [--log <log.csv>] [-o <out.csv>]\n"
                  "       tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...\n"
                  "                              [--gear N] [--dump] [--ballast B]\n"
                  "                              [--pressure BAR] [--hitch M]\n"
+                 "                              [--fuel-curve C] [--boost BAR] [--water G]\n"
                  "       tp_pull event <event.toml> [--seed N] [--hash]\n"
                  "       tp_pull season <season.toml> [--seed N]\n"
                  "       tp_pull career <career.toml> [--seed N] [--class NAME]\n"

@@ -747,10 +747,9 @@ Left out when the engine's wear, breakage and maintenance were built (the
 Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
 
 - **The engine's risk per setting on the pit board:** each engine
-  setting's risk (low, medium, high) next to it. The pit board has no
-  engine settings yet (fuel curve, boost, water: the Supersport plan's step
-  4); until then it shows the engine's health only. Build the risk with the
-  settings, from the wear each step would add on the same pull.
+  setting's risk (low, medium, high) next to it, from the wear each step
+  would add on the same pull. The settings are in the core (K-17); the pit
+  board gets them with the Supersport plan's step 4b, the risk with them.
 - **A failure during the pull:** an engine breaks only after a pull (its
   distance counts); one that dies on the track could come later.
 - **Exhaust temperature, water and the turbo:** the heat stress is the
@@ -761,6 +760,29 @@ Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
   `rivals_stage` once `maintain_from` worn, and pay nothing; a team's
   budget (or a driver style that runs its engine harder) could set how far
   it goes.
+
+## Engine settings (K-17, K-18)
+
+Left out when the engine's settings were built (the Supersport plan's
+step 4a):
+
+- **The rivals and the wastegate:** the rivals set their fuel curve and
+  water for distance and leave the wastegate open; a team that caps the
+  boost on an easy day to spare its engine (K-17's real use) needs the
+  rivals' wear to weigh against distance.
+- **Sharing the rivals' trials:** each rival tries its engine's steps on
+  its own tractor, about two thirds more setup at a top event; the trials
+  of teams on nearly the same tractor could be shared, or the fuel curve's
+  even step taken from the weights' trial, if a phone's wait shows it.
+- **Water and the track:** a fixed flow is right at one engine speed, so
+  the right water follows the turbo and the governor more than the track;
+  a track's day (the air's temperature, its humidity) could move it.
+- **Water at low boost:** water the air cannot evaporate below
+  `water_cooling_max_k`'s worth (at low boost, where the compressor heats
+  the air less) stays liquid uncounted; only water past saturation drowns
+  the burn. The pump's flow falls with the boost, so it is little there.
+- **A fuel curve's shape:** a straight tilt across the working band; a
+  map with more points (a torque rise, a flat top) is left out.
 
 ## Roadmap features (from CLAUDE.md "Later")
 

@@ -14,6 +14,7 @@ add_executable(tp_core_tests
     engine/charge_air_test.cpp
     engine/wear_test.cpp
     engine/engine_test.cpp
+    engine/engine_settings_test.cpp
     event/event_test.cpp
     field/field_test.cpp
     field/wear_test.cpp

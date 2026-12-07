@@ -137,6 +137,17 @@ void LiveEvent::start_next() noexcept {
     // player picks their own gear; the guess drawn for them goes unused.
     if (choosing_) {
         Puller trying = field_.pullers[static_cast<std::size_t>(trial_puller_)];
+        if (tuning_engine_) {
+            const EngineSetting setting = kEngineSettings.at(engine_setting_);
+            trying.driver.gear = day_.gear;
+            trying.driver.throttle = day_.throttle;
+            trying.tractor = vehicle::tuned(
+                trying.tractor,
+                with_engine_step(trying.tractor, engine_tuning_, setting, engine_step_));
+            start_job(trying, sled::heavier(venue_.sled, kWeightsSteps),
+                      field::trial_pull_rules(rules_, venue_, rules_.full_pull_m));
+            return;
+        }
         if (weighing_) {
             trying.driver.gear = day_.gear;
             trying.driver.throttle = day_.throttle;
@@ -229,6 +240,10 @@ std::int64_t LiveEvent::step_job(Job& job, std::int64_t max_steps) noexcept {
 
 // As best_gear: on a tie the higher gear.
 void LiveEvent::finish_trial(double reached_m) noexcept {
+    if (tuning_engine_) {
+        finish_engine(reached_m);
+        return;
+    }
     if (weighing_) {
         finish_weights(reached_m);
         return;
@@ -271,21 +286,32 @@ void LiveEvent::choose(const GearTrial& day) noexcept {
     field_.pullers[at].driver.gear = guess;
     field_.pullers[at].driver.throttle = day.throttle;
     gears_[at] = guess;
-    // Then the weights, tried in the day's best gear (weights_for_the_day).
-    // The player sets their own: their guess is drawn without the trials,
-    // so that the rivals' draws stay play_event's.
-    if (trial_puller_ == player_ && sets_weights(field_.pullers[at])) {
-        (void)guess_weights(field_.pullers[at], 0, guesses_);
+    // Then the weights and the engine, tried in the day's best gear
+    // (weights_for_the_day, engine_for_the_day). The player sets their
+    // own: their guesses are drawn without the trials, so that the rivals'
+    // draws stay play_event's.
+    day_ = day;
+    if (trial_puller_ == player_) {
+        if (sets_weights(field_.pullers[at])) {
+            (void)guess_weights(field_.pullers[at], 0, guesses_);
+        }
+        for (const EngineSetting setting : kEngineSettings) {
+            if (sets_engine(field_.pullers[at], setting)) {
+                (void)guess_step(field_.pullers[at], 0, step_count(setting), guesses_);
+            }
+        }
         next_trial_puller();
         return;
     }
     if (sets_weights(field_.pullers[at])) {
         weighing_ = true;
         trial_weight_ = 0;
-        day_ = day;
         return;
     }
-    next_trial_puller();
+    engine_tuning_ = vehicle::as_built(field_.pullers[at].tractor);
+    if (!next_engine_setting(0)) {
+        next_trial_puller();
+    }
 }
 
 // As weights_for_the_day, a trial pull at a time.
@@ -300,6 +326,43 @@ void LiveEvent::finish_weights(double reached_m) noexcept {
     field_.pullers[at] = with_weights(
         field_.pullers[at],
         guess_weights(field_.pullers[at], best_weights(weight_m_, as_built), guesses_));
+    engine_tuning_ = vehicle::as_built(field_.pullers[at].tractor);
+    if (!next_engine_setting(0)) {
+        next_trial_puller();
+    }
+}
+
+bool LiveEvent::next_engine_setting(std::size_t from) noexcept {
+    const Puller& puller = field_.pullers[static_cast<std::size_t>(trial_puller_)];
+    for (std::size_t i = from; i < kEngineSettings.size(); ++i) {
+        if (sets_engine(puller, kEngineSettings.at(i))) {
+            tuning_engine_ = true;
+            engine_setting_ = i;
+            engine_step_ = 0;
+            return true;
+        }
+    }
+    tuning_engine_ = false;
+    return false;
+}
+
+// As engine_for_the_day, a trial pull at a time.
+void LiveEvent::finish_engine(double reached_m) noexcept {
+    const EngineSetting setting = kEngineSettings.at(engine_setting_);
+    engine_m_.at(engine_step_) = reached_m;
+    if (++engine_step_ < step_count(setting)) {
+        return;
+    }
+    const auto at = static_cast<std::size_t>(trial_puller_);
+    const vehicle::Params& tractor = field_.pullers[at].tractor;
+    const std::size_t best = best_engine_step(engine_m_, tractor, setting);
+    engine_tuning_ =
+        with_engine_step(tractor, engine_tuning_, setting,
+                         guess_step(field_.pullers[at], best, step_count(setting), guesses_));
+    if (next_engine_setting(engine_setting_ + 1)) {
+        return;
+    }
+    field_.pullers[at].tractor = vehicle::tuned(tractor, engine_tuning_);
     next_trial_puller();
 }
 

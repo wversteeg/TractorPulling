@@ -5,9 +5,17 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <span>
 
 namespace tp::engine {
+
+namespace {
+
+// Samples of the governed band for with_fuel_curve()'s mean torque.
+constexpr int kCurveSamples = 512;
+
+}  // namespace
 
 std::optional<Params> with_torque_scale(const Params& params, double scale) noexcept {
     std::array<math::CurvePoint, math::Curve::kMaxPoints> points{};
@@ -74,23 +82,101 @@ std::optional<Params> with_boost_pressure(const Params& params, double pressure_
 
 namespace {
 
+// The speed of the full-load curve's highest point, the first if several.
+double torque_peak_omega_rad_s(const Params& params) noexcept {
+    const auto points = params.full_load_torque_nm.points();
+    const auto peak = std::ranges::max_element(
+        points, [](const math::CurvePoint& a, const math::CurvePoint& b) { return a.y < b.y; });
+    return peak->x;
+}
+
+}  // namespace
+
+std::optional<Params> with_fuel_curve(const Params& params, double tilt) noexcept {
+    const double share = std::clamp(tilt, -1.0, 1.0) * params.settings.fuel_curve_tilt;
+    // NaN is the curve as it comes too.
+    if (share == 0.0 || !std::isfinite(share)) {
+        return params;
+    }
+    // The band a pulling engine works in under load: from its torque peak
+    // (lugged below it, it stalls) up to the rated speed.
+    const double low_rad_s = torque_peak_omega_rad_s(params);
+    const double high_rad_s = params.rated_omega_rad_s;
+    if (!(low_rad_s < high_rad_s)) {
+        return std::nullopt;
+    }
+    const auto factor = [&](double omega_rad_s) {
+        const double x = std::clamp(
+            ((2.0 * (omega_rad_s - low_rad_s)) / (high_rad_s - low_rad_s)) - 1.0, -1.0, 1.0);
+        return 1.0 + (share * x);
+    };
+    // The tilt goes on the curve's points; the curve between them stays
+    // linear, so the mean is taken of the tilted curve itself.
+    std::array<math::CurvePoint, math::Curve::kMaxPoints> points{};
+    const auto source = params.full_load_torque_nm.points();
+    for (std::size_t i = 0; i < source.size(); ++i) {
+        points[i] = {.x = source[i].x, .y = source[i].y * factor(source[i].x)};
+    }
+    const auto tilted = math::Curve::create(std::span{points.data(), source.size()});
+    if (!tilted) {
+        return std::nullopt;
+    }
+    const auto band_mean_nm = [&](const math::Curve& curve) {
+        double sum_nm = 0.0;
+        for (int i = 0; i <= kCurveSamples; ++i) {
+            sum_nm += curve.evaluate(low_rad_s + ((high_rad_s - low_rad_s) * i / kCurveSamples));
+        }
+        return sum_nm;
+    };
+    const double tilted_nm = band_mean_nm(*tilted);
+    if (!(tilted_nm > 0.0)) {
+        return std::nullopt;
+    }
+    const double keep = band_mean_nm(params.full_load_torque_nm) / tilted_nm;
+    for (std::size_t i = 0; i < source.size(); ++i) {
+        points[i].y *= keep;
+    }
+    const auto curve = math::Curve::create(std::span{points.data(), source.size()});
+    if (!curve) {
+        return std::nullopt;
+    }
+    Params out = params;
+    out.full_load_torque_nm = *curve;
+    if (validate(out)) {
+        return std::nullopt;
+    }
+    return out;
+}
+
+double boost_cap_share(const Params& params) noexcept {
+    if (params.boost_cap_pa <= 0.0 || params.full_boost_pressure_pa <= 0.0) {
+        return 1.0;
+    }
+    return std::min(params.boost_cap_pa / params.full_boost_pressure_pa, 1.0);
+}
+
+namespace {
+
 // A charge air model needs the turbo's pressure, and its own values in range.
 bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
     const bool positive = c.ambient_k > 0.0 && c.atmosphere_pa > 0.0 &&
                           c.core_time_constant_s > 0.0 && params.full_boost_pressure_pa > 0.0;
     const auto share = [](double v) { return v >= 0.0 && v <= 1.0; };
-    const bool in_range =
-        c.compressor_efficiency > 0.0 && c.compressor_efficiency <= 1.0 &&
-        share(c.cooler_effectiveness) && share(c.core_soak_share) && c.water_share >= 0.0 &&
-        c.water_cooling_max_k >= 0.0 && c.water_cooling_max_k < c.ambient_k &&
-        c.drowned_torque_per_water >= 0.0 && c.map_limit_k >= 0.0 && c.map_derate_per_k >= 0.0;
-    const bool finite = std::isfinite(c.ambient_k) && std::isfinite(c.atmosphere_pa) &&
-                        std::isfinite(c.compressor_efficiency) &&
-                        std::isfinite(c.cooler_effectiveness) && std::isfinite(c.core_soak_share) &&
-                        std::isfinite(c.core_time_constant_s) && std::isfinite(c.water_share) &&
-                        std::isfinite(c.water_cooling_max_k) &&
-                        std::isfinite(c.drowned_torque_per_water) && std::isfinite(c.map_limit_k) &&
-                        std::isfinite(c.map_derate_per_k);
+    const bool in_range = c.compressor_efficiency > 0.0 && c.compressor_efficiency <= 1.0 &&
+                          share(c.cooler_effectiveness) && share(c.core_soak_share) &&
+                          c.water_kg_s >= 0.0 && c.displacement_m3 > 0.0 &&
+                          c.volumetric_efficiency > 0.0 && c.volumetric_efficiency <= 1.0 &&
+                          c.water_cooling_max_k >= 0.0 && c.water_cooling_max_k < c.ambient_k &&
+                          c.drowned_torque_per_water >= 0.0 && c.map_limit_k >= 0.0 &&
+                          c.map_derate_per_k >= 0.0;
+    const bool finite =
+        std::isfinite(c.ambient_k) && std::isfinite(c.atmosphere_pa) &&
+        std::isfinite(c.compressor_efficiency) && std::isfinite(c.cooler_effectiveness) &&
+        std::isfinite(c.core_soak_share) && std::isfinite(c.core_time_constant_s) &&
+        std::isfinite(c.water_kg_s) && std::isfinite(c.displacement_m3) &&
+        std::isfinite(c.volumetric_efficiency) && std::isfinite(c.water_cooling_max_k) &&
+        std::isfinite(c.drowned_torque_per_water) && std::isfinite(c.map_limit_k) &&
+        std::isfinite(c.map_derate_per_k);
     // A water-cooled one needs its tank and core.
     const bool tank =
         c.coolant_start_k == 0.0 ||
@@ -101,6 +187,22 @@ bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
                              std::isfinite(c.water_cooled_effectiveness) &&
                              c.tank_water_kg >= 0.0 && c.core_heat_capacity_j_per_k >= 0.0;
     return positive && in_range && finite && tank && tank_finite;
+}
+
+// The settings' ranges and the wastegate's cap: none negative or not
+// finite, a tilt that leaves every torque positive, and water to set only
+// with the charge air it cools.
+bool settings_valid(const Params& params) noexcept {
+    const SettingRanges& r = params.settings;
+    const bool finite = std::isfinite(params.boost_cap_pa) && std::isfinite(r.fuel_curve_tilt) &&
+                        std::isfinite(r.wastegate_range) && std::isfinite(r.water_max_kg_s);
+    // A wastegate needs a turbo's pressure to cap, and leaves some boost.
+    const bool wastegate =
+        r.wastegate_range == 0.0 ||
+        (r.wastegate_range > 0.0 && r.wastegate_range < 1.0 && params.full_boost_pressure_pa > 0.0);
+    return finite && params.boost_cap_pa >= 0.0 && r.fuel_curve_tilt >= 0.0 &&
+           r.fuel_curve_tilt < 1.0 && wastegate && r.water_max_kg_s >= 0.0 &&
+           (r.water_max_kg_s == 0.0 || params.charge_air);
 }
 
 // The turbo's own values, and its charge air's.
@@ -121,6 +223,9 @@ std::optional<ParamError> turbo_error(const Params& params) noexcept {
     }
     if (params.charge_air && !charge_air_valid(*params.charge_air, params)) {
         return ParamError::kChargeAirInvalid;
+    }
+    if (!settings_valid(params)) {
+        return ParamError::kSettingsInvalid;
     }
     // Heat wear needs the charge air's temperature, which only the charge
     // air model gives.
@@ -255,15 +360,28 @@ double water_cooling_k(const ChargeAir& c, double dry_out_k) noexcept {
     return std::min(c.water_cooling_max_k, dry_out_k - c.ambient_k);
 }
 
-ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double core_k) noexcept {
+// What the air takes, per kg of it: the water that cools it by
+// water_cooling_max_k [kg/kg].
+double saturated_per_air(const ChargeAir& c) noexcept {
+    return c.water_cooling_max_k * kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
+}
+
+ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double water_per_air,
+                            double core_k) noexcept {
     // The compressor heats the air it boosts; the water injected before it
     // evaporates in the hot compressed air, as far as the air takes it, and
     // takes its heat of evaporation off there; the rest stays liquid.
     const double dry_out_k = c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
-    const double evaporated_share = std::min(c.water_share, 1.0);
-    const double excess_per_air = std::max(c.water_share - 1.0, 0.0) * c.water_cooling_max_k *
-                                  kAirHeatCapacity_j_per_kg_k / kWaterEvaporation_j_per_kg;
-    const double out_k = dry_out_k - (evaporated_share * water_cooling_k(c, dry_out_k));
+    const double evaporating_k =
+        water_per_air * kWaterEvaporation_j_per_kg / kAirHeatCapacity_j_per_kg_k;
+    // Only water past what saturates the air drowns the burn. At low boost,
+    // where the compressor heats the air by less than water_cooling_max_k,
+    // part of the water below that stays liquid too; it is not counted: the
+    // pump's flow falls with the boost (water_per_air), so it is little
+    // there, and the burn at low boost is not where a pull is won or lost (a
+    // simplification, docs/future_improvements.md).
+    const double excess_per_air = std::max(water_per_air - saturated_per_air(c), 0.0);
+    const double out_k = dry_out_k - std::min(evaporating_k, water_cooling_k(c, dry_out_k));
     const double effectiveness =
         c.coolant_start_k > 0.0 ? c.water_cooled_effectiveness : c.cooler_effectiveness;
     return {.charge_k = cooled_k(effectiveness, out_k, core_k),
@@ -282,8 +400,24 @@ double map_share(const ChargeAir& c, double charge_k) noexcept {
 
 }  // namespace
 
-ChargeAirAt charge_air_at(const ChargeAir& c, double pressure_ratio, double core_k) noexcept {
-    return charge_air_with(c, isentropic_ratio(pressure_ratio), core_k);
+double water_per_air(const ChargeAir& c, double boost, double pressure_ratio,
+                     double omega_rad_s) noexcept {
+    // Speed density: a four-stroke fills its swept volume every other turn,
+    // with air at the boost's pressure; at the ambient temperature, so the
+    // flow does not depend on the charge air it cools.
+    const double air_kg_s = c.volumetric_efficiency * c.displacement_m3 *
+                            (omega_rad_s / (4.0 * std::numbers::pi)) * c.atmosphere_pa *
+                            std::max(pressure_ratio, 1.0) /
+                            (kAirGasConstant_j_per_kg_k * c.ambient_k);
+    if (!(air_kg_s > 0.0)) {
+        return 0.0;
+    }
+    return c.water_kg_s * std::clamp(boost, 0.0, 1.0) / air_kg_s;
+}
+
+ChargeAirAt charge_air_at(const ChargeAir& c, double pressure_ratio, double water_per_air,
+                          double core_k) noexcept {
+    return charge_air_with(c, isentropic_ratio(pressure_ratio), water_per_air, core_k);
 }
 
 namespace {
@@ -328,7 +462,8 @@ double full_throttle_net_torque_nm(const Params& params, double omega_rad_s) noe
 
 double settled_net_torque_nm(const Params& params, double omega_rad_s) noexcept {
     const double fuel = governor_fuel(params, 1.0, omega_rad_s);
-    const double boost = fuel * exhaust_energy(params, omega_rad_s);
+    const double boost =
+        std::min(fuel * exhaust_energy(params, omega_rad_s), boost_cap_share(params));
     const double boost_factor =
         params.na_torque_fraction + ((1.0 - params.na_torque_fraction) * boost);
     return (fuel * params.full_load_torque_nm.evaluate(omega_rad_s) * boost_factor) -
@@ -369,7 +504,8 @@ Prediction predict(const State& state, const Params& params, double throttle,
     // Implicit (backward Euler) form of the first-order lag. It is stable for
     // any dt and uses only basic arithmetic: exp() is not guaranteed to be
     // bit-identical across platforms' math libraries.
-    const double boost_target = p.output.fuel * exhaust_energy(params, omega_rad_s);
+    const double boost_target =
+        std::min(p.output.fuel * exhaust_energy(params, omega_rad_s), boost_cap_share(params));
     p.boost_next =
         state.boost + (boost_target - state.boost) * dt_s / (params.turbo_time_constant_s + dt_s);
     if (p.boost_next < kBoostAtRest) {
@@ -385,9 +521,11 @@ Prediction predict(const State& state, const Params& params, double throttle,
         const double pressure_ratio =
             1.0 + (p.boost_next * params.full_boost_pressure_pa / c.atmosphere_pa);
         const double isentropic = isentropic_ratio(pressure_ratio);
-        const ChargeAirAt now = charge_air_with(c, isentropic, state.cooler_core_k);
+        const ChargeAirAt now = charge_air_with(
+            c, isentropic, water_per_air(c, p.boost_next, pressure_ratio, omega_rad_s),
+            state.cooler_core_k);
         // The curve's own charge air: the core at the ambient temperature,
-        // all the water that evaporates (water_share 1).
+        // all the water that evaporates (the right water).
         const double dry_out_k =
             c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
         const double nominal_out_k = dry_out_k - water_cooling_k(c, dry_out_k);
