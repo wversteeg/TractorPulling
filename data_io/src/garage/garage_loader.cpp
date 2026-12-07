@@ -598,7 +598,6 @@ std::optional<LoadError> read_dealer(const toml::table& root, std::string_view s
     return std::nullopt;
 }
 
-// The engine's maintenance, if the garage offers it, into `out`.
 // When a team maintains (maintain_from) and the stage the rivals' teams do
 // (rivals_stage, by its name), after the stages.
 std::optional<LoadError> read_rivals_upkeep(const toml::table& root, std::string_view source,
@@ -622,6 +621,7 @@ std::optional<LoadError> read_rivals_upkeep(const toml::table& root, std::string
     return std::nullopt;
 }
 
+// The engine's maintenance, if the garage offers it, into `out`.
 std::optional<LoadError> read_maintenance(const toml::table& root, std::string_view source,
                                           GarageDefinition& out) {
     if (!root.at_path("garage.maintenance")) {

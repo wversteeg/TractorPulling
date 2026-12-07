@@ -959,7 +959,10 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
             was = entry.wear_after;
         }
         // Each team maintains its engine before the next event, as the
-        // game's rivals do (field::LiveSeason::score_event).
+        // game's rivals do (field::LiveSeason::score_event). The tool has
+        // no player: its puller 1 is scripted as the rivals are, so it is
+        // maintained as they are, where in the game the player maintains
+        // their own engine (or the career simulation, as deep as it pays).
         for (int i = 0; i < base.pullers; ++i) {
             double& engine = wear.at(static_cast<std::size_t>(i));
             engine = tp::garage::rival_upkeep(definition.garage.catalogue.maintenance,
