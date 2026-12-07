@@ -113,13 +113,17 @@ TEST(EngineWear, AWornEngineBreaksMoreOftenAndAWornOutOneAlways) {
 TEST(EngineWear, NonsenseDurabilityIsRefused) {
     Params p = wearing();
     ASSERT_EQ(validate(p), std::nullopt);
-    p.durability->wear_per_bar_s = -1.0;
+    Durability d = durability();
+    d.wear_per_bar_s = -1.0;
+    p.durability = d;
     EXPECT_EQ(validate(p), ParamError::kDurabilityInvalid);
-    p.durability = durability();
-    p.durability->rev_limit_share = 0.9;
+    d = durability();
+    d.rev_limit_share = 0.9;
+    p.durability = d;
     EXPECT_EQ(validate(p), ParamError::kDurabilityInvalid);
-    p.durability = durability();
-    p.durability->heat_limit_k = std::numeric_limits<double>::quiet_NaN();
+    d = durability();
+    d.heat_limit_k = std::numeric_limits<double>::quiet_NaN();
+    p.durability = d;
     EXPECT_EQ(validate(p), ParamError::kDurabilityInvalid);
 }
 
