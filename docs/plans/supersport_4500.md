@@ -50,7 +50,8 @@ What came out differently from the plan:
   "less boost" is never the advice. A driver working the clutch breaks
   a bog into pieces, so the sag counts the metres in all, beyond the
   launch, not the longest unbroken stretch. Whether the crew chief says
-  what to try is the season's (`crew_advice`, false at the top levels).
+  what to try is the season's (`crew_advice`, true in every shipped
+  season, the 4.5 t's top too; meant to be false for a pro stock class).
   The last log per track is kept in the game's own folder, a file per
   class and track, not in the season's save: a log is far larger than
   the save, and the save stays the same for every front end.

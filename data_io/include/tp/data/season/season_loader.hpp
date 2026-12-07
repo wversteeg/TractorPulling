@@ -51,7 +51,8 @@ struct SeasonDefinition {
     std::uint64_t seed = 0;
     /// Whether the crew chief, reading a pull's log, says what to try
     /// (crew::Advice) or only what they see: a level's teams find their
-    /// own settings (`crew_advice = false`, the top levels').
+    /// own settings (`crew_advice = false`; no shipped season yet, meant for
+    /// a pro stock class).
     bool crew_advice = true;
 };
 

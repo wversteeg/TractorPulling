@@ -683,6 +683,8 @@ for the big features; they are repeated at the end for completeness.
   engine tuning and data log come next (docs/plans/supersport_4500.md);
   then Pro Stock. Supersport 3.4 t and Limited Super Stock are left out
   for now.
+  With Pro Stock, its seasons may set `crew_advice = false`: the crew
+  chief then reads the data log without saying what to try.
 - **Sport's engine rules are not checked.** Sport and up limit the
   engine's build (cylinders, displacement, valves, the turbo's inlet, no
   intercooler at 2500 kg), not its power; the class rules have no PTO
