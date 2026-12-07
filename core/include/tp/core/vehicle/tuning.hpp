@@ -21,8 +21,8 @@ namespace tp::vehicle {
 /// the low end) to 1 (the top end; engine::with_fuel_curve); the
 /// wastegate, the share of its range (engine::SettingRanges::
 /// wastegate_range) it takes off the turbo's full boost, 0 the turbo's own;
-/// and the water pump, the share of its most flow (engine::SettingRanges::
-/// water_max_kg_s), 0 the engine's own flow. Shares, so a setting goes
+/// and the water pump, from the engine's own flow (0) to the pump's most
+/// (1; engine::SettingRanges::water_max_kg_s), water_flow_kg_s(). Shares, so a setting goes
 /// with the turbo and the pump: a bigger one bought later keeps it.
 struct Tuning {
     double ballast_position = 0.0;
@@ -36,10 +36,15 @@ struct Tuning {
 /// The engine settings' steps, as a puller turns them (and a rival team
 /// tries them, field::engine_for_the_day()): the fuel curve's tilt; the
 /// share of the wastegate's range taken off the turbo's full boost; the
-/// share of the water pump's most flow.
+/// water from the engine's own flow to the pump's most, the own flow one.
 inline constexpr std::array<double, 3> kFuelCurveSteps = {-1.0, 0.0, 1.0};
 inline constexpr std::array<double, 3> kWastegateSteps = {0.0, 0.5, 1.0};
-inline constexpr std::array<double, 4> kWaterSteps = {0.25, 0.5, 0.75, 1.0};
+inline constexpr std::array<double, 4> kWaterSteps = {0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0};
+
+/// The water flow the pump's setting `share` (Tuning::water, held to 0 to
+/// 1) sets on `engine` [kg/s]: from its own flow at 0 to the pump's most
+/// at 1, so it only rises; its own without the pump or a charge air model.
+[[nodiscard]] double water_flow_kg_s(const engine::Params& engine, double share) noexcept;
 
 /// The tractor as built: its ballast where it sits, its rear tires at their
 /// reference pressure, its hitch in the top hole.

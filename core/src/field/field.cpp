@@ -495,7 +495,7 @@ double step_value(const vehicle::Params& tractor, EngineSetting setting,
         case EngineSetting::kFuelCurve:
             return vehicle::kFuelCurveSteps.at(at);
         case EngineSetting::kWater:
-            return vehicle::kWaterSteps.at(at) * tractor.engine.settings.water_max_kg_s;
+            return vehicle::water_flow_kg_s(tractor.engine, vehicle::kWaterSteps.at(at));
     }
     return 0.0;
 }

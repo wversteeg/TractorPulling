@@ -129,7 +129,8 @@ TEST(Tuning, SetsTheEngineWithinItsRanges) {
     const Params on = tuned(params, set);
     EXPECT_NE(on.engine.full_load_torque_nm.max_y(), params.engine.full_load_torque_nm.max_y());
     EXPECT_DOUBLE_EQ(on.engine.boost_cap_pa, units::bar_to_pa(3.0 * 0.8));
-    EXPECT_DOUBLE_EQ(on.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.015);
+    EXPECT_DOUBLE_EQ(on.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.020)
+        << "halfway from its own 10 g/s to the pump's 30";
     EXPECT_EQ(validate(on), std::nullopt);
 
     Tuning beyond = built;
@@ -143,6 +144,22 @@ TEST(Tuning, SetsTheEngineWithinItsRanges) {
     const Params ignored = tuned(plain, set);
     EXPECT_EQ(ignored.engine.boost_cap_pa, 0.0);
     EXPECT_EQ(ignored.engine.full_load_torque_nm.max_y(), plain.engine.full_load_torque_nm.max_y());
+}
+
+// The water rises from the engine's own flow to the pump's most, and a
+// pump's most is never below the engine's own flow.
+TEST(Tuning, TheWaterRisesFromTheEnginesOwnFlow) {
+    Params params = with_engine_settings();
+    double last_kg_s = 0.0;
+    for (const double share : {0.0, 0.05, 0.5, 1.0}) {
+        const double flow_kg_s = water_flow_kg_s(params.engine, share);
+        EXPECT_GE(flow_kg_s, 0.010) << share;
+        EXPECT_GE(flow_kg_s, last_kg_s) << share;
+        last_kg_s = flow_kg_s;
+    }
+    EXPECT_DOUBLE_EQ(last_kg_s, 0.030);
+    params.engine.settings.water_max_kg_s = 0.005;
+    EXPECT_NE(validate(params), std::nullopt);
 }
 
 // The settings are shares, so they go with the turbo and the pump: a

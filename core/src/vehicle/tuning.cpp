@@ -19,6 +19,19 @@ double hitch_setting(const Params& params, double wanted_m) noexcept {
     return wanted_m;
 }
 
+double water_flow_kg_s(const engine::Params& engine, double share) noexcept {
+    if (!engine.charge_air) {
+        return 0.0;
+    }
+    const double own_kg_s = engine.charge_air->water_kg_s;
+    const double max_kg_s = engine.settings.water_max_kg_s;
+    // Written so that NaN keeps the engine's own flow too.
+    if (!(max_kg_s > 0.0) || !(share > 0.0)) {
+        return own_kg_s;
+    }
+    return own_kg_s + (std::min(share, 1.0) * (max_kg_s - own_kg_s));
+}
+
 namespace {
 
 // The engine with its settings applied, each held to its range; one it
@@ -35,9 +48,8 @@ engine::Params tuned_engine(const engine::Params& params, const Tuning& tuning) 
         out.boost_cap_pa =
             params.full_boost_pressure_pa * (1.0 - (std::min(tuning.wastegate, 1.0) * range));
     }
-    const double water_max_kg_s = params.settings.water_max_kg_s;
-    if (out.charge_air && water_max_kg_s > 0.0 && tuning.water > 0.0) {
-        out.charge_air->water_kg_s = std::min(tuning.water, 1.0) * water_max_kg_s;
+    if (out.charge_air && tuning.water > 0.0) {
+        out.charge_air->water_kg_s = water_flow_kg_s(params, tuning.water);
     }
     return out;
 }

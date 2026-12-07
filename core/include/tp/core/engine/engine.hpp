@@ -111,7 +111,8 @@ struct SettingRanges {
     /// a share, so it goes with whichever turbo is fitted.
     double wastegate_range = 0.0;
     /// An adjustable water pump: its most flow [kg/s]
-    /// (ChargeAir::water_kg_s); only with a charge air model.
+    /// (ChargeAir::water_kg_s), at least the engine's own; only with a
+    /// charge air model.
     double water_max_kg_s = 0.0;
 };
 

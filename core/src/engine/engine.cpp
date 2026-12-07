@@ -202,7 +202,8 @@ bool settings_valid(const Params& params) noexcept {
         (r.wastegate_range > 0.0 && r.wastegate_range < 1.0 && params.full_boost_pressure_pa > 0.0);
     return finite && params.boost_cap_pa >= 0.0 && r.fuel_curve_tilt >= 0.0 &&
            r.fuel_curve_tilt < 1.0 && wastegate && r.water_max_kg_s >= 0.0 &&
-           (r.water_max_kg_s == 0.0 || params.charge_air);
+           (r.water_max_kg_s == 0.0 ||
+            (params.charge_air && r.water_max_kg_s >= params.charge_air->water_kg_s));
 }
 
 // The turbo's own values, and its charge air's.

@@ -11,7 +11,9 @@ namespace {
 // How far `puller` pulls `sled` with its engine set as well as it goes
 // (best_engine), at least `as_it_comes_m` (as its engine comes): a part
 // that only lets the crew set the engine (engine::SettingRanges) gains
-// too. Nothing if refused.
+// too. Nothing if refused. The engine is set in the gear picked for it as
+// it comes: a setting that would make another gear better is missed, an
+// approximation that spares a search over every gear.
 std::optional<double> with_engine_set(const Puller& puller, double as_it_comes_m,
                                       const sled::Params& sled, const track::Params& track,
                                       const run::Rules& rules) noexcept {

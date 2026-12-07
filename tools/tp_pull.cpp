@@ -307,11 +307,16 @@ std::optional<tp::vehicle::Params> tune_engine(const tp::vehicle::Params& tracto
             std::cerr << "--water: this engine's water pump is fixed\n";
             return std::nullopt;
         }
-        if (*options.water_g_s > max_g_s) {
-            std::cerr << "--water: must be above 0 to " << max_g_s << " g/s on this pump\n";
+        const double own_g_s =
+            engine.charge_air.value_or(tp::engine::ChargeAir{}).water_kg_s * kGramsPerKilogram;
+        if (*options.water_g_s < own_g_s || *options.water_g_s > max_g_s) {
+            std::cerr << "--water: must be " << own_g_s << " to " << max_g_s
+                      << " g/s on this pump\n";
             return std::nullopt;
         }
-        tuning.water = *options.water_g_s / max_g_s;
+        // From the engine's own flow to the pump's most (Tuning::water).
+        tuning.water =
+            max_g_s > own_g_s ? (*options.water_g_s - own_g_s) / (max_g_s - own_g_s) : 0.0;
     }
     return tp::vehicle::tuned(tractor, tuning);
 }
