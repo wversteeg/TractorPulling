@@ -1285,6 +1285,9 @@ bool TractorPullEvent::may_maintain() const {
 void TractorPullEvent::keep_player_wear() {
     // The event started from the career's wear: it pulls on from the
     // maintained engine.
+    if (!season_ || !definition_ || !career_) {
+        return;
+    }
     season_->set_player_wear(garage::engine_wear(definition_->garage.catalogue, *career_));
 }
 
