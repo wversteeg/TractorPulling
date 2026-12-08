@@ -1042,6 +1042,16 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	_expect(not setup.fuel_curve_slider.is_visible_in_tree() and setup._view.is_visible_in_tree()
 			and setup.engine_button.position == SetupScreen.ENGINE_BUTTON_AT,
 			"‹ Tractor: the tractor again")
+	# A setting saved off the steps (a pump changed since): the slider goes
+	# to the nearest step, and the session hears of it.
+	event.set_engine_tuning(0.48, 0.0, 0.0)
+	tuning["fuel_curve_share"] = 0.48
+	setup.show_setup("Engine", tuning, false, false)
+	await _frames(2)
+	_expect(is_equal_approx(setup.fuel_curve_slider.value, 7.0 / 15.0)
+			and is_equal_approx(float(event.get_tuning()["fuel_curve_share"]), 7.0 / 15.0),
+			"an off-step setting goes to the nearest step, sent: %s"
+			% event.get_tuning()["fuel_curve_share"])
 	event.set_engine_tuning(0.0, 0.0, 0.0)
 	# Steps of 1 % of torque, 0.1 bar and 1 g/s, whatever the part's range.
 	var steps := SetupScreen.engine_steps({"fuel_curve_tilt": 0.30, "full_boost_bar": 7.0,

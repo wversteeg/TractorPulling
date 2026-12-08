@@ -535,12 +535,13 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 	if not any:
 		show_engine_card(false)
 	# Each slider goes only to its steps, so it moves as finely as the part
-	# allows; a setting saved off them goes to the nearest before it is sent.
+	# allows. The settings as the session has them count as sent: one saved
+	# off the steps goes to the nearest, and _process() sends that once.
+	_sent_engine = Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
 	_engine_steps = engine_steps(tuning)
 	fuel_curve_slider.set_ticks(steps_between(-1.0, 1.0, _engine_steps.x))
 	wastegate_slider.set_ticks(steps_between(0.0, 1.0, _engine_steps.y))
 	water_slider.set_ticks(steps_between(0.0, 1.0, _engine_steps.z))
-	_sent_engine = Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
 
 
 # The values from `from` to `to` a whole number of steps of about `step`
