@@ -586,8 +586,8 @@ func _show_engine() -> void:
 	_title.text = "MAINTENANCE"
 	var wear := float(engine.get("wear", 0.0))
 	var can := bool(engine.get("can_maintain", false))
-	_subtitle.text = "Between events, as often as you pay for it" if can \
-			else "Between events only: the engine runs as it is until this event is over"
+	_subtitle.text = "Before your first pull of an event, as often as you pay for it" if can \
+			else "Not after your first pull: the engine runs as it is until this event is over"
 	_health_bar.wear = wear
 	_health_words.text = WearBar.words(wear)
 	_rebuild_note.text = "A broken engine is rebuilt at the track before its next pull: %s." \

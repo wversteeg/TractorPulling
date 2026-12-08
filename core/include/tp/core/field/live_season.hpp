@@ -118,6 +118,13 @@ public:
     /// Whether the player may change their tractor (the garage): between
     /// events, and in an event until their first pull, not after it.
     [[nodiscard]] bool player_may_change_tractor() const noexcept;
+    /// Sets the player's engine wear to `wear` (in [0, 1)), as their
+    /// maintenance leaves it (garage::maintain): between events, for the
+    /// next event to start from, and in an event until their first pull,
+    /// for the event's pulls to start from (the start screen starts the
+    /// event before the player sees their garage). False, changing
+    /// nothing, after their first pull or outside [0, 1).
+    bool set_player_wear(double wear) noexcept;
     /// Whether no event is being pulled or waits to be scored: the
     /// player's engine may then be maintained (garage::maintain), as the
     /// next event starts from the career's wear.

@@ -202,7 +202,8 @@ public:
     /// between events, not during one. `engine` the engine's health for a
     /// garage that maintains engines ({} for one that does not): {wears
     /// (the fitted engine wears), wear (0 fresh to 1 worn out; in an event,
-    /// as its pulls left it), can_maintain (between events), stages (each
+    /// as its pulls left it), can_maintain (between events, and in an event
+    /// until the player's first pull), stages (each
     /// {name, takes_off (the share of the wear), cost_eur}, each with the
     /// ones before it), rebuild_cost_eur (after a breakage),
     /// new_engine_cost_eur}. {} before a season.
@@ -361,6 +362,12 @@ protected:
 
 private:
     [[nodiscard]] godot::String name_of(int puller) const;
+    /// Whether the player may maintain their engine: between events, and
+    /// in an event until their first pull (field::LiveSeason::
+    /// set_player_wear).
+    [[nodiscard]] bool may_maintain() const;
+    /// The event pulls on from the career's engine as maintained.
+    void keep_player_wear();
     /// The player's engine's wear now: the event's while one is pulled,
     /// the career's between events.
     [[nodiscard]] double player_engine_wear() const;

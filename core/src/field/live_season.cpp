@@ -238,6 +238,23 @@ bool LiveSeason::player_may_change_tractor() const noexcept {
     });
 }
 
+bool LiveSeason::set_player_wear(double wear) noexcept {
+    // Written so that NaN is refused too.
+    if (!(wear >= 0.0) || !(wear < 1.0) || !player_may_change_tractor()) {
+        return false;
+    }
+    if (scored_) {
+        wear_.at(static_cast<std::size_t>(kPlayer)) = wear;
+    } else if (event_.has_value() && event_->turn() != LiveEvent::Turn::kFinished) {
+        // The season's wear is the event's to settle once it is scored.
+        event_->set_player_wear(wear);
+    } else {
+        // An event pulled but not yet scored: it settles the engine.
+        return false;
+    }
+    return true;
+}
+
 bool LiveSeason::add_pulled_event(std::span<const event::Standing> standings) noexcept {
     const int lines = field_.count + guests_.per_event;
     if (!scored_ || started_ >= events_ || standings.size() != static_cast<std::size_t>(lines)) {

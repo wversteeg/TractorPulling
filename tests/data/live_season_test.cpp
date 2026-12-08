@@ -352,6 +352,44 @@ TEST(LiveSeason, EnginesWearFromEventToEvent) {
     EXPECT_EQ(event->wear()[1], 0.5);
 }
 
+// The player maintains their engine (garage::maintain) between events and
+// in an event until their first pull: the start screen starts the event
+// before the player sees the garage. The event's pulls start from the
+// maintained engine; after the first pull, and once the event is pulled
+// but not scored, the wear is the event's.
+TEST(LiveSeason, ThePlayerMaintainsTheirEngineUntilTheirFirstPull) {
+    const data::SeasonDefinition d = wearing_season();
+    const data::EventDefinition& e = d.event;
+    const std::unique_ptr<LiveSeason> season = start(d);
+    const vehicle::Params player = e.variation.alternate.value_or(e.reference.tractor);
+    EXPECT_TRUE(season->set_player_wear(0.4)) << "between events";
+    EXPECT_EQ(season->wear()[0], 0.4);
+    EXPECT_FALSE(season->set_player_wear(1.0)) << "a worn-out engine";
+    EXPECT_FALSE(season->set_player_wear(-0.1));
+    ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[0].track), player, 0.6));
+    LiveEvent* event = season->event();
+    ASSERT_NE(event, nullptr);
+    EXPECT_TRUE(season->set_player_wear(0.1)) << "before the player's first pull";
+    EXPECT_EQ(event->wear()[0], 0.1);
+    while (event->turn() == LiveEvent::Turn::kRivals) {
+        event->advance(kSlice);
+    }
+    ASSERT_EQ(event->turn(), LiveEvent::Turn::kPlayerPull);
+    event->record_player({.ending = run::Ending::kStalled,
+                          .distance_m = kPlayerReach_m,
+                          .stress = {.full_load_s = 10.0}},
+                         kPlayerGear);
+    const double pulled = event->wear()[0];
+    EXPECT_GT(pulled, 0.1) << "the pull wears the maintained engine";
+    EXPECT_FALSE(season->set_player_wear(0.0)) << "after the player's first pull";
+    EXPECT_EQ(event->wear()[0], pulled);
+    play_out_wearing(*event);
+    ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
+    EXPECT_FALSE(season->set_player_wear(0.0)) << "pulled, not yet scored";
+    ASSERT_TRUE(season->score_event());
+    EXPECT_TRUE(season->set_player_wear(0.0)) << "between events again";
+}
+
 // The player's engine, worn out, breaks at its first pull: the career pays
 // a rebuild for each breakage, and takes the engine back as the event left
 // it. A start the season refuses leaves the player's wear as it was.
