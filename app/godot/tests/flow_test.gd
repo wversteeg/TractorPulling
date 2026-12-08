@@ -992,7 +992,7 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	var tilted := PackedVector2Array([Vector2(1000.0, 450.0), Vector2(2000.0, 920.0),
 			Vector2(3000.0, 1000.0)])
 	tuning.merge({"fuel_curve": true, "fuel_curve_tilt": 0.15, "wastegate": true,
-			"full_boost_bar": 3.0, "boost_cap_bar": 3.0,
+			"full_boost_bar": 3.0, "boost_cap_bar": 3.0, "min_boost_cap_bar": 2.1,
 			"engine_dyno": {"as_built": {"points": built, "hp": 1500.0},
 					"set": {"points": tilted, "hp": 1360.0}, "peak_rpm": 2500.0,
 					"band_from_rpm": 2000.0, "rated_rpm": 3000.0}}, true)
@@ -1007,6 +1007,14 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	_expect(setup.fuel_curve_slider.is_visible_in_tree()
 			and setup.wastegate_slider.is_visible_in_tree() and not setup.water_slider.visible,
 			"the engine's card, a slider for each setting it has")
+	# 15 % of tilt each way in steps of 1 %: 31 values; the wastegate's
+	# 0.9 bar (3 bar less its 30 %) in 0.1 bar: 10.
+	var fuel_steps := setup.fuel_curve_slider.ticks
+	_expect(fuel_steps.size() == 31 and fuel_steps[0] == -1.0 and fuel_steps[30] == 1.0
+			and is_equal_approx(setup.fuel_curve_slider.snapped_value(0.5), 0.4666667)
+			and setup.wastegate_slider.ticks.size() == 10,
+			"the engine sliders move in fine steps: %d fuel, %d wastegate"
+			% [fuel_steps.size(), setup.wastegate_slider.ticks.size()])
 	_expect(setup._dyno.is_visible_in_tree() and setup._dyno.curves.size() == 2
 			and setup._dyno_legend.text.contains("1360 hp (-140)"),
 			"the engine's dyno, as set over as it comes: %s" % setup._dyno_legend.text)
@@ -1034,6 +1042,16 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	_expect(not setup.fuel_curve_slider.is_visible_in_tree() and setup._view.is_visible_in_tree()
 			and setup.engine_button.position == SetupScreen.ENGINE_BUTTON_AT,
 			"‹ Tractor: the tractor again")
+	# A setting saved off the steps (a pump changed since): the slider goes
+	# to the nearest step, and the session hears of it.
+	event.set_engine_tuning(0.48, 0.0, 0.0)
+	tuning["fuel_curve_share"] = 0.48
+	setup.show_setup("Engine", tuning, false, false)
+	await _frames(2)
+	_expect(is_equal_approx(setup.fuel_curve_slider.value, 7.0 / 15.0)
+			and is_equal_approx(float(event.get_tuning()["fuel_curve_share"]), 7.0 / 15.0),
+			"an off-step setting goes to the nearest step, sent: %s"
+			% event.get_tuning()["fuel_curve_share"])
 	event.set_engine_tuning(0.0, 0.0, 0.0)
 	# Steps of 1 % of torque, 0.1 bar and 1 g/s, whatever the part's range.
 	var steps := SetupScreen.engine_steps({"fuel_curve_tilt": 0.30, "full_boost_bar": 7.0,
@@ -1041,7 +1059,9 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	_expect(is_equal_approx(steps.x, 1.0 / 30.0) and is_equal_approx(steps.y, 0.1 / 2.8)
 			and is_equal_approx(steps.z, 1.0 / 35.0)
 			and is_equal_approx(SetupScreen.engine_steps({"fuel_curve_tilt": 0.08}).x, 0.125)
-			and SetupScreen.engine_steps({}) == Vector3(0.05, 0.05, 0.05),
+			and SetupScreen.engine_steps({}) == Vector3(0.05, 0.05, 0.05)
+			and SetupScreen.steps_between(0.0, 1.0, 0.3) == PackedFloat64Array([0.0, 1.0 / 3.0,
+					2.0 / 3.0, 1.0]),
 			"the engine sliders' steps: %s" % steps)
 	_expect(SetupScreen.fuel_curve_words({"fuel_curve": true, "fuel_curve_share": -1.0,
 			"fuel_curve_tilt": 0.15}) == "15 % to the low end"

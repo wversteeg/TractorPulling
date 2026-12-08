@@ -437,9 +437,8 @@ func _process(_delta: float) -> void:
 	if now != _sent:
 		_sent = now
 		tuning_changed.emit(now.x, now.y, now.z)
-	var engine := Vector3(snappedf(fuel_curve_slider.value, _engine_steps.x),
-			snappedf(wastegate_slider.value, _engine_steps.y),
-			snappedf(water_slider.value, _engine_steps.z))
+	# The sliders go only to their steps (steps_between()).
+	var engine := Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
 	if engine_button.visible and engine != _sent_engine:
 		_sent_engine = engine
 		engine_changed.emit(engine.x, engine.y, engine.z)
@@ -535,8 +534,25 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 	engine_button.visible = any
 	if not any:
 		show_engine_card(false)
+	# Each slider goes only to its steps, so it moves as finely as the part
+	# allows. The settings as the session has them count as sent: one saved
+	# off the steps goes to the nearest, and _process() sends that once.
 	_sent_engine = Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
 	_engine_steps = engine_steps(tuning)
+	fuel_curve_slider.set_ticks(steps_between(-1.0, 1.0, _engine_steps.x))
+	wastegate_slider.set_ticks(steps_between(0.0, 1.0, _engine_steps.y))
+	water_slider.set_ticks(steps_between(0.0, 1.0, _engine_steps.z))
+
+
+# The values from `from` to `to` a whole number of steps of about `step`
+# apart, both ends among them: a range that is not a whole number of steps
+# still reaches its ends.
+static func steps_between(from: float, to: float, step: float) -> PackedFloat64Array:
+	var count := maxi(roundi((to - from) / step), 1)
+	var out := PackedFloat64Array()
+	for i in count + 1:
+		out.append(lerpf(from, to, float(i) / float(count)))
+	return out
 
 
 # The engine sliders' steps, of their shares (fuel curve, wastegate,
@@ -703,7 +719,6 @@ func _make_engine_card() -> void:
 				Color(0.07, 0.08, 0.1, 0.6), 10)
 		var words := make_label(tile, Rect2(12, 6, 224, 60), 17, GarageArt.TEXT)
 		_dyno_tiles.append(words)
-	fuel_curve_slider.set_ticks(PackedFloat64Array([-1.0, 0.0, 1.0]))
 	_engine_card.visible = false
 	engine_button = make_button(_stage, "Engine ›", Rect2(ENGINE_BUTTON_AT, Vector2(186, 50)), 22)
 	engine_button.icon = ENGINE_ICON
