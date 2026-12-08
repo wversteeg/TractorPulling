@@ -1035,6 +1035,14 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 			and setup.engine_button.position == SetupScreen.ENGINE_BUTTON_AT,
 			"‹ Tractor: the tractor again")
 	event.set_engine_tuning(0.0, 0.0, 0.0)
+	# Steps of 1 % of torque, 0.1 bar and 1 g/s, whatever the part's range.
+	var steps := SetupScreen.engine_steps({"fuel_curve_tilt": 0.30, "full_boost_bar": 7.0,
+			"min_boost_cap_bar": 4.2, "own_water_g_s": 10.0, "max_water_g_s": 45.0})
+	_expect(is_equal_approx(steps.x, 1.0 / 30.0) and is_equal_approx(steps.y, 0.1 / 2.8)
+			and is_equal_approx(steps.z, 1.0 / 35.0)
+			and is_equal_approx(SetupScreen.engine_steps({"fuel_curve_tilt": 0.08}).x, 0.125)
+			and SetupScreen.engine_steps({}) == Vector3(0.05, 0.05, 0.05),
+			"the engine sliders' steps: %s" % steps)
 	_expect(SetupScreen.fuel_curve_words({"fuel_curve": true, "fuel_curve_share": -1.0,
 			"fuel_curve_tilt": 0.15}) == "15 % to the low end"
 			and SetupScreen.fuel_curve_words({"fuel_curve": true}) == "Even"
