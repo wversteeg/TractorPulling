@@ -128,7 +128,8 @@ public:
     /// Each puller's engine wear so far (0 to 1), by index.
     [[nodiscard]] const Wear& wear() const noexcept { return wear_; }
     /// The player's engine wear as their maintenance leaves it before
-    /// their first pull (LiveSeason::set_player_wear checks when).
+    /// their first pull. Unchecked: callers go through
+    /// LiveSeason::set_player_wear, which checks when and the range.
     void set_player_wear(double wear) noexcept {
         wear_.at(static_cast<std::size_t>(player_)) = wear;
     }

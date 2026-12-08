@@ -238,19 +238,24 @@ bool LiveSeason::player_may_change_tractor() const noexcept {
     });
 }
 
+bool LiveSeason::player_may_maintain() const noexcept {
+    if (scored_) {
+        return true;
+    }
+    return event_.has_value() && event_->turn() != LiveEvent::Turn::kFinished &&
+           player_may_change_tractor();
+}
+
 bool LiveSeason::set_player_wear(double wear) noexcept {
     // Written so that NaN is refused too.
-    if (!(wear >= 0.0) || !(wear < 1.0) || !player_may_change_tractor()) {
+    if (!(wear >= 0.0) || !(wear < 1.0) || !player_may_maintain()) {
         return false;
     }
     if (scored_) {
         wear_.at(static_cast<std::size_t>(kPlayer)) = wear;
-    } else if (event_.has_value() && event_->turn() != LiveEvent::Turn::kFinished) {
+    } else if (event_.has_value()) {
         // The season's wear is the event's to settle once it is scored.
         event_->set_player_wear(wear);
-    } else {
-        // An event pulled but not yet scored: it settles the engine.
-        return false;
     }
     return true;
 }

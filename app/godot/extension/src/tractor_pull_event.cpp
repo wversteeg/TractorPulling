@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -1271,15 +1272,7 @@ godot::Dictionary TractorPullEvent::get_garage() const {
 }
 
 bool TractorPullEvent::may_maintain() const {
-    if (!season_) {
-        return false;
-    }
-    if (season_->between_events()) {
-        return true;
-    }
-    const field::LiveEvent* event = season_->event();
-    return event != nullptr && event->turn() != field::LiveEvent::Turn::kFinished &&
-           season_->player_may_change_tractor();
+    return season_ && season_->player_may_maintain();
 }
 
 void TractorPullEvent::keep_player_wear() {
@@ -1288,7 +1281,11 @@ void TractorPullEvent::keep_player_wear() {
     if (!season_ || !definition_ || !career_) {
         return;
     }
-    season_->set_player_wear(garage::engine_wear(definition_->garage.catalogue, *career_));
+    // may_maintain() held before the career paid, and a maintained engine's
+    // wear is in [0, 1): the season takes it.
+    [[maybe_unused]] const bool kept =
+        season_->set_player_wear(garage::engine_wear(definition_->garage.catalogue, *career_));
+    assert(kept);
 }
 
 double TractorPullEvent::player_engine_wear() const {

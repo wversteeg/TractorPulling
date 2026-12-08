@@ -362,6 +362,7 @@ TEST(LiveSeason, ThePlayerMaintainsTheirEngineUntilTheirFirstPull) {
     const data::EventDefinition& e = d.event;
     const std::unique_ptr<LiveSeason> season = start(d);
     const vehicle::Params player = e.variation.alternate.value_or(e.reference.tractor);
+    EXPECT_TRUE(season->player_may_maintain());
     EXPECT_TRUE(season->set_player_wear(0.4)) << "between events";
     EXPECT_EQ(season->wear()[0], 0.4);
     EXPECT_FALSE(season->set_player_wear(1.0)) << "a worn-out engine";
@@ -381,10 +382,12 @@ TEST(LiveSeason, ThePlayerMaintainsTheirEngineUntilTheirFirstPull) {
                          kPlayerGear);
     const double pulled = event->wear()[0];
     EXPECT_GT(pulled, 0.1) << "the pull wears the maintained engine";
+    EXPECT_FALSE(season->player_may_maintain());
     EXPECT_FALSE(season->set_player_wear(0.0)) << "after the player's first pull";
     EXPECT_EQ(event->wear()[0], pulled);
     play_out_wearing(*event);
     ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
+    EXPECT_FALSE(season->player_may_maintain()) << "pulled, not yet scored";
     EXPECT_FALSE(season->set_player_wear(0.0)) << "pulled, not yet scored";
     ASSERT_TRUE(season->score_event());
     EXPECT_TRUE(season->set_player_wear(0.0)) << "between events again";
