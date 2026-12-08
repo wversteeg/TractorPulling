@@ -79,9 +79,14 @@ const ENGINE_BUTTON_ON_CARD := Vector2(1052, 92)
 # The engine screen's dyno from this far below the torque peak [rpm].
 const DYNO_BELOW_PEAK_RPM := 400.0
 # The engine's settings move in steps of this much of their range.
-const FUEL_CURVE_STEP := 0.05
-const WASTEGATE_STEP := 0.05
-const WATER_STEP := 0.025
+# The engine sliders' steps, in what each sets: the torque the fuel curve
+# moves [%], the wastegate's cap [bar], the water's flow [g/s]. Each slider
+# runs over a share of its range, so its step is these over that range.
+const FUEL_CURVE_STEP_PCT := 1.0
+const WASTEGATE_STEP_BAR := 0.1
+const WATER_STEP_G_S := 1.0
+# A slider's step where the range is not known, of its share.
+const SHARE_STEP := 0.05
 # The track card's scales: grip (the surface's grip factor) and firmness
 # (the cone index, on a log scale) [kPa].
 const GRIP_LOW := 0.7
@@ -158,6 +163,8 @@ var _fuel_curve: Label
 var _wastegate: Label
 var _water: Label
 var _sent_engine := Vector3(INF, INF, INF)
+# The engine sliders' steps, of their shares (engine_steps()).
+var _engine_steps := Vector3(SHARE_STEP, SHARE_STEP, SHARE_STEP)
 
 
 func _ready() -> void:
@@ -430,9 +437,9 @@ func _process(_delta: float) -> void:
 	if now != _sent:
 		_sent = now
 		tuning_changed.emit(now.x, now.y, now.z)
-	var engine := Vector3(snappedf(fuel_curve_slider.value, FUEL_CURVE_STEP),
-			snappedf(wastegate_slider.value, WASTEGATE_STEP),
-			snappedf(water_slider.value, WATER_STEP))
+	var engine := Vector3(snappedf(fuel_curve_slider.value, _engine_steps.x),
+			snappedf(wastegate_slider.value, _engine_steps.y),
+			snappedf(water_slider.value, _engine_steps.z))
 	if engine_button.visible and engine != _sent_engine:
 		_sent_engine = engine
 		engine_changed.emit(engine.x, engine.y, engine.z)
@@ -529,6 +536,26 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 	if not any:
 		show_engine_card(false)
 	_sent_engine = Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
+	_engine_steps = engine_steps(tuning)
+
+
+# The engine sliders' steps, of their shares (fuel curve, wastegate,
+# water), from TractorPullEvent.get_tuning(): a step of 1 % of torque moved,
+# 0.1 bar of cap and 1 g/s of water, however wide the part's range.
+static func engine_steps(tuning: Dictionary) -> Vector3:
+	# The fuel curve's share runs from -1 to 1, each end the tilt.
+	var tilt_pct := float(tuning.get("fuel_curve_tilt", 0.0)) * 100.0
+	var cap_range_bar := float(tuning.get("full_boost_bar", 0.0)) \
+			- float(tuning.get("min_boost_cap_bar", 0.0))
+	var water_range_g_s := float(tuning.get("max_water_g_s", 0.0)) \
+			- float(tuning.get("own_water_g_s", 0.0))
+	return Vector3(_step_of(FUEL_CURVE_STEP_PCT, tilt_pct),
+			_step_of(WASTEGATE_STEP_BAR, cap_range_bar),
+			_step_of(WATER_STEP_G_S, water_range_g_s))
+
+
+static func _step_of(step: float, whole_range: float) -> float:
+	return step / whole_range if whole_range > 0.0 else SHARE_STEP
 
 
 # The engine screen's dyno (TractorPullEvent.get_tuning()'s engine_dyno):
