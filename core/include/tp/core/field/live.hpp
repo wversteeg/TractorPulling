@@ -127,6 +127,12 @@ public:
     [[nodiscard]] double expected_m(int puller) const noexcept { return event_.expected_m(puller); }
     /// Each puller's engine wear so far (0 to 1), by index.
     [[nodiscard]] const Wear& wear() const noexcept { return wear_; }
+    /// The player's engine wear as their maintenance leaves it before
+    /// their first pull. Unchecked: callers go through
+    /// LiveSeason::set_player_wear, which checks when and the range.
+    void set_player_wear(double wear) noexcept {
+        wear_.at(static_cast<std::size_t>(player_)) = wear;
+    }
 
 private:
     /// A scripted pull in progress: a gear trial or a pull at the event.

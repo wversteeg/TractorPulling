@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -1270,6 +1271,23 @@ godot::Dictionary TractorPullEvent::get_garage() const {
     return out;
 }
 
+bool TractorPullEvent::may_maintain() const {
+    return season_ && season_->player_may_maintain();
+}
+
+void TractorPullEvent::keep_player_wear() {
+    // The event started from the career's wear: it pulls on from the
+    // maintained engine.
+    if (!season_ || !definition_ || !career_) {
+        return;
+    }
+    // may_maintain() held before the career paid, and a maintained engine's
+    // wear is in [0, 1): the season takes it.
+    [[maybe_unused]] const bool kept =
+        season_->set_player_wear(garage::engine_wear(definition_->garage.catalogue, *career_));
+    assert(kept);
+}
+
 double TractorPullEvent::player_engine_wear() const {
     if (!season_ || !definition_ || !career_) {
         return 0.0;
@@ -1294,7 +1312,9 @@ godot::Dictionary TractorPullEvent::engine_health() const {
     }
     out["wears"] = player_tractor().engine.durability.has_value();
     out["wear"] = player_engine_wear();
-    out["can_maintain"] = season_->between_events();
+    // Until the player's first pull of an event: the start screen starts
+    // the event before the player sees the garage.
+    out["can_maintain"] = may_maintain();
     godot::Array stages;
     for (std::size_t i = 0; i < maintenance.stage_count; ++i) {
         const garage::MaintenanceStage& stage = maintenance.stages.at(i);
@@ -1314,24 +1334,32 @@ godot::String TractorPullEvent::maintain(std::int64_t stage) {
     if (!season_ || !definition_ || !career_ || stage < 0) {
         return "no such stage";
     }
-    if (!season_->between_events()) {
+    if (!may_maintain()) {
         return "not during an event";
     }
     const std::optional<garage::BuyError> error =
         garage::maintain(*career_, definition_->garage.catalogue, static_cast<std::size_t>(stage));
-    return error ? maintenance_error(*error) : godot::String{};
+    if (error) {
+        return maintenance_error(*error);
+    }
+    keep_player_wear();
+    return {};
 }
 
 godot::String TractorPullEvent::new_engine() {
     if (!season_ || !definition_ || !career_) {
         return "no such stage";
     }
-    if (!season_->between_events()) {
+    if (!may_maintain()) {
         return "not during an event";
     }
     const std::optional<garage::BuyError> error =
         garage::new_engine(*career_, definition_->garage.catalogue);
-    return error ? maintenance_error(*error) : godot::String{};
+    if (error) {
+        return maintenance_error(*error);
+    }
+    keep_player_wear();
+    return {};
 }
 
 godot::Dictionary TractorPullEvent::get_upgrade_dyno(std::int64_t index) const {
