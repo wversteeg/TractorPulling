@@ -113,8 +113,9 @@ parts.
 
 ### 3. Data: the cut radial tire (`data/tires/pro_stock_radial_rear.toml`)
 
-A 650/75R32 cut radial: 650 mm wide (635 mm of tread), 0.84 m rolling
-radius (the rules' 5334 mm round), lighter than the puller tire. Its flat
+A 650/75R32 cut radial: 650 mm wide (635 mm of tread), its lugs cut down
+to the rules' 5334 mm round (unloaded at 0.7 bar: a 0.44 m section,
+0.785 m rolling radius loaded), lighter than the puller tire. Its flat
 footprint and low, sharp bars bite at little slip: turning slowly it
 pulls harder than the puller tire, spun fast (15 m/s of slip and more)
 less, the more so on a loose track; narrower, it floats less on a soft
@@ -137,7 +138,6 @@ hold floating between the ground and the wheelie bar), the wheelbase at
 the rules' 2.9 m. Less weight moves off the front for the same pull
 (hitch and centre of gravity height over the wheelbase), and each kilo
 at the front holds more.
-
 
 The class rules file, the 8.36 l two-valve engine (a game estimate:
 about 2500 hp fully built on the stock turbo, 3000 hp on the top one;
