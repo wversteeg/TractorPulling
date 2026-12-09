@@ -164,10 +164,11 @@ ClassTractors switch_class(const garage::Career& career, const GarageDefinition&
     std::erase_if(parked, [&](const SavedTractor& t) {
         return t.class_name == from_class || t.class_name.empty();
     });
-    ClassTractors out{.career = carry_career(career, from, to), .parked = {}};
-    // A class's tractor is bought from its own dealer (garage::buy_model).
+    // A class not pulled in yet: its own tractor, bought from its dealer
+    // (garage::buy_model) as it comes. No part carries from another class:
+    // each class's parts are its own (game choice).
+    ClassTractors out{.career = garage::new_career(to.catalogue), .parked = {}};
     out.career.model = garage::kNoModel;
-    out.career.paint = 0;
     for (const SavedTractor& kept : parked) {
         if (kept.class_name == to_class) {
             SavedCareer back = left;

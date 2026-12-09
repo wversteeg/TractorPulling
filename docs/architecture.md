@@ -241,7 +241,8 @@ The ladder of classes a career climbs (`data/careers/`): each class pulls
 its own season, and a season finished at the ladder's promotion place (1:
 the championship won) opens the class above. The player is then asked
 whether to move up or stay and defend the title; a class opened stays
-open. Money and upgrades carry up, by the upgrades' names. The core only
+open. From promo to top the tractor goes as it is; a new class is a new
+tractor, and only the money carries over. The core only
 counts classes and places; which class is which is the data's. The
 classes planned for the tractor path, with their NTTO and ETPC rules, are
 in [career.md](career.md).

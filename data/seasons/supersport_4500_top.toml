@@ -6,20 +6,22 @@
 event = "../events/supersport_4500_top.toml"   # the class and this level's field
 seed = 4503                           # the field and every event's draws
 points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
-# Prize money per place at every event [EUR]: more than the Supersport
-# 3.6 t's, the back most of all (its garage's 8.36 l alone is € 28,000:
-# a player at the back saves for it in about nine events)
-# (garages/supersport_4500.toml: € 251,800 for both engines and their
-# builds, both final drives, the turbo, the ice tank and the puller tires'
-# two extra stages; the rear tires and their grip, free weight and hitch
-# carry over from a built Supersport 3.6 t). A player who
-# brings those and € 5,400, and buys as they earn, finishes promo third
-# then first, and top 12th, 12th and, fully built, first (simulated with
-# data::simulate_level, two seasons at promo and three at top).
+# Prize money per place at every event [EUR]: more than promo, the back
+# most of all (its garage's 8.36 l alone is € 28,000: a player at the back
+# saves for it in about five events).
+# The tractor comes as its dealer sells it: nothing carries from the 3.6 t
+# (its tires, free weight and hitch came along by name until no part moved
+# across), so the whole garage is paid here (garages/supersport_4500.toml:
+# € 316,000 for both engines and their builds, both tires and their grip,
+# both final drives, the turbo, the intercooler, the engine's settings,
+# the free weight and the hitch). A player who comes up through the
+# career and buys as they earn finishes promo 8th then 3rd, and top 12th,
+# 12th and, fully built, 4th with three wins (careers/tractor_path.toml,
+# tp_pull career).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
-prize_money_eur = [7000, 6500, 6100, 5830, 5550, 5280, 5010, 4740, 4460, 4190, 3920, 3650, 3370, 3100]
+prize_money_eur = [12600, 11700, 10980, 10490, 9990, 9500, 9020, 8530, 8030, 7540, 7060, 6570, 6070, 5580]
 garage = "../garages/supersport_4500.toml"   # one tractor for the class's levels
 
 [[season.events]]

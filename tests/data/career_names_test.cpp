@@ -208,9 +208,10 @@ TEST(CareerNames, KeepsTheModelAndPaintByName) {
     EXPECT_FALSE(garage::needs_tractor(bare.catalogue, career_from_names(named, bare)));
 }
 
-// Each class its own tractor: moving A to B parks A's by name and carries
-// the career into B by name (B not pulled in yet); back to A brings A's
-// tractor back as it was left and parks B's; the money goes along.
+// Each class its own tractor: moving A to B parks A's by name and starts
+// B's anew (B not pulled in yet): nothing carries from another class, not
+// even a part of the same name; back to A brings A's tractor back as it was
+// left and parks B's; the money goes along.
 TEST(CareerNames, EachClassKeepsItsOwnTractor) {
     const GarageDefinition a = garage_of(kWeightsAndPump, kTwoTurbos);
     const GarageDefinition b = garage_of(R"(
@@ -223,7 +224,10 @@ levels = [{ value = 0.5, cost_eur = 0, label = "a" }, { value = 0.6, cost_eur = 
     const garage::Career in_a{.money_eur = 50, .levels = {1, 1}, .fitted = {1}, .owned = {0b10}};
     ClassTractors to_b = switch_class(in_a, a, "A", {}, b, "B");
     EXPECT_EQ(to_b.career.money_eur, 50);
-    EXPECT_EQ(to_b.career.levels[0], 1) << "the pump carried in by name";
+    EXPECT_EQ(to_b.career.levels, garage::new_career(b.catalogue).levels)
+        << "the pump of the same name stays behind";
+    EXPECT_EQ(to_b.career.fitted, garage::new_career(b.catalogue).fitted);
+    EXPECT_EQ(to_b.career.owned, garage::new_career(b.catalogue).owned);
     ASSERT_EQ(to_b.parked.size(), 1U);
     EXPECT_EQ(to_b.parked[0].class_name, "A");
     garage::Career in_b = to_b.career;

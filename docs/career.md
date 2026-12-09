@@ -52,9 +52,7 @@ still pull a farm tractor.
 
 **Each class's tractor is bought from its dealer (game choice).** A new
 career starts at the Standard 3.5 t dealer, and a class the player has not
-pulled in yet at its own: the season waits for the tractor. (The parts
-carried into the class by name, as every move up does, come along on the
-new tractor: the dealer sells the tractor, not its parts.) The dealer
+pulled in yet at its own: the season waits for the tractor. The dealer
 sells five models of the class's tractor and eight colours
 (`[garage.dealer]` in each class's garage file); for now the models only
 look different (`TractorModels` in the game), each pulling the same, so the
@@ -88,30 +86,10 @@ garage's paint shop paints the tractor another colour between events
 down along the way (3.5, 2.5, 4.5, 3.4, 3.6, 4.5, then 3.5 t), and each
 class allows a different engine, so no one tractor climbs the whole
 ladder. Moving up a class means a new tractor for that class, built from
-its base (each class's season names it), and **parts of the old one can
-move across** where they fit and the new class allows them:
-
-- **Wheels and tires**: the same rims and tires, while within the new
-  class's limits: 30.5" / 800 mm on 32" (710 mm on 42") from Sport to
-  Supersport and in Super Stock, but at most 650/75R32 (635 mm of tread)
-  in Pro Stock and Limited Super Stock.
-- **The rolling frame and safety parts**: the safety frame, roll bar or
-  cage, wheelie bars, the hitch, the clutch protection (the Sport,
-  Supersport and Pro Stock frame rules are much alike).
-- **Engine parts**: the turbo, fuel pump, intercooler, while the new
-  class's limits allow them (a 4.8" turbo is legal in Supersport, not in
-  Sport's 68 mm inlet).
-- **Free weight**: a tractor is at its class's weight, its weights fixed at
-  the back; the garage frees them, level by level, to be moved forward
-  before a pull (`chassis::with_free_weight`).
-
-What cannot move is what makes the class: the engine block and its
-displacement, the base tractor's chassis. The garage then shows each part
-as fitting the tractor, legal in the class, or legal but a poor choice.
-Money carries over as it is.
-
-This is step 3 (real parts) of the plan. Until then, step 2 carries the
-garage's upgrade levels by name from one class's garage to the next.
+its base (each class's season names it). **No part moves across (the
+owner's choice):** each class's parts are likely different parts, so a new
+class's tractor comes as its dealer sells it and only the money carries
+over. Within a class, from promo to top, the tractor stays as it is.
 
 Each class is pulled at two levels, promo and top; the standard class,
 the warming-up, at one level (see "Levels within a class"): a season finished
@@ -632,24 +610,26 @@ each a season with its own field of rivals, on the class's one tractor:
   neither the 7.0 l's build nor the farm tires (`garage::build_share`
   measures the tractor as fitted). Its garage costs about € 128,800
   for both engines, both tires, the three final drives and the turbo, so
-  its prize money pays € 4,090 for a promo win and € 5,710 at top (top
+  its prize money pays € 4,700 for a promo win and € 6,570 at top (top
   pays about 30 % more since the class lost its belofte level's
-  income); Sport 4.5 t's € 2,330 and € 3,120, for the same reason.
-- Supersport 4.5 t: as the 3.6 t, on farm tires as it comes, puller tires a choice (the 3.6 t's carried over, two grip stages more): a new tractor is
+  income); Sport 4.5 t's € 2,800 and € 3,740, for the same reason. Both
+  were raised (by 15 % and a fifth) when no part carried across classes
+  any more: the free weight and Sport's powershift had come along by
+  name.
+- Supersport 4.5 t: as the 3.6 t, on farm tires as it comes, puller tires a choice (the 3.6 t's stages, two grip stages more): a new tractor is
   at the back of promo, half its garage mid-field and about 70 % in the
   top three there, still on the 9.0 l; at top 60 % is at the back, about
   75 % in the low to middle range (now and then on the podium at an
   event, second on the watered start), and a nearly or fully built
-  tractor wins. Its garage costs about € 251,800 beyond what a built
-  3.6 t brings: both engines (the 8.36 l € 28,000, dearer than any
-  upgrade, as it comes built as far as the 9.0 l less three stages) and
-  their builds, both final drives, its own turbo, the intercooler's ice
-  tank and the puller tires' two extra stages; the rear tires (farm or
-  puller, and their grip), the free weight and the hitch carry over from
-  a built 3.6 t by name, so its prize money pays as the 3.6 t's at promo
-  (€ 4,090 for a win) and more at top (€ 7,000 for a win down to € 3,100
-  for the last, so a player at the back saves for the 8.36 l in about
-  nine events). Fully built on the stock turbo it full-pulls its top
+  tractor wins. Its garage costs about € 316,000, all of it paid in the
+  class (nothing carries from the 3.6 t): both engines (the 8.36 l
+  € 28,000, dearer than any upgrade, as it comes built as far as the
+  9.0 l less three stages) and their builds, both tires and their grip,
+  both final drives, its own turbo, the intercooler, the engine's
+  settings, the free weight and the hitch; so its prize money pays
+  € 8,180 for a promo win, about a quarter over the 3.6 t's top, and at
+  top € 12,600 for a win down to € 5,580 for the last (a player at the
+  back saves for the 8.36 l in about five events). Fully built on the stock turbo it full-pulls its top
   sled in about 12 s from the sled moving (a top tractor's video: about
   12 to 13 s), the front tires nearly unloaded all the way. Its drivers
   let the tires spin to 75 % slip before easing the throttle (the
@@ -658,9 +638,9 @@ each a season with its own field of rivals, on the class's one tractor:
   about 5 m on the 9.0 l and 8 to 12 m on the 8.36 l on a heavy sled,
   the wheels spinning at 50 to 73 km/h through the middle of the track.
   The puller tires' grip is still worth the most (45 to 55 m from used
-  to hand cut). A player bringing a built 3.6 t's tires, weights and
-  hitch finishes third, then first at promo, and at top 12th, 12th and,
-  fully built, champion in the third season. The best front weight is
+  to hand cut). A player coming up through the career finishes 8th, then
+  3rd at promo, and at top 12th, 12th and, fully built, 4th with three
+  wins in the third season. The best front weight is
   where the front just floats (under 1° on average, a few degrees at
   most): 30 kg either side costs 0.2 to 1 m.
 

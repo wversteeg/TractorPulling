@@ -442,8 +442,9 @@ second opens the next level at once, and at a class's last level the
 next class (`promotion_place = 2`, a shared place counts;
 `min_seasons = 1`); the season's board then asks whether to move up or stay
 and defend the title, and what is opened stays open, so the start screen
-offers "Move up" before the next season's first pull too. The money and
-every upgrade carry up, by the upgrade's name. For testing a class, the
+offers "Move up" before the next season's first pull too. Within a class
+the tractor goes from promo to top as it is; a new class is a new tractor
+from its dealer, and only the money carries over. For testing a class, the
 settings' "Start" picks the rung a new career starts on.
 
 The tractor path holds the standard class, Sport 2.5 t, Sport 4.5 t,
@@ -467,8 +468,7 @@ Supersport 4.5 t's (`data/tractors/supersport_4500.toml`) is the 3.6 t's
 made bigger: a 9.0 l engine at 2700 rpm or an 8.36 l one at 3200 rpm
 (fully built about 1070 and 1310 hp on the stock turbo, 1260 and 1620 hp
 on the top one), puller tires from the start and a stock or pulling final
-drive, its own turbo; the puller tires, the free weight and the hitch
-carry over from a 3.6 t by name (`data/garages/supersport_4500.toml`). Fully
+drive, its own turbo (`data/garages/supersport_4500.toml`). Fully
 built it full-pulls its sled in about 12 s from the sled moving, as the
 class's best do. Its tractors carry a data logger: after
 each pull the result offers "Log", the pull's speeds, slip, engine and

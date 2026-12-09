@@ -1,8 +1,8 @@
 # The garage for the Sport 4.5 t class (docs/career.md): the class's own
 # tractor (tractors/sport_4500.toml) built from a big stock six-cylinder
-# farm tractor up to the class's limits. A new class is a new tractor:
-# these parts have names of their own, so nothing carries over from the
-# other classes' garages by name; only the money does. Each level sets the
+# farm tractor up to the class's limits. A new class is a new tractor: no
+# part carries over from another class (docs/career.md); only the money
+# does. Each level sets the
 # part's value outright; each cost is from the level below, the stages
 # dearer as they go. A full class, so more stages than Sport 2.5 t's.
 #
