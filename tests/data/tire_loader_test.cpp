@@ -154,14 +154,15 @@ TEST(TireLoader, TheTreadIsAFarmTiresUnlessNamed) {
 
 // Each shipped rear tire is drawn as what it is: the standard class's
 // farm tire, the Sport classes' cut farm tires, the Supersport's modified
-// farm tire and its puller tire.
+// farm tire and its puller tire, and the Pro Stock's cut radial.
 TEST(TireLoader, ShippedTiresNameTheirTread) {
     for (const auto& [file, tread] :
          {std::pair{"pulling_rear.toml", tire::Tread::kFarm},
           std::pair{"sport_rear.toml", tire::Tread::kCut},
           std::pair{"sport_4500_rear.toml", tire::Tread::kCut},
           std::pair{"supersport_farm_rear.toml", tire::Tread::kFarm},
-          std::pair{"supersport_puller_rear.toml", tire::Tread::kPuller}}) {
+          std::pair{"supersport_puller_rear.toml", tire::Tread::kPuller},
+          std::pair{"pro_stock_radial_rear.toml", tire::Tread::kCut}}) {
         const auto result = load_tire(std::string{TP_DATA_DIR} + "/tires/" + file);
         ASSERT_TRUE(result.ok()) << result.error().message;
         EXPECT_EQ(result.value().tread, tread) << file;
