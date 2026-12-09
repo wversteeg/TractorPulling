@@ -507,6 +507,76 @@ TEST(Sled, KnivesCutWithTheSoilsStrength) {
     EXPECT_NEAR(at(params, 30.0).resistance_n - at(bare, 30.0).resistance_n, firm.knives_n, 1e-9);
 }
 
+Loads moving_at(const Params& params, double distance_m, double speed_m_s,
+                const Ground& ground = reference_ground()) {
+    return loads(
+        params,
+        State{.position_m = distance_m, .velocity_m_s = speed_m_s, .distance_m = distance_m}, {},
+        ground);
+}
+
+// The soil the knives cut out of their grooves is thrown up to the sled's
+// speed: a drag that grows with the square of the speed, nothing at rest,
+// the same on any soil (it is the soil's mass, not its strength), and
+// none without knives. A crawling sled hardly feels it.
+TEST(Sled, KnivesThrowTheirSoilHarderTheFasterTheSledGoes) {
+    const Params params = reference_params();
+    EXPECT_EQ(moving_at(params, 30.0, 0.0).knives_throwing_n, 0.0);
+    const Loads slow = moving_at(params, 30.0, 5.0);
+    const Loads fast = moving_at(params, 30.0, 10.0);
+    EXPECT_GT(slow.knives_throwing_n, 0.0);
+    EXPECT_NEAR(fast.knives_throwing_n, 4.0 * slow.knives_throwing_n, 1e-9);
+    EXPECT_NEAR(fast.resistance_n - slow.resistance_n,
+                fast.knives_throwing_n - slow.knives_throwing_n, 1e-9)
+        << "only the throwing changes with speed";
+    double previous_n = 0.0;
+    for (int tenth = 0; tenth <= 150; ++tenth) {
+        const double drag_n = moving_at(params, 30.0, 0.1 * tenth).knives_throwing_n;
+        ASSERT_GE(drag_n, previous_n) << 0.1 * tenth << " m/s";
+        previous_n = drag_n;
+    }
+    EXPECT_EQ(moving_at(params, 30.0, 5.0, softer(reference_ground())).knives_throwing_n,
+              slow.knives_throwing_n);
+    EXPECT_LT(moving_at(params, 30.0, 1.0).knives_throwing_n, 0.01 * slow.resistance_n)
+        << "a crawl";
+
+    Params bare = params;
+    bare.knives.count = 0;
+    EXPECT_EQ(moving_at(bare, 30.0, 10.0).knives_throwing_n, 0.0);
+    const Params deeper = adjusted(params, {.knife_depth_m = 0.02});
+    EXPECT_NEAR(moving_at(deeper, 30.0, 5.0).knives_throwing_n,
+                slow.knives_throwing_n * deeper.knives.depth_m / params.knives.depth_m, 1e-9);
+}
+
+// At rest the sled breaks away as it did: the throwing needs speed.
+TEST(Sled, KnivesThrowNothingAtRest) {
+    const Params params = reference_params();
+    const Loads rest = moving_at(params, 30.0, 0.0);
+    const Loads creeping = moving_at(params, 30.0, 1e-9);
+    EXPECT_NEAR(rest.resistance_n, params.breakaway_ratio * creeping.resistance_n, 1e-6);
+}
+
+// Knives held out of the track throw nothing; the push-down's throw as it
+// engages, as they cut.
+TEST(Sled, KnivesThrowOnlyWhileTheyCut) {
+    Params held = pivot_on_the_track();
+    held.knives = {.count = 8, .depth_m = 0.04, .width_m = 0.05};
+    held.pushdown_knives = {.count = 4, .depth_m = 0.06, .width_m = 0.05};
+    held.pan_held_share = 0.4;
+    held.pan_trip_share = 0.5;
+    ASSERT_EQ(validate(held), std::nullopt);
+    const double trip_m = held.pan_trip_share * held.box_travel_distance_m;
+    EXPECT_EQ(moving_at(held, trip_m, 8.0).knives_throwing_n, 0.0) << "held up";
+    const double dropped_n = moving_at(held, trip_m + kPanDrop_m, 8.0).knives_throwing_n;
+    EXPECT_GT(dropped_n, 0.0);
+    const double full_m = held.pushdown_start_m + held.pushdown_ramp_m;
+    const double fixed_m2 = 8 * 0.04 * 0.05;
+    const double pressed_m2 = 4 * 0.06 * 0.05;
+    EXPECT_NEAR(moving_at(held, full_m, 8.0).knives_throwing_n,
+                dropped_n * (fixed_m2 + pressed_m2) / fixed_m2, 1e-9)
+        << "the push-down's grooves add theirs";
+}
+
 // Soil thrown back lands in front of the pan; standing still, nothing
 // spills, so a tractor spinning in place buries its own sled.
 // On a hard spot the pan's friction and the knives' cutting grow with the
@@ -799,15 +869,17 @@ TEST(Sled, BreaksAwayHarderThanItRolls) {
     Params params = reference_params();
     params.breakaway_ratio = 1.5;
     const HookForce level{.forward_n = 10000.0};
+    // Creeping: rolling, but too slow for the knives to throw their soil.
+    constexpr double kCreep_m_s = 1e-6;
     const double rolling_n =
-        loads(params, State{.velocity_m_s = 1.0}, level, reference_ground()).resistance_n;
+        loads(params, State{.velocity_m_s = kCreep_m_s}, level, reference_ground()).resistance_n;
     const double rest_n = loads(params, State{}, level, reference_ground()).resistance_n;
-    EXPECT_DOUBLE_EQ(rest_n, 1.5 * rolling_n);
-    EXPECT_DOUBLE_EQ(
-        loads(params, State{.distance_m = 50.0}, level, reference_ground()).resistance_n,
-        1.5 *
-            loads(params, State{.velocity_m_s = 1.0, .distance_m = 50.0}, level, reference_ground())
-                .resistance_n)
+    EXPECT_NEAR(rest_n, 1.5 * rolling_n, 1e-6);
+    EXPECT_NEAR(loads(params, State{.distance_m = 50.0}, level, reference_ground()).resistance_n,
+                1.5 * loads(params, State{.velocity_m_s = kCreep_m_s, .distance_m = 50.0}, level,
+                            reference_ground())
+                          .resistance_n,
+                1e-6)
         << "stopped in the pull: it breaks away again";
     const HookForce lifting{.forward_n = 10000.0, .up_n = 4000.0};
     EXPECT_LT(loads(params, State{}, lifting, reference_ground()).resistance_n, rest_n)
@@ -816,7 +888,7 @@ TEST(Sled, BreaksAwayHarderThanItRolls) {
     heavier.box_mass_kg += 2000.0;
     EXPECT_GT(loads(heavier, State{}, level, reference_ground()).resistance_n, rest_n);
     params.breakaway_ratio = 1.0;
-    EXPECT_DOUBLE_EQ(loads(params, State{}, level, reference_ground()).resistance_n, rolling_n)
+    EXPECT_NEAR(loads(params, State{}, level, reference_ground()).resistance_n, rolling_n, 1e-6)
         << "at 1, no more than rolling";
     params.breakaway_ratio = 0.9;
     EXPECT_EQ(validate(params), ParamError::kBreakawayOutOfRange);

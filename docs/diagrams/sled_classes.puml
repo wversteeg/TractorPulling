@@ -105,6 +105,7 @@ package "tp::sled" {
     +pan_back_up : double (1 held up, 0 down; drawn)
     +pan_friction : double
     +knives_n : double
+    +knives_throwing_n : double (grows with speed²)
     +berm_n : double
     +resistance_n : double
   }
