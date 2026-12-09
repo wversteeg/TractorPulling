@@ -121,8 +121,7 @@ levels = [
 ]
 
 # Its own turbo: the same limits as the Supersport 3.6 t's, but matched to
-# a bigger engine's exhaust (its turbine and housing), so it does not
-# carry over.
+# a bigger engine's exhaust (its turbine and housing).
 [[garage.upgrades]]
 part = "boost_bar"
 name = "Big-six turbo"
