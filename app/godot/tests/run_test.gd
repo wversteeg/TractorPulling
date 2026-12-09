@@ -415,11 +415,11 @@ func _check_career() -> void:
 			"a level the class no longer has is its first: %s" % renamed.get_career())
 
 
-# Moving up a class carries the upgrades into the class's own garage by
-# name: the lower class's garage (tests/data/practice_garage_low.toml) has
-# the powershift and the governor, the upper's the drawbar and the
-# powershift, second. The powershift keeps its level, the governor is left
-# behind, the new drawbar starts at its first, and the money stays.
+# Moving up a class takes only the money: the lower class's garage
+# (tests/data/practice_garage_low.toml) has the powershift and the
+# governor, the upper's the drawbar and the powershift, second. Nothing
+# carries from another class, not even the powershift of the same name:
+# the new tractor comes as its dealer sells it.
 func _check_upgrades_cross_garages() -> void:
 	var low := TractorPullEvent.new()
 	low.load_career(LADDER)
@@ -442,8 +442,8 @@ func _check_upgrades_cross_garages() -> void:
 			"moved up a class: %s" % error)
 	_expect(garage["upgrades"].size() == 2 and garage["upgrades"][0]["name"] == "Drawbar"
 			and garage["upgrades"][0]["level"] == 0 and garage["upgrades"][1]["name"] == "Powershift"
-			and garage["upgrades"][1]["level"] == 1 and garage["money_eur"] == bought["money_eur"],
-			"the upper garage, the powershift carried by name: %s" % garage)
+			and garage["upgrades"][1]["level"] == 0 and garage["money_eur"] == bought["money_eur"],
+			"the upper garage as it comes, only the money carried: %s" % garage)
 	# The class below's tractor kept, governor and all, for going back.
 	var up_save := up.get_save()
 	var kept_at := up_save.find("[[career.tractors]]")

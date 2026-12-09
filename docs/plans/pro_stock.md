@@ -1,6 +1,6 @@
 # Plan: Pro Stock, the first Grand National class
 
-Status: approved; step 1 in progress. Remove this file once it is built
+Status: approved; step 1 built (#191), step 2 in progress. Remove this file once it is built
 (or move what is left to `docs/future_improvements.md`).
 
 What came out differently from the plan:
@@ -12,6 +12,13 @@ What came out differently from the plan:
   no new sled parameter. The stock and Sport classes' sleds carry few
   knives and change by centimetres to half a metre; the Supersport sleds,
   with their push-down's knives, by a few metres.
+- Step 2: more than the Supersport 4.5 t had parts carried by name: every
+  garage's "Free weight", the Sport classes' powershift. Without them the
+  career simulation's Sport 4.5 t, Supersport 3.6 t and 4.5 t finished
+  less built; their prize money is raised (a fifth, 15 %, and about
+  double at the 4.5 t's promo, 1.8 times at its top). The 4.5 t now ends
+  its third top season fully built, 4th with three wins (it never won the
+  ladder's simulation before either: 71 % built, 12th).
 
 ## Why
 

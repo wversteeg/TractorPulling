@@ -2,11 +2,9 @@
 # own tractor (tractors/supersport_4500.toml) built from the biggest stock
 # six-cylinder farm tractor up to the class's limits. A new class is a new
 # tractor: its engine, its builds and its final drives have names of their
-# own, and so is its turbo, matched to the bigger engine. What fits any
-# Supersport tractor carries over from the 3.6 t by name (docs/career.md,
-# "parts of the old one can move across"): the rear tires (the choice of
-# farm or puller tires and the grip of each), the free weight and the
-# pulling hitch. Each level sets the part's
+# own, and so is its turbo, matched to the bigger engine. Nothing carries
+# over from the 3.6 t (docs/career.md, "No part moves across"): the rear
+# tires, the free weight and the hitch are bought again. Each level sets the part's
 # value outright; each cost is from the level below, the stages dearer as
 # they go.
 #
@@ -21,7 +19,7 @@
 #   one stays when the other is fitted. Bought, the 8.36 l starts from the
 #   9.0 l's build less three stages and its governor less one.
 # - Rear tires: the stock tractor's modified farm tires, or puller tires
-#   (the 3.6 t's choice, by name: a player bringing puller tires has them).
+#   (the 3.6 t's choice, made again).
 # - Final drive: the stock one, low, for the farm tires (and the stock
 #   engine on puller tires), or the pulling one for a built engine on
 #   puller tires, which runs out of gears on the stock one
@@ -163,8 +161,8 @@ levels = [
     { value = 3150.0, cost_eur = 4900, label = "Pulling governor, 3150 rpm, cut at 3200" },
 ]
 
-# The Supersport 3.6 t's tires, by name: the same 710/70R42 farm tires
-# and 30.5L-32 puller tires, their grip carried over.
+# The Supersport 3.6 t's tires: the same 710/70R42 farm tires and
+# 30.5L-32 puller tires, bought again for this tractor.
 [[garage.upgrades]]
 part = "rear_traction"
 name = "Farm tire grip"

@@ -11,11 +11,14 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Two levels pay for it (the class has no belofte): a player who buys as
 # they earn promotes after two seasons at promo, still on the 7.0 l, and
 # wins the top in its third season on the 6.06 l (careers/tractor_path.toml,
-# tp_pull career).
+# tp_pull career). Nothing carries from the Sport 4.5 t (its free weight
+# came along by name until no part moved across): these prizes are 15 %
+# over what they were, so the tractor still wins its third top season
+# (88 % built, champion with six wins).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
-prize_money_eur = [5710, 5450, 5190, 4940, 4690, 4430, 4170, 3940, 3690, 3430, 3200, 2940, 2690, 2460]
+prize_money_eur = [6570, 6270, 5970, 5680, 5390, 5090, 4800, 4530, 4240, 3940, 3680, 3380, 3090, 2830]
 garage = "../garages/supersport_3600.toml"   # one tractor for the class's levels
 
 [[season.events]]

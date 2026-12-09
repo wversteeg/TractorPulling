@@ -11,7 +11,8 @@
 # at once, and the same at a class's last level the next class's first
 # (`min_seasons = 1`: no level asks more than the season that earned it);
 # the player is asked whether to move up or stay, and what is opened
-# stays open. Money and upgrades carry over, by the upgrade's name.
+# stays open. Within a class the tractor goes from promo to top as it is;
+# a new class is a new tractor, and only the money carries over.
 #
 # Standard 3.5 t, Sport 2.5 t, Sport 4.5 t, Supersport 3.6 t and
 # Supersport 4.5 t so far. Supersport 3.4 t, Pro Stock, Limited Super
