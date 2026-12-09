@@ -397,8 +397,7 @@ for the big features; they are repeated at the end for completeness.
   Supersport 4.5 t for 85 to 100 km/h at the wheel; in the simulation
   the best gear keeps them at 50 to 73 km/h through the middle of a heavy
   pull (the governor caps them), and a taller final drive gains only 1
-  to 2 m. To be judged in the game with the data log (step 4 of
-  docs/plans/supersport_4500.md).
+  to 2 m. To be judged in the game with the data log.
 - **Rivals don't upgrade.** The field is drawn once a season and stays as
   it is; the player climbs through it by upgrading. Rivals buying parts
   over a career, or a field that follows the player's progress, would keep
@@ -679,9 +678,8 @@ for the big features; they are repeated at the end for completeness.
 - **Five classes on the ladder.** The tractor path's career has the
   standard 3.5 t class (one level), Sport 2.5 t, Sport 4.5 t, Supersport
   3.6 t and Supersport 4.5 t (promo and top each) so far; the classes
-  above come a class at a time (docs/career.md). The Supersport 4.5 t's
-  engine tuning and data log come next (docs/plans/supersport_4500.md);
-  then Pro Stock. Supersport 3.4 t and Limited Super Stock are left out
+  above come a class at a time (docs/career.md). Pro Stock comes
+  next. Supersport 3.4 t and Limited Super Stock are left out
   for now.
   With Pro Stock, its seasons may set `crew_advice = false`: the crew
   chief then reads the data log without saying what to try.
@@ -765,8 +763,21 @@ Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
 
 ## Engine settings (K-17 to K-19)
 
-Left out when the engine's settings were built (the Supersport plan's
-step 4):
+Left out when the engine's settings were built (the Supersport 4.5 t
+plan, closed):
+
+- **Tuning in the Supersport 3.6 t:** the engine settings come with the
+  4.5 t's garage only (the owner's choice: later).
+- **The data log in the lower classes:** only the Supersport classes'
+  tractors have a logger (the debug line offers it anywhere); the log
+  screen works without the engine's pages, so a lower class could show it
+  as a learning aid.
+- **Rivals' engine data:** the log is the player's pull only; a rival's
+  log (to compare a setting) is left out.
+- **Logs from before the settings were kept:** a pull logged or saved
+  before the log kept the settings as set (the fuel curve and water as
+  shares) carries 1 or 0 instead; shown as the pull before, or in
+  `scripts/run_summary.py`, it reads as the top end.
 
 - **The rivals and the wastegate:** the rivals set their fuel curve and
   water for distance and leave the wastegate open; a team that caps the
