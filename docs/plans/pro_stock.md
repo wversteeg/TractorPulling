@@ -12,7 +12,7 @@ two-valve diesel of about 2500 to 3000 hp, against the Supersport 4.5 t's
 rears and spins more than any class so far, so the driver's throttle,
 the weights and the wheelie bar decide more of the pull, and the sled
 runs faster than any sled so far. The data log and the engine settings
-carry over from the Supersport 4.5 t; at top level the crew chief says
+work as in the Supersport 4.5 t; at top level the crew chief says
 only what they see (`crew_advice = false`).
 
 ## The class (rules)
