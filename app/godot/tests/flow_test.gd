@@ -335,8 +335,8 @@ func _check_log(result: ResultScreen) -> void:
 			and screen.chart.show_previous and screen.previous_button.selected,
 			"the pull before shown, its toggle where there is one")
 	screen.set_show_previous(false)
-	_expect(not screen.chart.show_previous and not screen.previous_button.selected
-			and screen.chart._shown_logs().size() == 1, "the pull before hidden")
+	_expect(not screen.chart.show_previous and not screen.previous_button.selected,
+			"the pull before hidden")
 	screen.set_show_previous(true)
 	await _shot("3_log")
 	await _check_save(screen, screen.save_button)

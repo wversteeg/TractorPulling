@@ -3,9 +3,10 @@
 # (distance or time) and whether the pull before shows beside the crew
 # chief's words, "Back" to the result in the top left and the save icon
 # (the whole pull to a file, RunSave, for diagnosis) in the top right. The
-# last pull on this track is laid under it, dashed; the crew chief's reading (TractorPullRun.read_log())
-# shades the chart where they see something, and says it in words under
-# it: what to try too, at a level where they advise (the promo levels').
+# last pull on this track is laid under it, dashed; the crew chief's
+# reading (TractorPullRun.read_log()) shades the chart where they see
+# something, and says it in words under it: what to try too, at a level
+# where they advise (the promo levels').
 class_name LogScreen
 extends MenuPanel
 
@@ -102,7 +103,7 @@ func _ready() -> void:
 	set_show_previous(true)
 
 
-# A small toggle in `row`, lit while on.
+# A small toggle in `row` (its caller lights it or names its state).
 func _toggle(row: HBoxContainer) -> TouchButton:
 	var button := add_button(row, "")
 	button.custom_minimum_size = TOGGLE_SIZE
