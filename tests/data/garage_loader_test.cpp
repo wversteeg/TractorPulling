@@ -81,7 +81,7 @@ TEST(GarageLoader, ReadsWhetherTheTractorsHaveADataLogger) {
                   .find("garage.toml: garage.data_logger: must be true or false"),
               std::string::npos);
     // Shipped: the Supersport 4.5 t, the class that reads its pulls'
-    // logs (docs/plans/supersport_4500.md), and the Supersport 3.6 t below
+    // logs (docs/career.md), and the Supersport 3.6 t below
     // it; none of the classes below those.
     for (const auto& [name, logger] :
          {std::pair{"standard_3500", false}, std::pair{"sport_2500", false},

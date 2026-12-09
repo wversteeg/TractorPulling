@@ -10,7 +10,7 @@
 # value outright; each cost is from the level below, the stages dearer as
 # they go.
 #
-# The class's lesson is the engine's tuning (docs/plans/supersport_4500.md);
+# The class's lesson is the engine's tuning (docs/career.md, "Tuning the engine");
 # its garage is the Supersport 3.6 t's choices made bigger:
 # - Engine: the stock tractor's 9.0 l six, cut at 2700 rpm (torque low
 #   down: it pulls through a heavy track), or an 8.36 l six that may rev to
@@ -51,7 +51,7 @@
 
 [garage]
 start_money_eur = 44000
-# The class's lesson is reading the pulls (docs/plans/supersport_4500.md):
+# The class's lesson is reading the pulls (docs/career.md, "Tuning the engine"):
 # its tractors come with a data logger, and the game offers each pull's
 # log after it.
 data_logger = true

@@ -471,6 +471,15 @@ ETPC FS 2026, Level 3, and NTTO 2018 ch. 16:
 - The OEM clutch housing, gearbox and rear axle housings; the look of the
   farm tractor stays.
 
+#### Tuning the engine (game choice)
+
+The class's lesson is tuning the engine during an event by reading the
+pulls. Its tractors come with a data logger, so each pull's log is
+offered after it, with the crew chief's reading (U-34, U-35). The garage
+sells the settings: an adjustable fuel pump (the fuel curve), wastegate
+and water pump. The pit board's "Engine ›" sets them between pulls, with
+a dyno of the engine as set (K-19).
+
 ### 7. Pro Stock
 
 ETPC 2026, chapter 4 and chapter 12 (limits), and the June 2026 turbo
