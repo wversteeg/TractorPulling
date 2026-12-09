@@ -71,6 +71,8 @@ const MARKS := {
 var page := 0
 # Against the time instead of the distance.
 var by_time := false
+# Whether the pull before is laid under this one.
+var show_previous := true
 var _log := {}
 var _previous := {}
 var _marks: Array = []
@@ -219,10 +221,24 @@ func _index_at(across: float) -> int:
 
 func _x_range() -> Vector2:
 	var high := 1.0
-	for data: Dictionary in [_log, _previous]:
+	for data: Dictionary in _shown_logs():
 		for x in _xs(data):
 			high = maxf(high, x)
 	return Vector2(0.0, high)
+
+
+func set_show_previous(on: bool) -> void:
+	show_previous = on
+	queue_redraw()
+
+
+func has_previous() -> bool:
+	return sample_count(_previous) > 0
+
+
+# This pull's log, and the one before where it is shown.
+func _shown_logs() -> Array[Dictionary]:
+	return [_log, _previous] if show_previous else [_log]
 
 
 func _area() -> Rect2:
@@ -251,7 +267,7 @@ func _gui_input(event: InputEvent) -> void:
 # The highest value of `traces` in either data, rounded up to a tidy step.
 func _top(traces: Array) -> float:
 	var top := 1.0
-	for data: Dictionary in [_log, _previous]:
+	for data: Dictionary in _shown_logs():
 		for trace: String in traces:
 			for v in values(data, trace):
 				top = maxf(top, v)
@@ -311,7 +327,7 @@ func _draw() -> void:
 		row += 1
 	for previous in [true, false]:
 		var data: Dictionary = _previous if previous else _log
-		if sample_count(data) == 0:
+		if sample_count(data) == 0 or previous and not show_previous:
 			continue
 		var xs := _xs(data)
 		for side: Array in [left, right]:
@@ -339,7 +355,7 @@ func _draw() -> void:
 			var unit: String = TRACES[trace]["unit"]
 			names.append(String(TRACES[trace]["label"]) + (" (%s)" % unit if not unit.is_empty() else ""))
 		legend = " · ".join(names)
-		if sample_count(_previous) > 0:
+		if show_previous and has_previous():
 			legend += " · dashed: the pull before"
 	draw_string(font, Vector2(area.position.x, 20.0), legend, HORIZONTAL_ALIGNMENT_LEFT,
 			area.size.x + MARGIN_RIGHT, LEGEND_SIZE, GarageArt.TEXT)

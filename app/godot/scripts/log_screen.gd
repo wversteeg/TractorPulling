@@ -1,8 +1,9 @@
 # The pull's data log (the result's "Log", where the class's tractors have
 # a data logger): its chart (LogChart) with a button per page, the axis
-# (distance or time), "Save" (the whole pull to a file, RunSave, for
-# diagnosis) and "Back" to the result. The last pull on this track is laid
-# under it, dashed; the crew chief's reading (TractorPullRun.read_log())
+# (distance or time) and whether the pull before shows beside the crew
+# chief's words, "Back" to the result in the top left and the save icon
+# (the whole pull to a file, RunSave, for diagnosis) in the top right. The
+# last pull on this track is laid under it, dashed; the crew chief's reading (TractorPullRun.read_log())
 # shades the chart where they see something, and says it in words under
 # it: what to try too, at a level where they advise (the promo levels').
 class_name LogScreen
@@ -21,6 +22,14 @@ const NARROW_FONT_SIZE := 19
 # shown (an engine that wears, with a pump to set) the buttons narrow to fit.
 const ROW_WIDTH := 1130.0
 const ROW_GAP := 14
+# Back and the save icon in the panel's top corners, and the toggles of
+# the axis and the pull before beside the crew chief's words.
+const CORNER_INSET := Vector2(24.0, 24.0)
+const BACK_SIZE := Vector2(150.0, 64.0)
+const SAVE_SIZE := Vector2(64.0, 64.0)
+const SAVE_ICON_FONT_SIZE := 40
+const TOGGLE_SIZE := Vector2(160.0, 56.0)
+const TOGGLE_FONT_SIZE := 20
 const SAVED_SIZE := 18
 const CREW_SIZE := 19
 # What the crew chief says of each mark, and of each advice.
@@ -40,6 +49,7 @@ var chart := LogChart.new()
 var back_button: TouchButton
 var axis_button: TouchButton
 var save_button: TouchButton
+var previous_button: TouchButton
 var page_buttons: Array[TouchButton] = []
 var _title: Label
 var _saved: Label
@@ -56,8 +66,20 @@ func _ready() -> void:
 	_title = add_title("", TITLE_SIZE, "Data log")
 	chart.custom_minimum_size = Vector2(0.0, CHART_HEIGHT)
 	add_item(chart)
-	_crew = add_line(CREW_SIZE, GarageArt.TEXT)
+	var under := add_button_row()
+	under.add_theme_constant_override("separation", ROW_GAP)
+	_crew = Label.new()
+	_crew.add_theme_font_size_override("font_size", CREW_SIZE)
+	_crew.add_theme_color_override("font_color", GarageArt.TEXT)
 	_crew.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_crew.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_crew.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	under.add_child(_crew)
+	axis_button = _toggle(under)
+	axis_button.tapped.connect(func() -> void: set_by_time(not chart.by_time))
+	previous_button = _toggle(under)
+	previous_button.text = "Previous"
+	previous_button.tapped.connect(func() -> void: set_show_previous(not chart.show_previous))
 	var row := add_button_row()
 	row.add_theme_constant_override("separation", ROW_GAP)
 	_row = row
@@ -67,22 +89,41 @@ func _ready() -> void:
 		button.font_size = PAGE_FONT_SIZE
 		button.tapped.connect(show_page.bind(i))
 		page_buttons.append(button)
-	axis_button = add_button(row, "")
-	axis_button.custom_minimum_size = PAGE_BUTTON_SIZE
-	axis_button.font_size = PAGE_FONT_SIZE
-	axis_button.tapped.connect(func() -> void: set_by_time(not chart.by_time))
-	save_button = add_button(row, "Save")
-	save_button.custom_minimum_size = PAGE_BUTTON_SIZE
-	save_button.font_size = PAGE_FONT_SIZE
-	save_button.tapped.connect(func() -> void: save_requested.emit())
-	back_button = add_button(row, "Back")
-	back_button.custom_minimum_size = PAGE_BUTTON_SIZE
-	back_button.font_size = PAGE_FONT_SIZE
+	back_button = _corner_button("Back", "", BACK_SIZE, PAGE_FONT_SIZE)
+	back_button.position = CORNER_INSET
 	back_button.primary = true
 	back_button.tapped.connect(func() -> void: back_requested.emit())
+	save_button = _corner_button("", "save", SAVE_SIZE, SAVE_ICON_FONT_SIZE)
+	save_button.position = Vector2(panel_size.x - CORNER_INSET.x - SAVE_SIZE.x, CORNER_INSET.y)
+	save_button.tapped.connect(func() -> void: save_requested.emit())
 	_saved = add_line(SAVED_SIZE, GarageArt.DIM)
 	show_page(0)
 	set_by_time(false)
+	set_show_previous(true)
+
+
+# A small toggle in `row`, lit while on.
+func _toggle(row: HBoxContainer) -> TouchButton:
+	var button := add_button(row, "")
+	button.custom_minimum_size = TOGGLE_SIZE
+	button.font_size = TOGGLE_FONT_SIZE
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return button
+
+
+# A button in a corner of the panel, outside its column.
+func _corner_button(text: String, icon: String, button_size: Vector2,
+		font_size: int) -> TouchButton:
+	var button := TouchButton.new()
+	button.text = text
+	button.icon = icon
+	button.rounded = true
+	button.fires_on_release = true
+	button.font_size = font_size
+	button.custom_minimum_size = button_size
+	button.size = button_size
+	_box.get_parent().add_child(button)
+	return button
 
 
 # `title` names the pull; `data` and `previous` as LogChart.show_log();
@@ -94,6 +135,7 @@ func show_log(title: String, data: Dictionary, previous: Dictionary = {}, marks:
 	_saved.text = ""
 	_crew.text = crew_words(marks, advise)
 	chart.show_log(data, previous, marks)
+	previous_button.visible = chart.has_previous()
 	for i in page_buttons.size():
 		page_buttons[i].visible = LogChart.shown(i, data)
 	if not LogChart.shown(chart.page, data):
@@ -145,3 +187,9 @@ func show_page(index: int) -> void:
 func set_by_time(on: bool) -> void:
 	chart.set_by_time(on)
 	axis_button.text = "By time" if on else "By metre"
+
+
+# The pull before laid under this one, or hidden; the toggle lit while shown.
+func set_show_previous(on: bool) -> void:
+	chart.set_show_previous(on)
+	previous_button.selected = on
