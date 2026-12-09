@@ -317,10 +317,34 @@ func _check_log(result: ResultScreen) -> void:
 			"the crew chief's reading under the chart")
 	_expect(data.has("fuel_curve") and data.has("water") and data.has("rated_omega_rad_s"),
 			"the log has what the crew chief reads it with")
+	var tuned: Dictionary = (_pull.get("event") as TractorPullEvent).get_tuning()
+	_expect(float(data["fuel_curve"]) == float(tuned.get("fuel_curve_share", 0.0))
+			and float(data["water"]) == float(tuned.get("water_share", 0.0)),
+			"the log keeps the settings as set, not whether the engine has them: %s / %s"
+			% [data["fuel_curve"], tuned])
+	_expect(screen.back_button.get_parent() == screen.save_button.get_parent()
+			and screen.back_button.position.x < screen.save_button.position.x
+			and screen.back_button.position.y == screen.save_button.position.y
+			and screen.save_button.icon == "save" and screen.save_button.text.is_empty()
+			and not screen.page_buttons[0].get_parent().is_ancestor_of(screen.back_button),
+			"Back in the top left, the save icon in the top right, apart from the pages")
 	_tap(screen.axis_button)
 	await _frames(1)
 	_expect(screen.chart.by_time, "the log against the time")
+	_expect(screen.previous_button.visible == screen.chart.has_previous()
+			and screen.chart.show_previous and screen.previous_button.selected,
+			"the pull before shown, its toggle where there is one")
+	screen.set_show_previous(false)
+	_expect(not screen.chart.show_previous and not screen.previous_button.selected,
+			"the pull before hidden")
+	screen.set_show_previous(true)
 	await _shot("3_log")
+	# With a pull before (this one, as a stand-in): its toggle shows, lit.
+	screen.show_log("Pull · with the pull before", data, data)
+	await _frames(1)
+	_expect(screen.previous_button.visible and screen.previous_button.selected,
+			"the Previous toggle where there is a pull before")
+	await _shot("3_log_previous")
 	await _check_save(screen, screen.save_button)
 	_tap(screen.back_button)
 	await _frames(2)

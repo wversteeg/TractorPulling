@@ -1405,8 +1405,10 @@ func _show_log() -> void:
 func _keep_pull_log() -> void:
 	_pull_log = run.get_pull_log()
 	var tuning := event.get_tuning()
-	_pull_log["fuel_curve"] = float(tuning.get("fuel_curve", 0.0))
-	_pull_log["water"] = float(tuning.get("water", 0.0))
+	# The settings as shares of their ranges (the "fuel_curve" and "water"
+	# keys of the tuning only say whether the engine has them).
+	_pull_log["fuel_curve"] = float(tuning.get("fuel_curve_share", 0.0))
+	_pull_log["water"] = float(tuning.get("water_share", 0.0))
 	var key := LogStore.key(String(event.get_career().get("class_name", "")), _track_info())
 	_previous_pull_log = _logs_by_track.get(key, {})
 	if _previous_pull_log.is_empty() and not logs_dir.is_empty():
