@@ -34,9 +34,8 @@ game uses, against the Supersport 4.5 t:
 
 - **A new tractor from the class's dealer**, as every class: its own
   engine (the 8.36 l two-valve), radial tires, final drives and turbo.
-  Free weight and the hitch carry over by name (as from 3.6 t to 4.5 t);
-  the Supersport puller tires do not: too wide for the class (step 2
-  checks it).
+  Nothing carries over from the Supersport 4.5 t (step 2): every part
+  is bought again; only the money comes along.
 - **The radial tire**: a cut 650/75R32, narrower and lighter than the
   puller tire, grip building more quickly with slip but less of it at
   full spin; the farm tire's tread drawn, cut.
@@ -78,26 +77,28 @@ rebalanced and the hashes re-pinned in this PR.
 - The governor's worth (future_improvements, "The governor gives speed,
   not metres") may change with it: noted, not tuned.
 
-### 2. Core and data: class limits on the build (`rules::ClassRules`)
+### 2. Core and data: no parts carried between classes (`tp::garage`, career)
 
-The class rules check mass, PTO power, engine speed and hitch height
-only; everything else is legal because the garage only offers legal
-parts. Moving up by name now carries a part that breaks the next class
-(the 780 mm puller tires into Pro Stock). Add, as optional limits in the
-class file, what the simulation knows about the part: the rear tire's
-section width and rim, and the engine's displacement (already in
-`engine::Params::displacement_m3`). `rules::check` reports each; a part
-carried into a class where it is illegal is dropped (the dealer's stock
-part fitted instead) and the garage says so. Valves, pump elements and
-the turbo's wheel sizes are not modelled; they stay in the data's
-comments.
+The owner's rule: a new class is a new tractor with its own parts, so
+nothing carries over from one class to the next; only from a class's
+promo level to its top (the same tractor and garage, as now). Today the
+garage's upgrade levels carry by name into the next class (docs/career.md,
+"Each class's tractor is bought from its dealer"; the puller tires, free
+weight and hitch from the Supersport 3.6 t to the 4.5 t). Remove that:
+the dealer's tractor comes as stock, money is all that carries. Every
+class whose balance counted on carried parts gets its prize money set
+again so a new tractor still climbs (the Supersport 4.5 t's promo pays
+as the 3.6 t's because those parts came along), checked with the career
+simulation (`tp_pull career`); docs/career.md, its requirements (K-16 and
+the career's) and `career_names_test` change with it. No class limits on
+the build are needed for this: each garage offers only its class's legal
+parts.
 
 ### 3. Data: the cut radial tire (`data/tires/pro_stock_radial_rear.toml`)
 
 A 650/75R32 cut radial (635 mm tread, about 0.86 m rolling radius), from
 the farm tire's parameters (`supersport_farm_rear.toml`) narrower and
-cut: grip quicker with slip, less at full spin than the puller tire. A
-test that it is legal in Pro Stock and the puller tire is not. The game
+cut: grip quicker with slip, less at full spin than the puller tire. The game
 draws it with the farm tread, cut.
 
 ### 4. Data and game: the class
@@ -123,10 +124,8 @@ The stock hood and grille, the cut radials, the stack and smoke of a
 - **K-x** (step 1) The sled's drag grows with its speed as the soil it
   bulldozes is brought up to speed; at rest and at a crawl it is
   unchanged.
-- **R-x** (step 2) A class may limit the rear tires' width and rim and
-  the engine's displacement; a tractor over them may not compete, and a
-  part carried into a class where it is illegal is replaced by the
-  dealer's.
+- **K-x** (step 2) Moving up to a new class carries only the money: the
+  new tractor comes stock; promo to top keeps the tractor as it is.
 - **C-x** (step 4) Pro Stock as the career's seventh class, promo and
   top, the crew chief silent on advice at top.
 
@@ -144,5 +143,6 @@ The stock hood and grille, the cut radials, the stack and smoke of a
 ## Out of scope
 
 - Relegation (groups II and I); the NTTO's twelve-in-group-I rule.
-- Checking valves, pump elements and turbo wheel sizes.
+- Class limits on the build (tire width, displacement, valves, turbo
+  sizes): not needed while each garage sells only legal parts.
 - Limited Super Stock and Super Stock.
