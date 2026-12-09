@@ -466,6 +466,7 @@ TEST(WheelieRuns, ASupersportTractorRidesItsNoseLightWithoutSlams) {
     EXPECT_LT(held_down.up_m, 1.0) << "the front held down";
     // The weights halfway pull faster than the weights back, and the sled's
     // knives drag harder the faster it goes (P-41): the gap is about 4.7 m.
+    // Re-measure it when the sled, the tires or the class's engines change.
     constexpr double kClearly_m = 4.0;
     EXPECT_GT(good.distance_m, back.distance_m + kClearly_m);
     EXPECT_GT(good.distance_m, held_down.distance_m + kClearly_m);
