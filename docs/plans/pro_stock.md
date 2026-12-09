@@ -1,6 +1,6 @@
 # Plan: Pro Stock, the first Grand National class
 
-Status: approved; step 1 built (#191), step 2 in progress. Remove this file once it is built
+Status: approved; steps 1 (#191) and 2 (#192) built, step 3 in progress. Remove this file once it is built
 (or move what is left to `docs/future_improvements.md`).
 
 What came out differently from the plan:
@@ -63,9 +63,9 @@ game uses, against the Supersport 4.5 t:
   the data log as in the 4.5 t.
 - **The crew chief** advises at promo; at top they say only what they
   see (open question 2).
-- **The look**: the tractor keeps a stock hood and grille (a Kenney model
-  or the existing tractor's body, CC0 only), the cut radials drawn
-  narrower.
+- **The look**: a pulling tractor, not a farm one: a long, low bonnet
+  with the maker's grille, the driver low between the rear wheels in a
+  cage, small front wheels, the cut radials (step 5).
 - Pulls of about 80 to 100 m, full pulls at some events (ntto.nl 2026).
 
 ## How it is built
@@ -113,12 +113,31 @@ parts.
 
 ### 3. Data: the cut radial tire (`data/tires/pro_stock_radial_rear.toml`)
 
-A 650/75R32 cut radial (635 mm tread, about 0.86 m rolling radius), from
-the farm tire's parameters (`supersport_farm_rear.toml`) narrower and
-cut: grip quicker with slip, less at full spin than the puller tire. The game
-draws it with the farm tread, cut.
+A 650/75R32 cut radial: 650 mm wide (635 mm of tread), 0.84 m rolling
+radius (the rules' 5334 mm round), lighter than the puller tire. Its flat
+footprint and low, sharp bars bite at little slip: turning slowly it
+pulls harder than the puller tire, spun fast (15 m/s of slip and more)
+less, the more so on a loose track; narrower, it floats less on a soft
+one (`RadialTire.*`). Drawn with the cut tread for now (step 5 draws it
+as the photos show).
 
 ### 4. Data and game: the class
+
+**The tractor is built for pulling, not a farm tractor (owner).** Pro
+Stock tractors come customised, the chassis no garage part: the driver
+sits low between the rear wheels, the engine is set low, the bonnet is
+longer and wider (not higher) and the frame longer, so the centre of
+gravity sits low and the weights go as far forward as the rules let
+them. In the tractor's data: the centre of gravity about 5 to 8 cm
+lower than the Supersport 4.5 t's 1.08 m, the front weights at the
+rules' 4.0 m ahead of the rear axle (the 4.5 t's 3.8 m), the bonnet's
+mass forward and low (the centre of gravity forward, the pitch inertia
+up: the nose rises and falls more slowly, so the front is easier to
+hold floating between the ground and the wheelie bar), the wheelbase at
+the rules' 2.9 m. Less weight moves off the front for the same pull
+(hitch and centre of gravity height over the wheelbase), and each kilo
+at the front holds more.
+
 
 The class rules file, the 8.36 l two-valve engine (a game estimate:
 about 2500 hp fully built on the stock turbo, 3000 hp on the top one;
@@ -133,8 +152,15 @@ seasons, pulls of about 80 to 100 m.
 
 ### 5. Game: the look
 
-The stock hood and grille, the cut radials, the stack and smoke of a
-3000 hp engine (U-33 already scales with power). Screenshots per camera.
+As the owner's photo of a Pro Stock (ETPC) shows: a long, low, wide
+bonnet reaching well past the front axle, a weight block at its nose
+and a light at its front; the driver low between the rear wheels in a
+roll cage standing above the fenders (no cab, no upright seat); small,
+wide front wheels on a low axle under the bonnet; the cut radials,
+nearly smooth, on big polished rims; one tall stack just ahead of the
+cage, and the smoke of a 3000 hp engine (U-33 already scales with
+power). The maker's hood and grille stay (the rules keep the stock
+look). Screenshots per camera.
 
 ## Requirements to add
 
