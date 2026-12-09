@@ -1,0 +1,92 @@
+# The Pro Stock class's tractor (ETPC 2026 ch. 4 and 12; docs/career.md,
+# "7. Pro Stock"): a farm tractor's make built for pulling, no longer a
+# farm tractor. The chassis is how the class's tractors come, no garage
+# part (docs/plans/pro_stock.md): the driver sits low between the rear
+# wheels, the engine low on a longer frame, the bonnet longer and wider
+# (not higher), so the centre of gravity sits lower than the Supersport
+# 4.5 t's (tractors/supersport_4500.toml) and the weights hang as far
+# ahead as the rules let them. Within the class: 3500 kg with the driver,
+# a wheelbase of at most 2.9 m, nothing more than 4.0 m ahead of the
+# rear axle, the hitch at most 0.5 m high and at least 0.45 m behind the
+# axle; the cut radials (tires/pro_stock_radial_rear.toml).
+# The garage (garages/pro_stock.toml) builds the engine and chooses the
+# final drive.
+#
+# The parts here are the rivals' and tp_pull's: the pulling final drive.
+# The player's tractor comes with the stock final drive instead.
+
+[tractor]
+engine = "../engines/pro_stock_8l.toml"
+clutch = "../clutches/pro_stock.toml"
+driveline = "../drivelines/pro_stock_pulling.toml"
+rear_tire = "../tires/pro_stock_radial_rear.toml"
+rear_tire_count = 2
+pto_efficiency = 0.9              # crankshaft to PTO
+
+# One of the two unpowered front tires: small and wide on a low axle
+# under the bonnet.
+[tractor.front_tire]
+radius_m = 0.42
+section_width_m = 0.32
+section_height_m = 0.20
+deflection_m = 0.02
+
+[tractor.steering]
+max_angle_deg = 40.0
+
+[tractor.steering.cornering]
+stiffness_per_rad = 5.0
+limit = 0.7
+mobility_rate = 0.1
+relaxation_length_m = 0.42        # about the tire's radius
+
+[tractor.brakes]
+max_torque_nm = 10000.0            # per side, at the wheels, at full pedal
+
+# The differential, coupled as the Supersport 4.5 t's, its torques scaled
+# with the weight.
+[tractor.differential]
+coupling_nm_s_per_rad = 2900.0
+coupling_limit_nm = 4300.0
+
+# Body points are measured with the tractor level. The rear axle height is
+# the rear tire's radius.
+[tractor.chassis]
+mass_kg = 3500.0                  # with the driver and all 400 kg of weights
+wheelbase_m = 2.9                 # the class's limit
+cg_ahead_of_rear_axle_m = 0.90    # 69 % of the weight on the rear axle at rest, the weights halfway: the long bonnet's engine forward
+cg_height_m = 1.02                # 6 cm under the Supersport 4.5 t's: the driver and engine set low
+pitch_inertia_kg_m2 = 3860.0      # about the centre of gravity; m k², k ≈ 1.05 m: the mass spread along the long frame
+yaw_inertia_kg_m2 = 8260.0        # about the centre of gravity; m (l² + w²) / 12, 4.8 m by 2.3 m
+rear_track_m = 1.95
+front_track_m = 1.75
+hitch_height_m = 0.5              # the class's limit, not above the rear axle
+hitch_behind_rear_axle_m = 0.45   # the class's shortest drawbar
+hitch_min_height_m = 0.40         # a pulling hitch with holes from 0.40 m up to hitch_height_m
+protection = "roll_bar"           # no cab: a roll cage (drawn as the roll bar for now)
+# A water-cooled intercooler's tank (the garage's coolant_c), fixed just
+# behind the front weights.
+coolant_tank_ahead_of_rear_axle_m = 3.6
+
+# Weights the puller moves before a pull: from a weight carrier behind the
+# rear axle to the nose of the long frame, at the class's 4.0 m ahead of
+# the rear axle.
+[tractor.chassis.ballast]
+mass_kg = 400.0
+rear_ahead_of_rear_axle_m = -0.80  # by the hitch, within the rear tires
+front_ahead_of_rear_axle_m = 4.0
+position = 0.5
+
+[tractor.chassis.front_tires]
+stiffness_n_per_m = 500000.0
+damping_n_s_per_m = 8000.0        # about 15 % of critical in pitch
+
+# Mandatory: at least half a tire diameter behind the rear axle, its pad
+# at most 250 mm off the ground (a skid, not a wheel). Close behind the
+# smaller radial and its pad at the height limit.
+[tractor.chassis.wheelie_bar]
+behind_rear_axle_m = 0.95
+tip_height_m = 0.25
+stiffness_n_per_m = 4.3e6         # 2.0e6 × (1.4 / 0.95)², as stiff in pitch as at 1.4 m
+damping_n_s_per_m = 87000.0       # 40000 × (1.4 / 0.95)²
+rolling_resistance_coefficient = 0.35  # a steel pad sliding on the track

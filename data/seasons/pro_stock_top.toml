@@ -1,0 +1,79 @@
+# The Pro Stock class, at top (topniveau), its highest level in
+# the career (careers/tractor_path.toml): ten events, each on its own
+# track. The pullers stay the same all season.
+
+[season]
+event = "../events/pro_stock_top.toml"   # the class and this level's field
+seed = 4703                           # the field and every event's draws
+points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
+# Prize money per place at every event [EUR]: as the Supersport 4.5 t's
+# top, more than promo at every place (seasons/pro_stock_promo.toml).
+# Every place pays, the last at least half the garage's cheapest upgrade.
+prize_money_eur = [12600, 11700, 10980, 10490, 9990, 9500, 9020, 8530, 8030, 7540, 7060, 6570, 6070, 5580]
+garage = "../garages/pro_stock.toml"   # one tractor for the class's levels
+# At top the crew chief says only what they see, no advice on the
+# settings (docs/plans/pro_stock.md): the player reads the pulls alone.
+crew_advice = false
+
+[[season.events]]
+name = "Spring opener, watered start"
+# How big each event is ("small", "club" or "big": the crowd, the stands
+# and the show at a full pull) and when it is pulled ("day", "sunset" or
+# "evening", under floodlights): only how the game dresses the venue.
+size = "club"
+time = "day"
+track = "../tracks/watered_start.toml"
+
+[[season.events]]
+name = "Firm loam"
+size = "small"
+time = "day"
+track = "../tracks/firm_loam.toml"
+
+[[season.events]]
+name = "Rainy day, covered heavy clay"
+size = "small"
+time = "day"
+track = "../tracks/covered_heavy_clay.toml"
+
+[[season.events]]
+name = "Early summer, clay-sand"
+size = "club"
+time = "sunset"
+track = "../tracks/ideal_clay_sand.toml"
+
+[[season.events]]
+name = "Summer, dry hard clay"
+size = "big"
+time = "evening"
+track = "../tracks/dry_hard_clay.toml"
+
+[[season.events]]
+name = "Clay-sand"
+size = "small"
+time = "sunset"
+track = "../tracks/ideal_clay_sand.toml"
+
+[[season.events]]
+name = "Dry hard clay again"
+size = "club"
+time = "day"
+track = "../tracks/dry_hard_clay.toml"
+
+[[season.events]]
+name = "Firm loam, late summer"
+size = "big"
+time = "sunset"
+track = "../tracks/firm_loam.toml"
+
+[[season.events]]
+name = "Autumn, covered heavy clay"
+size = "club"
+time = "evening"
+track = "../tracks/covered_heavy_clay.toml"
+
+[[season.events]]
+name = "Final, clay-sand"
+size = "big"
+time = "evening"
+track = "../tracks/ideal_clay_sand.toml"

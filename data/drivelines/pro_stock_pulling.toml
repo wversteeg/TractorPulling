@@ -1,0 +1,25 @@
+# The Pro Stock tractor's driveline with the pulling final drive, for a
+# built engine (garages/pro_stock.toml, the final drive choice): about 75
+# to 115 km/h at the wheel in the pulling gears at 3600 rpm on the 0.785 m
+# radials. A Pro Stock spins its wheels faster than any class below it,
+# towards 110 km/h on a fast, dry clay. The rivals pull on it
+# (tractors/pro_stock.toml).
+# The gearbox and final drive housings are the tractor's own (ETPC 2026
+# ch. 4: the OEM clutch housing, gearbox, rear axle and final drives, the
+# planetaries kept), their gears machined: 1st and 2nd to manoeuvre, 3rd
+# to 6th close pulling gears about 13 % apart, one pulled through without
+# a shift.
+
+[driveline]
+final_drive_ratio = 10.4       # bevel gear and the hubs' planetaries together
+efficiency = 0.90              # all meshes, applied in the direction power flows
+input_inertia_kg_m2 = 0.10     # clutch disc, input shaft, countershaft
+output_inertia_kg_m2 = 4.2     # final drive and axle; wheels belong to the tires
+
+[driveline.gearbox]
+ratios = [4.0, 2.4, 1.35, 1.18, 1.03, 0.90]   # 1st and 2nd to manoeuvre, 3rd to 6th to pull
+reverse = 3.85
+
+[driveline.drag]                # churning and bearings, on the input shaft
+constant_nm = 3.5
+viscous_nm_per_1000_rpm = 1.2

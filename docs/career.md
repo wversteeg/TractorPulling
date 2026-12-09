@@ -72,9 +72,10 @@ has: the Standard 3.5 t's models cost € 1,500 to 2,500, with € 2,500 to
 start, so the cheapest leaves the € 1,000 the garage was balanced for (a
 dearer one, less: the first upgrades come a little later); the Sport
 2.5 t's € 4,000 to 6,500, the Sport 4.5 t's € 6,500 to 9,800, the
-Supersport 3.6 t's € 8,500 to 12,300 and the Supersport 4.5 t's € 14,000
+Supersport 3.6 t's € 8,500 to 12,300, the Supersport 4.5 t's € 14,000
 (its five models alike; the same rebuilt farm tractors as the 3.6 t's,
-the class's biggest), a fifth
+the class's biggest) and Pro Stock's € 12,000 (three models, drawn as the
+Supersport's until they get their own look), a fifth
 to a third of what a winning season at the level below pays, so a player
 who moves up with a fully built tractor and some money left buys one
 outright, and one who spent everything still gets the cheapest
@@ -643,6 +644,20 @@ each a season with its own field of rivals, on the class's one tractor:
   wins in the third season. The best front weight is
   where the front just floats (under 1° on average, a few degrees at
   most): 30 kg either side costs 0.2 to 1 m.
+- Pro Stock: one engine (the 8.36 l on two valves) and the cut radials,
+  as the rules allow, the final drive the only choice (the one it comes
+  with, or a taller pulling one). On 3500 kg its power spins the
+  radials, so grip is worth the most metres: cheap, the career's player
+  bought the radials' grip, the free weight and the hitch and won promo
+  events on a stock engine, so the grip stages cost the most of any
+  class's (€ 67,500 for the six). Its garage costs about € 306,000; its
+  promo pays 30 % over the Supersport 4.5 t's (€ 10,630 for a win), its
+  top as the Supersport 4.5 t's. A player coming in with about € 25,000
+  finishes promo 12th, then first; top 11th, then first fully built, and
+  first again. Built low and long, a top tractor pulls with its front
+  floating over three quarters of the pull on a track that grips, hardly
+  touching the wheelie bar. At top the crew chief says only what they
+  see (`crew_advice = false`).
 
 ## Upgrades (game choice)
 

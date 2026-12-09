@@ -675,14 +675,16 @@ for the big features; they are repeated at the end for completeness.
 - **Ballast at the centre of gravity's height.** Weights bought sit where
   the tractor's weights sit, at the height of its centre of gravity, so the
   centre of gravity moves along the tractor only.
-- **Five classes on the ladder.** The tractor path's career has the
+- **Six classes on the ladder.** The tractor path's career has the
   standard 3.5 t class (one level), Sport 2.5 t, Sport 4.5 t, Supersport
-  3.6 t and Supersport 4.5 t (promo and top each) so far; the classes
-  above come a class at a time (docs/career.md). Pro Stock comes
-  next. Supersport 3.4 t and Limited Super Stock are left out
-  for now.
-  With Pro Stock, its seasons may set `crew_advice = false`: the crew
-  chief then reads the data log without saying what to try.
+  3.6 t, Supersport 4.5 t and Pro Stock (promo and top each) so far; the
+  classes above come a class at a time (docs/career.md). Supersport
+  3.4 t and Limited Super Stock are left out for now.
+- **Pro Stock pulls no faster than the Supersport 4.5 t.** Its top
+  tractors reach about 40 km/h, held by the grip of 3500 kg on the
+  narrower radials, their wheels spinning at 95 to 110 km/h; a real Pro
+  Stock's pace is not measured here. Its sled is the Supersport 4.5 t's,
+  set by its operator for the field.
 - **Sport's engine rules are not checked.** Sport and up limit the
   engine's build (cylinders, displacement, valves, the turbo's inlet, no
   intercooler at 2500 kg), not its power; the class rules have no PTO

@@ -1,0 +1,12 @@
+# The Pro Stock tractor's clutch: a certified pulling clutch (ETPC 2026
+# ch. 4), holding about half as much again as the engine's peak torque on
+# the top turbo (engines/pro_stock_8l.toml: 5800 N·m on 4 bar, about
+# 7000 N·m on 6 bar), as the other classes' clutches do.
+
+[clutch]
+static_torque_capacity_nm = 10500.0
+kinetic_ratio = 0.8                 # sliding friction / static friction
+
+[clutch.engagement]
+pedal    = [0.0, 0.3, 0.45, 0.55, 0.7, 1.0]
+fraction = [1.0, 1.0, 0.6,  0.15, 0.0, 0.0]

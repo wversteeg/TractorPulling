@@ -14,8 +14,8 @@
 # stays open. Within a class the tractor goes from promo to top as it is;
 # a new class is a new tractor, and only the money carries over.
 #
-# Standard 3.5 t, Sport 2.5 t, Sport 4.5 t, Supersport 3.6 t and
-# Supersport 4.5 t so far. Supersport 3.4 t, Pro Stock, Limited Super
+# Standard 3.5 t, Sport 2.5 t, Sport 4.5 t, Supersport 3.6 t,
+# Supersport 4.5 t and Pro Stock so far. Supersport 3.4 t, Limited Super
 # Stock and Super Stock follow, a class at a time, each with its NTTO and
 # ETPC rules (3.4 t to be slotted in before 3.6 t).
 
@@ -54,4 +54,11 @@ name = "Supersport 4.5 t"
 levels = [
     { name = "Promo", season = "../seasons/supersport_4500_promo.toml" },
     { name = "Top", season = "../seasons/supersport_4500_top.toml" },
+]
+
+[[career.classes]]
+name = "Pro Stock"
+levels = [
+    { name = "Promo", season = "../seasons/pro_stock_promo.toml" },
+    { name = "Top", season = "../seasons/pro_stock_top.toml" },
 ]

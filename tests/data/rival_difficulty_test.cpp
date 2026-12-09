@@ -430,15 +430,38 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersport45TractorWinsAtTop) {
                  kSupersportGears);
 }
 
+// The Pro Stock class's two levels, as the Supersport 4.5 t's: its own
+// tractor and garage (the final drive chosen for the day), all on cut
+// radials. A new tractor is at the back of promo, half its garage
+// mid-field and about 70 % in the top three; at top 60 % is at the back,
+// about 75 % in the low to middle range, and a nearly or fully built
+// tractor wins.
+TEST(RivalDifficulty, ANewProStockTractorIsAtTheBackOfPromoAndSeventyPercentIsInTheTopThree) {
+    expect_level("pro_stock_promo.toml",
+                 {{.share = 0.0, .places = {.best = 8, .worst = 14}},
+                  {.share = 0.5, .places = {.best = 1, .worst = 10}},
+                  {.share = 0.7, .places = {.best = 1, .worst = 3}}},
+                 kSupersportGears);
+}
+
+TEST(RivalDifficulty, OnlyANearlyFullyBuiltProStockTractorWinsAtTop) {
+    expect_level("pro_stock_top.toml",
+                 {{.share = 0.6, .places = {.best = 7, .worst = 15}},
+                  {.share = 0.75, .places = {.best = 2, .worst = 14}},
+                  {.share = 0.9, .places = {.best = 1, .worst = 2}},
+                  {.share = 1.0, .places = {.best = 1, .worst = 2}}},
+                 kSupersportGears);
+}
+
 // A new tractor is at the back, but it pulls: on every track of its class's
 // first season, in its best gear, it gets the 15 t sled well going. (On
 // its farm drawbar and worn tires a new standard tractor once could not
 // move it at all; the class's sled starts its box at the back for that.)
 TEST(RivalDifficulty, ANewTractorGetsTheSledGoingOnEveryTrack) {
     constexpr double kWellGoing_m = 40.0;
-    for (const char* file :
-         {"standard_3500.toml", "club_season.toml", "sport_2500_promo.toml",
-          "sport_4500_promo.toml", "supersport_3600_promo.toml", "supersport_4500_promo.toml"}) {
+    for (const char* file : {"standard_3500.toml", "club_season.toml", "sport_2500_promo.toml",
+                             "sport_4500_promo.toml", "supersport_3600_promo.toml",
+                             "supersport_4500_promo.toml", "pro_stock_promo.toml"}) {
         const data::SeasonDefinition d = season_named(file);
         const data::EventDefinition& e = d.event;
         const std::optional<vehicle::Params> fresh = garage::equipped(
