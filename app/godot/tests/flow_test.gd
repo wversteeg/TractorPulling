@@ -339,6 +339,12 @@ func _check_log(result: ResultScreen) -> void:
 			"the pull before hidden")
 	screen.set_show_previous(true)
 	await _shot("3_log")
+	# With a pull before (this one, as a stand-in): its toggle shows, lit.
+	screen.show_log("Pull · with the pull before", data, data)
+	await _frames(1)
+	_expect(screen.previous_button.visible and screen.previous_button.selected,
+			"the Previous toggle where there is a pull before")
+	await _shot("3_log_previous")
 	await _check_save(screen, screen.save_button)
 	_tap(screen.back_button)
 	await _frames(2)
