@@ -271,3 +271,21 @@ name = "Steel grey"
 paint = "#9aa0a6"
 trim = "#1c1c1e"
 rims = "#b3241c"
+
+[[garage.dealer.paints]]
+name = "Night black"
+paint = "#121214"
+trim = "#e0aa2a"
+rims = "#e0aa2a"
+
+[[garage.dealer.paints]]
+name = "Snow white"
+paint = "#f0efe9"
+trim = "#b3241c"
+rims = "#b3241c"
+
+[[garage.dealer.paints]]
+name = "Royal purple"
+paint = "#5c1a6e"
+trim = "#f2f0e8"
+rims = "#d8d8dc"

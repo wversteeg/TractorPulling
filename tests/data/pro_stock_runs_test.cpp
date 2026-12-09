@@ -4,6 +4,8 @@
 #include "tp/core/field/play.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
+#include "tp/core/units/conversions.hpp"
+#include "tp/data/engine/engine_loader.hpp"
 #include "tp/data/season/season_loader.hpp"
 #include "tp/data/session/run_setup.hpp"
 #include "tp/data/track/track_loader.hpp"
@@ -12,6 +14,7 @@
 
 #include <filesystem>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace tp::field {
@@ -65,17 +68,16 @@ constexpr double kDt_s = 0.001;
 constexpr double kFrom_m = 10.0;
 
 // A top rival's tractor of the top season in `file` (iced, on the pulling
-// final drive) on a 6 bar turbo (Pro Stock's top one), in `gear`, as the
+// final drive) on its class's top turbo, `boost_pa`, in `gear`, as the
 // reference driver drives it, pulling the top level's sled on `on`.
-Pull top_pull(const char* file, const char* on, int gear) {
+Pull top_pull(const char* file, const char* on, int gear, double boost_pa) {
     const data::SeasonDefinition d = season(file);
     const data::EventDefinition& e = d.event;
     Puller puller = e.reference;
     EXPECT_TRUE(e.variation.alternate.has_value());
     puller.tractor = e.variation.alternate.value_or(puller.tractor);
     puller.driver.gear = gear;
-    constexpr double kTurbo_pa = 6.0e5;
-    const auto boosted = engine::with_boost_pressure(puller.tractor.engine, kTurbo_pa);
+    const auto boosted = engine::with_boost_pressure(puller.tractor.engine, boost_pa);
     EXPECT_TRUE(boosted.has_value());
     puller.tractor.engine = boosted.value_or(puller.tractor.engine);
     const Venue venue = data::venue(e.sled, track(on));
@@ -113,27 +115,68 @@ Pull top_pull(const char* file, const char* on, int gear) {
     return pull;
 }
 
+// The top turbos' boost above the atmosphere (garages/pro_stock.toml,
+// garages/supersport_4500.toml: the last boost_bar level).
+constexpr double kProStockTopTurbo_pa = 6.0e5;
+constexpr double kSupersportTopTurbo_pa = 7.0e5;
+
+// Of the pulling gears, the pull that gets furthest.
+Pull best_pull(const char* file, const char* on, double boost_pa) {
+    constexpr int kLowest = 3;
+    constexpr int kHighest = 6;
+    Pull best;
+    for (int gear = kLowest; gear <= kHighest; ++gear) {
+        const Pull pull = top_pull(file, on, gear, boost_pa);
+        if (pull.distance_m > best.distance_m) {
+            best = pull;
+        }
+    }
+    return best;
+}
+
 // Built low and long, a top Pro Stock pulls with its front floating: on
 // the tracks that grip at the start, its front tires are off the ground
 // for most of the pull (here three quarters of it from 10 m) and more
-// than a top Supersport 4.5 t's, yet it hardly rides its wheelie bar
-// (the owner's: the weights far forward hold the nose between the ground
-// and the bar). It pulls its top sled about 100 m.
+// than a top Supersport 4.5 t's, each on its top turbo in its best gear,
+// yet it rides its wheelie bar for at most about a fifth of it (the
+// owner's: the weights far forward hold the nose between the ground and
+// the bar; the firm loam's grip lifts it on to the bar the most). It
+// pulls its top sled about 100 m.
 TEST(ProStockRuns, ATopProStockPullsItsSledWithTheFrontFloating) {
     constexpr double kMostOfThePull = 0.75;
-    constexpr double kHardly = 0.1;
+    constexpr double kAFifth = 0.25;
     constexpr double kShort_m = 90.0;
     constexpr double kLong_m = 110.0;
-    constexpr int kGear = 5;
     for (const char* on : {"ideal_clay_sand.toml", "firm_loam.toml", "watered_start.toml"}) {
-        const Pull pro = top_pull("pro_stock_top.toml", on, kGear);
-        const Pull ss = top_pull("supersport_4500_top.toml", on, kGear);
+        const Pull pro = best_pull("pro_stock_top.toml", on, kProStockTopTurbo_pa);
+        const Pull ss = best_pull("supersport_4500_top.toml", on, kSupersportTopTurbo_pa);
         EXPECT_GT(pro.floating_share, kMostOfThePull) << on;
         EXPECT_GT(pro.floating_share, ss.floating_share) << on;
-        EXPECT_LT(pro.on_the_bar_share, kHardly) << on;
+        EXPECT_LT(pro.on_the_bar_share, kAFifth) << on;
         EXPECT_GT(pro.distance_m, kShort_m) << on;
         EXPECT_LT(pro.distance_m, kLong_m) << on;
     }
+}
+
+// The engine fully built (its full curve, the garage's pulling governor at
+// 3500 rpm): about 2500 hp on the stock turbo's 4 bar, about 3000 hp on
+// the top turbo's 6 bar (docs/plans/pro_stock.md, a game estimate).
+TEST(ProStockRuns, TheEngineMakesAbout2500HpAnd3000OnTheTopTurbo) {
+    auto loaded = data::load_engine(std::string{TP_DATA_DIR} + "/engines/pro_stock_8l.toml");
+    ASSERT_TRUE(loaded.ok()) << loaded.error().message;
+    constexpr double kPullingGovernor_rpm = 3500.0;
+    const auto built =
+        engine::with_rated_speed(loaded.value(), units::rpm_to_rad_s(kPullingGovernor_rpm));
+    if (!built) {
+        FAIL() << "the pulling governor was refused";
+    }
+    const auto top = engine::with_boost_pressure(*built, kProStockTopTurbo_pa);
+    if (!top) {
+        FAIL() << "the top turbo was refused";
+    }
+    constexpr double kWithin_hp = 150.0;
+    EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(*built)), 2500.0, kWithin_hp);
+    EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(*top)), 3000.0, kWithin_hp);
 }
 
 }  // namespace

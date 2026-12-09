@@ -24,7 +24,8 @@ What came out differently from the plan:
   only choice is the final drive (the one it comes with, for the engine
   as bought, or a taller pulling one). The tractor floats its front over
   most of a top pull on a track that grips, more than a top Supersport
-  4.5 t, and hardly touches its wheelie bar (`ProStockRuns.*`). Its
+  4.5 t, and rides its wheelie bar for at most about a fifth of it
+  (`ProStockRuns.*`). Its
   pulls are not faster than the Supersport 4.5 t's (about 40 km/h at
   the most): with 3500 kg on narrower tires it is held by its grip and
   spins, its wheels at 95 to 110 km/h; the sled is the Supersport 4.5

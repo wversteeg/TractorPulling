@@ -73,7 +73,7 @@ coolant_tank_ahead_of_rear_axle_m = 3.6
 # the rear axle.
 [tractor.chassis.ballast]
 mass_kg = 400.0
-rear_ahead_of_rear_axle_m = -0.80  # by the hitch, within the rear tires
+rear_ahead_of_rear_axle_m = -0.80  # behind the hitch, within the rear tires' 0.845 m unloaded radius (none beyond the rear tires)
 front_ahead_of_rear_axle_m = 4.0
 position = 0.5
 

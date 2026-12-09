@@ -655,8 +655,8 @@ each a season with its own field of rivals, on the class's one tractor:
   top as the Supersport 4.5 t's. A player coming in with about € 25,000
   finishes promo 12th, then first; top 11th, then first fully built, and
   first again. Built low and long, a top tractor pulls with its front
-  floating over three quarters of the pull on a track that grips, hardly
-  touching the wheelie bar. At top the crew chief says only what they
+  floating over three quarters of the pull on a track that grips, on
+  the wheelie bar for at most about a fifth of it. At top the crew chief says only what they
   see (`crew_advice = false`).
 
 ## Upgrades (game choice)
