@@ -126,11 +126,11 @@ for the big features; they are repeated at the end for completeness.
 - **The push-down is drawn larger than it is.** The game lifts the sled's
   rear wheels 15 cm with the push-down fully set, so that it shows from
   the tractor; a real sled lifts them a few centimetres.
-- **Speed-dependent pan resistance.** The pan's drag does not depend on speed.
-  Right for the stock classes, which crawl because they lack the power to run
-  fast; faster classes may need the pan to plough harder with speed. A
-  fully built Sport 2.5 t tractor already pulls its sled at about 17 km/h
-  in 7th; left out until pulls in the heavier classes look wrong.
+- **Only the knives' drag grows with speed.** The knives throw the soil
+  they cut up to the sled's speed (P-41); the pan's own ploughing and the
+  berm do not depend on speed. The pan's front bulldozing the track's
+  loose top layer would add a little more, as the square of the speed; it
+  needs the depth of soil it moves, which the pan model does not have.
 - **Sled pitch.** The sled shares its weight between wheels and pan
   quasi-statically; it does not pitch or bounce.
 

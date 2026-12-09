@@ -133,7 +133,9 @@ inline constexpr double kPanHalfWidth_m = 1.0;
 ///   μ = μ_pan (1 + plough · p / CI)
 ///
 /// with CI the soil's cone index. Knives under the pan cut grooves on top
-/// of that. The rear wheels roll as towed tires (Brixius), sinking further
+/// of that, and throw the soil they cut up to the sled's speed: the one
+/// drag that grows with speed (as its square), so a fast tractor pays for
+/// its speed. The rear wheels roll as towed tires (Brixius), sinking further
 /// into softer ground.
 ///
 /// Sideways the sled is a trailer on the chain: it moves and turns (yaws)
@@ -390,11 +392,14 @@ struct Loads {
     double pan_friction = 0.0;
     /// All knives' cutting force [N].
     double knives_n = 0.0;
+    /// Throwing the soil the knives cut out of their grooves up to the
+    /// sled's speed: grows with its square, nothing at rest [N].
+    double knives_throwing_n = 0.0;
     /// Pushing the berm [N].
     double berm_n = 0.0;
-    /// Pan friction, knives, the berm and wheel rolling resistance, at rest
-    /// Params::breakaway_ratio times that; it holds the sled at rest but
-    /// never pushes it back [N].
+    /// Pan friction, knives (cutting and throwing), the berm and wheel
+    /// rolling resistance, at rest Params::breakaway_ratio times that; it holds the sled at rest
+    /// but never pushes it back [N].
     double resistance_n = 0.0;
 };
 

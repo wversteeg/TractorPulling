@@ -1,7 +1,17 @@
 # Plan: Pro Stock, the first Grand National class
 
-Status: proposed, waiting for the owner's approval. Remove this file once
-it is built (or move what is left to `docs/future_improvements.md`).
+Status: approved; step 1 in progress. Remove this file once it is built
+(or move what is left to `docs/future_improvements.md`).
+
+What came out differently from the plan:
+
+- Step 1: the drag that grows with speed is the knives' (the soil they cut
+  out of their grooves thrown up to the sled's speed, ρ A v², A the
+  grooves' cross-section), not the pan's front: the knives' grooves are
+  in the data already, the depth of soil the pan's front moves is not, so
+  no new sled parameter. The stock and Sport classes' sleds carry few
+  knives and change by centimetres to half a metre; the Supersport sleds,
+  with their push-down's knives, by a few metres.
 
 ## Why
 

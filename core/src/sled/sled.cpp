@@ -336,10 +336,22 @@ constexpr double kKnifeCutting = 0.2;
 // stops growing with strength [Pa].
 constexpr double kKnifeFullDepthStrength_pa = 2.0e6;
 
+double groove_area_m2(const Knives& knives) noexcept {
+    return knives.count * knives.width_m * knives.depth_m;
+}
+
 double knives_n(const Knives& knives, const soil::Surface& surface) noexcept {
     const double strength_pa = std::min(surface.cone_index_pa, kKnifeFullDepthStrength_pa);
-    return kKnifeCutting * strength_pa * knives.count * knives.width_m * knives.depth_m;
+    return kKnifeCutting * strength_pa * groove_area_m2(knives);
 }
+
+// The soil a knife cuts out of its groove leaves the blade at about the
+// sled's speed, thrown up and aside: a momentum flux the sled pays on top
+// of the cutting, F = ρ A v² (A the grooves' cross-section, ρ the track's
+// bulk density in place). A crawling sled hardly feels it; at 10 m/s the
+// Supersport sleds' grooves cost about 15 kN. Tillage tines show the same
+// draft rising with the square of the speed.
+constexpr double kGrooveSoilDensity_kg_m3 = 1600.0;
 
 // Where the box is after `distance_m` of sled travel [m ahead of the wheels].
 double box_ahead_m(const Params& params, double distance_m) noexcept {
@@ -460,9 +472,16 @@ Loads loads(const Params& params, const State& state, const HookForce& hook,
                                     pushdown * knives_n(params.pushdown_knives, ground.pan)) *
                                        ground.pan.drag_scale
                                  : 0.0;
+    const double speed_m_s = std::max(state.velocity_m_s, 0.0);
+    const double throwing_n = shared.pan_n > 0.0
+                                  ? kGrooveSoilDensity_kg_m3 *
+                                        (back_down * groove_area_m2(params.knives) +
+                                         pushdown * groove_area_m2(params.pushdown_knives)) *
+                                        speed_m_s * speed_m_s
+                                  : 0.0;
     const double berm_n = params.berm.friction_coefficient * state.berm_kg * kStandardGravity_m_s2;
     const double moving_n =
-        (friction * shared.pan_n) + cutting_n + berm_n + (rolling * shared.wheels_n);
+        (friction * shared.pan_n) + cutting_n + throwing_n + berm_n + (rolling * shared.wheels_n);
     return {
         .pan_n = shared.pan_n,
         .wheels_n = shared.wheels_n,
@@ -473,6 +492,7 @@ Loads loads(const Params& params, const State& state, const HookForce& hook,
         .pan_back_up = params.pan_held_share > 0.0 ? 1.0 - back_down : 0.0,
         .pan_friction = friction,
         .knives_n = cutting_n,
+        .knives_throwing_n = throwing_n,
         .berm_n = berm_n,
         .resistance_n = state.velocity_m_s > 0.0 ? moving_n : params.breakaway_ratio * moving_n};
 }
