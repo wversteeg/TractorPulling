@@ -208,6 +208,10 @@ constexpr double kShows_m = 1.5;
 // weights, so which of two such places comes out ahead is the luck of the
 // spot, not the setup.
 constexpr double kAsGood_m = 0.5;
+// A place between two as good as the best may dip this far below the best
+// and still count as one stretch: a little more than kAsGood_m, as a pull's
+// luck of the spot can put one place either side of it [m].
+constexpr double kDip_m = 0.6;
 
 // How far the tractor gets with the weights at each of nine places, from
 // all back to all forward (an eighth of the range apart), on a sled heavy
@@ -259,7 +263,7 @@ public:
     [[nodiscard]] bool as_good_is_one_stretch() const {
         for (int i = 0; i < kPlaces; ++i) {
             if (place(i) > as_good(true) && place(i) < as_good(false) &&
-                reach_m_.at(static_cast<std::size_t>(i)) < best_m() - kAsGood_m) {
+                reach_m_.at(static_cast<std::size_t>(i)) < best_m() - kDip_m) {
                 return false;
             }
         }
