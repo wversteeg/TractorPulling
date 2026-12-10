@@ -207,7 +207,8 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
 }
 
 // Each bar more on the pit board wears the engine more: a 6 bar top pull
-// about 2 to 3.5 % of its life, a 7 bar one clearly more (P-38); the
+// about 4 to 7 % of its life (owner: about 5 % a pull), a 7 bar one
+// clearly more (P-38); the
 // extra bar comes from the boost (the ice water
 // keeps the charge air below its limit, and the revs stay where the pulling
 // governor holds them).
@@ -221,8 +222,8 @@ TEST(SupersportRuns, MoreBoostWearsTheEngineMore) {
     const TopPull seven = top_pull("ideal_clay_sand.toml", 6, 7.0e5);
     const double six_wear = engine::wear_of(wears, six.stress);
     const double seven_wear = engine::wear_of(wears, seven.stress);
-    EXPECT_GT(six_wear, 0.02);
-    EXPECT_LT(six_wear, 0.035);
+    EXPECT_GT(six_wear, 0.04);
+    EXPECT_LT(six_wear, 0.07);
     EXPECT_GT(seven_wear, six_wear * 1.3);
     EXPECT_GT(seven.stress.boost_bar_s, six.stress.boost_bar_s);
     EXPECT_GE(seven.stress.heat_k_s, six.stress.heat_k_s);

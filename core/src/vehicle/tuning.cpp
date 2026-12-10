@@ -51,6 +51,10 @@ engine::Params tuned_engine(const engine::Params& params, const Tuning& tuning) 
     if (out.charge_air && tuning.water > 0.0) {
         out.charge_air->water_kg_s = water_flow_kg_s(params, tuning.water);
     }
+    // The map last, on the curve as tilted.
+    if (std::optional<engine::Params> mapped = engine::with_map(out, tuning.map)) {
+        out = *mapped;
+    }
     return out;
 }
 

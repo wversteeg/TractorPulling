@@ -230,6 +230,16 @@ public:
     }
     /// The pulls pulled so far, test pulls and re-pulls included.
     [[nodiscard]] int pulls_done() const noexcept { return completed_; }
+    /// The pulls `puller` may yet pull, looking one pull-off round ahead:
+    /// those queued for them (a pull, a re-pull), a re-pull their decision
+    /// due may ask for, in the main round one in the pull-off while they
+    /// may still make it (not pulled yet, or a pull from
+    /// qualifying_below_line_m short of the line on and not disqualified;
+    /// a guest by the same reckoning, though guests_in_the_pull_off is
+    /// stricter), and in a pull-off one more round while this one may
+    /// repeat for them (pulled to the pull-off line, or still to pull in
+    /// it, and rounds left); 0 outside the field.
+    [[nodiscard]] int pulls_ahead(int puller) const noexcept;
     /// The standings so far, best first.
     [[nodiscard]] std::span<const Standing> standings() noexcept;
 

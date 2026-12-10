@@ -74,6 +74,8 @@ skinparam classAttributeIconSize 0
       +turbo_torque_gain_per_bar
       +turbo_spool_omega_per_bar_rad_s
       +turbo_lag_s_per_bar
+      +settings : SettingRanges
+      +map : the custom map as set, 0 to 1
       +cylinders : int, for the sound
       +charge_air : optional<ChargeAir>
       +durability : optional<Durability>
@@ -90,16 +92,25 @@ skinparam classAttributeIconSize 0
       +tank_water_kg, core_heat_capacity_j_per_k
       +water_cooled_effectiveness
     }
+    class SettingRanges <<struct>> {
+      +fuel_curve_tilt, wastegate_range
+      +water_max_kg_s
+      +map_torque_gain : the sharpest map's
+    }
     class Durability <<struct>> {
       +wear_per_full_load_s
       +rev_limit_rad_s, wear_per_rev_share_s
       +boost_limit_pa, wear_per_bar_s
       +heat_limit_k, wear_per_k_s
       +break_per_wear
+      +map_wear_gain, map_break_per_wear
+      +typical_pull_wear : for the risk shown
+      +typical_boost_s : for the risk shown
     }
     class Stress <<struct>> {
       +full_load_s, rev_share_s : double
       +boost_bar_s, heat_k_s : double
+      +map : double
     }
     enum Breakage {
       kNone
@@ -111,7 +122,9 @@ skinparam classAttributeIconSize 0
     class "wear functions" as WearFns <<free functions>> {
       +add_stress(Stress&, const Params&, const State&, const Output&, dt_s)
       +wear_of(const Durability&, const Stress&) : double
-      +break_chance(const Durability&, wear_before, pull_wear) : double
+      +break_chance(const Durability&, wear_before, pull_wear, map = 0) : double
+      +typical_pull_wear(const Durability&, boost_pa, map) : double
+      +estimated_break_chance(const Durability&, wear_before, boost_pa, map, pulls) : double
       +weakest(const Durability&, const Stress&) : Breakage
       +breaks(const Durability&, wear_before, const Stress&, draw) : Breakage
       +valid(const Durability&) : bool
@@ -150,6 +163,8 @@ skinparam classAttributeIconSize 0
       +with_torque_scale(const Params&, scale) : optional<Params>
       +with_rated_speed(const Params&, rated_omega_rad_s) : optional<Params>
       +with_boost_pressure(const Params&, pressure_pa) : optional<Params>
+      +with_map(const Params&, map) : optional<Params>
+      +capped_full_boost_pa(const Params&) : double
       +charge_air_at(const ChargeAir&, pressure_ratio, core_k) : ChargeAirAt
       +initial_state(const Params&) : State
       +max_net_power_w(const Params&) : double
@@ -168,6 +183,7 @@ skinparam classAttributeIconSize 0
     Params *-- ChargeAir
     Params *-- Durability
     WearFns ..> Stress
+    Params *-- SettingRanges
     WearFns ..> Breakage
     WearFns ..> Durability
     EngineFns ..> ChargeAirAt

@@ -2,6 +2,7 @@
 
 #include "tp/core/crew/crew.hpp"
 #include "tp/core/engine/engine.hpp"
+#include "tp/core/engine/wear.hpp"
 #include "tp/core/field/play.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/sled/sled.hpp"
@@ -102,6 +103,8 @@ const char* part_name(garage::Part part) {
             return "wastegate_range";
         case garage::Part::kWaterPump:
             return "water_max_kg_s";
+        case garage::Part::kMap:
+            return "map_torque_gain";
     }
     return "";
 }
@@ -603,7 +606,8 @@ godot::String TractorPullEvent::resume_season(const godot::String& season_path,
     }
     set_tuning(saved.tuning.ballast_position, saved.tuning.rear_tire_pressure_bar,
                saved.tuning.hitch_height_m);
-    set_engine_tuning(saved.tuning.fuel_curve, saved.tuning.wastegate, saved.tuning.water);
+    set_engine_tuning(saved.tuning.fuel_curve, saved.tuning.wastegate, saved.tuning.water,
+                      saved.tuning.map);
     return {};
 }
 
@@ -794,9 +798,25 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
     out["own_water_g_s"] =
         tractor.engine.charge_air ? tractor.engine.charge_air->water_kg_s * kGramsPerKilogram : 0.0;
     out["max_water_g_s"] = ranges.water_max_kg_s * kGramsPerKilogram;
+    // The custom map: the torque it adds at the setting, and the chance
+    // the event's typical pulls break the engine from its wear now, soft
+    // and as set (engine::estimated_break_chance) at the boost as set, so
+    // the screen shows the risk.
+    out["map"] = ranges.map_torque_gain > 0.0;
+    out["map_share"] = tuning_.map;
+    out["map_torque_gain"] = ranges.map_torque_gain;
+    out["map_gain_share"] = set.engine.map * ranges.map_torque_gain;
+    const engine::Durability durability = tractor.engine.durability.value_or(engine::Durability{});
+    const double wear = player_engine_wear();
+    const double boost_pa = engine::capped_full_boost_pa(set.engine);
+    const int pulls = player_pulls_left();
+    out["break_chance_soft"] =
+        engine::estimated_break_chance(durability, wear, boost_pa, 0.0, pulls);
+    out["break_chance"] =
+        engine::estimated_break_chance(durability, wear, boost_pa, set.engine.map, pulls);
     // The engine card's dyno: as it comes, and as set.
     if (ranges.fuel_curve_tilt > 0.0 || ranges.wastegate_range > 0.0 ||
-        ranges.water_max_kg_s > 0.0) {
+        ranges.water_max_kg_s > 0.0 || ranges.map_torque_gain > 0.0) {
         godot::Dictionary engine_dyno;
         engine_dyno["as_built"] = dyno(tractor.engine);
         engine_dyno["set"] = dyno(set.engine);
@@ -812,9 +832,10 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
     return out;
 }
 
-void TractorPullEvent::set_engine_tuning(double fuel_curve, double wastegate, double water) {
+void TractorPullEvent::set_engine_tuning(double fuel_curve, double wastegate, double water,
+                                         double map) {
     if (!season_ || !std::isfinite(fuel_curve) || !std::isfinite(wastegate) ||
-        !std::isfinite(water)) {
+        !std::isfinite(water) || !std::isfinite(map)) {
         return;
     }
     // Kept whatever the engine has, so a part bought later starts from the
@@ -822,6 +843,7 @@ void TractorPullEvent::set_engine_tuning(double fuel_curve, double wastegate, do
     tuning_.fuel_curve = std::clamp(fuel_curve, -1.0, 1.0);
     tuning_.wastegate = std::clamp(wastegate, 0.0, 1.0);
     tuning_.water = std::clamp(water, 0.0, 1.0);
+    tuning_.map = std::clamp(map, 0.0, 1.0);
 }
 
 void TractorPullEvent::set_tuning(double ballast_position, double pressure_bar, double hitch_m) {
@@ -1288,6 +1310,15 @@ void TractorPullEvent::keep_player_wear() {
     assert(kept);
 }
 
+int TractorPullEvent::player_pulls_left() const {
+    // Between events: the next event's pull and a place in its pull-off.
+    constexpr int kEventPulls = 2;
+    if (!season_ || season_->between_events() || season_->event() == nullptr) {
+        return kEventPulls;
+    }
+    return season_->event()->pulls_ahead(field::LiveSeason::kPlayer);
+}
+
 double TractorPullEvent::player_engine_wear() const {
     if (!season_ || !definition_ || !career_) {
         return 0.0;
@@ -1664,8 +1695,8 @@ void TractorPullEvent::_bind_methods() {
                          &TractorPullEvent::get_practice_sled, DEFVAL(godot::String()));
     ClassDB::bind_method(D_METHOD("set_practice_sled", "steps"),
                          &TractorPullEvent::set_practice_sled);
-    ClassDB::bind_method(D_METHOD("set_engine_tuning", "fuel_curve", "wastegate", "water"),
-                         &TractorPullEvent::set_engine_tuning);
+    ClassDB::bind_method(D_METHOD("set_engine_tuning", "fuel_curve", "wastegate", "water", "map"),
+                         &TractorPullEvent::set_engine_tuning, DEFVAL(0.0));
     ClassDB::bind_method(D_METHOD("set_tuning", "ballast_position", "pressure_bar", "hitch_m"),
                          &TractorPullEvent::set_tuning, DEFVAL(0.0));
 }

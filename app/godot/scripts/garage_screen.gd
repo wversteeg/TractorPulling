@@ -59,6 +59,9 @@ const PIN_AT := {
 	"fuel_curve_tilt": Vector2(40, 75),
 	"wastegate_range": Vector2(40, 560),
 	"water_max_kg_s": Vector2(570, 560),
+	# The Pro Stock's engine map, where the governor's pin goes: no class
+	# has both, a Pro Stock has no governor.
+	"map_torque_gain": Vector2(875, 170),
 }
 const SKETCH_RECT := Rect2(150, 250, 830, 340)
 # What each part does, for its screen when there is no dyno to show.
@@ -74,6 +77,7 @@ const ABOUT := {
 	"fuel_curve_tilt": "An adjustable fuel pump: on the pit board, tilt the torque to the low end for a heavy track or to the top end for a fast one.",
 	"wastegate_range": "An adjustable wastegate: on the pit board, cap the boost to save the engine, at a cost in power.",
 	"water_max_kg_s": "An adjustable water pump: on the pit board, set the water into the charge air. The right flow cools it; too much drowns the engine.",
+	"map_torque_gain": "Custom map tuning: on the pit board, set the engine's map sharper for more power, at a price: far more wear and a real risk of breaking it. The pit board shows the risk before each pull.",
 }
 
 # For the engine's dyno charts; without it the part screens show text only.

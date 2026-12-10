@@ -43,7 +43,7 @@ class_name SetupScreen
 extends Control
 
 signal tuning_changed(ballast_position: float, pressure_bar: float, hitch_m: float)
-signal engine_changed(fuel_curve: float, wastegate: float, water: float)
+signal engine_changed(fuel_curve: float, wastegate: float, water: float, map: float)
 signal start_changed(y_m: float)
 # A practice pull's sled, this many of the operator's steps from as set.
 signal sled_changed(steps: int)
@@ -87,6 +87,13 @@ const WASTEGATE_STEP_BAR := 0.1
 const WATER_STEP_G_S := 1.0
 # A slider's step where the range is not known, of its share.
 const SHARE_STEP := 0.05
+# The custom map moves in steps of this much more torque [%].
+const MAP_STEP_PCT := 1.0
+# The engine card's rows: the first's top, each row's height and the
+# space from one to the next.
+const ENGINE_ROWS_FROM := 50.0
+const ENGINE_ROW_HEIGHT := 120.0
+const ENGINE_ROW_PITCH := 126.0
 # The track card's scales: grip (the surface's grip factor) and firmness
 # (the cone index, on a log scale) [kPa].
 const GRIP_LOW := 0.7
@@ -149,6 +156,7 @@ var _engine_words: Label
 var fuel_curve_slider := TouchSlider.new()
 var wastegate_slider := TouchSlider.new()
 var water_slider := TouchSlider.new()
+var map_slider := TouchSlider.new()
 var engine_button: TouchButton
 var _engine_card: Panel
 var _dyno := DynoChart.new()
@@ -162,7 +170,10 @@ var _view: Panel
 var _fuel_curve: Label
 var _wastegate: Label
 var _water: Label
-var _sent_engine := Vector3(INF, INF, INF)
+var _map: Label
+# Under the map's slider: the chance of breaking the engine this event.
+var _map_risk: Label
+var _sent_engine := Vector4(INF, INF, INF, INF)
 # The engine sliders' steps, of their shares (engine_steps()).
 var _engine_steps := Vector3(SHARE_STEP, SHARE_STEP, SHARE_STEP)
 
@@ -371,6 +382,8 @@ func show_values(tuning: Dictionary) -> void:
 	_fuel_curve.text = fuel_curve_words(tuning)
 	_wastegate.text = wastegate_words(tuning)
 	_water.text = water_words(tuning)
+	_map.text = map_words(tuning)
+	_map_risk.text = map_risk_words(tuning)
 	_show_dyno(tuning.get("engine_dyno", {}))
 	_shares.text = "At rest: %d %% on the rear axle, %d %% on the front" % [roundi(share * 100.0),
 			roundi((1.0 - share) * 100.0)] if share > 0.0 else ""
@@ -438,10 +451,10 @@ func _process(_delta: float) -> void:
 		_sent = now
 		tuning_changed.emit(now.x, now.y, now.z)
 	# The sliders go only to their steps (steps_between()).
-	var engine := Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
+	var engine := _engine_values()
 	if engine_button.visible and engine != _sent_engine:
 		_sent_engine = engine
-		engine_changed.emit(engine.x, engine.y, engine.z)
+		engine_changed.emit(engine.x, engine.y, engine.z, engine.w)
 	var start := start_y_m()
 	if start != _sent_start:
 		_sent_start = start
@@ -523,7 +536,7 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 	var any := false
 	for row: Array in [[fuel_curve_slider, "fuel_curve", "fuel_curve_share"],
 			[wastegate_slider, "wastegate", "wastegate_share"],
-			[water_slider, "water", "water_share"]]:
+			[water_slider, "water", "water_share"], [map_slider, "map", "map_share"]]:
 		var slider: TouchSlider = row[0]
 		var has: bool = tuning.get(row[1], false)
 		slider.visible = has
@@ -537,11 +550,23 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 	# Each slider goes only to its steps, so it moves as finely as the part
 	# allows. The settings as the session has them count as sent: one saved
 	# off the steps goes to the nearest, and _process() sends that once.
-	_sent_engine = Vector3(fuel_curve_slider.value, wastegate_slider.value, water_slider.value)
+	_sent_engine = _engine_values()
 	_engine_steps = engine_steps(tuning)
 	fuel_curve_slider.set_ticks(steps_between(-1.0, 1.0, _engine_steps.x))
 	wastegate_slider.set_ticks(steps_between(0.0, 1.0, _engine_steps.y))
 	water_slider.set_ticks(steps_between(0.0, 1.0, _engine_steps.z))
+	map_slider.set_ticks(steps_between(0.0, 1.0, map_step(tuning)))
+
+
+func _engine_values() -> Vector4:
+	return Vector4(fuel_curve_slider.value, wastegate_slider.value, water_slider.value,
+			map_slider.value)
+
+
+# The custom map's step, of its share: 1 % more torque however much the
+# sharpest adds.
+static func map_step(tuning: Dictionary) -> float:
+	return _step_of(MAP_STEP_PCT, float(tuning.get("map_torque_gain", 0.0)) * 100.0)
 
 
 # The values from `from` to `to` a whole number of steps of about `step`
@@ -660,6 +685,31 @@ static func water_words(tuning: Dictionary) -> String:
 	return "%d g/s" % flow
 
 
+static func map_words(tuning: Dictionary) -> String:
+	if not tuning.get("map", false):
+		return "Map as it comes"
+	var gain := roundi(float(tuning.get("map_gain_share", 0.0)) * 100.0)
+	return "Soft, as it comes" if gain == 0 else "+%d %% torque" % gain
+
+
+# The chance of breaking the engine in the pulls the player may still pull
+# this event (a pull-off while theirs may qualify) at its wear now and the boost as set, on the
+# map as set and on the soft one (TractorPullEvent.get_tuning()): rounded
+# to whole per cent, under 1 % as "under 1".
+static func map_risk_words(tuning: Dictionary) -> String:
+	if not tuning.get("map", false):
+		return "A sharper map: more power, far more wear and risk."
+	var chance := float(tuning.get("break_chance", 0.0))
+	var soft := float(tuning.get("break_chance_soft", 0.0))
+	if float(tuning.get("map_share", 0.0)) <= 0.0:
+		return "Risk of breaking it this event: %s" % risk_pct(soft)
+	return "Risk of breaking it this event: %s (soft map %s)" % [risk_pct(chance), risk_pct(soft)]
+
+
+static func risk_pct(chance: float) -> String:
+	return "under 1 %" if chance < 0.005 else "%d %%" % roundi(chance * 100.0)
+
+
 # The engine's screen, over the pit board: the settings down the left, the
 # dyno on the right; and the button that opens it.
 func _make_engine_card() -> void:
@@ -670,17 +720,19 @@ func _make_engine_card() -> void:
 		"The low end pulls through a heavy track, the top end runs a fast one.",
 		"A cap on the boost: less power, far less wear.",
 		"The right flow cools the charge air; too much drowns the engine.",
+		"",
 	]
 	var rows := [["FUEL CURVE", fuel_curve_slider, -1.0, 1.0, "low end", "top end"],
 			["WASTEGATE", wastegate_slider, 0.0, 1.0, "open", "capped"],
-			["WATER", water_slider, 0.0, 1.0, "its own", "most"]]
+			["WATER", water_slider, 0.0, 1.0, "its own", "most"],
+			["ENGINE MAP", map_slider, 0.0, 1.0, "soft", "sharpest"]]
 	var values: Array[Label] = []
 	for i: int in rows.size():
 		var row: Array = rows[i]
-		var box := make_panel(_engine_card, Rect2(14, 58 + 166 * i, 420, 156),
-				Color(0.07, 0.08, 0.1, 0.5), 10)
+		var box := make_panel(_engine_card, Rect2(14, ENGINE_ROWS_FROM + ENGINE_ROW_PITCH * i,
+				420, ENGINE_ROW_HEIGHT), Color(0.07, 0.08, 0.1, 0.5), 10)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		make_label(box, Rect2(12, 8, 140, 20), 13, GarageArt.DIM).text = row[0]
+		make_label(box, Rect2(12, 6, 140, 20), 13, GarageArt.DIM).text = row[0]
 		var value := make_label(box, Rect2(130, 2, 278, 30), 20, GarageArt.TEXT)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		values.append(value)
@@ -688,20 +740,22 @@ func _make_engine_card() -> void:
 		slider.colour = ENGINE_COLOUR
 		slider.start_value = row[2]
 		slider.end_value = row[3]
-		slider.position = Vector2(12, 36)
+		slider.position = Vector2(12, 28)
 		slider.size = Vector2(396, SLIDER_HEIGHT)
 		slider.custom_minimum_size = slider.size
 		box.add_child(slider)
-		make_label(box, Rect2(12, 96, 396, 20), 13, GarageArt.DIM).text = row[4]
-		var right := make_label(box, Rect2(12, 96, 396, 20), 13, GarageArt.DIM)
+		make_label(box, Rect2(12, 84, 396, 18), 13, GarageArt.DIM).text = row[4]
+		var right := make_label(box, Rect2(12, 84, 396, 18), 13, GarageArt.DIM)
 		right.text = row[5]
 		right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var words := make_label(box, Rect2(12, 116, 396, 36), 12, GarageArt.DIM)
-		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var words := make_label(box, Rect2(12, 100, 396, 18), 12, GarageArt.DIM)
 		words.text = about[i]
+		if row[1] == map_slider:
+			_map_risk = words
 	_fuel_curve = values[0]
 	_wastegate = values[1]
 	_water = values[2]
+	_map = values[3]
 	# The engine on the dyno: as it comes, dashed, and as set; under it
 	# what the settings gain or lose; then the band's three speeds.
 	_dyno_legend = make_label(_engine_card, Rect2(452, 60, 756, 20), 14, GarageArt.TEXT)
@@ -735,6 +789,7 @@ func release_sliders() -> void:
 	fuel_curve_slider.release()
 	wastegate_slider.release()
 	water_slider.release()
+	map_slider.release()
 	sled_slider.release()
 	start_slider.release()
 	track_screen.release_sliders()

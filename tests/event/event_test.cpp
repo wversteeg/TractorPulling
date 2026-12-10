@@ -561,6 +561,64 @@ TEST(Event, QualifyingFillsUpWithTheBestFromNinetyMetres) {
     EXPECT_EQ(pull_off, (std::vector<int>{0, 1, 3, 5})) << "full pulls 1 and 5, then 95 and 93";
 }
 
+// The pulls a puller may still pull: their pull and a place in the
+// pull-off at first, the pull-off alone while their pull may qualify, none
+// once it cannot or the event is over; whoever pulls next has one ahead.
+TEST(Event, CountsThePullsAPullerMayStillPull) {
+    constexpr std::array<double, 7> kReach = {95.0, 100.0, 89.0, 93.0, 91.0, 100.0, 70.0};
+    Event event = make(7);
+    EXPECT_EQ(event.pulls_ahead(6), 2) << "a pull and the pull-off";
+    EXPECT_EQ(event.pulls_ahead(-1), 0);
+    EXPECT_EQ(event.pulls_ahead(7), 0);
+    while (!event.finished()) {
+        if (const std::optional<int> due = event.decision_due()) {
+            EXPECT_EQ(event.pulls_ahead(*due), 2) << "a re-pull, and the pull-off";
+            event.decide(event.suggested_keep());
+            continue;
+        }
+        const Pull pull = next_of(event);
+        EXPECT_GE(event.pulls_ahead(pull.puller), 1);
+        event.record(
+            pull.kind == PullKind::kPullOff ? 80.0 : kReach[static_cast<std::size_t>(pull.puller)]);
+        if (pull.kind == PullKind::kCompetition && pull.puller == 1) {
+            EXPECT_EQ(event.pulls_ahead(1), 1) << "a full pull: the pull-off";
+        }
+        if (pull.kind == PullKind::kCompetition && pull.puller == 6) {
+            EXPECT_EQ(event.pulls_ahead(6), 0) << "70 m cannot qualify";
+            EXPECT_EQ(event.pulls_ahead(2), 0) << "89 m cannot qualify";
+        }
+        if (pull.kind == PullKind::kPullOff) {
+            EXPECT_EQ(event.pulls_ahead(pull.puller), 0) << "80 m: no further round";
+        }
+    }
+    for (int puller = 0; puller < 7; ++puller) {
+        EXPECT_EQ(event.pulls_ahead(puller), 0) << puller;
+    }
+}
+
+// In a pull-off a puller still to pull, or one who reached the pull-off
+// line, may pull another round while rounds are left.
+TEST(Event, CountsAFurtherPullOffRound) {
+    Event tied = make(4);
+    bool checked = false;
+    while (!tied.finished()) {
+        if (tied.decision_due()) {
+            tied.decide(true);
+            continue;
+        }
+        const Pull pull = next_of(tied);
+        if (pull.kind == PullKind::kPullOff && pull.pull_off_round == 1 && !checked) {
+            EXPECT_EQ(tied.pulls_ahead(pull.puller), 2) << "this round and maybe one more";
+            tied.record(120.0);
+            EXPECT_EQ(tied.pulls_ahead(pull.puller), 1) << "at the line: maybe one more";
+            checked = true;
+            continue;
+        }
+        tied.record(pull.kind == PullKind::kPullOff ? 90.0 : 100.0);
+    }
+    EXPECT_TRUE(checked);
+}
+
 // The pull-off sled is heavier by enough steps that the strongest full pull
 // so far would stop at the line: a pull good for 120 m takes four.
 TEST(Event, PullOffSledMatchesTheStrongestFullPull) {

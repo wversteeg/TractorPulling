@@ -67,13 +67,19 @@ TEST(EngineSettings, AreValidatedInTheirRanges) {
             case 4:
                 p.boost_cap_pa = -1.0;
                 break;
+            case 5:
+                p.settings.map_torque_gain = 1.0;
+                break;
+            case 6:
+                p.map = 1.5;
+                break;
             default:
                 p.settings.fuel_curve_tilt = std::numeric_limits<double>::quiet_NaN();
                 break;
         }
         return p;
     };
-    constexpr int kSpoilt = 6;
+    constexpr int kSpoilt = 8;
     for (int which = 0; which < kSpoilt; ++which) {
         EXPECT_EQ(validate(spoilt(which)), ParamError::kSettingsInvalid) << which;
     }
@@ -148,6 +154,8 @@ TEST(EngineSettings, TheWastegateCapsTheBoost) {
     Params above = with_settings();
     above.boost_cap_pa = units::bar_to_pa(4.0);
     EXPECT_DOUBLE_EQ(boost_cap_share(above), 1.0) << "no more than the turbo makes";
+    EXPECT_DOUBLE_EQ(capped_full_boost_pa(capped), units::bar_to_pa(1.5));
+    EXPECT_DOUBLE_EQ(capped_full_boost_pa(above), above.full_boost_pressure_pa);
 
     const auto settled = [](const Params& p, double rpm) {
         State state = initial_state(p);
@@ -168,6 +176,41 @@ TEST(EngineSettings, TheWastegateCapsTheBoost) {
     EXPECT_EQ(settled(capped, 1200.0), settled(with_settings(), 1200.0));
     EXPECT_LT(settled_net_torque_nm(capped, rpm_to_rad_s(1800.0)),
               settled_net_torque_nm(with_settings(), rpm_to_rad_s(1800.0)));
+}
+
+// A custom map raises the whole full-load curve by its share of the most
+// it adds, held to soft (0) and the sharpest (1), and says what it is set
+// to for the wear; an engine without the setting, or the soft map, runs
+// as it comes.
+TEST(EngineSettings, ACustomMapRaisesTheTorqueByItsShare) {
+    constexpr double kGain = 0.10;
+    Params p = with_settings();
+    p.settings.map_torque_gain = kGain;
+    ASSERT_EQ(validate(p), std::nullopt);
+    const auto at = [](const Params& e, double rpm) {
+        return e.full_load_torque_nm.evaluate(rpm_to_rad_s(rpm));
+    };
+    for (const double map : {0.5, 1.0}) {
+        const std::optional<Params> mapped = with_map(p, map);
+        ASSERT_TRUE(mapped.has_value()) << map;
+        const Params m = mapped.value_or(p);
+        EXPECT_DOUBLE_EQ(m.map, map);
+        for (const double rpm : {1200.0, 1800.0, 2100.0}) {
+            EXPECT_NEAR(at(m, rpm), at(p, rpm) * (1.0 + (map * kGain)), 1e-9) << rpm;
+        }
+    }
+    const std::optional<Params> sharpest = with_map(p, 3.0);
+    ASSERT_TRUE(sharpest.has_value());
+    EXPECT_DOUBLE_EQ(sharpest.value_or(p).map, 1.0) << "held to the sharpest";
+    const std::optional<Params> soft = with_map(p, 0.0);
+    ASSERT_TRUE(soft.has_value());
+    EXPECT_EQ(soft.value_or(p).map, 0.0);
+    EXPECT_EQ(at(soft.value_or(p), 1800.0), at(p, 1800.0));
+    const Params plain = with_settings();
+    const std::optional<Params> without = with_map(plain, 1.0);
+    ASSERT_TRUE(without.has_value());
+    EXPECT_EQ(without.value_or(p).map, 0.0) << "no custom map to set";
+    EXPECT_EQ(at(without.value_or(p), 1800.0), at(plain, 1800.0));
 }
 
 }  // namespace

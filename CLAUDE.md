@@ -158,12 +158,12 @@ cmake --preset release && cmake --build --preset release
 # right), as the team may before a pull; --log writes each pull's data log
 # (a row every 50 ms: speeds, slip, engine, its wear, the water's burn,
 # power, loads, pitch, controls); --fuel-curve C (-1 low end to 1 top end), --boost BAR (the
-# wastegate's cap) and --water G (g/s) set an engine that has the settings
-# (vehicle::Tuning)
+# wastegate's cap), --water G (g/s) and --map M (a custom map, 0 soft to 1 the
+# sharpest) set an engine that has the settings (vehicle::Tuning)
 ./build/release/tools/tp_pull run data/tractors/farm_stock_light.toml \
     data/sleds/light_class.toml data/tracks/ideal_clay_sand.toml [--gear 5] [--dump] \
     [--steer-deg 1] [--downshift 0.9] [--launch-hold 0.8] [--feather 0.05] [--start-y -2] \
-    [--fuel-curve 1] [--boost 5] [--water 15] [--hash] [--log log.csv] -o run.csv
+    [--fuel-curve 1] [--boost 5] [--water 15] [--map 0.5] [--hash] [--log log.csv] -o run.csv
 
 # A pull saved from the game's data log ("Save"): where and how it was
 # pulled, the setup, and per section the speeds, slip, power and weights

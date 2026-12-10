@@ -198,6 +198,34 @@ double Event::gap_to_average_m(int puller) const noexcept {
     return sum_m / static_cast<double>(known) - mine;
 }
 
+int Event::pulls_ahead(int puller) const noexcept {
+    if (puller < 0 || puller >= count_) {
+        return 0;
+    }
+    int ahead = 0;
+    for (std::size_t i = head_; i < queue_size_; ++i) {
+        ahead += queue_[i].puller == puller ? 1 : 0;
+    }
+    if (pending_decision_ == puller) {
+        ++ahead;
+    }
+    const Entry& entry = entries_[static_cast<std::size_t>(puller)];
+    if (pull_off_round_ > 0) {
+        const bool to_pull = ahead > 0;
+        const bool at_the_line = entry.pull_off_rounds == pull_off_round_ &&
+                                 entry.pull_off_reached_m >= rules_.pull_off_full_pull_m;
+        const bool rounds_left = pull_off_round_ < kMaxPullOffRounds;
+        return ahead + ((to_pull || at_the_line) && rounds_left && !finished() ? 1 : 0);
+    }
+    const bool may_qualify =
+        !entry.pulled ||
+        (!entry.disqualified && entry.reached_m >= line_m_ - rules_.qualifying_below_line_m);
+    if (pull_off_round_ == 0 && !finished() && may_qualify) {
+        ++ahead;
+    }
+    return ahead;
+}
+
 std::optional<Pull> Event::next() const noexcept {
     if (pending_decision_ || head_ >= queue_size_) {
         return std::nullopt;

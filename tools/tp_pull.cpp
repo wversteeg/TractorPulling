@@ -4,16 +4,17 @@
 //   tp_pull pull <tractor.toml> [--gear N] [--resistance-kn F] [--dump]
 //                [--steer-deg A] [--brake-left P] [--brake-right P]
 //                [--ballast B] [--pressure BAR] [--hitch M] [--fuel-curve C]
-//                [--boost BAR] [--water G] [-o <out.csv>]
+//                [--boost BAR] [--water G] [--map M] [-o <out.csv>]
 //   tp_pull run <tractor.toml> <sled.toml> <track.toml> [--gear N] [--dump]
 //               [--steer-deg A] [--brake-left P] [--brake-right P]
 //               [--easy <easy.toml> | --pro <pro.toml>] [--stick S] [--hash]
 //               [--ballast B] [--pressure BAR] [--hitch M] [--downshift S]
 //               [--launch-hold S] [--feather F] [--start-y M] [--log <log.csv>]
-//               [--fuel-curve C] [--boost BAR] [--water G] [-o <out.csv>]
+//               [--fuel-curve C] [--boost BAR] [--water G] [--map M] [-o <out.csv>]
 //   tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...
 //                          [--gear N] [--dump] [--ballast B] [--pressure BAR]
 //                          [--hitch M] [--fuel-curve C] [--boost BAR] [--water G]
+//                          [--map M]
 //   tp_pull event <event.toml> [--seed N] [--hash]
 //   tp_pull season <season.toml> [--seed N]
 //   tp_pull career <career.toml> [--seed N] [--class NAME]
@@ -59,8 +60,9 @@
 // (vehicle::Tuning): its ballast moved to B (0 rearmost, 1 foremost), its
 // rear tires at BAR and its adjustable pulling hitch at M metres; and the
 // engine's settings (engine::SettingRanges): --fuel-curve C (-1 low end to
-// 1 top end), --boost BAR (the wastegate's cap) and --water G (the pump's
-// flow at full boost, g/s).
+// 1 top end), --boost BAR (the wastegate's cap), --water G (the pump's
+// flow at full boost, g/s) and --map M (an engine's custom map, 0 soft to
+// 1 the sharpest).
 //
 // Both write one CSV row every 10 ms so curves can be plotted and checked
 // for plausibility.
@@ -253,6 +255,8 @@ struct PullOptions {
     std::optional<double> fuel_curve;
     std::optional<double> boost_cap_bar;
     std::optional<double> water_g_s;
+    /// The custom map, 0 (soft) to 1 (the sharpest).
+    std::optional<double> map;
     /// run: shift down under load (the gearbox's powershift step, the
     /// clutch in) once the sled pulls the engine below this share of its
     /// rated speed, after the launch; as the scripted pullers do.
@@ -271,8 +275,8 @@ struct PullOptions {
     std::ostream* log = nullptr;
 };
 
-// The tractor with `tuning` and the engine as --fuel-curve, --boost and
-// --water set it; nothing (with a message) for a setting outside its range
+// The tractor with `tuning` and the engine as --fuel-curve, --boost,
+// --water and --map set it; nothing (with a message) for a setting outside its range
 // or one the engine does not have.
 std::optional<tp::vehicle::Params> tune_engine(const tp::vehicle::Params& tractor,
                                                const PullOptions& options,
@@ -317,6 +321,13 @@ std::optional<tp::vehicle::Params> tune_engine(const tp::vehicle::Params& tracto
         // From the engine's own flow to the pump's most (Tuning::water).
         tuning.water =
             max_g_s > own_g_s ? (*options.water_g_s - own_g_s) / (max_g_s - own_g_s) : 0.0;
+    }
+    if (options.map) {
+        if (ranges.map_torque_gain <= 0.0) {
+            std::cerr << "--map: this engine has no custom map\n";
+            return std::nullopt;
+        }
+        tuning.map = *options.map;
     }
     return tp::vehicle::tuned(tractor, tuning);
 }
@@ -1156,7 +1167,7 @@ Parsed parse_share(std::string_view value, std::optional<double>& share) {
     return Parsed::kOk;
 }
 
-// The engine's settings: --fuel-curve, --boost and --water.
+// The engine's settings: --fuel-curve, --boost, --water and --map.
 Parsed parse_engine_option(std::string_view arg, std::string_view value, PullOptions& pull) {
     if (arg == "--fuel-curve") {
         const auto curve = parse_number<double>(value);
@@ -1164,6 +1175,14 @@ Parsed parse_engine_option(std::string_view arg, std::string_view value, PullOpt
             return Parsed::kInvalid;
         }
         pull.fuel_curve = curve;
+        return Parsed::kOk;
+    }
+    if (arg == "--map") {
+        const auto map = parse_number<double>(value);
+        if (!map || *map < 0.0 || *map > 1.0) {
+            return Parsed::kInvalid;
+        }
+        pull.map = map;
         return Parsed::kOk;
     }
     if (arg == "--boost" || arg == "--water") {
@@ -1293,19 +1312,20 @@ int usage() {
                  "       tp_pull pull <tractor.toml> [--gear N] [--resistance-kn F] [--dump]\n"
                  "                    [--steer-deg A] [--brake-left P] [--brake-right P]\n"
                  "                    [--ballast B] [--pressure BAR] [--hitch M]\n"
-                 "                    [--fuel-curve C] [--boost BAR] [--water G]\n"
+                 "                    [--fuel-curve C] [--boost BAR] [--water G] [--map M]\n"
                  "                    [-o <out.csv>]\n"
                  "       tp_pull run <tractor.toml> <sled.toml> <track.toml> [--gear N]\n"
                  "                   [--dump] [--steer-deg A] [--brake-left P] [--brake-right P]\n"
                  "                   [--easy <easy.toml> | --pro <pro.toml>] [--stick S]\n"
                  "                   [--hash] [--ballast B] [--pressure BAR] [--hitch M]\n"
                  "                   [--downshift S] [--launch-hold S] [--start-y M]\n"
-                 "                   [--fuel-curve C] [--boost BAR] [--water G]\n"
+                 "                   [--fuel-curve C] [--boost BAR] [--water G] [--map M]\n"
                  "                   [--log <log.csv>] [-o <out.csv>]\n"
                  "       tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...\n"
                  "                              [--gear N] [--dump] [--ballast B]\n"
                  "                              [--pressure BAR] [--hitch M]\n"
                  "                              [--fuel-curve C] [--boost BAR] [--water G]\n"
+                 "                              [--map M]\n"
                  "       tp_pull event <event.toml> [--seed N] [--hash]\n"
                  "       tp_pull season <season.toml> [--seed N]\n"
                  "       tp_pull career <career.toml> [--seed N] [--class NAME]\n"

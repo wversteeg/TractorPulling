@@ -176,5 +176,27 @@ TEST(Tuning, TheEngineSettingsGoWithTheTurboAndPump) {
     EXPECT_DOUBLE_EQ(bigger.engine.charge_air.value_or(engine::ChargeAir{}).water_kg_s, 0.040);
 }
 
+// The custom map raises the engine's torque by its share of the most the
+// garage's map adds, held to the sharpest, and marks the engine for the
+// wear; an engine without one ignores it.
+TEST(Tuning, TheCustomMapRaisesTheTorque) {
+    Params params = with_engine_settings();
+    params.engine.settings.map_torque_gain = 0.10;
+    ASSERT_EQ(validate(params), std::nullopt);
+    Tuning set = as_built(params);
+    EXPECT_EQ(set.map, 0.0);
+    const double own_nm = params.engine.full_load_torque_nm.max_y();
+    EXPECT_EQ(tuned(params, set).engine.full_load_torque_nm.max_y(), own_nm);
+    set.map = 0.5;
+    const Params half = tuned(params, set);
+    EXPECT_NEAR(half.engine.full_load_torque_nm.max_y(), own_nm * 1.05, 1e-9);
+    EXPECT_EQ(half.engine.map, 0.5);
+    set.map = 2.0;
+    EXPECT_EQ(tuned(params, set).engine.map, 1.0);
+    params.engine.settings.map_torque_gain = 0.0;
+    EXPECT_EQ(tuned(params, set).engine.map, 0.0);
+    EXPECT_EQ(tuned(params, set).engine.full_load_torque_nm.max_y(), own_nm);
+}
+
 }  // namespace
 }  // namespace tp::vehicle

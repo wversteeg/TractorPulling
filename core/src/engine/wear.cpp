@@ -32,6 +32,7 @@ void add_stress(Stress& stress, const Params& params, const State& state, const 
         return;
     }
     const Durability& d = *params.durability;
+    stress.map = params.map;
     if (output.fuel >= kFullLoadFuel) {
         stress.full_load_s += dt_s;
     }
@@ -48,10 +49,16 @@ void add_stress(Stress& stress, const Params& params, const State& state, const 
 
 double wear_of(const Durability& durability, const Stress& stress) noexcept {
     const Parts p = wear_parts(durability, stress);
-    return p.full_load + p.revs + p.boost + p.heat;
+    const double wear = p.full_load + p.revs + p.boost + p.heat;
+    // On the soft map exactly the parts' sum.
+    if (!(stress.map > 0.0)) {
+        return wear;
+    }
+    return wear * (1.0 + (durability.map_wear_gain * stress.map));
 }
 
-double break_chance(const Durability& durability, double wear_before, double pull_wear) noexcept {
+double break_chance(const Durability& durability, double wear_before, double pull_wear,
+                    double map) noexcept {
     const double after = wear_before + pull_wear;
     // A pull that adds no wear (an engine never driven at full load) cannot
     // break it; the event rebuilds a worn-out one before it pulls again.
@@ -61,7 +68,50 @@ double break_chance(const Durability& durability, double wear_before, double pul
     if (after >= 1.0) {
         return 1.0;
     }
-    return std::clamp(durability.break_per_wear * pull_wear * after * after, 0.0, 1.0);
+    const double worn = std::clamp(durability.break_per_wear * pull_wear * after * after, 0.0, 1.0);
+    // On the soft map exactly the wear's chance.
+    if (!(map > 0.0)) {
+        return worn;
+    }
+    const double mapped =
+        std::clamp(durability.map_break_per_wear * std::min(map, 1.0) * pull_wear, 0.0, 1.0);
+    return 1.0 - ((1.0 - worn) * (1.0 - mapped));
+}
+
+namespace {
+
+double held_map(double map) noexcept {
+    return std::isfinite(map) ? std::clamp(map, 0.0, 1.0) : 0.0;
+}
+
+}  // namespace
+
+double typical_pull_wear(const Durability& durability, double boost_pa, double map) noexcept {
+    const double over_bar =
+        std::isfinite(boost_pa)
+            ? std::max(units::pa_to_bar(boost_pa - durability.boost_limit_pa), 0.0)
+            : 0.0;
+    const double wear = durability.typical_pull_wear +
+                        (durability.wear_per_bar_s * over_bar * durability.typical_boost_s);
+    return wear * (1.0 + (durability.map_wear_gain * held_map(map)));
+}
+
+double estimated_break_chance(const Durability& durability, double wear_before, double boost_pa,
+                              double map, int pulls) noexcept {
+    // Nothing shown for an engine without a typical pull to go by.
+    if (!(durability.typical_pull_wear > 0.0)) {
+        return 0.0;
+    }
+    const double held = held_map(map);
+    const double pull_wear = typical_pull_wear(durability, boost_pa, held);
+    // Each pull it survives leaves it more worn for the next.
+    double survives = 1.0;
+    double wear = wear_before;
+    for (int pull = 0; pull < pulls; ++pull) {
+        survives *= 1.0 - break_chance(durability, wear, pull_wear, held);
+        wear += pull_wear;
+    }
+    return 1.0 - survives;
 }
 
 Breakage weakest(const Durability& durability, const Stress& stress) noexcept {
@@ -82,14 +132,16 @@ Breakage weakest(const Durability& durability, const Stress& stress) noexcept {
 
 Breakage breaks(const Durability& durability, double wear_before, const Stress& stress,
                 double draw) noexcept {
-    const double chance = break_chance(durability, wear_before, wear_of(durability, stress));
+    const double chance =
+        break_chance(durability, wear_before, wear_of(durability, stress), stress.map);
     return draw < chance ? weakest(durability, stress) : Breakage::kNone;
 }
 
 bool valid(const Durability& d) noexcept {
-    const std::array values{d.wear_per_full_load_s, d.rev_limit_rad_s, d.wear_per_rev_share_s,
-                            d.boost_limit_pa,       d.wear_per_bar_s,  d.heat_limit_k,
-                            d.wear_per_k_s,         d.break_per_wear};
+    const std::array values{d.wear_per_full_load_s, d.rev_limit_rad_s,   d.wear_per_rev_share_s,
+                            d.boost_limit_pa,       d.wear_per_bar_s,    d.heat_limit_k,
+                            d.wear_per_k_s,         d.break_per_wear,    d.map_wear_gain,
+                            d.map_break_per_wear,   d.typical_pull_wear, d.typical_boost_s};
     return std::ranges::all_of(values, [](double v) { return std::isfinite(v) && v >= 0.0; }) &&
            d.rev_limit_rad_s > 0.0 && d.boost_limit_pa > 0.0 && d.heat_limit_k > 0.0;
 }

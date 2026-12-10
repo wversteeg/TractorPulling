@@ -161,11 +161,14 @@ TEST(GarageLoader, ReadsTheEngineSettingsParts) {
         "\"Open\" }]\n"
         "\n[[garage.upgrades]]\npart = \"water_max_kg_s\"\nname = \"Water pump\"\n"
         "levels = [{ cost_eur = 0, label = \"Fixed\" }, { value = 0.03, cost_eur = 10, label = "
-        "\"Pump\" }]\n";
+        "\"Pump\" }]\n"
+        "\n[[garage.upgrades]]\npart = \"map_torque_gain\"\nname = \"Engine map\"\n"
+        "levels = [{ cost_eur = 0, label = \"Fixed\" }, { value = 0.1, cost_eur = 10, label = "
+        "\"Custom\" }]\n";
     const auto result = parse_garage(text, "garage.toml");
     ASSERT_TRUE(result.ok()) << result.error().message;
     const garage::Catalogue& c = result.value().catalogue;
-    ASSERT_EQ(c.count, 5U);
+    ASSERT_EQ(c.count, 6U);
     EXPECT_EQ(c.upgrades[2].part, garage::Part::kFuelCurve);
     EXPECT_EQ(c.upgrades[3].part, garage::Part::kWastegate);
     EXPECT_EQ(c.upgrades[4].part, garage::Part::kWaterPump);
@@ -173,6 +176,8 @@ TEST(GarageLoader, ReadsTheEngineSettingsParts) {
     EXPECT_EQ(c.upgrades[2].levels[1].value, 0.15);
     EXPECT_EQ(c.upgrades[3].levels[1].value, 0.4);
     EXPECT_EQ(c.upgrades[4].levels[1].value, 0.03);
+    EXPECT_EQ(c.upgrades[5].part, garage::Part::kMap);
+    EXPECT_EQ(c.upgrades[5].levels[1].value, 0.1);
 }
 
 TEST(GarageLoader, RefusesNonsense) {

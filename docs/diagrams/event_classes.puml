@@ -75,6 +75,7 @@ package "tp::event" {
     +decide(keep : bool)
     +finished() : bool
     +pulls_done() : int
+    +pulls_ahead(puller) : int
     +standings() : span<const Standing>
   }
   class "event functions" as EventFns <<free functions>> {
