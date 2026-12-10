@@ -166,13 +166,13 @@ TEST(ProStockRuns, ATopProStockPullsItsSledWithTheFrontFloating) {
 TEST(ProStockRuns, TheEngineMakesAbout2500HpAnd3000OnTheTopTurbo) {
     auto loaded = data::load_engine(std::string{TP_DATA_DIR} + "/engines/pro_stock_8l.toml");
     ASSERT_TRUE(loaded.ok()) << loaded.error().message;
-    const std::optional<engine::Params> built = loaded.value();
-    const auto top = engine::with_boost_pressure(*built, kProStockTopTurbo_pa);
+    const engine::Params& built = loaded.value();
+    const auto top = engine::with_boost_pressure(built, kProStockTopTurbo_pa);
     if (!top) {
         FAIL() << "the top turbo was refused";
     }
     constexpr double kWithin_hp = 150.0;
-    EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(*built)), 2500.0, kWithin_hp);
+    EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(built)), 2500.0, kWithin_hp);
     EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(*top)), 3000.0, kWithin_hp);
 }
 
