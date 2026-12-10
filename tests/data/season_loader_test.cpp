@@ -75,12 +75,19 @@ TEST(SeasonLoader, LoadsTheShippedSeason) {
     EXPECT_TRUE(season.crew_advice);
 }
 
-// The crew chief says what to try unless the season says not to (none of
-// the shipped seasons yet: a pro stock class's teams would find their own).
+// The crew chief says what to try unless the season says not to: only
+// Pro Stock's top level, whose teams find their own (its promo still
+// teaches the settings).
 TEST(SeasonLoader, ReadsWhetherTheCrewChiefAdvises) {
     const auto top = load_season(kSeasons / "supersport_4500_top.toml");
     ASSERT_TRUE(top.ok()) << top.error().message;
     EXPECT_TRUE(top.value().crew_advice);
+    const auto pro_promo = load_season(kSeasons / "pro_stock_promo.toml");
+    ASSERT_TRUE(pro_promo.ok()) << pro_promo.error().message;
+    EXPECT_TRUE(pro_promo.value().crew_advice);
+    const auto pro_top = load_season(kSeasons / "pro_stock_top.toml");
+    ASSERT_TRUE(pro_top.ok()) << pro_top.error().message;
+    EXPECT_FALSE(pro_top.value().crew_advice);
     const auto quiet =
         parse_season(with("seed = 7", "crew_advice = false\nseed = 7"), "season.toml", kSeasons);
     ASSERT_TRUE(quiet.ok()) << quiet.error().message;

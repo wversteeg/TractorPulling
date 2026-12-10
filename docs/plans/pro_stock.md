@@ -1,6 +1,6 @@
 # Plan: Pro Stock, the first Grand National class
 
-Status: approved; steps 1 (#191) and 2 (#192) built, step 3 in progress. Remove this file once it is built
+Status: approved; steps 1 (#191), 2 (#192) and 3 (#193) built, step 4 in progress. Remove this file once it is built
 (or move what is left to `docs/future_improvements.md`).
 
 What came out differently from the plan:
@@ -19,6 +19,22 @@ What came out differently from the plan:
   double at the 4.5 t's promo, 1.8 times at its top). The 4.5 t now ends
   its third top season fully built, 4th with three wins (it never won the
   ladder's simulation before either: 71 % built, 12th).
+
+- Step 4: one engine and one tire, as the rules allow, so the garage's
+  only choice is the final drive (the one it comes with, for the engine
+  as bought, or a taller pulling one). The tractor floats its front over
+  most of a top pull on a track that grips, more than a top Supersport
+  4.5 t, and rides its wheelie bar for at most about a fifth of it
+  (`ProStockRuns.*`). Its
+  pulls are not faster than the Supersport 4.5 t's (about 40 km/h at
+  the most): with 3500 kg on narrower tires it is held by its grip and
+  spins, its wheels at 95 to 110 km/h; the sled is the Supersport 4.5
+  t's, its operator setting it for the field.
+  Grip is worth the most metres on 3500 kg, so the radials' grip stages
+  are dear (€ 67,500 for six): cheap, the career's player won promo
+  events on a stock engine. Dealer models and the class's own colours
+  (green, silver trim, polished rims) come with it, drawn as the
+  Supersport's until step 5.
 
 ## Why
 
@@ -161,6 +177,14 @@ nearly smooth, on big polished rims; one tall stack just ahead of the
 cage, and the smoke of a 3000 hp engine (U-33 already scales with
 power). The maker's hood and grille stay (the rules keep the stock
 look). Screenshots per camera.
+
+The exhaust (owner): a much bigger stack than the Supersport's, the
+smoke very dark, almost black, blown high into the air under the
+boost, and flames out of the stack when the tractor pulls hard: a red
+tongue about the size of a beer bottle (20 to 25 cm), as the
+commentators say. The flame is driven by the simulation (full fuel at
+high boost), flickering, and gets its own requirement. Dealer models of
+their own replace the Supersport's that step 4 lends the class.
 
 ## Requirements to add
 

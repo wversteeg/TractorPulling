@@ -1,0 +1,88 @@
+# The Pro Stock class's engine (ETPC 2026 ch. 4 and 12; docs/career.md,
+# "7. Pro Stock"): a six-cylinder turbo diesel of at most 8364 cm³
+# (510 ci) on its maker's farm head, two valves a cylinder, one turbo of
+# at most a 5.1" (129.5 mm) compressor wheel, one fuel pump of one element
+# a cylinder. The rules set no power and no engine speed. The curve below
+# is the fully built engine on its stock turbo's 4 bar, a game estimate:
+# about 2500 hp (1870 kW) from 3200 to 3600 rpm; each bar of the bigger
+# turbos gives it a tenth more, about 3000 hp on the top turbo's 6 bar
+# (docs/plans/pro_stock.md). Two valves breathe less per revolution than
+# the Supersport's four (engines/supersport_4500_8l.toml): the power comes
+# from the boost, its torque later and the turbo slower to spool. The
+# garage starts it at about half of this torque, as bought.
+# Speeds are in rpm and converted to rad/s on load.
+
+[engine]
+inertia_kg_m2 = 2.0      # a pulling crankshaft and a light flywheel
+idle_rpm = 900
+rated_rpm = 3000         # full fuel to here as it comes; the garage sets it
+high_idle_rpm = 3200     # the governor's cut-off as it comes
+max_high_idle_rpm = 3600 # the engine's own top: past it the valves float
+stall_rpm = 500
+cylinders = 6            # a six: for the engine's sound only
+
+[engine.friction]
+constant_nm = 40.0
+viscous_nm_per_1000_rpm = 18.0
+
+# The turbo: the class's biggest, slow to spool on two valves.
+[engine.turbo]
+na_torque_fraction = 0.35
+time_constant_s = 1.3
+boost_onset_rpm = 1500
+full_boost_rpm = 2600
+full_boost_bar = 4.0          # above the atmosphere, for the boost gauge
+
+# A bigger turbo (the garage's boost_bar): per bar more boost, this share
+# more torque at full boost, the boost coming this much later and slower.
+[engine.turbo.bigger]
+torque_gain_per_bar = 0.10
+spool_rpm_per_bar = 100
+lag_s_per_bar = 0.10
+
+# The charge air (engine::ChargeAir), as the Supersport 4.5 t's 8.36 l
+# (engines/supersport_4500_8l.toml): the compressor heats the air, water
+# evaporating in it cools it by up to 30 K, the intercooler takes out three
+# quarters of the heat, less as its core soaks. As it comes the water pump
+# is set for the stock turbo's 4 bar at the stock governor's rated speed,
+# about 15 g/s (8.36 l at 3000 rpm filled to 90 % at 5 bar absolute,
+# 13.3 g of water a kilo of air); the garage sells an adjustable one.
+[engine.charge_air]
+ambient_c = 20.0
+atmosphere_pa = 101325.0
+compressor_efficiency = 0.72
+cooler_effectiveness = 0.75
+core_soak_share = 0.15
+core_time_constant_s = 15.0
+water_kg_s = 0.015                 # at full boost: right for 4 bar at the stock rated speed
+displacement_l = 8.36
+volumetric_efficiency = 0.9
+water_cooling_max_k = 30.0
+drowned_torque_per_water = 4.0      # [1/(kg/kg)]: 5 % less torque at twice the right water
+map_limit_c = 60.0
+map_derate_per_k = 0.006
+tank_water_kg = 60.0
+core_heat_capacity_j_per_k = 15000.0
+water_cooled_effectiveness = 0.85
+
+# Full-load torque at full boost: peak 5800 N·m at 2800 rpm, about
+# 1870 kW (2500 hp) from 3200 to 3600 rpm.
+[engine.torque_curve]
+rpm       = [800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800]
+torque_nm = [1600, 2000, 2400, 2900, 3500, 4100, 4650, 5100, 5450, 5700, 5800, 5750, 5600, 5300, 4950, 4500]
+
+# How it wears (engine::Durability, engine/wear.hpp), as the Supersport
+# 4.5 t's 8.36 l but built for more: boost over 5 bar, charge air over
+# 60 °C and revs over what the engine is built for wear it much more. A
+# top pull on 6 bar wears it about 3 %, a promo pull about 2 %: a season
+# driven hard wears it more than half out unless it is maintained.
+# Revs wear it above 3200 rpm, as it comes.
+[engine.durability]
+wear_per_full_load_s = 0.0006
+rev_limit_rpm = 3200
+wear_per_rev_share_s = 0.006
+boost_limit_bar = 5.0
+wear_per_bar_s = 0.0008
+heat_limit_c = 60.0
+wear_per_k_s = 0.00005
+break_per_wear = 6.0

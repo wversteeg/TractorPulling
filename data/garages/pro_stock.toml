@@ -1,0 +1,261 @@
+# The garage for the Pro Stock class (docs/career.md, "7. Pro Stock";
+# docs/plans/pro_stock.md): the class's own tractor (tractors/pro_stock.toml),
+# bought from the dealer as the class's tractors come, its chassis built for
+# pulling, and built up to the class's limits. Nothing carries over from the
+# Supersport 4.5 t (docs/career.md, "No part moves across"): every part is
+# bought again. Each level sets the part's value outright; each cost is
+# from the level below, the stages dearer as they go.
+#
+# One engine (the rules allow only the 8.36 l on two valves) and one tire
+# (the cut radial, the rules' size): the class's choices are the build,
+# the turbo up to the rules' 5.1" wheel, the engine's settings and the
+# final drive.
+# - Final drive: the one it comes with, for the engine as bought, or the
+#   pulling one, taller, for a built engine, which runs out of gears on
+#   the first (drivelines/pro_stock_*.toml).
+# - engine_torque: the engine's full-load torque as a share of its full
+#   curve on its stock turbo's 4 bar (engines/pro_stock_8l.toml: about
+#   2500 hp fully built).
+# - boost_bar: the turbo, 4 bar as it comes, up to 6 bar on the rules'
+#   biggest wheel (fully built about 3000 hp).
+# - rated_rpm: the governor, full fuel up to it and cut off at 3600 rpm.
+# - rear_traction: each radial's traction limit, from used to a matched
+#   pair cut by a specialist.
+# - ballast_kg: the free weight, up to the class's 3500 kg with the driver.
+# - hitch_height_m: the pulling hitch's top hole, up to the class's 0.5 m.
+# - coolant_c: the intercooler, air to air, water-cooled, then iced.
+# - fuel_curve_tilt, wastegate_range, water_max_kg_s: the engine's
+#   settings, each fixed as it comes (below).
+#
+# The two levels of the class (promo, top; seasons/pro_stock_*.toml)
+# share this garage.
+
+[garage]
+start_money_eur = 25000   # about what a career brings out of the Supersport 4.5 t
+# Its tractors come with a data logger, as the Supersport 4.5 t's: the
+# game offers each pull's log after it.
+data_logger = true
+
+[[garage.choices]]
+slot = "driveline"
+name = "Final drive"
+alternatives = [
+    { file = "../drivelines/pro_stock_stock.toml", cost_eur = 0, label = "Stock final drive" },
+    { file = "../drivelines/pro_stock_pulling.toml", cost_eur = 14000, label = "Pulling final drive" },
+]
+
+[[garage.upgrades]]
+part = "engine_torque"
+name = "Engine build"
+levels = [
+    { value = 0.50, cost_eur = 0, label = "As bought, two valves" },
+    { value = 0.56, cost_eur = 4600, label = "Bigger injectors" },
+    { value = 0.62, cost_eur = 5400, label = "Pump timed" },
+    { value = 0.68, cost_eur = 6200, label = "Intercooler" },
+    { value = 0.74, cost_eur = 7000, label = "Water injection" },
+    { value = 0.80, cost_eur = 7800, label = "Pulling manifold" },
+    { value = 0.86, cost_eur = 8600, label = "Billet head, ported" },
+    { value = 0.91, cost_eur = 9400, label = "Pulling cam" },
+    { value = 0.96, cost_eur = 10200, label = "Big pump, one element a cylinder" },
+    { value = 1.0, cost_eur = 11000, label = "Fully built on 4 bar" },
+]
+
+# The turbo, up to the rules' biggest: a 5.1" (129.5 mm) compressor wheel.
+[[garage.upgrades]]
+part = "boost_bar"
+name = "Pro Stock turbo"
+levels = [
+    { value = 4.0, cost_eur = 0, label = "Stock turbo, 4 bar" },
+    { value = 4.5, cost_eur = 9000, label = "Bigger turbo, 4.5 bar" },
+    { value = 5.0, cost_eur = 11000, label = "Pulling turbo, 5 bar" },
+    { value = 5.5, cost_eur = 13000, label = "Big pulling turbo, 5.5 bar" },
+    { value = 6.0, cost_eur = 15000, label = "Top turbo, the 5.1\" wheel, 6 bar" },
+]
+
+[[garage.upgrades]]
+part = "rated_rpm"
+name = "Governor"
+levels = [
+    { value = 3000.0, cost_eur = 0, label = "As bought, full fuel to 3000 rpm" },
+    { value = 3200.0, cost_eur = 3500, label = "Turned up, 3200 rpm" },
+    { value = 3400.0, cost_eur = 5000, label = "Turned up, 3400 rpm" },
+    { value = 3500.0, cost_eur = 6500, label = "Pulling governor, 3500 rpm, cut at 3600" },
+]
+
+# The cut radials (tires/pro_stock_radial_rear.toml), from a used pair to a
+# matched pair cut by a specialist (both the same round, so neither scrubs
+# the other through the differential). Dear, as each stage is a new pair
+# cut again: on 3500 kg the class's power spins its tires, so grip is
+# worth the most metres, and cheap it was bought before the engine.
+[[garage.upgrades]]
+part = "rear_traction"
+name = "Radial grip"
+levels = [
+    { value = 0.92, cost_eur = 0, label = "Used cut radials" },
+    { value = 0.97, cost_eur = 5000, label = "Radials, good bars" },
+    { value = 1.02, cost_eur = 7500, label = "New 650/75R32 radials, cut" },
+    { value = 1.07, cost_eur = 10000, label = "Bars sharpened" },
+    { value = 1.11, cost_eur = 12500, label = "Bars hand cut by a specialist" },
+    { value = 1.15, cost_eur = 15000, label = "Bars cut for the class's speed" },
+    { value = 1.18, cost_eur = 17500, label = "A matched pair, cut by the specialist" },
+]
+
+[[garage.upgrades]]
+part = "ballast_kg"
+name = "Free weight"
+levels = [
+    { value = 0.0, cost_eur = 0, label = "All weights fixed at the back" },
+    { value = 100.0, cost_eur = 4000, label = "100 kg free to move" },
+    { value = 200.0, cost_eur = 5500, label = "200 kg free to move" },
+    { value = 300.0, cost_eur = 7000, label = "300 kg free to move" },
+    { value = 400.0, cost_eur = 8500, label = "All 400 kg free to move" },
+]
+
+# The intercooler, as the Supersport 4.5 t's: air to air as it comes; then
+# cooled by a 60 l tank of water fixed at the front, in place of 60 kg of
+# the free weights (listed after the free weight, which it takes from);
+# then ice in it. The value is the water's temperature at a pull's start
+# [°C]; the air-to-air cooler has none.
+[[garage.upgrades]]
+part = "coolant_c"
+name = "Intercooler"
+levels = [
+    { cost_eur = 0, label = "Air-to-air intercooler" },
+    { value = 15.0, cost_eur = 14000, label = "Water-cooled, a 60 l tank at the front" },
+    { value = 2.0, cost_eur = 7000, label = "Ice in the tank" },
+]
+
+# The engine's settings (docs/requirements.md, K-17), as the Supersport
+# 4.5 t's: each fixed as it comes.
+[[garage.upgrades]]
+part = "fuel_curve_tilt"
+name = "Fuel pump"
+levels = [
+    { cost_eur = 0, label = "Fixed fuel curve" },
+    { value = 0.08, cost_eur = 4000, label = "Adjustable fuel pump" },
+    { value = 0.15, cost_eur = 5600, label = "Pulling pump, a wide range" },
+    { value = 0.30, cost_eur = 7200, label = "Race pump, to the extremes" },
+]
+
+[[garage.upgrades]]
+part = "wastegate_range"
+name = "Wastegate"
+levels = [
+    { cost_eur = 0, label = "Fixed wastegate" },
+    { value = 0.4, cost_eur = 2800, label = "Adjustable wastegate" },
+]
+
+[[garage.upgrades]]
+part = "water_max_kg_s"
+name = "Water pump"
+levels = [
+    { cost_eur = 0, label = "Fixed pump, 15 g/s" },
+    { value = 0.030, cost_eur = 3000, label = "Adjustable pump, up to 30 g/s" },
+    { value = 0.045, cost_eur = 4200, label = "Bigger pump, up to 45 g/s" },
+    { value = 0.060, cost_eur = 5400, label = "Race pump, up to 60 g/s" },
+]
+
+[[garage.upgrades]]
+part = "hitch_height_m"
+name = "Pulling hitch"
+levels = [
+    { value = 0.40, cost_eur = 0, label = "Hitch as it comes, 0.40 m" },
+    { value = 0.44, cost_eur = 3000, label = "Hitch raised, 0.44 m" },
+    { value = 0.48, cost_eur = 4500, label = "Pulling hitch, 0.48 m" },
+    { value = 0.50, cost_eur = 6000, label = "Pulling hitch, 0.50 m" },
+]
+
+# The dealer: a new class is a new tractor, bought when the class opens, as
+# one of these models (all pull alike). Every model costs the same: about
+# half of what a career carries out of the Supersport 4.5 t (about
+# € 25,000, start_money_eur when a career starts here), the rest to start
+# building with. Painting it later costs paint_cost_eur.
+[garage.dealer]
+paint_cost_eur = 1400
+
+# Pulling tractors on their maker's hood and grille (the rules keep the
+# stock look), the bonnet long and low past the front axle, the driver low
+# between the rear wheels in a roll cage, one big stack off the single
+# turbo, a weight block at the nose. Drawn as the Supersport's for now
+# (docs/plans/pro_stock.md, step 5).
+[[garage.dealer.models]]
+name = "Titan Eighties"
+style = "ss_square"
+cost_eur = 12000
+about = "An eighties tractor's square hood, long and low, a black roll cage and one big stack."
+
+[[garage.dealer.models]]
+name = "Titan Low"
+style = "ss_low"
+cost_eur = 12000
+about = "Built low: a low, wide square hood, a low black cage and one big stack."
+
+[[garage.dealer.models]]
+name = "Titan Modern"
+style = "ss_sloped"
+cost_eur = 12000
+about = "A modern tractor's sloping hood and lamp strips, long and low, a cage in its colour."
+
+# The colours, the same at every dealer: the first comes with the tractor.
+[[garage.dealer.paints]]
+name = "Field red"
+paint = "#b3241c"
+trim = "#f2f0e8"
+rims = "#e8dcb4"
+
+[[garage.dealer.paints]]
+name = "Forest green"
+paint = "#1f5e2e"
+trim = "#f2d230"
+rims = "#f2d230"
+
+[[garage.dealer.paints]]
+name = "Lake blue"
+paint = "#1d4f9c"
+trim = "#f2f0e8"
+rims = "#d8d8dc"
+
+[[garage.dealer.paints]]
+name = "Harvest orange"
+paint = "#e3741c"
+trim = "#20201f"
+rims = "#20201f"
+
+[[garage.dealer.paints]]
+name = "Steel grey"
+paint = "#9aa0a6"
+trim = "#1c1c1e"
+rims = "#b3241c"
+
+[[garage.dealer.paints]]
+name = "Night black"
+paint = "#121214"
+trim = "#e0aa2a"
+rims = "#e0aa2a"
+
+[[garage.dealer.paints]]
+name = "Snow white"
+paint = "#f0efe9"
+trim = "#b3241c"
+rims = "#b3241c"
+
+[[garage.dealer.paints]]
+name = "Royal purple"
+paint = "#5c1a6e"
+trim = "#f2f0e8"
+rims = "#d8d8dc"
+
+# The engine wears (engines/pro_stock_8l.toml: [engine.durability]), about
+# 3 % a top pull. Maintenance between events, in stages, as the Supersport
+# 4.5 t's: each includes the ones before it and takes off more of the wear.
+[garage.maintenance]
+rebuild_cost_eur = 13000
+new_engine_cost_eur = 26000
+stages = [
+    { name = "Oil and filters", takes_off = 0.15, cost_eur = 600 },
+    { name = "Valves and injectors", takes_off = 0.35, cost_eur = 1700 },
+    { name = "Head off: gaskets and liners", takes_off = 0.60, cost_eur = 4200 },
+    { name = "Overhaul: bearings, rings and pistons", takes_off = 0.85, cost_eur = 8400 },
+]
+maintain_from = 0.3
+rivals_stage = "Head off: gaskets and liners"

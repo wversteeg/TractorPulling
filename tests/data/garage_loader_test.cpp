@@ -81,12 +81,12 @@ TEST(GarageLoader, ReadsWhetherTheTractorsHaveADataLogger) {
                   .find("garage.toml: garage.data_logger: must be true or false"),
               std::string::npos);
     // Shipped: the Supersport 4.5 t, the class that reads its pulls'
-    // logs (docs/career.md), and the Supersport 3.6 t below
-    // it; none of the classes below those.
+    // logs (docs/career.md), the Supersport 3.6 t below it and Pro Stock
+    // above; none of the classes below those.
     for (const auto& [name, logger] :
          {std::pair{"standard_3500", false}, std::pair{"sport_2500", false},
           std::pair{"sport_4500", false}, std::pair{"supersport_3600", true},
-          std::pair{"supersport_4500", true}}) {
+          std::pair{"supersport_4500", true}, std::pair{"pro_stock", true}}) {
         const std::filesystem::path file =
             std::filesystem::path{TP_DATA_DIR} / "garages" / (std::string{name} + ".toml");
         const auto shipped = load_garage(file.generic_string(), read_from_disk);
@@ -579,22 +579,23 @@ rivals_stage = "Head off"
     EXPECT_EQ(shipped.value().catalogue.maintenance.stage_count, 4U);
 }
 
-// Each class's dealer: five models, the cheapest within the money a career
-// starts the class with (all of it at the start, none after: the wallet
-// carries over), all the same price (they differ only in looks), and a paint job a small
-// part of the cheapest.
-TEST(GarageLoader, ShippedDealersSellFiveModels) {
-    constexpr std::size_t kModels = 5;
+// Each class's dealer: five models (Pro Stock three, until the class has
+// its own looks), all the same price (they differ only in looks), eight
+// paints or more, and a paint job at most a fifth of a model.
+TEST(GarageLoader, ShippedDealersSellTheirModels) {
     constexpr std::int64_t kPaintShareOfCheapest = 5;
-    for (const char* name : {"standard_3500", "sport_2500", "sport_4500"}) {
+    for (const auto& [name, models] :
+         {std::pair{"standard_3500", 5U}, std::pair{"sport_2500", 5U}, std::pair{"sport_4500", 5U},
+          std::pair{"supersport_3600", 5U}, std::pair{"supersport_4500", 5U},
+          std::pair{"pro_stock", 3U}}) {
         const std::filesystem::path file =
             std::filesystem::path{TP_DATA_DIR} / "garages" / (std::string{name} + ".toml");
         const auto result = load_garage(file.generic_string(), read_from_disk);
         ASSERT_TRUE(result.ok()) << result.error().message;
         const garage::Dealer& dealer = result.value().catalogue.dealer;
-        ASSERT_EQ(dealer.model_count, kModels) << name;
+        ASSERT_EQ(dealer.model_count, std::size_t{models}) << name;
         // Every model costs the same: they differ only in looks.
-        for (std::size_t m = 1; m < kModels; ++m) {
+        for (std::size_t m = 1; m < dealer.model_count; ++m) {
             EXPECT_EQ(dealer.model_cost_eur[m], dealer.model_cost_eur[0]) << name;
         }
         EXPECT_GE(dealer.paint_count, 8U) << name;

@@ -122,7 +122,7 @@ drowned_torque_per_water = 4.0)";
                   .find("engine.charge_air.map_limit_c"),
               std::string::npos)
         << "what it gives back without a limit";
-    for (const char* name : {"supersport_4500_9l", "supersport_4500_8l"}) {
+    for (const char* name : {"supersport_4500_9l", "supersport_4500_8l", "pro_stock_8l"}) {
         const auto shipped = load_engine(std::string{TP_DATA_DIR} + "/engines/" + name + ".toml");
         ASSERT_TRUE(shipped.ok()) << shipped.error().message;
         EXPECT_TRUE(shipped.value().charge_air.has_value()) << name;
@@ -165,7 +165,7 @@ break_per_wear = 1.7
                                     "wear_per_k_s = 0.0001");
     EXPECT_NE(error_of(heat_without_charge_air).find("[engine.charge_air]"), std::string::npos);
     for (const char* name : {"supersport_4500_9l", "supersport_4500_9l_iced", "supersport_4500_8l",
-                             "supersport_4500_8l_iced"}) {
+                             "supersport_4500_8l_iced", "pro_stock_8l", "pro_stock_8l_iced"}) {
         const auto shipped = load_engine(std::string{TP_DATA_DIR} + "/engines/" + name + ".toml");
         ASSERT_TRUE(shipped.ok()) << shipped.error().message;
         EXPECT_TRUE(shipped.value().durability.has_value()) << name;

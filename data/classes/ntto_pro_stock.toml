@@ -1,0 +1,14 @@
+# The Pro Stock class (ETPC 2026 ch. 4 and 12; docs/career.md, "7. Pro
+# Stock"), the first Grand National class: 3500 kg, an engine of at most
+# 8364 cm³ on its maker's two-valve farm head, one turbo of at most a 5.1"
+# compressor wheel, one fuel pump of one element a cylinder, diesel, no
+# four-wheel drive, cut radials of at most 650/75R32 and 635 mm of tread.
+# The rules set no engine speed: the limit here is the engine's own top
+# (engines/pro_stock_8l.toml, max_high_idle_rpm). The simulation does not
+# model displacement, valves or the turbo's wheel: the class's garage
+# sells only legal parts (docs/plans/pro_stock.md).
+
+[class]
+max_mass_kg = 3500.0          # tractor as weighed, driver included
+max_engine_speed_rpm = 3600.0 # unloaded: the engine's own top, the rules set none
+max_hitch_height_m = 0.5      # and never above the rear axle centre

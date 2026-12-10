@@ -89,6 +89,7 @@ if(TP_BUILD_DATA_IO)
         data/supersport_4500_runs_test.cpp
         data/tire_choice_test.cpp
         data/radial_tire_test.cpp
+        data/pro_stock_runs_test.cpp
         data/brake_steering_runs_test.cpp
         data/wheelie_runs_test.cpp
         data/hard_spot_runs_test.cpp)
