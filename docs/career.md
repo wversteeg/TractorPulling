@@ -671,20 +671,21 @@ each a season with its own field of rivals, on the class's one tractor:
   any class's (€ 67,500 for the six). Its garage costs about € 299,000
   (no governor to buy); its promo pays 30 % over the Supersport 4.5 t's
   (€ 10,630 for a win), its top as the Supersport 4.5 t's. A player
-  coming in with about € 25,000 finishes promo 10th, then first; top
-  11th, first and, fully built, first again. A top pull wears the engine
+  coming in with about € 25,000 finishes promo 8th, then first; top
+  10th, first and, fully built, first again. A top pull wears the engine
   about a tenth (its top turbo's boost, and its revs past what it is
   built for), and a worn one breaks readily (about one pull in five at
-  half worn), so the upkeep, € 12,000 to 43,000 a season, slows the
-  garage, and the engine broke four times in five seasons. Custom map
-  tuning (€ 8,000) lets the player set the map sharper, for up to 10 %
-  more torque, at a great risk to the engine: the pit board shows the
-  chance of breaking it this event; a top tractor gains little from it,
-  its power already beyond its grip. The rivals run the soft map. Built
-  low and long, a top tractor pulls with its front floating over three
-  quarters of the pull on a track that grips, on the wheelie bar for at
-  most about a fifth of it. At top the crew chief says only what they
-  see (`crew_advice = false`).
+  half worn), so the teams overhaul it once it is a fifth worn; the
+  upkeep, € 17,000 to 55,000 a season, slows the garage, and the engine
+  broke twice in five seasons. Custom map tuning (€ 8,000) lets the
+  player set the map sharper, for up to 10 % more torque, at a great
+  risk to the engine: the pit board shows the chance of breaking it this
+  event; a top tractor gains little from it, its power already beyond
+  its grip. The rivals run the soft map. Built low and long, a top
+  tractor pulls with its front floating over three quarters of the pull
+  on a track that grips, on the wheelie bar for at most about a fifth of
+  it. At top the crew chief says only what they see (`crew_advice =
+  false`).
 
 ## Upgrades (game choice)
 

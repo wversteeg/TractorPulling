@@ -252,8 +252,11 @@ trim = "#f2f0e8"
 rims = "#d8d8dc"
 
 # The engine wears (engines/pro_stock_8l.toml: [engine.durability]), about
-# 3 % a top pull. Maintenance between events, in stages, as the Supersport
-# 4.5 t's: each includes the ones before it and takes off more of the wear.
+# a tenth a top pull, and a worn one breaks readily. Maintenance between
+# events, in stages, as the Supersport 4.5 t's: each includes the ones
+# before it and takes off more of the wear. The teams overhaul it once it
+# is a fifth worn, about every other event (owner: more regular), which
+# keeps a top season to a handful of breakages.
 [garage.maintenance]
 rebuild_cost_eur = 13000
 new_engine_cost_eur = 26000
@@ -263,5 +266,5 @@ stages = [
     { name = "Head off: gaskets and liners", takes_off = 0.60, cost_eur = 4200 },
     { name = "Overhaul: bearings, rings and pistons", takes_off = 0.85, cost_eur = 8400 },
 ]
-maintain_from = 0.3
-rivals_stage = "Head off: gaskets and liners"
+maintain_from = 0.2
+rivals_stage = "Overhaul: bearings, rings and pistons"
