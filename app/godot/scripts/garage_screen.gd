@@ -91,6 +91,8 @@ var buy_button: TouchButton
 # The workshop's pins, in the garage's order.
 var upgrade_pins: Array[PartPin] = []
 var choice_pins: Array[PartPin] = []
+# Where each pin sits for the garage shown (pin_places()).
+var _pin_places: Dictionary = PIN_AT
 # The choice screen's buttons, one per alternative.
 var alternative_buttons: Array[TouchButton] = []
 # The workshop's engine card's button, and the maintenance view's: one per
@@ -373,6 +375,7 @@ func _show_workshop() -> void:
 	upgrade_pins.clear()
 	choice_pins.clear()
 	var used := {}
+	_pin_places = GarageScreen.pin_places(_garage)
 	var money := int(_garage.get("money_eur", 0))
 	var can_buy: bool = _garage.get("can_buy", false)
 	var upgrades: Array = _garage.get("upgrades", [])
@@ -641,12 +644,24 @@ static func crew_advice(garage: Dictionary) -> String:
 			"" if advice.get("owned", false) else " (buy it first)"]
 
 
+# Where each part's pin sits for `garage` (PIN_AT): without a choice of
+# rear tires (Pro Stock's one radial) the grip's pin takes the tires'
+# place, in the gap on the left, clear of the roll bar and the fuel pump.
+static func pin_places(garage: Dictionary) -> Dictionary:
+	var places := PIN_AT.duplicate()
+	var tire_choice := (garage.get("choices", []) as Array).any(
+			func(choice: Dictionary) -> bool: return choice.get("slot", "") == "rear_tire")
+	if not tire_choice:
+		places["rear_traction"] = PIN_AT["rear_tire"]
+	return places
+
+
 # A pin for `part` at its place round the tractor, beside one already
 # there for the same part.
 func _pin(part: String, used: Dictionary) -> PartPin:
 	var pin := PartPin.new()
 	pin.part = part
-	var at: Vector2 = PIN_AT.get(part, Vector2(560, 600))
+	var at: Vector2 = _pin_places.get(part, Vector2(560, 600))
 	var again := int(used.get(part, 0))
 	used[part] = again + 1
 	pin.position = at + Vector2(175.0 * again, 0.0)
