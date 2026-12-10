@@ -958,6 +958,13 @@ func _check_crew_tip(setup: SetupScreen, event: TractorPullEvent) -> void:
 # the money left, the stock one fitted again for nothing, and the spare one
 # again; then everything is bought. The fitted alternative is picked out.
 func _check_garage_choice(event: TractorPullEvent, garage: GarageScreen) -> void:
+	# The grip's pin in the tires' place when there is no choice of tires
+	# (Pro Stock), beside the tire choice when there is.
+	var tires := {"choices": [{"slot": "rear_tire"}]}
+	_expect(GarageScreen.pin_places({})["rear_traction"] == GarageScreen.PIN_AT["rear_tire"]
+			and GarageScreen.pin_places(tires)["rear_traction"]
+			== GarageScreen.PIN_AT["rear_traction"],
+			"the grip's pin in the tires' place without a choice of tires")
 	_tap(garage.choice_pins[0])
 	await _frames(2)
 	var buttons := garage.alternative_buttons
