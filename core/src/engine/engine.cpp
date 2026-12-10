@@ -168,6 +168,10 @@ double boost_cap_share(const Params& params) noexcept {
     return std::min(params.boost_cap_pa / params.full_boost_pressure_pa, 1.0);
 }
 
+double capped_full_boost_pa(const Params& params) noexcept {
+    return params.full_boost_pressure_pa * boost_cap_share(params);
+}
+
 namespace {
 
 // A charge air model needs the turbo's pressure, and its own values in range.

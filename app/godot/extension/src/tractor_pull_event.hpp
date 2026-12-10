@@ -375,8 +375,9 @@ private:
     /// The player's engine's wear now: the event's while one is pulled,
     /// the career's between events.
     [[nodiscard]] double player_engine_wear() const;
-    /// The pulls the risk shown counts at this event (get_tuning): two (a
-    /// pull and a pull-off) until the player has pulled, then one.
+    /// The pulls the risk shown counts (get_tuning): at an event those the
+    /// player may still pull (field::LiveEvent::pulls_ahead), between
+    /// events a pull and a pull-off.
     [[nodiscard]] int player_pulls_left() const;
     /// get_garage()'s `engine`.
     [[nodiscard]] godot::Dictionary engine_health() const;

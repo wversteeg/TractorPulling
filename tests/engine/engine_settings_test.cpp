@@ -154,6 +154,8 @@ TEST(EngineSettings, TheWastegateCapsTheBoost) {
     Params above = with_settings();
     above.boost_cap_pa = units::bar_to_pa(4.0);
     EXPECT_DOUBLE_EQ(boost_cap_share(above), 1.0) << "no more than the turbo makes";
+    EXPECT_DOUBLE_EQ(capped_full_boost_pa(capped), units::bar_to_pa(1.5));
+    EXPECT_DOUBLE_EQ(capped_full_boost_pa(above), above.full_boost_pressure_pa);
 
     const auto settled = [](const Params& p, double rpm) {
         State state = initial_state(p);

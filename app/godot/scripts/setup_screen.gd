@@ -692,8 +692,8 @@ static func map_words(tuning: Dictionary) -> String:
 	return "Soft, as it comes" if gain == 0 else "+%d %% torque" % gain
 
 
-# The chance of breaking the engine this event (its pull and a pull-off,
-# or the pull-off once pulled) at its wear now and the boost as set, on the
+# The chance of breaking the engine in the pulls the player may still pull
+# this event (a pull-off while theirs may qualify) at its wear now and the boost as set, on the
 # map as set and on the soft one (TractorPullEvent.get_tuning()): rounded
 # to whole per cent, under 1 % as "under 1".
 static func map_risk_words(tuning: Dictionary) -> String:

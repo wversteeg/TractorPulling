@@ -103,6 +103,8 @@ public:
     [[nodiscard]] int player() const noexcept { return player_; }
     /// The pulls pulled so far at the event, the player's too.
     [[nodiscard]] int pulls_done() const noexcept { return event_.pulls_done(); }
+    /// event::Event::pulls_ahead for `puller`.
+    [[nodiscard]] int pulls_ahead(int puller) const noexcept { return event_.pulls_ahead(puller); }
     [[nodiscard]] int puller_count() const noexcept { return field_.count; }
     /// Whether `puller` is a guest at this event, not in the competition.
     [[nodiscard]] bool guest(int puller) const noexcept { return event_.guest(puller); }

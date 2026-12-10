@@ -342,6 +342,9 @@ inline constexpr double kMinDroop_rad_s = units::rpm_to_rad_s(25.0);
 /// The boost's share (State::boost) the wastegate lets the turbo reach: 1
 /// without a cap.
 [[nodiscard]] double boost_cap_share(const Params& params) noexcept;
+/// The boost the engine reaches at full boost, as the wastegate caps it
+/// (full_boost_pressure_pa × boost_cap_share) [Pa above the atmosphere].
+[[nodiscard]] double capped_full_boost_pa(const Params& params) noexcept;
 
 struct State {
     double omega_rad_s = 0.0;

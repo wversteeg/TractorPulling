@@ -164,6 +164,7 @@ skinparam classAttributeIconSize 0
       +with_rated_speed(const Params&, rated_omega_rad_s) : optional<Params>
       +with_boost_pressure(const Params&, pressure_pa) : optional<Params>
       +with_map(const Params&, map) : optional<Params>
+      +capped_full_boost_pa(const Params&) : double
       +charge_air_at(const ChargeAir&, pressure_ratio, core_k) : ChargeAirAt
       +initial_state(const Params&) : State
       +max_net_power_w(const Params&) : double

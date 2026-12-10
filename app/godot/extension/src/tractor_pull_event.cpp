@@ -808,10 +808,7 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
     out["map_gain_share"] = set.engine.map * ranges.map_torque_gain;
     const engine::Durability durability = tractor.engine.durability.value_or(engine::Durability{});
     const double wear = player_engine_wear();
-    const double boost_pa =
-        set.engine.boost_cap_pa > 0.0
-            ? std::min(set.engine.boost_cap_pa, set.engine.full_boost_pressure_pa)
-            : set.engine.full_boost_pressure_pa;
+    const double boost_pa = engine::capped_full_boost_pa(set.engine);
     const int pulls = player_pulls_left();
     out["break_chance_soft"] =
         engine::estimated_break_chance(durability, wear, boost_pa, 0.0, pulls);
@@ -1314,18 +1311,12 @@ void TractorPullEvent::keep_player_wear() {
 }
 
 int TractorPullEvent::player_pulls_left() const {
-    // An event's pull and, for a contender, its pull-off; once the player
-    // has pulled, the pull-off alone.
+    // Between events: the next event's pull and a place in its pull-off.
     constexpr int kEventPulls = 2;
     if (!season_ || season_->between_events() || season_->event() == nullptr) {
         return kEventPulls;
     }
-    const auto log = season_->event()->log();
-    const bool pulled = std::ranges::any_of(log, [](const field::LogEntry& entry) {
-        return entry.deciding < 0 && entry.moved_back == 0 &&
-               entry.pull.puller == field::LiveSeason::kPlayer;
-    });
-    return pulled ? 1 : kEventPulls;
+    return season_->event()->pulls_ahead(field::LiveSeason::kPlayer);
 }
 
 double TractorPullEvent::player_engine_wear() const {

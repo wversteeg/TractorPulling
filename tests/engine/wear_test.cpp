@@ -167,6 +167,9 @@ TEST(EngineWear, ASharperMapWearsTheEngineFasterAndBreaksItMoreOften) {
     Stress sharpest = soft;
     sharpest.map = 1.0;
     EXPECT_DOUBLE_EQ(wear_of(d, sharpest), 2.0 * wear_of(d, soft));
+    Stress unknown = soft;
+    unknown.map = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_EQ(wear_of(d, unknown), wear_of(d, soft)) << "a map that is no number: soft";
 
     constexpr double kPull = 0.2;
     EXPECT_EQ(break_chance(d, 0.0, kPull, 0.0), break_chance(durability(), 0.0, kPull));
