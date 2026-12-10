@@ -184,6 +184,19 @@ TEST(Session, ChecksTheProLayoutOnlyWhenItIsPlayed) {
 
 // The session is the run, stepped as a front end would by hand: the same
 // state after every step, bit for bit, the pro layout's steering included.
+// A counting pull's breakdown goes to the run (the turn's), so its engine
+// may break as the event's draw says; without one it never does.
+TEST(Session, PassesTheBreakdownToTheRun) {
+    session::Setup setup = reference_setup(Layout::kPro);
+    EXPECT_FALSE(Inspector::run_state(make(setup)).breakdown.has_value());
+    setup.breakdown = run::Breakdown{.wear_before = 0.4, .draw = 0.125};
+    const Session session = make(setup);
+    const std::optional<run::Breakdown>& breakdown = Inspector::run_state(session).breakdown;
+    ASSERT_TRUE(breakdown.has_value());
+    EXPECT_EQ(breakdown.value_or(run::Breakdown{}).wear_before, 0.4);
+    EXPECT_EQ(breakdown.value_or(run::Breakdown{}).draw, 0.125);
+}
+
 TEST(Session, IsTheRunSteppedByHand) {
     const session::Setup setup = reference_setup(Layout::kPro);
     Session session = make(setup);

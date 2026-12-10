@@ -184,8 +184,9 @@ pull::Output step(State& state, const pull::Model& model, const Rules& rules,
                               .out_of_bounds_at_m = out_of_bounds_at_m,
                               .breakage = state.broke};
     };
-    // Broken, the run ends once the sled stands, rolled out or never moved.
-    const bool rolled_out = state.broke != engine::Breakage::kNone && sled.velocity_m_s == 0.0;
+    // Broken, the run ends once the sled stands, rolled out or never moved
+    // (not moving forward: the sled's speed is held at 0 or more).
+    const bool rolled_out = state.broke != engine::Breakage::kNone && !(sled.velocity_m_s > 0.0);
     if (touches_line(model, state.pull, rules)) {
         finish(Ending::kOutOfBounds, 0.0, std::max(pulled_m, 0.0));
     } else if (pulled_m >= rules.track_length_m) {

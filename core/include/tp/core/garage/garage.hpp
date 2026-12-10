@@ -429,8 +429,8 @@ std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) n
 
 /// After an event: the fitted engine's wear as the event left it
 /// (`wear_after`), and a rebuild paid for each of its `breakages` (the
-/// engine is rebuilt after the event, whatever the money: a team short of it pays what it has).
-/// Returns what was paid [EUR].
+/// engine is rebuilt after the event, whatever the money: a team short of
+/// it pays what it has). Returns what was paid [EUR].
 std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear_after,
                          int breakages) noexcept;
 

@@ -20,6 +20,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <limits>
 #include <optional>
 #include <string>
@@ -46,6 +47,14 @@ std::string to_std(const godot::String& text) {
 
 godot::String to_godot(const std::string& text) {
     return godot::String::utf8(text.c_str());
+}
+
+// `value` in as many significant digits as it takes to read it back
+// exactly (17 for a double).
+std::string exact_text(double value, int digits) {
+    std::array<char, 32> buffer{};
+    const int written = std::snprintf(buffer.data(), buffer.size(), "%.*g", digits, value);
+    return written > 0 ? std::string(buffer.data()) : std::string{};
 }
 
 // GDScript's integers are 64-bit: held to the int range before they narrow,
@@ -808,6 +817,18 @@ godot::Dictionary TractorPullRun::get_run_setup() const {
     out["layout"] = s.layout == session::Layout::kEasy ? "easy" : "pro";
     out["start_y_m"] = s.start_y_m;
     out["from_the_parking"] = s.parking.has_value();
+    // A counting pull's breakdown, exactly: the text round-trips the
+    // doubles (tp_pull run --wear W --break-draw D replays it).
+    if (s.breakdown) {
+        constexpr int kRoundTripDigits = 17;
+        godot::Dictionary breakdown;
+        breakdown["wear_before"] = s.breakdown->wear_before;
+        breakdown["draw"] = s.breakdown->draw;
+        breakdown["wear_before_text"] =
+            to_godot(exact_text(s.breakdown->wear_before, kRoundTripDigits));
+        breakdown["draw_text"] = to_godot(exact_text(s.breakdown->draw, kRoundTripDigits));
+        out["breakdown"] = breakdown;
+    }
     return out;
 }
 

@@ -10,7 +10,8 @@
 //               [--easy <easy.toml> | --pro <pro.toml>] [--stick S] [--hash]
 //               [--ballast B] [--pressure BAR] [--hitch M] [--downshift S]
 //               [--launch-hold S] [--feather F] [--start-y M] [--log <log.csv>]
-//               [--fuel-curve C] [--boost BAR] [--water G] [--map M] [-o <out.csv>]
+//               [--fuel-curve C] [--boost BAR] [--water G] [--map M]
+//               [--wear W --break-draw D] [-o <out.csv>]
 //   tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...
 //                          [--gear N] [--dump] [--ballast B] [--pressure BAR]
 //                          [--hitch M] [--fuel-curve C] [--boost BAR] [--water G]
@@ -270,6 +271,11 @@ struct PullOptions {
     /// run: where the sled starts across the lane, to the left of the
     /// middle [m].
     double start_y_m = 0.0;
+    /// run --break-draw: the engine may break in the pull as at an event
+    /// (run::Breakdown), from --wear (0 to 1, default fresh) with this
+    /// draw (0 to 1): a saved counting pull's (its setup's "breakdown").
+    std::optional<double> break_draw;
+    double wear_before = 0.0;
     /// run --log: each pull's data log (session::PullLog), as the game's
     /// log screen shows it, written here as CSV rows tagged with the round.
     std::ostream* log = nullptr;
@@ -550,6 +556,10 @@ tp::session::Setup driven_setup(const tp::vehicle::Params& tractor,
         setup.pro = *options.pro;
     }
     setup.start_y_m = options.start_y_m;
+    if (options.break_draw) {
+        setup.breakdown =
+            tp::run::Breakdown{.wear_before = options.wear_before, .draw = *options.break_draw};
+    }
     return setup;
 }
 
@@ -1240,6 +1250,18 @@ Parsed parse_tuning_option(std::string_view arg, std::string_view value, PullOpt
     if (arg == "--downshift") {
         return parse_share(value, pull.downshift_share);
     }
+    if (arg == "--wear" || arg == "--break-draw") {
+        const auto share = parse_number<double>(value);
+        if (!share || *share < 0.0 || *share > 1.0) {
+            return Parsed::kInvalid;
+        }
+        if (arg == "--wear") {
+            pull.wear_before = *share;
+        } else {
+            pull.break_draw = share;
+        }
+        return Parsed::kOk;
+    }
     return Parsed::kUnknown;
 }
 
@@ -1322,7 +1344,7 @@ int usage() {
                  "                   [--hash] [--ballast B] [--pressure BAR] [--hitch M]\n"
                  "                   [--downshift S] [--launch-hold S] [--start-y M]\n"
                  "                   [--fuel-curve C] [--boost BAR] [--water G] [--map M]\n"
-                 "                   [--log <log.csv>] [-o <out.csv>]\n"
+                 "                   [--wear W --break-draw D] [--log <log.csv>] [-o <out.csv>]\n"
                  "       tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...\n"
                  "                              [--gear N] [--dump] [--ballast B]\n"
                  "                              [--pressure BAR] [--hitch M]\n"

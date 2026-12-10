@@ -689,18 +689,16 @@ bool ranks_ahead(const Standing& a, const Standing& b) noexcept {
     if (a.pull_off_distance_m() != b.pull_off_distance_m()) {
         return a.pull_off_distance_m() > b.pull_off_distance_m();
     }
-    // Who made the pull-off is ahead of who did not; among them, who
-    // broke before pulling it off is behind, all on one shared place.
-    if (a.made_pull_off != b.made_pull_off) {
-        return a.made_pull_off;
-    }
+    // Who made the pull-off but broke before pulling it off shares the
+    // place after the rest who made it, ahead of those who did not; else
+    // the distances decide, as without a breakage.
     const bool a_lost = a.made_pull_off && a.engine_broke && a.pull_off_rounds == 0;
     const bool b_lost = b.made_pull_off && b.engine_broke && b.pull_off_rounds == 0;
-    if (a_lost != b_lost) {
-        return b_lost;
-    }
-    if (a_lost) {
+    if (a_lost && b_lost) {
         return false;
+    }
+    if (a_lost != b_lost) {
+        return a_lost ? !b.made_pull_off : a.made_pull_off;
     }
     if (a.disqualified != b.disqualified) {
         return b.disqualified;

@@ -281,7 +281,9 @@ pull::Output step(State& state, const pull::Model& model, const run::Rules& rule
         input.pull_on = true;
         // A stall before the sled has moved is no stop (run::stopped): the
         // driver starts the engine again, ready to pull.
-        if (pull.sled.position_m - model.sled_start_m() < run::kStallRestartsWithin_m) {
+        // Not a broken engine: it stays dead (run::step).
+        if (pull.sled.position_m - model.sled_start_m() < run::kStallRestartsWithin_m &&
+            state.run.broke == engine::Breakage::kNone) {
             restart_if_stalled(pull, model, input);
         }
         // The driver starts a stall at the start again (above): no stop.

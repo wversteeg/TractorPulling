@@ -273,6 +273,33 @@ TEST(Turn, AShortPullMayBeRestarted) {
     EXPECT_FALSE(may_restart(state)) << "out of bounds at the restart line: disqualified";
 }
 
+// A pull whose engine broke is never pulled again; a restarted pull keeps
+// its breakdown (the event's draw), and an engine broken at the start
+// stays dead, the driver's clutch pressed or not.
+TEST(Turn, ABrokenEngineIsNotRestarted) {
+    const pull::Model model = reference_model();
+    const run::Breakdown breakdown{.wear_before = 0.3, .draw = 0.25};
+    State state = from_the_parking(model, kParking, breakdown);
+    ASSERT_TRUE(state.run.breakdown.has_value());
+    state.stage = Stage::kReleasing;
+    state.run.result = run::Result{.ending = run::Ending::kSpunOut, .distance_m = 12.0};
+    ASSERT_TRUE(may_restart(state));
+    restart(state, model);
+    EXPECT_EQ(state.run.breakdown.value_or(run::Breakdown{}).draw, breakdown.draw);
+    EXPECT_EQ(state.run.breakdown.value_or(run::Breakdown{}).wear_before, breakdown.wear_before);
+
+    state.stage = Stage::kReleasing;
+    state.run.result = run::Result{
+        .ending = run::Ending::kEngineBroke, .distance_m = 5.0, .breakage = engine::Breakage::kRod};
+    EXPECT_FALSE(may_restart(state)) << "short of the restart line, but broken";
+
+    State at_start = at_the_line(model, breakdown);
+    at_start.run.broke = engine::Breakage::kRod;
+    at_start.run.pull.tractor.engine.running = false;
+    step(at_start, model, kRules, kParking, {.clutch_pedal = 1.0, .gear = 4}, kDt_s);
+    EXPECT_FALSE(at_start.run.pull.tractor.engine.running) << "not started again";
+}
+
 // The driver's side of the hook-up: creep forward in 1st until the slack
 // is taken up, then press the clutch and stand, putting `pulling_gear` in.
 vehicle::Input hook_up_input(const State& state, double t_s, int pulling_gear) {
