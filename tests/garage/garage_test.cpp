@@ -335,6 +335,27 @@ TEST(Garage, TheEngineSettingsPartsSetTheirRanges) {
     EXPECT_FALSE(equipped(tractor, catalogue, career).has_value()) << "no turbo";
 }
 
+// Custom map tuning sets how much torque the sharpest map adds; as it
+// comes, none.
+TEST(Garage, CustomMapTuningSetsTheMapsRange) {
+    Catalogue catalogue = reference_catalogue();
+    catalogue.upgrades[6] = {
+        .part = Part::kMap,
+        .levels = {{{.value = 0.0, .cost_eur = 0}, {.value = 0.10, .cost_eur = 8000}}},
+        .level_count = 2};
+    catalogue.count = 7;
+    Career career = new_career(catalogue);
+    const std::optional<vehicle::Params> stock = equipped(kTractor, catalogue, career);
+    ASSERT_TRUE(stock.has_value());
+    EXPECT_EQ(stock.value_or(kTractor).engine.settings.map_torque_gain, 0.0);
+    career.levels[6] = 1;
+    const std::optional<vehicle::Params> mapped = equipped(kTractor, catalogue, career);
+    ASSERT_TRUE(mapped.has_value());
+    EXPECT_EQ(mapped.value_or(kTractor).engine.settings.map_torque_gain, 0.10);
+    catalogue.upgrades[6].levels[1].value = 1.0;
+    EXPECT_FALSE(equipped(kTractor, catalogue, career).has_value()) << "a gain of 1 or more";
+}
+
 TEST(Garage, PaysByPlace) {
     const std::array<std::int64_t, 3> prizes = {700, 500, 400};
     EXPECT_EQ(prize_eur(prizes, {.puller = 0, .place = 1}), 700);

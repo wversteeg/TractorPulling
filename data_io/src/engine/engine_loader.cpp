@@ -83,7 +83,8 @@ FieldError describe(engine::ParamError error) {
             return {"engine.settings",
                     "needs every value finite and not negative, fuel_curve_tilt and "
                     "wastegate_range below 1, turbo.full_boost_bar with a wastegate_range, "
-                    "and water_max_kg_s 0 without [engine.charge_air]"};
+                    "water_max_kg_s 0 without [engine.charge_air] and map_torque_gain "
+                    "below 1"};
     }
     return {"engine", "invalid"};
 }
@@ -131,6 +132,13 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
             .heat_limit_k = reader.number("engine.durability.heat_limit_c") + units::kZeroCelsius_k,
             .wear_per_k_s = reader.number("engine.durability.wear_per_k_s"),
             .break_per_wear = reader.number("engine.durability.break_per_wear"),
+            // Only for an engine that takes a custom map (the garage's).
+            .map_wear_gain =
+                reader.optional_number("engine.durability.map_wear_gain").value_or(0.0),
+            .map_break_per_wear =
+                reader.optional_number("engine.durability.map_break_per_wear").value_or(0.0),
+            .typical_pull_wear =
+                reader.optional_number("engine.durability.typical_pull_wear").value_or(0.0),
         };
     }
     // The settings a puller turns, as the engine comes (a rival's; the
@@ -139,6 +147,7 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         .fuel_curve_tilt = reader.optional_number("engine.settings.fuel_curve_tilt").value_or(0.0),
         .wastegate_range = reader.optional_number("engine.settings.wastegate_range").value_or(0.0),
         .water_max_kg_s = reader.optional_number("engine.settings.water_max_kg_s").value_or(0.0),
+        .map_torque_gain = reader.optional_number("engine.settings.map_torque_gain").value_or(0.0),
     };
     // The charge air (engine::ChargeAir): temperatures in °C in the file.
     std::optional<engine::ChargeAir> charge_air;

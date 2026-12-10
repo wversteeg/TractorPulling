@@ -27,6 +27,8 @@
 # - coolant_c: the intercooler, air to air, water-cooled, then iced.
 # - fuel_curve_tilt, wastegate_range, water_max_kg_s: the engine's
 #   settings, each fixed as it comes (below).
+# - map_torque_gain: custom map tuning, a sharper map for more power at a
+#   risk to the engine (below).
 #
 # The two levels of the class (promo, top; seasons/pro_stock_*.toml)
 # share this garage.
@@ -144,6 +146,20 @@ levels = [
     { value = 0.045, cost_eur = 3000, label = "Adjustable pump, up to 45 g/s" },
     { value = 0.068, cost_eur = 4200, label = "Bigger pump, up to 68 g/s" },
     { value = 0.090, cost_eur = 5400, label = "Race pump, up to 90 g/s" },
+]
+
+# Custom map tuning (docs/requirements.md, K-21): the engine's map set on
+# the pit board, from soft (as it comes) to the sharpest, up to 10 % more
+# torque. More fuel and timing than the engine is built for: the sharpest
+# wears it twice as fast and may break it on its own, about half the
+# pulls on a fresh engine (engines/pro_stock_8l.toml). The rivals' teams
+# run their engines on the soft map.
+[[garage.upgrades]]
+part = "map_torque_gain"
+name = "Engine map"
+levels = [
+    { cost_eur = 0, label = "Map as it comes" },
+    { value = 0.10, cost_eur = 8000, label = "Custom map tuning, up to 10 % more" },
 ]
 
 [[garage.upgrades]]

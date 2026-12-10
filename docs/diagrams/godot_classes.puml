@@ -96,6 +96,7 @@ package "tp::godot_binding" {
     +add_money(amount_eur) : bool, for testing
     +get_tuning() : Dictionary
     +set_tuning(ballast_position, pressure_bar, hitch_m = 0)
+    +set_engine_tuning(fuel_curve, wastegate, water, map = 0)
     +get_crew_report() : Dictionary
     +get_track_info(track_path) : Dictionary
     +set_start(y_m)

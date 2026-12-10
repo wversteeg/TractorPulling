@@ -25,6 +25,10 @@ package "tp::garage" {
     kRatedSpeed
     kBoostPressure
     kCoolant
+    kFuelCurve
+    kWastegate
+    kWaterPump
+    kMap
   }
   class Level <<struct>> {
     +value : double

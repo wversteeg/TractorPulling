@@ -125,6 +125,9 @@ TEST(EngineWear, NonsenseDurabilityIsRefused) {
         return validate(p) == ParamError::kDurabilityInvalid;
     };
     EXPECT_TRUE(refused([](Durability& d) { d.wear_per_bar_s = -1.0; }));
+    EXPECT_TRUE(refused([](Durability& d) { d.map_wear_gain = -1.0; }));
+    EXPECT_TRUE(refused([](Durability& d) { d.map_break_per_wear = -0.1; }));
+    EXPECT_TRUE(refused([](Durability& d) { d.typical_pull_wear = -0.1; }));
     EXPECT_TRUE(refused([](Durability& d) { d.rev_limit_rad_s = 0.0; }));
     EXPECT_TRUE(refused([](Durability& d) { d.boost_limit_pa = 0.0; }));
     EXPECT_TRUE(refused([](Durability& d) { d.heat_limit_k = 0.0; }));
@@ -132,6 +135,70 @@ TEST(EngineWear, NonsenseDurabilityIsRefused) {
         refused([](Durability& d) { d.heat_limit_k = std::numeric_limits<double>::quiet_NaN(); }));
     EXPECT_TRUE(refused([](Durability& d) { d.wear_per_k_s = 0.0005; }))
         << "heat wear without a charge air model to give the heat";
+}
+
+Durability mapped() {
+    Durability d = durability();
+    d.map_wear_gain = 1.0;
+    d.map_break_per_wear = 2.5;
+    d.typical_pull_wear = 0.1;
+    return d;
+}
+
+// The pull records the map it ran on; a sharper map wears the engine
+// faster (at the sharpest twice, here) and breaks it on its own beside the
+// wear, a fresh engine about half the time at the sharpest; on the soft
+// map exactly as without one.
+TEST(EngineWear, ASharperMapWearsTheEngineFasterAndBreaksItMoreOften) {
+    const Durability d = mapped();
+    Params p = wearing();
+    p.durability = d;
+    p.map = 0.5;
+    Stress recorded;
+    add_stress(recorded, p,
+               State{.omega_rad_s = p.rated_omega_rad_s, .boost = 1.0, .running = true},
+               Output{.fuel = 1.0}, kDt_s);
+    EXPECT_EQ(recorded.map, 0.5);
+
+    const Stress soft = ten_seconds(1.1, 0.9, 340.0);
+    EXPECT_EQ(wear_of(d, soft), wear_of(durability(), soft)) << "the soft map as without one";
+    Stress sharpest = soft;
+    sharpest.map = 1.0;
+    EXPECT_DOUBLE_EQ(wear_of(d, sharpest), 2.0 * wear_of(d, soft));
+
+    constexpr double kPull = 0.2;
+    EXPECT_EQ(break_chance(d, 0.0, kPull, 0.0), break_chance(durability(), 0.0, kPull));
+    const double worn = break_chance(d, 0.0, kPull, 0.0);
+    const double fresh_sharpest = break_chance(d, 0.0, kPull, 1.0);
+    EXPECT_NEAR(fresh_sharpest, 1.0 - ((1.0 - worn) * 0.5), 1e-12) << "either breaks it";
+    EXPECT_GT(fresh_sharpest, 0.5);
+    EXPECT_LT(break_chance(d, 0.0, kPull, 0.5), fresh_sharpest);
+    EXPECT_GT(break_chance(d, 0.0, kPull, 0.5), worn);
+    EXPECT_EQ(break_chance(d, 0.0, kPull, 7.0), fresh_sharpest) << "held to the sharpest";
+}
+
+// A heavy pull, which wears the engine more, breaks it more often than a
+// light one, on any map.
+TEST(EngineWear, AHeavyPullBreaksTheEngineMoreOftenThanALightOne) {
+    const Durability d = mapped();
+    constexpr double kLight = 0.04;
+    constexpr double kHeavy = 0.12;
+    for (const double map : {0.0, 0.5, 1.0}) {
+        EXPECT_GT(break_chance(d, 0.3, kHeavy, map), break_chance(d, 0.3, kLight, map)) << map;
+    }
+}
+
+// The risk shown before a pull is a typical pull's, worn faster on the map
+// as it runs; none without a typical pull to go by.
+TEST(EngineWear, TheEstimateIsATypicalPullsChance) {
+    const Durability d = mapped();
+    EXPECT_EQ(estimated_break_chance(d, 0.3, 0.0), break_chance(d, 0.3, 0.1, 0.0));
+    EXPECT_EQ(estimated_break_chance(d, 0.3, 1.0), break_chance(d, 0.3, 0.2, 1.0));
+    EXPECT_GT(estimated_break_chance(d, 0.3, 1.0), estimated_break_chance(d, 0.3, 0.5));
+    EXPECT_GT(estimated_break_chance(d, 0.6, 0.0), estimated_break_chance(d, 0.3, 0.0));
+    EXPECT_EQ(estimated_break_chance(d, 0.3, std::numeric_limits<double>::quiet_NaN()),
+              estimated_break_chance(d, 0.3, 0.0));
+    EXPECT_EQ(estimated_break_chance(durability(), 0.3, 1.0), 0.0) << "no typical pull";
 }
 
 }  // namespace

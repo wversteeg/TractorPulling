@@ -965,6 +965,24 @@ func _check_garage_choice(event: TractorPullEvent, garage: GarageScreen) -> void
 			and GarageScreen.pin_places(tires)["rear_traction"]
 			== GarageScreen.PIN_AT["rear_traction"],
 			"the grip's pin in the tires' place without a choice of tires")
+	# Each part's first pin where pin_places() puts it, in the garage shown.
+	var places := GarageScreen.pin_places(event.get_garage())
+	var placed := true
+	var seen := {}
+	for pin: PartPin in garage.upgrade_pins:
+		if not seen.has(pin.part):
+			seen[pin.part] = true
+			placed = placed and pin.position == places.get(pin.part, Vector2.INF)
+	_expect(placed and not seen.is_empty(), "each part's pin at its place: %s" % seen.keys())
+	# The Pro Stock's parts (garages/pro_stock.toml), its engine map among
+	# them, each in a place of its own.
+	var pro_stock := GarageScreen.pin_places({"choices": [{"slot": "driveline"}]})
+	var taken := {}
+	for part: String in ["engine_torque", "boost_bar", "rear_traction", "ballast_kg", "coolant_c",
+			"fuel_curve_tilt", "wastegate_range", "water_max_kg_s", "hitch_height_m",
+			"map_torque_gain", "driveline"]:
+		taken[pro_stock[part]] = true
+	_expect(taken.size() == 11, "the Pro Stock's pins each in a place of its own")
 	_tap(garage.choice_pins[0])
 	await _frames(2)
 	var buttons := garage.alternative_buttons
@@ -1105,6 +1123,35 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 					== "15 g/s"
 			and SetupScreen.water_words({"water": false, "water_g_s": 10.0}) == "Fixed pump, 10 g/s",
 			"the engine's settings in words")
+	# The custom map (the Pro Stock garage's): a slider in steps of 1 % more
+	# torque, the torque it adds, and the risk this event on it and on the
+	# soft map.
+	var mapped := tuning.duplicate(true)
+	mapped.merge({"map": true, "map_torque_gain": 0.10, "map_share": 0.5, "map_gain_share": 0.05,
+			"break_chance": 0.4, "break_chance_soft": 0.05}, true)
+	setup.show_setup("Engine", mapped, false, false)
+	_tap(setup.engine_button)
+	await _frames(2)
+	# The words as the card shows them for this engine (the event's own
+	# practice engine has no map, and the scene shows its settings again).
+	_expect(setup.map_slider.is_visible_in_tree() and setup.map_slider.ticks.size() == 11
+			and SetupScreen.map_words(mapped) == "+5 % torque"
+			and SetupScreen.map_risk_words(mapped)
+					== "Risk of breaking it this event: 40 % (soft map 5 %)",
+			"the engine map's slider, its torque and its risk: %d steps, %s, %s"
+			% [setup.map_slider.ticks.size(), SetupScreen.map_words(mapped),
+			SetupScreen.map_risk_words(mapped)])
+	await _shot("1b_engine_map")
+	_tap(setup.engine_button)
+	await _frames(2)
+	_expect(SetupScreen.map_words({}) == "Map as it comes"
+			and SetupScreen.map_words({"map": true, "map_gain_share": 0.0}) == "Soft, as it comes"
+			and SetupScreen.map_risk_words({"map": true, "map_share": 0.0,
+					"break_chance_soft": 0.003}) == "Risk of breaking it this event: under 1 %",
+			"the engine map in words")
+	event.set_engine_tuning(0.0, 0.0, 0.0, 0.0)
+	setup.show_setup("Engine", event.get_tuning(), false, false)
+	await _frames(1)
 
 
 # The engine's health and maintenance: no card where the garage does not

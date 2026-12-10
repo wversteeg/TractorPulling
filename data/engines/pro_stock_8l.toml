@@ -86,8 +86,13 @@ torque_nm = [1067, 1333, 1600, 1933, 2333, 2733, 3100, 3400, 3633, 3800, 3867, 3
 # 4800 rpm: with no governor it runs on to 5400 rpm on every pull. Charge
 # air over 60 °C (a promo team's stock intercooler) wears it a little.
 # A top pull wears it about a tenth (7 to 13 % on average over the
-# tracks), a promo pull about 7 %. A worn engine driven hard breaks: at
-# half worn a top pull about 2 % of the time.
+# tracks), a promo pull about 7 %. A worn engine driven hard breaks, the
+# more the heavier the pull: a top pull about 5 % of the time at 20 %
+# worn, about 22 % at half worn and about half at 80 %. A custom map
+# (garages/pro_stock.toml; settings.map_torque_gain) wears it faster, at
+# the sharpest twice as fast, and may break it on its own, with a chance
+# of 2.5 times the pull's wear at the sharpest: about half the top pulls
+# on a fresh engine, about 60 % at 20 % worn.
 [engine.durability]
 wear_per_full_load_s = 0.0006
 rev_limit_rpm = 4800
@@ -96,4 +101,7 @@ boost_limit_bar = 3.5
 wear_per_bar_s = 0.0055
 heat_limit_c = 60.0
 wear_per_k_s = 0.00001
-break_per_wear = 0.6
+break_per_wear = 6.0
+map_wear_gain = 1.0
+map_break_per_wear = 2.5
+typical_pull_wear = 0.10   # for the risk shown before a pull

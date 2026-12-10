@@ -22,8 +22,10 @@ namespace tp::vehicle {
 /// wastegate, the share of its range (engine::SettingRanges::
 /// wastegate_range) it takes off the turbo's full boost, 0 the turbo's own;
 /// and the water pump, from the engine's own flow (0) to the pump's most
-/// (1; engine::SettingRanges::water_max_kg_s), water_flow_kg_s(). Shares, so a setting goes
-/// with the turbo and the pump: a bigger one bought later keeps it.
+/// (1; engine::SettingRanges::water_max_kg_s), water_flow_kg_s(); and the
+/// custom map, from soft (0, as it comes) to the sharpest (1;
+/// engine::with_map). Shares, so a setting goes with the turbo and the
+/// pump: a bigger one bought later keeps it.
 struct Tuning {
     double ballast_position = 0.0;
     double rear_tire_pressure_bar = 0.0;
@@ -31,6 +33,7 @@ struct Tuning {
     double fuel_curve = 0.0;
     double wastegate = 0.0;
     double water = 0.0;
+    double map = 0.0;
 };
 
 /// The engine settings' steps, as a puller turns them (and a rival team

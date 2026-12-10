@@ -34,7 +34,7 @@ struct PartName {
     bool value_optional = false;
 };
 
-constexpr std::array<PartName, 11> kParts = {{
+constexpr std::array<PartName, 12> kParts = {{
     {.key = "engine_torque", .part = garage::Part::kEngineTorque, .to_si = 1.0},
     {.key = "rear_traction", .part = garage::Part::kRearTraction, .to_si = 1.0},
     {.key = "ballast_kg", .part = garage::Part::kBallastMass, .to_si = 1.0},
@@ -64,6 +64,8 @@ constexpr std::array<PartName, 11> kParts = {{
      .part = garage::Part::kWaterPump,
      .to_si = 1.0,
      .value_optional = true},
+    // Custom map tuning: the sharpest map's torque gain, a share.
+    {.key = "map_torque_gain", .part = garage::Part::kMap, .to_si = 1.0, .value_optional = true},
 }};
 
 std::optional<PartName> part_named(std::string_view name) {

@@ -80,6 +80,9 @@ enum class Part : std::uint8_t {
     /// most flow [kg/s]; 0 the engine's own fixed flow. Needs the engine's
     /// charge air model.
     kWaterPump,
+    /// Custom map tuning (engine::SettingRanges::map_torque_gain): how much
+    /// torque the sharpest map adds, a share; 0 the map as it comes, fixed.
+    kMap,
 };
 
 struct Level {

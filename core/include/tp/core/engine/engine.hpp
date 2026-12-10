@@ -114,6 +114,12 @@ struct SettingRanges {
     /// (ChargeAir::water_kg_s), at least the engine's own; only with a
     /// charge air model.
     double water_max_kg_s = 0.0;
+    /// A custom map (the garage's custom map tuning): the most its sharpest
+    /// setting (vehicle::Tuning::map) raises the full-load torque, as a
+    /// share of it, below 1 (with_map). More fuel and timing than the
+    /// engine is built for: it wears faster and may break (Durability::
+    /// map_wear_gain, map_break_per_wear).
+    double map_torque_gain = 0.0;
 };
 
 /// How an engine wears with what a pull asks of it, and how likely a worn
@@ -143,6 +149,16 @@ struct Durability {
     /// the engine's wear after the pull squared: a fresh engine rarely
     /// breaks, a worn one driven hard often.
     double break_per_wear = 0.0;
+    /// A sharper map (Params::map) wears it faster: a pull's wear times
+    /// 1 + this × the map ...
+    double map_wear_gain = 0.0;
+    /// ... and may break it on its own, beside the wear: with this chance
+    /// per unit of the pull's wear, times the map (so a heavy pull, which
+    /// wears it more, breaks it more often than a light one).
+    double map_break_per_wear = 0.0;
+    /// A typical pull's wear at the soft map (0), for the risk shown before
+    /// a pull (estimated_break_chance); 0: none shown.
+    double typical_pull_wear = 0.0;
 };
 
 struct Params {
@@ -198,6 +214,10 @@ struct Params {
     double boost_cap_pa = 0.0;
     /// How far the puller's settings go (vehicle::Tuning).
     SettingRanges settings = {};
+    /// The custom map as set (with_map), from 0 (soft: as it comes) to 1
+    /// (the sharpest); the full-load torque already carries it. For the
+    /// wear (Durability::map_wear_gain).
+    double map = 0.0;
     /// For the engine's sound only: a four-stroke fires cylinders / 2 times
     /// a turn. 0 when not known.
     int cylinders = 0;
@@ -240,7 +260,8 @@ enum class ParamError : std::uint8_t {
     kDurabilityInvalid,
     /// A setting's range or the wastegate's cap negative or not finite, a
     /// fuel curve tilt of 1 or more, a wastegate range not below the
-    /// turbo's full boost, or water to set without a charge air model.
+    /// turbo's full boost, water to set without a charge air model, or a
+    /// map's torque gain of 1 or more or a map out of 0 to 1.
     kSettingsInvalid,
 };
 
@@ -305,6 +326,13 @@ inline constexpr double kMinDroop_rad_s = units::rpm_to_rad_s(25.0);
 /// none added. Nothing if the result is not a valid engine. 0, or an
 /// engine without the setting, gives `params` unchanged.
 [[nodiscard]] std::optional<Params> with_fuel_curve(const Params& params, double tilt) noexcept;
+
+/// The engine on its custom map set to `map`, from 0 (soft) to 1 (the
+/// sharpest), held to that range: the full-load torque scaled by 1 + map ×
+/// settings.map_torque_gain and Params::map set. Nothing if the result is
+/// not a valid engine. 0, or an engine without the setting, gives `params`
+/// unchanged.
+[[nodiscard]] std::optional<Params> with_map(const Params& params, double map) noexcept;
 
 /// The boost's share (State::boost) the wastegate lets the turbo reach: 1
 /// without a cap.

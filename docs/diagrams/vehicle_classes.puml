@@ -106,6 +106,8 @@ package "tp::vehicle" {
     +ballast_position : double
     +rear_tire_pressure_bar : double
     +hitch_height_m : double
+    +fuel_curve, wastegate, water : double
+    +map : double, the custom map
     --
     set by the puller before a pull
   }

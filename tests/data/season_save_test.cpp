@@ -21,7 +21,8 @@ SeasonSave example() {
                    .hitch_height_m = 0.47,
                    .fuel_curve = -0.5,
                    .wastegate = 0.1 + 0.2,
-                   .water = 0.75};
+                   .water = 0.75,
+                   .map = 0.625};
     save.career = SavedCareer{
         .money_eur = 1234,
         .upgrades = {{.name = "Injection pump", .level = 2},
@@ -73,6 +74,7 @@ TEST(SeasonSave, ReadsBackWhatItWrote) {
     EXPECT_EQ(back.tuning.fuel_curve, save.tuning.fuel_curve);
     EXPECT_EQ(back.tuning.wastegate, save.tuning.wastegate);
     EXPECT_EQ(back.tuning.water, save.tuning.water);
+    EXPECT_EQ(back.tuning.map, save.tuning.map);
     ASSERT_TRUE(back.career.has_value());
     const SavedCareer career = back.career.value_or(SavedCareer{});
     EXPECT_EQ(career.money_eur, 1234);
@@ -295,6 +297,11 @@ TEST(SeasonSave, KeepsTheEngineSettings) {
               std::string::npos);
     EXPECT_NE(spoilt("water = 0.75", "water = -0.75").find("tuning.water"), std::string::npos);
     EXPECT_NE(spoilt("water = 0.75\n", "").find("tuning.water"), std::string::npos);
+    EXPECT_NE(spoilt("map = 0.625", "map = 1.5").find("tuning.map"), std::string::npos);
+    const Result<SeasonSave> soft = parse_season_save(
+        std::string{text}.replace(text.find("map = 0.625\n"), 12, ""), "season.toml");
+    ASSERT_TRUE(soft) << soft.error().message;
+    EXPECT_EQ(soft.value().tuning.map, 0.0) << "a save from before the map: the soft map";
 
     std::string version_8 = text;
     version_8.replace(version_8.find("version = 9"), 11, "version = 8");

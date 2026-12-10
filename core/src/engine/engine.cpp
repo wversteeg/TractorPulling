@@ -32,6 +32,24 @@ std::optional<Params> with_torque_scale(const Params& params, double scale) noex
     return out;
 }
 
+std::optional<Params> with_map(const Params& params, double map) noexcept {
+    const double gain = params.settings.map_torque_gain;
+    // NaN is the soft map too.
+    if (!(gain > 0.0) || !(map > 0.0)) {
+        return params;
+    }
+    const double held = std::min(map, 1.0);
+    std::optional<Params> out = with_torque_scale(params, 1.0 + (held * gain));
+    if (!out) {
+        return std::nullopt;
+    }
+    out->map = held;
+    if (validate(*out)) {
+        return std::nullopt;
+    }
+    return out;
+}
+
 std::optional<Params> with_rated_speed(const Params& params, double rated_omega_rad_s) noexcept {
     Params out = params;
     out.high_idle_omega_rad_s =
@@ -190,7 +208,10 @@ bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
 bool settings_valid(const Params& params) noexcept {
     const SettingRanges& r = params.settings;
     const bool finite = std::isfinite(params.boost_cap_pa) && std::isfinite(r.fuel_curve_tilt) &&
-                        std::isfinite(r.wastegate_range) && std::isfinite(r.water_max_kg_s);
+                        std::isfinite(r.wastegate_range) && std::isfinite(r.water_max_kg_s) &&
+                        std::isfinite(r.map_torque_gain) && std::isfinite(params.map);
+    const bool map = r.map_torque_gain >= 0.0 && r.map_torque_gain < 1.0 && params.map >= 0.0 &&
+                     params.map <= 1.0;
     // A wastegate needs a turbo's pressure to cap, and leaves some boost.
     const bool wastegate =
         r.wastegate_range == 0.0 ||
@@ -198,7 +219,8 @@ bool settings_valid(const Params& params) noexcept {
     return finite && params.boost_cap_pa >= 0.0 && r.fuel_curve_tilt >= 0.0 &&
            r.fuel_curve_tilt < 1.0 && wastegate && r.water_max_kg_s >= 0.0 &&
            (r.water_max_kg_s == 0.0 ||
-            (params.charge_air && r.water_max_kg_s >= params.charge_air->water_kg_s));
+            (params.charge_air && r.water_max_kg_s >= params.charge_air->water_kg_s)) &&
+           map;
 }
 
 // The turbo's own values, and its charge air's.

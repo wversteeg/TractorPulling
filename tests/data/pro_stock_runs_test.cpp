@@ -1,5 +1,6 @@
 #include "tp/core/driver/driver.hpp"
 #include "tp/core/engine/engine.hpp"
+#include "tp/core/engine/wear.hpp"
 #include "tp/core/field/field.hpp"
 #include "tp/core/field/play.hpp"
 #include "tp/core/garage/garage.hpp"
@@ -72,12 +73,25 @@ constexpr double kDt_s = 0.001;
 // Counted from here: the launch lifts every tractor's nose.
 constexpr double kFrom_m = 10.0;
 
+// The sharpest map's torque gain the garage's custom map tuning sells
+// (its last level).
+double map_gain(const data::SeasonDefinition& d) {
+    for (const garage::Upgrade& u : d.garage.catalogue.upgrades) {
+        if (u.part == garage::Part::kMap && u.level_count > 0) {
+            return u.levels.at(u.level_count - 1).value;
+        }
+    }
+    return 0.0;
+}
+
 // A top rival's tractor of the top season in `file` (iced, on the pulling
 // final drive) on its class's top turbo, `boost_pa`, in `gear`, as the
 // reference driver drives it, pulling the top level's sled on `on`.
 // `iced`: the level's alternate tractor, the top teams' (else its
-// reference tractor, as bought).
-Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool iced = true) {
+// reference tractor, as bought); `map`: on the garage's custom map set so
+// (0 soft, 1 the sharpest).
+Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool iced = true,
+              double map = 0.0) {
     const data::SeasonDefinition d = season(file);
     const data::EventDefinition& e = d.event;
     Puller puller = e.reference;
@@ -89,6 +103,12 @@ Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool 
     const auto boosted = engine::with_boost_pressure(puller.tractor.engine, boost_pa);
     EXPECT_TRUE(boosted.has_value());
     puller.tractor.engine = boosted.value_or(puller.tractor.engine);
+    if (map > 0.0) {
+        puller.tractor.engine.settings.map_torque_gain = map_gain(d);
+        const auto mapped = engine::with_map(puller.tractor.engine, map);
+        EXPECT_TRUE(mapped.has_value());
+        puller.tractor.engine = mapped.value_or(puller.tractor.engine);
+    }
     const Venue venue = data::venue(e.sled, track(on));
     const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);
     const auto model =
@@ -131,12 +151,13 @@ constexpr double kProStockTopTurbo_pa = 6.0e5;
 constexpr double kSupersportTopTurbo_pa = 7.0e5;
 
 // Of the pulling gears, the pull that gets furthest.
-Pull best_pull(const char* file, const char* on, double boost_pa, bool iced = true) {
+Pull best_pull(const char* file, const char* on, double boost_pa, bool iced = true,
+               double map = 0.0) {
     constexpr int kLowest = 3;
     constexpr int kHighest = 6;
     Pull best;
     for (int gear = kLowest; gear <= kHighest; ++gear) {
-        const Pull pull = top_pull(file, on, gear, boost_pa, iced);
+        const Pull pull = top_pull(file, on, gear, boost_pa, iced, map);
         if (pull.distance_m > best.distance_m) {
             best = pull;
         }
@@ -293,6 +314,58 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
     EXPECT_LT(promo.mean, kPromoMost);
     EXPECT_GT(top.mean, promo.mean);
     EXPECT_GT(top.boost, top.mean / 2.0);
+}
+
+// A worn engine breaks the more often the heavier the pull: a top
+// tractor's long, lugging pull on the covered heavy clay, at full boost
+// most of it, wears it far more than an easy full pull on the ideal
+// clay-sand, so it breaks it more often (owner: a heavy pull before a
+// light, easy full pull). Half worn, the easy one about one in five
+// (owner: "50 % is 20 % ish").
+TEST(ProStockRuns, AHeavyPullIsLikelierToBreakTheEngineThanAnEasyOne) {
+    const data::SeasonDefinition d = season("pro_stock_top.toml");
+    const engine::Durability wears = d.event.variation.alternate.value_or(d.event.reference.tractor)
+                                         .engine.durability.value_or(engine::Durability{});
+    const Pull easy = best_pull("pro_stock_top.toml", "ideal_clay_sand.toml", kProStockTopTurbo_pa);
+    const Pull heavy =
+        best_pull("pro_stock_top.toml", "covered_heavy_clay.toml", kProStockTopTurbo_pa);
+    const double easy_wear = engine::wear_of(wears, easy.stress);
+    const double heavy_wear = engine::wear_of(wears, heavy.stress);
+    EXPECT_GT(heavy_wear, 1.3 * easy_wear);
+    constexpr double kHalfWorn = 0.5;
+    const double easy_chance = engine::break_chance(wears, kHalfWorn, easy_wear);
+    EXPECT_GT(engine::break_chance(wears, kHalfWorn, heavy_wear), 1.3 * easy_chance);
+    EXPECT_GT(easy_chance, 0.15);
+    EXPECT_LT(easy_chance, 0.30);
+}
+
+// The garage's custom map tuning: the sharpest map adds 10 % torque, but a
+// top tractor has more power than grip, so it pulls at most a little
+// further (the wheels only spin faster), while it wears the engine about
+// twice as fast and breaks even a fresh one about half the pulls (on a
+// heavy track, which wears it the most, up to about four in five); the
+// soft map rarely. The rivals' teams run the soft map.
+TEST(ProStockRuns, TheSharpestMapPullsLittleFurtherAtAGreatRisk) {
+    const data::SeasonDefinition d = season("pro_stock_top.toml");
+    EXPECT_DOUBLE_EQ(map_gain(d), 0.10);
+    const engine::Params rival =
+        d.event.variation.alternate.value_or(d.event.reference.tractor).engine;
+    EXPECT_EQ(rival.settings.map_torque_gain, 0.0) << "the rivals have no custom map";
+    const engine::Durability wears = rival.durability.value_or(engine::Durability{});
+    for (const char* on : {"ideal_clay_sand.toml", "firm_loam.toml", "covered_heavy_clay.toml"}) {
+        const Pull soft = best_pull("pro_stock_top.toml", on, kProStockTopTurbo_pa);
+        const Pull sharp = best_pull("pro_stock_top.toml", on, kProStockTopTurbo_pa, true, 1.0);
+        EXPECT_GT(sharp.distance_m, soft.distance_m - 0.5) << on;
+        EXPECT_LT(sharp.distance_m, soft.distance_m + 3.0) << on;
+        EXPECT_EQ(sharp.stress.map, 1.0) << on;
+        const double soft_wear = engine::wear_of(wears, soft.stress);
+        const double sharp_wear = engine::wear_of(wears, sharp.stress);
+        EXPECT_GT(sharp_wear, 1.5 * soft_wear) << on;
+        const double fresh_sharp = engine::break_chance(wears, 0.0, sharp_wear, 1.0);
+        EXPECT_GT(fresh_sharp, 0.3) << on;
+        EXPECT_LT(fresh_sharp, 0.85) << on;
+        EXPECT_LT(engine::break_chance(wears, 0.0, soft_wear), 0.03) << on;
+    }
 }
 
 }  // namespace
