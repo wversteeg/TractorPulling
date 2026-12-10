@@ -587,10 +587,36 @@ TEST(Event, CountsThePullsAPullerMayStillPull) {
             EXPECT_EQ(event.pulls_ahead(6), 0) << "70 m cannot qualify";
             EXPECT_EQ(event.pulls_ahead(2), 0) << "89 m cannot qualify";
         }
+        if (pull.kind == PullKind::kPullOff) {
+            EXPECT_EQ(event.pulls_ahead(pull.puller), 0) << "80 m: no further round";
+        }
     }
     for (int puller = 0; puller < 7; ++puller) {
         EXPECT_EQ(event.pulls_ahead(puller), 0) << puller;
     }
+}
+
+// In a pull-off a puller still to pull, or one who reached the pull-off
+// line, may pull another round while rounds are left.
+TEST(Event, CountsAFurtherPullOffRound) {
+    Event tied = make(4);
+    bool checked = false;
+    while (!tied.finished()) {
+        if (tied.decision_due()) {
+            tied.decide(true);
+            continue;
+        }
+        const Pull pull = next_of(tied);
+        if (pull.kind == PullKind::kPullOff && pull.pull_off_round == 1 && !checked) {
+            EXPECT_EQ(tied.pulls_ahead(pull.puller), 2) << "this round and maybe one more";
+            tied.record(120.0);
+            EXPECT_EQ(tied.pulls_ahead(pull.puller), 1) << "at the line: maybe one more";
+            checked = true;
+            continue;
+        }
+        tied.record(pull.kind == PullKind::kPullOff ? 90.0 : 100.0);
+    }
+    EXPECT_TRUE(checked);
 }
 
 // The pull-off sled is heavier by enough steps that the strongest full pull

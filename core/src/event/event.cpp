@@ -210,6 +210,13 @@ int Event::pulls_ahead(int puller) const noexcept {
         ++ahead;
     }
     const Entry& entry = entries_[static_cast<std::size_t>(puller)];
+    if (pull_off_round_ > 0) {
+        const bool to_pull = ahead > 0;
+        const bool at_the_line = entry.pull_off_rounds == pull_off_round_ &&
+                                 entry.pull_off_reached_m >= rules_.pull_off_full_pull_m;
+        const bool rounds_left = pull_off_round_ < kMaxPullOffRounds;
+        return ahead + ((to_pull || at_the_line) && rounds_left && !finished() ? 1 : 0);
+    }
     const bool may_qualify =
         !entry.pulled ||
         (!entry.disqualified && entry.reached_m >= line_m_ - rules_.qualifying_below_line_m);
