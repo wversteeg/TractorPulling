@@ -653,9 +653,10 @@ each a season with its own field of rivals, on the class's one tractor:
   about 5 m on the 9.0 l and 8 to 12 m on the 8.36 l on a heavy sled,
   the wheels spinning at 50 to 73 km/h through the middle of the track.
   The puller tires' grip is still worth the most (45 to 55 m from used
-  to hand cut). A player coming up through the career finishes 8th, then
-  3rd at promo, and at top 12th, 12th and, fully built, 4th with three
-  wins in the third season. The best front weight is
+  to hand cut). A player coming up through the career finishes 6th, then
+  2nd at promo, and at top 12th, 12th and, fully built, first with seven
+  wins in the third season; a pull wears the engine about 5 %, so the
+  upkeep costs up to € 24,000 a season. The best front weight is
   where the front just floats (under 1° on average, a few degrees at
   most): 30 kg either side costs 0.2 to 1 m.
 - Pro Stock: one engine (the 8.36 l on two valves) and the cut radials,
@@ -670,8 +671,9 @@ each a season with its own field of rivals, on the class's one tractor:
   class's (€ 67,500 for the six). Its garage costs about € 291,000 (no governor to buy); its
   promo pays 30 % over the Supersport 4.5 t's (€ 10,630 for a win), its
   top as the Supersport 4.5 t's. A player coming in with about € 25,000
-  finishes promo 8th, then first; top 7th, then first fully built, and
-  first again. Built low and long, a top tractor pulls with its front
+  finishes promo 12th, then 5th; top 12th, 3rd and, fully built, first.
+  A pull wears the engine about a tenth (its revs past what it is built
+  for), so the upkeep, € 21,000 to 38,000 a season, slows the garage. Built low and long, a top tractor pulls with its front
   floating over three quarters of the pull on a track that grips, on
   the wheelie bar for at most about a fifth of it. At top the crew chief says only what they
   see (`crew_advice = false`).

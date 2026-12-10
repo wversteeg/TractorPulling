@@ -84,18 +84,15 @@ torque_nm = [1067, 1333, 1600, 1933, 2333, 2733, 3100, 3400, 3633, 3800, 3867, 3
 # 60 °C and revs over what the engine is built for wear it much more.
 # Revs wear it above 4800 rpm: with no governor it runs on to 5400 rpm,
 # so every pull wears it on revs too, as the Supersport's engines do once
-# their governor is turned up. A pull on the stock intercooler wears it
-# about 3 to 4 % (more on a faster promo pull), with ice in the tank
-# about 1.3 %: a season driven hard wears it more than half out unless
-# it is maintained.
+# their governor is turned up, and much faster: a top pull wears it
+# about a tenth (8 to 12 %, most of it on revs; a promo pull on the stock
+# intercooler about as much), so the team checks it after every event.
+# A worn engine driven hard breaks: at half worn a top pull about 2 % of
+# the time.
 [engine.durability]
 wear_per_full_load_s = 0.0006
 rev_limit_rpm = 4800
-<<<<<<< HEAD
 wear_per_rev_share_s = 0.048
-=======
-wear_per_rev_share_s = 0.006
->>>>>>> origin/develop
 boost_limit_bar = 5.0
 wear_per_bar_s = 0.0008
 heat_limit_c = 60.0
