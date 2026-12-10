@@ -74,8 +74,8 @@ dearer one, less: the first upgrades come a little later); the Sport
 2.5 t's € 4,000 to 6,500, the Sport 4.5 t's € 6,500 to 9,800, the
 Supersport 3.6 t's € 8,500 to 12,300, the Supersport 4.5 t's € 14,000
 (its five models alike; the same rebuilt farm tractors as the 3.6 t's,
-the class's biggest) and Pro Stock's € 12,000 (three models, drawn as the
-Supersport's until they get their own look), a fifth
+the class's biggest) and Pro Stock's € 12,000 (three models of its own:
+long, low hoods, the driver low between the rear wheels, one huge stack), a fifth
 to a third of what a winning season at the level below pays, so a player
 who moves up with a fully built tractor and some money left buys one
 outright, and one who spent everything still gets the cheapest
@@ -488,6 +488,19 @@ letter:
   tread**: narrower than Supersport's.
 - The NTTO pulls Pro Stocks in two groups (I and II) with promotion and
   relegation (see "Levels").
+
+In the game (`data/tractors/pro_stock.toml`) the tractor comes built for
+pulling, its chassis no garage part (owner): the driver sits low between
+the rear wheels, the engine is set low, the bonnet is longer and wider
+(not higher) on a longer frame, so the centre of gravity sits low (1.02
+m, the Supersport 4.5 t's 1.08 m) and the weights go to the rules' 4.0 m
+ahead of the rear axle; the bonnet's mass forward and low raises the
+pitch inertia, so the front is easier to hold floating between the
+ground and the wheelie bar. Drawn so: a long, low, wide hood past the
+front axle with a weight block and a lamp at its nose, the driver low
+in a cage above the fenders, one huge stack ahead of it, very dark
+smoke blown high and a flame about a beer bottle long (25 cm) when it
+pulls hard, and the cut radials nearly smooth.
 
 ### 8. Limited Super Stock
 

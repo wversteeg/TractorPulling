@@ -6,7 +6,7 @@
 # is the fully built engine on its stock turbo's 4 bar, a game estimate:
 # about 2500 hp (1870 kW) from 3200 to 3600 rpm; each bar of the bigger
 # turbos gives it a tenth more, about 3000 hp on the top turbo's 6 bar
-# (docs/plans/pro_stock.md). Two valves breathe less per revolution than
+# (docs/career.md). Two valves breathe less per revolution than
 # the Supersport's four (engines/supersport_4500_8l.toml): the power comes
 # from the boost, its torque later and the turbo slower to spool. The
 # garage starts it at about half of this torque, as bought.

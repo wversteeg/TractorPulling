@@ -12,7 +12,7 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 prize_money_eur = [12600, 11700, 10980, 10490, 9990, 9500, 9020, 8530, 8030, 7540, 7060, 6570, 6070, 5580]
 garage = "../garages/pro_stock.toml"   # one tractor for the class's levels
 # At top the crew chief says only what they see, no advice on the
-# settings (docs/plans/pro_stock.md): the player reads the pulls alone.
+# settings (docs/career.md): the player reads the pulls alone.
 crew_advice = false
 
 [[season.events]]

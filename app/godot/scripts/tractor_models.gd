@@ -32,6 +32,14 @@
 #   pulling tractor's small arc over the top of the tire, barely wider
 #   than it); the Standard class's farm tractors keep their full fenders;
 # - beacon, roof_lamps, grille_lamps, chrome: extras.
+# Optional, for tractors built for pulling (Pro Stock's), each its usual
+# value when left out:
+# - hood_reach: how far the hood reaches past the front axle [m] (0.3);
+# - hood_width: the hood this much wider (1.0);
+# - seat: "low", the driver set down between the rear wheels, the cage
+#   from there; usual otherwise;
+# - stack "huge": one big pipe just ahead of the cage; nose "block": a
+#   weight block with a lamp in its front.
 class_name TractorModels
 extends RefCounted
 
@@ -102,6 +110,27 @@ const STYLES := {
 			"cell": "chrome", "cab_height": 1.04, "roof": "flat", "stack": "single",
 			"fenders": "short", "nose": "box", "beacon": false, "roof_lamps": false,
 			"grille_lamps": false, "chrome": true},
+	# Tractors built for pulling: Pro Stock. Each keeps its maker's hood
+	# and grille where the maker put them (the rules keep the stock look),
+	# the hood longer and wider but no higher, reaching well past the front
+	# axle; the driver low between the rear wheels in a roll cage standing
+	# above the fenders; one huge stack just ahead of the cage and a weight
+	# block with a lamp at the nose.
+	"ps_square": {"body": REBUILT, "hood": "square", "hood_height": 0.84, "hood_reach": 0.8,
+			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "black",
+			"cab_height": 1.0, "roof": "flat", "stack": "huge", "fenders": "short",
+			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
+			"chrome": true},
+	"ps_low": {"body": REBUILT, "hood": "square", "hood_height": 0.74, "hood_reach": 0.85,
+			"hood_width": 1.3, "seat": "low", "cab": "cell", "cell": "chrome",
+			"cab_height": 0.96, "roof": "flat", "stack": "huge", "fenders": "short",
+			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
+			"chrome": true},
+	"ps_sloped": {"body": REBUILT, "hood": "sloped", "hood_height": 0.86, "hood_reach": 0.8,
+			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "paint",
+			"cab_height": 1.0, "roof": "flat", "stack": "huge", "fenders": "short",
+			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": true,
+			"chrome": false},
 }
 
 

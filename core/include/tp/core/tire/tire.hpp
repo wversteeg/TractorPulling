@@ -190,11 +190,13 @@ struct Pressure {
 
 /// The tread's pattern, for drawing the tire; the physics reads the
 /// traction curve, never this. A farm tire's few tall lugs; one cut for
-/// pulling, lower and sharper; a puller tire's many low bars.
+/// pulling, lower and sharper; a puller tire's many low bars; a radial cut
+/// down until it is nearly smooth.
 enum class Tread : std::uint8_t {
     kFarm,
     kCut,
     kPuller,
+    kRadial,
 };
 
 /// A driven tire on soil, after Brixius (1987, ASAE D497): soil strength

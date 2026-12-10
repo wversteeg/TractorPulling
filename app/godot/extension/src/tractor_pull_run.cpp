@@ -307,6 +307,8 @@ const char* TractorPullRun::tread_name(tire::Tread tread) {
             return "cut";
         case tire::Tread::kPuller:
             return "puller";
+        case tire::Tread::kRadial:
+            return "radial";
         case tire::Tread::kFarm:
             break;
     }

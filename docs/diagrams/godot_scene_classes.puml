@@ -71,6 +71,7 @@ package "GDScript (app/godot/scripts)" {
     +build(dimensions) : built again for another look or sizes
     +show_snapshot(snapshot, delta)
     +show_cockpit(snapshot) : wheel and gauges
+    +{static} flame_strength(fuel, boost, flaming_engine) : float :\n the stack's flame, the most powerful engines
     +hitch_position() : Vector3
     +cab_camera() : Camera3D
   }

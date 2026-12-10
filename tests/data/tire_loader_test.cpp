@@ -144,7 +144,7 @@ TEST(TireLoader, TheTreadIsAFarmTiresUnlessNamed) {
     EXPECT_EQ(plain.value().tread, tire::Tread::kFarm);
     for (const auto& [name, tread] :
          {std::pair{"farm", tire::Tread::kFarm}, std::pair{"cut", tire::Tread::kCut},
-          std::pair{"puller", tire::Tread::kPuller}}) {
+          std::pair{"puller", tire::Tread::kPuller}, std::pair{"radial", tire::Tread::kRadial}}) {
         const auto named = parse_tire(
             with("[tire]\n", std::string{"[tire]\ntread = \""} + name + "\"\n"), "test.toml");
         ASSERT_TRUE(named.ok()) << named.error().message;
@@ -162,7 +162,7 @@ TEST(TireLoader, ShippedTiresNameTheirTread) {
           std::pair{"sport_4500_rear.toml", tire::Tread::kCut},
           std::pair{"supersport_farm_rear.toml", tire::Tread::kFarm},
           std::pair{"supersport_puller_rear.toml", tire::Tread::kPuller},
-          std::pair{"pro_stock_radial_rear.toml", tire::Tread::kCut}}) {
+          std::pair{"pro_stock_radial_rear.toml", tire::Tread::kRadial}}) {
         const auto result = load_tire(std::string{TP_DATA_DIR} + "/tires/" + file);
         ASSERT_TRUE(result.ok()) << result.error().message;
         EXPECT_EQ(result.value().tread, tread) << file;
@@ -198,7 +198,7 @@ TEST(TireLoader, RejectsNonsenseValues) {
         {"min_bar = 0.6", "min_bar = 0.1", "tire.pressure: need 0 < min_bar <= reference_bar"},
         {"lug_squirm = 0.4", "", "tire.pressure.lug_squirm: missing or not a number"},
         {"[tire]\n", "[tire]\ntread = \"slick\"\n",
-         R"(tire.tread: must be "farm", "cut" or "puller")"},
+         R"(tire.tread: must be "farm", "cut", "puller" or "radial")"},
         {"slip_rate = 12.0\n", "slip_rate = 12.0\nunsunk_lug_grip = 0.0\n",
          "tire.traction: lug_bearing_mpa must be >= 0 and unsunk_lug_grip in (0, 1]"},
         {"[tire.cornering]", "[tire.digging]\nrate = -1.0\n\n[tire.cornering]",
