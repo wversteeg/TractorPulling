@@ -18,7 +18,8 @@
 #   2500 hp fully built).
 # - boost_bar: the turbo, 4 bar as it comes, up to 6 bar on the rules'
 #   biggest wheel (fully built about 3000 hp).
-# - rated_rpm: the governor, full fuel up to it and cut off at 3600 rpm.
+# - No governor to buy: the engine has none (engines/pro_stock_8l.toml),
+#   full fuel to its own top.
 # - rear_traction: each radial's traction limit, from used to a matched
 #   pair cut by a specialist.
 # - ballast_kg: the free weight, up to the class's 3500 kg with the driver.
@@ -70,16 +71,6 @@ levels = [
     { value = 5.0, cost_eur = 11000, label = "Pulling turbo, 5 bar" },
     { value = 5.5, cost_eur = 13000, label = "Big pulling turbo, 5.5 bar" },
     { value = 6.0, cost_eur = 15000, label = "Top turbo, the 5.1\" wheel, 6 bar" },
-]
-
-[[garage.upgrades]]
-part = "rated_rpm"
-name = "Governor"
-levels = [
-    { value = 3000.0, cost_eur = 0, label = "As bought, full fuel to 3000 rpm" },
-    { value = 3200.0, cost_eur = 3500, label = "Turned up, 3200 rpm" },
-    { value = 3400.0, cost_eur = 5000, label = "Turned up, 3400 rpm" },
-    { value = 3500.0, cost_eur = 6500, label = "Pulling governor, 3500 rpm, cut at 3600" },
 ]
 
 # The cut radials (tires/pro_stock_radial_rear.toml), from a used pair to a
@@ -149,10 +140,10 @@ levels = [
 part = "water_max_kg_s"
 name = "Water pump"
 levels = [
-    { cost_eur = 0, label = "Fixed pump, 15 g/s" },
-    { value = 0.030, cost_eur = 3000, label = "Adjustable pump, up to 30 g/s" },
-    { value = 0.045, cost_eur = 4200, label = "Bigger pump, up to 45 g/s" },
-    { value = 0.060, cost_eur = 5400, label = "Race pump, up to 60 g/s" },
+    { cost_eur = 0, label = "Fixed pump, 26 g/s" },
+    { value = 0.045, cost_eur = 3000, label = "Adjustable pump, up to 45 g/s" },
+    { value = 0.068, cost_eur = 4200, label = "Bigger pump, up to 68 g/s" },
+    { value = 0.090, cost_eur = 5400, label = "Race pump, up to 90 g/s" },
 ]
 
 [[garage.upgrades]]

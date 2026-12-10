@@ -659,7 +659,10 @@ each a season with its own field of rivals, on the class's one tractor:
   most): 30 kg either side costs 0.2 to 1 m.
 - Pro Stock: one engine (the 8.36 l on two valves) and the cut radials,
   as the rules allow, the final drive the only choice (the one it comes
-  with, or a taller pulling one). On 3500 kg its power spins the
+  with, or a taller pulling one), and no governor: the pump is turned up
+  past its own, so the engine runs full fuel to its own top, 5400 rpm,
+  and down the track at 4800 to 5400 rpm, as real Pro Stocks run (4500
+  to 5500 rpm), light on the crank for it. On 3500 kg its power spins the
   radials, so grip is worth the most metres: cheap, the career's player
   bought the radials' grip, the free weight and the hitch and won promo
   events on a stock engine, so the grip stages cost the most of any
