@@ -1,6 +1,6 @@
 # The Pro Stock tractor's driveline with the final drive it comes with
 # (garages/pro_stock.toml, the final drive choice), lower than the pulling
-# one: about 58 to 87 km/h at the wheel in the pulling gears at 3600 rpm
+# one: about 58 to 87 km/h at the wheel in the pulling gears at 5400 rpm
 # on the 0.785 m radials, enough for the engine as bought, which a tall
 # drive bogs; a built one runs out of gears here and pulls further on the
 # pulling final drive (pro_stock_pulling.toml).
@@ -10,9 +10,9 @@
 # shift.
 
 [driveline]
-final_drive_ratio = 13.6       # bevel gear and the hubs' planetaries together
+final_drive_ratio = 20.4       # bevel gear and the hubs' planetaries together
 efficiency = 0.90              # all meshes, applied in the direction power flows
-input_inertia_kg_m2 = 0.10     # clutch disc, input shaft, countershaft
+input_inertia_kg_m2 = 0.044     # clutch disc, input shaft, countershaft
 output_inertia_kg_m2 = 4.2     # final drive and axle; wheels belong to the tires
 
 [driveline.gearbox]
@@ -20,5 +20,5 @@ ratios = [4.0, 2.4, 1.35, 1.18, 1.03, 0.90]   # 1st and 2nd to manoeuvre, 3rd to
 reverse = 3.85
 
 [driveline.drag]                # churning and bearings, on the input shaft
-constant_nm = 3.5
-viscous_nm_per_1000_rpm = 1.2
+constant_nm = 2.3
+viscous_nm_per_1000_rpm = 0.53

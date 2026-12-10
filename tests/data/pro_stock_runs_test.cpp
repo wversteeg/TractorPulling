@@ -2,6 +2,7 @@
 #include "tp/core/engine/engine.hpp"
 #include "tp/core/field/field.hpp"
 #include "tp/core/field/play.hpp"
+#include "tp/core/garage/garage.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/units/conversions.hpp"
@@ -13,6 +14,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -158,24 +160,19 @@ TEST(ProStockRuns, ATopProStockPullsItsSledWithTheFrontFloating) {
     }
 }
 
-// The engine fully built (its full curve, the garage's pulling governor at
-// 3500 rpm): about 2500 hp on the stock turbo's 4 bar, about 3000 hp on
-// the top turbo's 6 bar (docs/career.md, a game estimate).
+// The engine fully built (its full curve; no governor to buy): about
+// 2500 hp on the stock turbo's 4 bar, about 3000 hp on the top turbo's
+// 6 bar (docs/career.md, a game estimate).
 TEST(ProStockRuns, TheEngineMakesAbout2500HpAnd3000OnTheTopTurbo) {
     auto loaded = data::load_engine(std::string{TP_DATA_DIR} + "/engines/pro_stock_8l.toml");
     ASSERT_TRUE(loaded.ok()) << loaded.error().message;
-    constexpr double kPullingGovernor_rpm = 3500.0;
-    const auto built =
-        engine::with_rated_speed(loaded.value(), units::rpm_to_rad_s(kPullingGovernor_rpm));
-    if (!built) {
-        FAIL() << "the pulling governor was refused";
-    }
-    const auto top = engine::with_boost_pressure(*built, kProStockTopTurbo_pa);
+    const engine::Params& built = loaded.value();
+    const auto top = engine::with_boost_pressure(built, kProStockTopTurbo_pa);
     if (!top) {
         FAIL() << "the top turbo was refused";
     }
     constexpr double kWithin_hp = 150.0;
-    EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(*built)), 2500.0, kWithin_hp);
+    EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(built)), 2500.0, kWithin_hp);
     EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(*top)), 3000.0, kWithin_hp);
 }
 
@@ -206,6 +203,29 @@ TEST(ProStockRuns, OnlyAProStockFlames) {
         auto loaded = data::load_engine(std::string{TP_DATA_DIR} + "/engines/" + file);
         ASSERT_TRUE(loaded.ok()) << loaded.error().message;
         EXPECT_GT(engine::max_net_power_w(loaded.value()), kFlameFromPower_w) << file;
+    }
+}
+
+// No governor (owner; a Pro Stock's pump turned up past its own): full
+// fuel to near the engine's own top, which the class's limit takes as its
+// speed, and the most power where real Pro Stocks run down the track,
+// 4500 to 5500 rpm. The garage sells no governor.
+TEST(ProStockRuns, TheEngineRunsWithoutAGovernorAt4500To5500Rpm) {
+    constexpr double kDownTrackFrom_rpm = 4500.0;
+    constexpr double kDownTrackTo_rpm = 5500.0;
+    constexpr double kFullFuelToTheTop = 0.95;  // of the engine's own top
+    for (const char* file : {"pro_stock_8l.toml", "pro_stock_8l_iced.toml"}) {
+        auto loaded = data::load_engine(std::string{TP_DATA_DIR} + "/engines/" + file);
+        ASSERT_TRUE(loaded.ok()) << loaded.error().message;
+        const engine::Params& e = loaded.value();
+        EXPECT_DOUBLE_EQ(e.high_idle_omega_rad_s, e.max_high_idle_omega_rad_s) << file;
+        EXPECT_GT(e.rated_omega_rad_s, kFullFuelToTheTop * e.max_high_idle_omega_rad_s) << file;
+        EXPECT_GE(e.rated_omega_rad_s, units::rpm_to_rad_s(kDownTrackFrom_rpm)) << file;
+        EXPECT_LE(e.max_high_idle_omega_rad_s, units::rpm_to_rad_s(kDownTrackTo_rpm)) << file;
+    }
+    const auto& garage = season("pro_stock_promo.toml").garage.catalogue.upgrades;
+    for (const auto& upgrade : garage) {
+        EXPECT_NE(upgrade.part, garage::Part::kRatedSpeed);
     }
 }
 

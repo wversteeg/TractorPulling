@@ -45,7 +45,6 @@ boost_bar = [4.0, 5.0]                 # some on a bigger turbo already
 mass_kg = [3380.0, 3500.0]
 traction_limit = [1.04, 1.16]
 hitch_height_m = [0.44, 0.50]
-rated_rpm = [3000.0, 3400.0]
 gears = [3, 6]
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.5, 0.9]

@@ -483,8 +483,8 @@ logger the result's floppy disk saves the same file. Its engine is
 tuned on the pit board's Engine screen. Pro Stock's
 (`data/tractors/pro_stock.toml`), the first Grand National class, comes
 built for pulling: 3500 kg, the driver and engine set low, the weights at
-4.0 m on a long frame, one 8.36 l two-valve engine of about 2500 hp fully
-built on its stock turbo and 3000 hp on the top one, cut radials drawn nearly smooth, and a flame out of its huge stack when
+4.0 m on a long frame, one 8.36 l two-valve engine without a governor, revving to 5400 rpm,
+of about 2500 hp fully built on its stock turbo and 3000 hp on the top one, cut radials drawn nearly smooth, and a flame out of its huge stack when
 it pulls hard (`data/garages/pro_stock.toml`); at its top level the crew chief reads
 the log without saying what to try. Supersport 3.4 t, Limited Super Stock
 and Super Stock follow, a class at a time, each with its NTTO and ETPC

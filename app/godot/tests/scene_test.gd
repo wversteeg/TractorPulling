@@ -618,6 +618,19 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	var nose := pro.find_child("Bumper", true, false) as MeshInstance3D
 	_expect(-nose.global_position.z > rack_front_m,
 			"the Pro Stock's longer hood and frame reach further than the Supersport's")
+	# The stack out of the hood ahead of the cage, each model's where it
+	# has it; the modern one's hood rounding down to its grille.
+	var square_stack_m := -pro.stack_top().z
+	pro.look.style_id = "ps_low"
+	pro.build(d)
+	var low_stack_m := -pro.stack_top().z
+	_expect(square_stack_m > 1.2 and low_stack_m > square_stack_m + 0.5,
+			"the stack well ahead of the cage, further on the low model: %.2f, %.2f m" % [
+			square_stack_m, low_stack_m])
+	_expect(pro.find_child("CurvedNose", true, false) == null, "no curved nose on a square hood")
+	pro.look.style_id = "ps_curved"
+	pro.build(d)
+	_expect(pro.find_child("CurvedNose", true, false) != null, "the modern hood's curved nose")
 	_expect(not pro.flame_showing(), "no flame standing still")
 	pro._show_flame(1.0, 1.0, true)
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
