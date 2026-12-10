@@ -97,8 +97,8 @@ public:
     /// get_dimensions()'s keys that are the tractor's alone, for `tractor`
     /// (TractorPullEvent::get_tractor_dimensions()).
     [[nodiscard]] static godot::Dictionary tractor_dimensions(const vehicle::Params& tractor);
-    /// A tread's name for drawing (rear_tire_tread): "farm", "cut" or
-    /// "puller", as the tire's file sets it (tire::Tread).
+    /// A tread's name for drawing (rear_tire_tread): "farm", "cut",
+    /// "puller" or "radial", as the tire's file sets it (tire::Tread).
     [[nodiscard]] static const char* tread_name(tire::Tread tread);
 
     /// "easy" or "pro", the layout the run is played in; "" before setup().

@@ -179,5 +179,35 @@ TEST(ProStockRuns, TheEngineMakesAbout2500HpAnd3000OnTheTopTurbo) {
     EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(*top)), 3000.0, kWithin_hp);
 }
 
+// The flame out of the stack is for a built Pro Stock alone: the game
+// draws one from an engine of more than 1.62 MW (TractorView's
+// FLAME_FROM_POWER_W, kept equal), which the Pro Stock's engines pass on
+// their stock turbo and no Supersport 4.5 t engine reaches on its top one.
+TEST(ProStockRuns, OnlyAProStockFlames) {
+    constexpr double kFlameFromPower_w = 1.62e6;
+    const auto power_w = [](const std::string& file, double boost_pa) {
+        auto loaded = data::load_engine(std::string{TP_DATA_DIR} + "/engines/" + file);
+        if (!loaded.ok()) {
+            ADD_FAILURE() << loaded.error().message;
+            return 0.0;
+        }
+        const auto boosted = engine::with_boost_pressure(loaded.value(), boost_pa);
+        if (!boosted) {
+            ADD_FAILURE() << file << ": the boost was refused";
+            return 0.0;
+        }
+        return engine::max_net_power_w(*boosted);
+    };
+    for (const char* file : {"supersport_4500_8l.toml", "supersport_4500_8l_iced.toml",
+                             "supersport_4500_9l.toml", "supersport_4500_9l_iced.toml"}) {
+        EXPECT_LT(power_w(file, kSupersportTopTurbo_pa), kFlameFromPower_w) << file;
+    }
+    for (const char* file : {"pro_stock_8l.toml", "pro_stock_8l_iced.toml"}) {
+        auto loaded = data::load_engine(std::string{TP_DATA_DIR} + "/engines/" + file);
+        ASSERT_TRUE(loaded.ok()) << loaded.error().message;
+        EXPECT_GT(engine::max_net_power_w(loaded.value()), kFlameFromPower_w) << file;
+    }
+}
+
 }  // namespace
 }  // namespace tp::field

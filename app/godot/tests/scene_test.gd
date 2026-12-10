@@ -908,8 +908,12 @@ func _check_smoke() -> void:
 	var farm: float = black.call(1.0)
 	var sport: float = black.call(2.0)
 	var biggest: float = black.call(TractorView.SMOKE_SIZE_MAX)
-	_expect(biggest < 0.2 and farm > 0.3 and sport < farm and sport > biggest,
-			"black by the fuel burnt: farm %.2f, sport %.2f, biggest %.2f" % [farm, sport, biggest])
+	# A Supersport's (about 1.4 MW) as black as the biggest.
+	var supersport: float = black.call(TractorView.smoke_size_of(1.4e6))
+	_expect(biggest < 0.2 and farm > 0.3 and sport < farm and sport > biggest
+			and is_equal_approx(supersport, biggest),
+			"black by the fuel burnt: farm %.2f, sport %.2f, supersport %.2f, biggest %.2f" % [
+			farm, sport, supersport, biggest])
 	_expect(TractorView.smoke_size_of(0.0) == 1.0
 			and TractorView.smoke_size_of(68000.0) == 1.0
 			and TractorView.smoke_size_of(585000.0) > 2.5

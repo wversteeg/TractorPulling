@@ -227,6 +227,9 @@ const SMOKE_SIZE_MAX := 5.5
 # The puffs stop growing in number from this size on (the phone's budget);
 # bigger engines' puffs are only bigger and blown out faster.
 const SMOKE_PUFFS_MOST_SIZE := 3.5
+# The size from which an engine's full fuel smokes jet black (soot()): a
+# Supersport's already; bigger engines' smoke is only more of it.
+const SOOT_FULL_SIZE := 3.5
 # How black the smoke burns (soot, 0 to 1) at full fuel: a pulling
 # engine's full fuel is rich, so mostly black already; blacker still
 # while the turbo lags behind the fuel (too little air) and as the load
@@ -238,7 +241,7 @@ const SOOT_RICH := 0.6
 const SOOT_LUGGING := 0.4
 # Soot is the fuel burnt in all, not its share: an engine of the reference
 # power (the farm stock class's) burns little, so its smoke stays grey
-# (this share of the soot); the most powerful engines' (SMOKE_SIZE_MAX)
+# (this share of the soot); a Supersport's and bigger (SOOT_FULL_SIZE)
 # all of it. Between them as the smoke's size (smoke_size_of()).
 const SOOT_SMALL_ENGINE := 0.25
 # A bigger engine blows its smoke out harder, so higher: the puffs leave
@@ -253,13 +256,16 @@ const SMOKE_CLEAN := Color(0.42, 0.42, 0.43)
 const SMOKE_SOOTY := Color(0.015, 0.015, 0.015)
 const SMOKE_FROM_FUEL := 0.05
 # The flame out of the stack: an engine of more than FLAME_FROM_POWER_W
-# (about 2200 hp, a Pro Stock's) pulling hard, on nearly full fuel at
+# (about 2200 hp: a built Pro Stock's, never a Supersport's, whose
+# strongest makes about 2000 hp; ProStockRuns.OnlyAProStockFlames) pulling hard, on nearly full fuel at
 # nearly full boost, blows burning fuel out of its stack, a red tongue
 # about the size of a beer bottle (FLAME_LENGTH_M, flickering down to
-# FLAME_SHORTEST of it) [W, share, m].
+# FLAME_SHORTEST of it; seeded, FLAME_FLICKER_SEED, so pictures repeat)
+# [W, share, m].
 const FLAME_FROM_POWER_W := 1.62e6
 const FLAME_FROM_FUEL := 0.9
 const FLAME_FROM_BOOST := 0.8
+const FLAME_FLICKER_SEED := 7
 const FLAME_LENGTH_M := 0.25
 const FLAME_SHORTEST := 0.6
 const FLAME_OUTER := Color(1.0, 0.28, 0.05, 0.85)
@@ -288,6 +294,7 @@ var _smoke := CPUParticles3D.new()
 # (_show_flame()); and whether this engine can make one.
 var _flame := Node3D.new()
 var _flaming_engine := false
+var _flicker := RandomNumberGenerator.new()
 # What the driver sits in (the floor, the seat, the cage, the controls,
 # the cab camera): the body, or a node set lower for a low seat.
 var _cockpit: Node3D = _body
@@ -378,6 +385,7 @@ func build(d: Dictionary) -> void:
 	_show_weights(d)
 	_size_smoke(TractorView.smoke_size_of(float(d.get("max_net_power_w", 0.0))))
 	_flaming_engine = TractorView.can_flame(float(d.get("max_net_power_w", 0.0)))
+	_flicker.seed = FLAME_FLICKER_SEED
 	_turbo = float(d.get("full_boost_bar", 1.0)) > 0.0
 
 
@@ -1516,7 +1524,7 @@ func _show_flame(fuel: float, boost: float, running: bool) -> void:
 	var strength := TractorView.flame_strength(fuel, boost, _flaming_engine) if running else 0.0
 	_flame.visible = strength > 0.0
 	if _flame.visible:
-		var length_m := FLAME_LENGTH_M * lerpf(FLAME_SHORTEST, 1.0, randf() * strength)
+		var length_m := FLAME_LENGTH_M * lerpf(FLAME_SHORTEST, 1.0, _flicker.randf() * strength)
 		_flame.scale = Vector3(1.0, length_m, 1.0)
 
 
@@ -1532,10 +1540,10 @@ func flame_showing() -> bool:
 # rated speed down to the stall). A small engine's smoke stays grey, a big
 # pulling engine's goes jet black.
 static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true,
-		size: float = SMOKE_SIZE_MAX) -> float:
+		size: float = SOOT_FULL_SIZE) -> float:
 	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
 	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0,
-			clampf(inverse_lerp(1.0, SMOKE_SIZE_MAX, size), 0.0, 1.0))
+			clampf(inverse_lerp(1.0, SOOT_FULL_SIZE, size), 0.0, 1.0))
 	var worse := SOOT_RICH * lagging + SOOT_LUGGING * clampf(lugging, 0.0, 1.0)
 	return clampf(fuel, 0.0, 1.0) * (SOOT_BASE + (1.0 - SOOT_BASE) * worse) * engine
 
