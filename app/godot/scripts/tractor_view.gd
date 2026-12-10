@@ -74,11 +74,11 @@ const HOOD_PAST_FRONT_AXLE_M := 0.3
 # seat, the driver, the controls and the cage this much lower, the driver
 # down between the rear wheels [m].
 const LOW_SEAT_DROP_M := 0.32
-# A model's "huge" stack (a Pro Stock's): this much thicker and longer
+# A model's "huge" stack (a Pro Stock's): this much thicker, and shorter
 # than the usual one, out of the hood ahead of the cage, this far ahead of
 # the rear axle unless the model says (its stack_ahead) [m].
 const HUGE_STACK_RADIUS := 2.2
-const HUGE_STACK_LENGTH := 1.55
+const HUGE_STACK_LENGTH := 0.78
 const HUGE_STACK_AHEAD_M := 1.4
 # A "curved" hood's nose: it rounds down to the grille over this share of
 # the hood's depth.
@@ -1467,9 +1467,11 @@ func _add_smoke(wheelbase_m: float) -> void:
 		var stack := Art.cylinder(radius_m, length_m, finish, 12, 0.2, 0.9)
 		stack.position = TrackSpace.point(place.x, place.y, place.z)
 		_body.add_child(stack)
-		var cap := Art.cylinder(radius_m * 1.36, 0.05, FRAME, 12)
-		cap.position = TrackSpace.point(place.x, place.y, place.z + length_m / 2.0 - 0.03)
-		_body.add_child(cap)
+		# A rain cap's black rim on top; a Pro Stock's big pipe ends bare.
+		if kind != "huge":
+			var cap := Art.cylinder(radius_m * 1.36, 0.05, FRAME, 12)
+			cap.position = TrackSpace.point(place.x, place.y, place.z + length_m / 2.0 - 0.03)
+			_body.add_child(cap)
 	var out: Vector3 = places[0]
 	_smoke.position = TrackSpace.point(out.x, out.y, out.z + length_m / 2.0)
 	_add_flame(TrackSpace.point(out.x, out.y, out.z + length_m / 2.0), radius_m)
