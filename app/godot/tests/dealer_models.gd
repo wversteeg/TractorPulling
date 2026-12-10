@@ -31,7 +31,7 @@ const CLASSES := [
 			"res://data/sleds/supersport_4500.toml",
 			["ss_square", "ss_round", "ss_low", "ss_sloped", "ss_high"]],
 	["pro_stock", "res://data/tractors/pro_stock.toml", "res://data/sleds/pro_stock.toml",
-			["ps_square", "ps_low", "ps_sloped"]],
+			["ps_square", "ps_low", "ps_curved"]],
 ]
 # A colour for each picture in turn: paint, trim, rims.
 const PAINTS := [

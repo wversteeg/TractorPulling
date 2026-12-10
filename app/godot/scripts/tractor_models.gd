@@ -9,8 +9,10 @@
 #   tractor rebuilt for pulling, the Supersport classes': its own hood and
 #   grille, as the rules keep them, on a pulling frame with its bumper);
 # - hood: the farm hood's shape, "square", "round" (an older one, rounded
-#   all over) or "sloped" (a modern one, falling to the nose, lamp strips
-#   in the grille); the pulling bonnet's, "round" or "square";
+#   all over), "sloped" (a modern one, falling to the nose, lamp strips
+#   in the grille) or "curved" (a Pro Stock's: nearly flat, rounding down
+#   in a big curve to an upright grille, a lamp strip across its top);
+#   the pulling bonnet's, "round" or "square";
 # - hood_height: the hood's or bonnet's height, a share of the usual;
 # - cab: "cab" (closed, glass all round), "canopy" (a two-post frame with a
 #   roof), "cage" (four posts and a roof, no glass), "open_cage" (four
@@ -38,8 +40,9 @@
 # - hood_width: the hood this much wider (1.0);
 # - seat: "low", the driver set down between the rear wheels, the cage
 #   from there; usual otherwise;
-# - stack "huge": one big pipe just ahead of the cage; nose "block": a
-#   weight block with a lamp in its front.
+# - stack "huge": one big pipe out of the hood ahead of the cage;
+#   stack_ahead: how far ahead of the rear axle it stands [m] (1.4);
+# - nose "block": a weight block with a lamp in its front.
 class_name TractorModels
 extends RefCounted
 
@@ -114,21 +117,25 @@ const STYLES := {
 	# and grille where the maker put them (the rules keep the stock look),
 	# the hood longer and wider but no higher, reaching well past the front
 	# axle; the driver low between the rear wheels in a roll cage standing
-	# above the fenders; one huge stack just ahead of the cage and a weight
-	# block with a lamp at the nose.
+	# above the fenders; one huge stack out of the hood well ahead of the
+	# cage, each model's where it has it; a weight block with a lamp at the
+	# nose. The modern one's hood rounds down in a big curve to its grille.
 	"ps_square": {"body": REBUILT, "hood": "square", "hood_height": 0.84, "hood_reach": 0.8,
 			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "black",
-			"cab_height": 1.0, "roof": "flat", "stack": "huge", "fenders": "short",
+			"cab_height": 1.0, "roof": "flat", "stack": "huge",
+			"stack_ahead": 1.4, "fenders": "short",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
 			"chrome": true},
 	"ps_low": {"body": REBUILT, "hood": "square", "hood_height": 0.74, "hood_reach": 0.85,
 			"hood_width": 1.3, "seat": "low", "cab": "cell", "cell": "chrome",
-			"cab_height": 0.96, "roof": "flat", "stack": "huge", "fenders": "short",
+			"cab_height": 0.96, "roof": "flat", "stack": "huge",
+			"stack_ahead": 2.1, "fenders": "short",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
 			"chrome": true},
-	"ps_sloped": {"body": REBUILT, "hood": "sloped", "hood_height": 0.86, "hood_reach": 0.8,
+	"ps_curved": {"body": REBUILT, "hood": "curved", "hood_height": 0.86, "hood_reach": 0.8,
 			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "paint",
-			"cab_height": 1.0, "roof": "flat", "stack": "huge", "fenders": "short",
+			"cab_height": 1.0, "roof": "flat", "stack": "huge",
+			"stack_ahead": 1.6, "fenders": "short",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": true,
 			"chrome": false},
 }

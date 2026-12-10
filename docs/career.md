@@ -498,7 +498,8 @@ ahead of the rear axle; the bonnet's mass forward and low raises the
 pitch inertia, so the front is easier to hold floating between the
 ground and the wheelie bar. Drawn so: a long, low, wide hood past the
 front axle with a weight block and a lamp at its nose, the driver low
-in a cage above the fenders, one huge stack ahead of it, very dark
+in a cage above the fenders, one huge stack out of the hood well ahead
+of it, a modern hood rounding down in a big curve to its grille, very dark
 smoke blown high and a flame about a beer bottle long (25 cm) when it
 pulls hard, and the cut radials nearly smooth.
 
@@ -666,10 +667,10 @@ each a season with its own field of rivals, on the class's one tractor:
   radials, so grip is worth the most metres: cheap, the career's player
   bought the radials' grip, the free weight and the hitch and won promo
   events on a stock engine, so the grip stages cost the most of any
-  class's (€ 67,500 for the six). Its garage costs about € 306,000; its
+  class's (€ 67,500 for the six). Its garage costs about € 291,000 (no governor to buy); its
   promo pays 30 % over the Supersport 4.5 t's (€ 10,630 for a win), its
   top as the Supersport 4.5 t's. A player coming in with about € 25,000
-  finishes promo 12th, then first; top 11th, then first fully built, and
+  finishes promo 8th, then first; top 7th, then first fully built, and
   first again. Built low and long, a top tractor pulls with its front
   floating over three quarters of the pull on a track that grips, on
   the wheelie bar for at most about a fifth of it. At top the crew chief says only what they

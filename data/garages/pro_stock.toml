@@ -178,13 +178,13 @@ about = "An eighties tractor's square hood, long and low, a black roll cage and 
 name = "Titan Low"
 style = "ps_low"
 cost_eur = 12000
-about = "Built low: a low, wide square hood, a low black cage and one big stack."
+about = "Built low: a low, wide square hood, a low chrome cage and one big stack far forward over the hood."
 
 [[garage.dealer.models]]
 name = "Titan Modern"
-style = "ps_sloped"
+style = "ps_curved"
 cost_eur = 12000
-about = "A modern tractor's sloping hood and lamp strips, long and low, a cage in its colour."
+about = "A modern tractor's hood, long and low, rounding down to its grille and lamp strip, the stack well forward, a cage in its colour."
 
 # The colours, the same at every dealer: the first comes with the tractor.
 [[garage.dealer.paints]]
