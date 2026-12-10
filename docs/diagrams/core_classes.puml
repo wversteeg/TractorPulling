@@ -105,6 +105,7 @@ skinparam classAttributeIconSize 0
       +break_per_wear
       +map_wear_gain, map_break_per_wear
       +typical_pull_wear : for the risk shown
+      +typical_boost_s : for the risk shown
     }
     class Stress <<struct>> {
       +full_load_s, rev_share_s : double
@@ -122,7 +123,8 @@ skinparam classAttributeIconSize 0
       +add_stress(Stress&, const Params&, const State&, const Output&, dt_s)
       +wear_of(const Durability&, const Stress&) : double
       +break_chance(const Durability&, wear_before, pull_wear, map = 0) : double
-      +estimated_break_chance(const Durability&, wear_before, map) : double
+      +typical_pull_wear(const Durability&, boost_pa, map) : double
+      +estimated_break_chance(const Durability&, wear_before, boost_pa, map, pulls) : double
       +weakest(const Durability&, const Stress&) : Breakage
       +breaks(const Durability&, wear_before, const Stress&, draw) : Breakage
       +valid(const Durability&) : bool

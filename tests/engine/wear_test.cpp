@@ -128,6 +128,7 @@ TEST(EngineWear, NonsenseDurabilityIsRefused) {
     EXPECT_TRUE(refused([](Durability& d) { d.map_wear_gain = -1.0; }));
     EXPECT_TRUE(refused([](Durability& d) { d.map_break_per_wear = -0.1; }));
     EXPECT_TRUE(refused([](Durability& d) { d.typical_pull_wear = -0.1; }));
+    EXPECT_TRUE(refused([](Durability& d) { d.typical_boost_s = -1.0; }));
     EXPECT_TRUE(refused([](Durability& d) { d.rev_limit_rad_s = 0.0; }));
     EXPECT_TRUE(refused([](Durability& d) { d.boost_limit_pa = 0.0; }));
     EXPECT_TRUE(refused([](Durability& d) { d.heat_limit_k = 0.0; }));
@@ -141,7 +142,8 @@ Durability mapped() {
     Durability d = durability();
     d.map_wear_gain = 1.0;
     d.map_break_per_wear = 2.5;
-    d.typical_pull_wear = 0.1;
+    d.typical_pull_wear = 0.025;
+    d.typical_boost_s = 5.0;
     return d;
 }
 
@@ -188,17 +190,46 @@ TEST(EngineWear, AHeavyPullBreaksTheEngineMoreOftenThanALightOne) {
     }
 }
 
-// The risk shown before a pull is a typical pull's, worn faster on the map
-// as it runs; none without a typical pull to go by.
-TEST(EngineWear, TheEstimateIsATypicalPullsChance) {
+// A typical pull's wear: its own, plus its time at full boost by the boost
+// over the limit, worn faster on the map as a pull is.
+TEST(EngineWear, ATypicalPullWearsByItsBoost) {
     const Durability d = mapped();
-    EXPECT_EQ(estimated_break_chance(d, 0.3, 0.0), break_chance(d, 0.3, 0.1, 0.0));
-    EXPECT_EQ(estimated_break_chance(d, 0.3, 1.0), break_chance(d, 0.3, 0.2, 1.0));
-    EXPECT_GT(estimated_break_chance(d, 0.3, 1.0), estimated_break_chance(d, 0.3, 0.5));
-    EXPECT_GT(estimated_break_chance(d, 0.6, 0.0), estimated_break_chance(d, 0.3, 0.0));
-    EXPECT_EQ(estimated_break_chance(d, 0.3, std::numeric_limits<double>::quiet_NaN()),
-              estimated_break_chance(d, 0.3, 0.0));
-    EXPECT_EQ(estimated_break_chance(durability(), 0.3, 1.0), 0.0) << "no typical pull";
+    const double limit_bar = units::pa_to_bar(d.boost_limit_pa);
+    const double at_limit = typical_pull_wear(d, d.boost_limit_pa, 0.0);
+    EXPECT_DOUBLE_EQ(at_limit, d.typical_pull_wear);
+    EXPECT_DOUBLE_EQ(typical_pull_wear(d, units::bar_to_pa(limit_bar - 1.0), 0.0), at_limit)
+        << "boost under the limit wears nothing";
+    const double over = typical_pull_wear(d, units::bar_to_pa(limit_bar + 2.0), 0.0);
+    EXPECT_DOUBLE_EQ(over, d.typical_pull_wear + (d.wear_per_bar_s * 2.0 * d.typical_boost_s));
+    EXPECT_DOUBLE_EQ(typical_pull_wear(d, units::bar_to_pa(limit_bar + 2.0), 1.0),
+                     over * (1.0 + d.map_wear_gain));
+}
+
+// The risk shown before a pull is the chance that the event's typical
+// pulls break it, each leaving it more worn; more boost, a sharper map or
+// more wear raise it; none without a typical pull to go by.
+TEST(EngineWear, TheEstimateIsTheEventsTypicalPullsChance) {
+    const Durability d = mapped();
+    const double boost_pa = d.boost_limit_pa + units::bar_to_pa(2.0);
+    const double pull = typical_pull_wear(d, boost_pa, 0.0);
+    EXPECT_EQ(estimated_break_chance(d, 0.3, boost_pa, 0.0, 1), break_chance(d, 0.3, pull, 0.0));
+    const double first = break_chance(d, 0.3, pull, 0.0);
+    const double second = break_chance(d, 0.3 + pull, pull, 0.0);
+    EXPECT_DOUBLE_EQ(estimated_break_chance(d, 0.3, boost_pa, 0.0, 2),
+                     1.0 - ((1.0 - first) * (1.0 - second)));
+    EXPECT_GT(estimated_break_chance(d, 0.3, boost_pa, 0.0, 2),
+              estimated_break_chance(d, 0.3, boost_pa, 0.0, 1));
+    EXPECT_GT(estimated_break_chance(d, 0.3, boost_pa, 1.0, 1),
+              estimated_break_chance(d, 0.3, boost_pa, 0.5, 1));
+    EXPECT_GT(estimated_break_chance(d, 0.6, boost_pa, 0.0, 1),
+              estimated_break_chance(d, 0.3, boost_pa, 0.0, 1));
+    EXPECT_GT(estimated_break_chance(d, 0.3, boost_pa, 0.0, 1),
+              estimated_break_chance(d, 0.3, d.boost_limit_pa, 0.0, 1));
+    EXPECT_EQ(estimated_break_chance(d, 0.3, boost_pa, std::numeric_limits<double>::quiet_NaN(), 1),
+              estimated_break_chance(d, 0.3, boost_pa, 0.0, 1));
+    EXPECT_EQ(estimated_break_chance(d, 0.3, boost_pa, 0.0, 0), 0.0) << "no pull";
+    EXPECT_EQ(estimated_break_chance(durability(), 0.3, boost_pa, 1.0, 2), 0.0)
+        << "no typical pull";
 }
 
 }  // namespace

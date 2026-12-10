@@ -41,12 +41,18 @@ void add_stress(Stress& stress, const Params& params, const State& state, const 
 [[nodiscard]] double break_chance(const Durability& durability, double wear_before,
                                   double pull_wear, double map = 0.0) noexcept;
 
-/// The chance shown before a pull: break_chance() for a typical pull
-/// (Durability::typical_pull_wear, worn faster on the map as wear_of())
-/// on an engine worn `wear_before` with its custom map at `map`; 0 without
-/// a typical pull's wear.
+/// The wear a typical pull adds (Durability::typical_pull_wear, plus
+/// typical_boost_s at `boost_pa`, the engine's full boost as capped),
+/// worn faster on the custom map `map` as wear_of(); not the simulation's.
+[[nodiscard]] double typical_pull_wear(const Durability& durability, double boost_pa,
+                                       double map) noexcept;
+
+/// The chance shown before a pull that `pulls` typical pulls in a row
+/// (typical_pull_wear) break an engine worn `wear_before` at `boost_pa`
+/// on its custom map at `map`, each wearing it further; 0 without a
+/// typical pull's wear.
 [[nodiscard]] double estimated_break_chance(const Durability& durability, double wear_before,
-                                            double map) noexcept;
+                                            double boost_pa, double map, int pulls) noexcept;
 
 /// What breaks: the part the pull's worst stress loads.
 enum class Breakage : std::uint8_t {

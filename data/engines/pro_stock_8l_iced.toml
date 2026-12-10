@@ -111,7 +111,12 @@ wear_per_k_s = 0.00001
 break_per_wear = 6.0
 map_wear_gain = 1.0
 map_break_per_wear = 2.5
-typical_pull_wear = 0.10   # for the risk shown before a pull
+# Only for the risk shown before a pull, never in the simulation: a
+# typical pull wears it this much apart from its boost (revs mostly) ...
+typical_pull_wear = 0.025
+# ... and runs this long at full boost, so the risk follows the turbo and
+# the wastegate: a tenth on the top turbo's 6 bar, about 5.5 % at 4.5 bar.
+typical_boost_s = 5.5
 
 # The settings the top teams turn before a pull (vehicle::Tuning; the
 # player's come from the garage): the fuel curve tilted up to 15 % to

@@ -263,7 +263,9 @@ TEST(ProStockRuns, TheEngineRunsWithoutAGovernorAt4500To5500Rpm) {
 // of it: on its top turbo a pull wears it about a tenth on average over
 // the tracks, more than a promo team's on its stock engine and middle
 // turbo, though that one's charge air runs hot. Most of a top pull's
-// wear is the boost (cylinder pressure) over 3.5 bar.
+// wear is the boost (cylinder pressure) over 3.5 bar. The risk shown before
+// a pull estimates a typical pull's wear at the turbo fitted
+// (engine::typical_pull_wear): in the same bands.
 TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
     constexpr double kPromoTurbo_pa = 4.5e5;  // events/pro_stock_promo.toml: 4 to 5 bar
     const std::array<const char*, 3> tracks{"ideal_clay_sand.toml", "firm_loam.toml",
@@ -275,6 +277,8 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
         double boost = 0.0;
         double least = 1.0;
         double most = 0.0;
+        /// The risk shown's typical pull at the turbo (typical_pull_wear).
+        double typical = 0.0;
     };
     const auto wear_over_tracks = [&](const char* file, double boost_pa, bool iced) {
         const data::SeasonDefinition d = season(file);
@@ -283,6 +287,7 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
                   : d.event.reference.tractor)
                 .engine.durability.value_or(engine::Durability{});
         Wear w;
+        w.typical = engine::typical_pull_wear(wears, boost_pa, 0.0);
         for (const char* on : tracks) {
             const Pull pull = best_pull(file, on, boost_pa, iced);
             const double wear = engine::wear_of(wears, pull.stress);
@@ -314,6 +319,12 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
     EXPECT_LT(promo.mean, kPromoMost);
     EXPECT_GT(top.mean, promo.mean);
     EXPECT_GT(top.boost, top.mean / 2.0);
+    // The risk shown before a pull goes by a typical pull's wear at the
+    // turbo fitted: in each level's band.
+    EXPECT_GT(top.typical, kLeast);
+    EXPECT_LT(top.typical, kMost);
+    EXPECT_GT(promo.typical, kPromoLeast);
+    EXPECT_LT(promo.typical, kPromoMost);
 }
 
 // A worn engine breaks the more often the heavier the pull: a top

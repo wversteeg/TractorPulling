@@ -156,9 +156,14 @@ struct Durability {
     /// per unit of the pull's wear, times the map (so a heavy pull, which
     /// wears it more, breaks it more often than a light one).
     double map_break_per_wear = 0.0;
-    /// A typical pull's wear at the soft map (0), for the risk shown before
-    /// a pull (estimated_break_chance); 0: none shown.
+    /// Only for the risk shown before a pull (estimated_break_chance),
+    /// never in the simulation: a typical pull's wear on the soft map
+    /// apart from its boost (full load, revs, heat); 0: none shown ...
     double typical_pull_wear = 0.0;
+    /// ... and its time at full boost [s], which wears it by the boost
+    /// over boost_limit_pa as wear_per_bar_s does, so the risk shown
+    /// follows the turbo fitted and the wastegate as set.
+    double typical_boost_s = 0.0;
 };
 
 struct Params {

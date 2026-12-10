@@ -139,6 +139,8 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
                 reader.optional_number("engine.durability.map_break_per_wear").value_or(0.0),
             .typical_pull_wear =
                 reader.optional_number("engine.durability.typical_pull_wear").value_or(0.0),
+            .typical_boost_s =
+                reader.optional_number("engine.durability.typical_boost_s").value_or(0.0),
         };
     }
     // The settings a puller turns, as the engine comes (a rival's; the

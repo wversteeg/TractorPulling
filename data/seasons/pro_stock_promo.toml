@@ -13,7 +13,7 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # turbo, the governor, the radials' grip, the pulling final drive, the
 # intercooler, the engine's settings, the free weight and the hitch). A
 # player who comes into the class with about € 25,000 and buys as they
-# earn finishes promo 12th, then first; top 11th, then first fully built,
+# earn finishes promo 8th, then first; top 10th, then first fully built,
 # and first again (careers/tractor_path.toml, tp_pull career --class
 # "Pro Stock").
 # Every place pays, the last at least half the garage's cheapest upgrade

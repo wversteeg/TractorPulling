@@ -798,17 +798,25 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
     out["own_water_g_s"] =
         tractor.engine.charge_air ? tractor.engine.charge_air->water_kg_s * kGramsPerKilogram : 0.0;
     out["max_water_g_s"] = ranges.water_max_kg_s * kGramsPerKilogram;
-    // The custom map: the torque it adds at the setting, and the chance a
-    // typical pull breaks the engine at its wear now, soft and as set
-    // (engine::estimated_break_chance), so the screen shows the risk.
+    // The custom map: the torque it adds at the setting, and the chance
+    // the event's typical pulls break the engine from its wear now, soft
+    // and as set (engine::estimated_break_chance) at the boost as set, so
+    // the screen shows the risk.
     out["map"] = ranges.map_torque_gain > 0.0;
     out["map_share"] = tuning_.map;
     out["map_torque_gain"] = ranges.map_torque_gain;
     out["map_gain_share"] = set.engine.map * ranges.map_torque_gain;
     const engine::Durability durability = tractor.engine.durability.value_or(engine::Durability{});
     const double wear = player_engine_wear();
-    out["break_chance_soft"] = engine::estimated_break_chance(durability, wear, 0.0);
-    out["break_chance"] = engine::estimated_break_chance(durability, wear, set.engine.map);
+    const double boost_pa =
+        set.engine.boost_cap_pa > 0.0
+            ? std::min(set.engine.boost_cap_pa, set.engine.full_boost_pressure_pa)
+            : set.engine.full_boost_pressure_pa;
+    const int pulls = player_pulls_left();
+    out["break_chance_soft"] =
+        engine::estimated_break_chance(durability, wear, boost_pa, 0.0, pulls);
+    out["break_chance"] =
+        engine::estimated_break_chance(durability, wear, boost_pa, set.engine.map, pulls);
     // The engine card's dyno: as it comes, and as set.
     if (ranges.fuel_curve_tilt > 0.0 || ranges.wastegate_range > 0.0 ||
         ranges.water_max_kg_s > 0.0 || ranges.map_torque_gain > 0.0) {
@@ -1303,6 +1311,21 @@ void TractorPullEvent::keep_player_wear() {
     [[maybe_unused]] const bool kept =
         season_->set_player_wear(garage::engine_wear(definition_->garage.catalogue, *career_));
     assert(kept);
+}
+
+int TractorPullEvent::player_pulls_left() const {
+    // An event's pull and, for a contender, its pull-off; once the player
+    // has pulled, the pull-off alone.
+    constexpr int kEventPulls = 2;
+    if (!season_ || season_->between_events() || season_->event() == nullptr) {
+        return kEventPulls;
+    }
+    const auto log = season_->event()->log();
+    const bool pulled = std::ranges::any_of(log, [](const field::LogEntry& entry) {
+        return entry.deciding < 0 && entry.moved_back == 0 &&
+               entry.pull.puller == field::LiveSeason::kPlayer;
+    });
+    return pulled ? 1 : kEventPulls;
 }
 
 double TractorPullEvent::player_engine_wear() const {

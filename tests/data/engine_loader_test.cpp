@@ -157,14 +157,16 @@ break_per_wear = 1.7
     EXPECT_EQ(d.map_wear_gain, 0.0) << "an engine without a custom map";
     EXPECT_EQ(d.map_break_per_wear, 0.0);
     EXPECT_EQ(d.typical_pull_wear, 0.0);
-    const auto mapped = parse_engine(
-        section + "map_wear_gain = 1.0\nmap_break_per_wear = 2.5\ntypical_pull_wear = 0.1\n",
-        "test.toml");
+    const auto mapped = parse_engine(section +
+                                         "map_wear_gain = 1.0\nmap_break_per_wear = "
+                                         "2.5\ntypical_pull_wear = 0.1\ntypical_boost_s = 5.5\n",
+                                     "test.toml");
     ASSERT_TRUE(mapped.ok()) << mapped.error().message;
     const engine::Durability m = mapped.value().durability.value_or(engine::Durability{});
     EXPECT_EQ(m.map_wear_gain, 1.0);
     EXPECT_EQ(m.map_break_per_wear, 2.5);
     EXPECT_EQ(m.typical_pull_wear, 0.1);
+    EXPECT_EQ(m.typical_boost_s, 5.5);
     std::string negative = section;
     negative.replace(negative.find("wear_per_bar_s = 0.0007"), 23, "wear_per_bar_s = -0.0007");
     EXPECT_NE(error_of(negative).find("test.toml: engine.durability"), std::string::npos);
