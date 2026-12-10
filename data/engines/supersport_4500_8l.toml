@@ -105,4 +105,4 @@ boost_limit_bar = 5.0
 wear_per_bar_s = 0.0014
 heat_limit_c = 60.0
 wear_per_k_s = 0.0001
-break_per_wear = 3
+break_per_wear = 3.0

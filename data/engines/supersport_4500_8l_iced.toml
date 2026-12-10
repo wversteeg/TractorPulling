@@ -112,7 +112,7 @@ boost_limit_bar = 5.0
 wear_per_bar_s = 0.0014
 heat_limit_c = 60.0
 wear_per_k_s = 0.0001
-break_per_wear = 3
+break_per_wear = 3.0
 
 # The settings the top teams turn before a pull (vehicle::Tuning; the
 # player's come from the garage): the fuel curve tilted up to 15 % to
