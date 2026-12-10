@@ -79,22 +79,21 @@ water_cooled_effectiveness = 0.85
 rpm       = [1200, 1500, 1800, 2100, 2400, 2700, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100, 5400, 5700]
 torque_nm = [1067, 1333, 1600, 1933, 2333, 2733, 3100, 3400, 3633, 3800, 3867, 3833, 3733, 3533, 3300, 3000]
 
-# How it wears (engine::Durability, engine/wear.hpp), as the Supersport
-# 4.5 t's 8.36 l but built for more: boost over 5 bar, charge air over
-# 60 °C and revs over what the engine is built for wear it much more.
-# Revs wear it above 4800 rpm: with no governor it runs on to 5400 rpm,
-# so every pull wears it on revs too, as the Supersport's engines do once
-# their governor is turned up, and much faster: a top pull wears it
-# about a tenth (7 to 13 %, most of it on revs; a promo pull on the stock
-# intercooler about as much), so the team checks it after every event.
-# A worn engine driven hard breaks: at half worn a top pull about 3 % of
-# the time.
+# How it wears (engine::Durability, engine/wear.hpp), much faster than
+# the Supersport 4.5 t's 8.36 l: its team checks it after every event.
+# Most of it is the cylinder pressure: boost over 3.5 bar, so the top
+# teams' 5.5 to 6 bar turbos wear it the most. Revs wear it above
+# 4800 rpm: with no governor it runs on to 5400 rpm on every pull. Charge
+# air over 60 °C (a promo team's stock intercooler) wears it a little.
+# A top pull wears it about a tenth (7 to 13 % on average over the
+# tracks), a promo pull about 7 %. A worn engine driven hard breaks: at
+# half worn a top pull about 2 % of the time.
 [engine.durability]
 wear_per_full_load_s = 0.0006
 rev_limit_rpm = 4800
-wear_per_rev_share_s = 0.048
-boost_limit_bar = 5.0
-wear_per_bar_s = 0.0008
+wear_per_rev_share_s = 0.013
+boost_limit_bar = 3.5
+wear_per_bar_s = 0.0055
 heat_limit_c = 60.0
-wear_per_k_s = 0.00005
-break_per_wear = 0.75
+wear_per_k_s = 0.00001
+break_per_wear = 0.6

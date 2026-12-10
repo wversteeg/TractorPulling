@@ -671,10 +671,11 @@ each a season with its own field of rivals, on the class's one tractor:
   any class's (€ 67,500 for the six). Its garage costs about € 291,000
   (no governor to buy); its promo pays 30 % over the Supersport 4.5 t's
   (€ 10,630 for a win), its top as the Supersport 4.5 t's. A player
-  coming in with about € 25,000 finishes promo 12th, then 5th; top 12th,
-  3rd and, fully built, first. A pull wears the engine about a tenth
-  (its revs past what it is built for), so the upkeep, € 21,000 to
-  38,000 a season, slows the garage. Built low and long, a top tractor
+  coming in with about € 25,000 finishes promo 10th, then first; top
+  11th, first and, fully built, first again. A top pull wears the engine
+  about a tenth (its top turbo's boost, and its revs past what it is
+  built for), so the upkeep, € 8,000 to 47,000 a season, slows the
+  garage, and an engine may break. Built low and long, a top tractor
   pulls with its front floating over three quarters of the pull on a
   track that grips, on the wheelie bar for at most about a fifth of it.
   At top the crew chief says only what they see (`crew_advice = false`).

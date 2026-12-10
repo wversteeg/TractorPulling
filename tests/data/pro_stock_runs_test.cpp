@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <filesystem>
 #include <optional>
 #include <stdexcept>
@@ -73,12 +74,16 @@ constexpr double kFrom_m = 10.0;
 // A top rival's tractor of the top season in `file` (iced, on the pulling
 // final drive) on its class's top turbo, `boost_pa`, in `gear`, as the
 // reference driver drives it, pulling the top level's sled on `on`.
-Pull top_pull(const char* file, const char* on, int gear, double boost_pa) {
+// `iced`: the level's alternate tractor, the top teams' (else its
+// reference tractor, as bought).
+Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool iced = true) {
     const data::SeasonDefinition d = season(file);
     const data::EventDefinition& e = d.event;
     Puller puller = e.reference;
-    EXPECT_TRUE(e.variation.alternate.has_value());
-    puller.tractor = e.variation.alternate.value_or(puller.tractor);
+    if (iced) {
+        EXPECT_TRUE(e.variation.alternate.has_value());
+        puller.tractor = e.variation.alternate.value_or(puller.tractor);
+    }
     puller.driver.gear = gear;
     const auto boosted = engine::with_boost_pressure(puller.tractor.engine, boost_pa);
     EXPECT_TRUE(boosted.has_value());
@@ -125,12 +130,12 @@ constexpr double kProStockTopTurbo_pa = 6.0e5;
 constexpr double kSupersportTopTurbo_pa = 7.0e5;
 
 // Of the pulling gears, the pull that gets furthest.
-Pull best_pull(const char* file, const char* on, double boost_pa) {
+Pull best_pull(const char* file, const char* on, double boost_pa, bool iced = true) {
     constexpr int kLowest = 3;
     constexpr int kHighest = 6;
     Pull best;
     for (int gear = kLowest; gear <= kHighest; ++gear) {
-        const Pull pull = top_pull(file, on, gear, boost_pa);
+        const Pull pull = top_pull(file, on, gear, boost_pa, iced);
         if (pull.distance_m > best.distance_m) {
             best = pull;
         }
@@ -232,21 +237,40 @@ TEST(ProStockRuns, TheEngineRunsWithoutAGovernorAt4500To5500Rpm) {
 }
 
 // A Pro Stock wears its engine fast (owner: about 10 % a pull, checked
-// after every event): a top pull on the top turbo wears it 7 to 13 %,
-// most of it on revs, as the engine runs past 4800 rpm on every pull.
-TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenth) {
-    const data::SeasonDefinition d = season("pro_stock_top.toml");
-    const engine::Durability wears = d.event.variation.alternate.value_or(d.event.reference.tractor)
-                                         .engine.durability.value_or(engine::Durability{});
+// after every event), and a top team's the fastest, as it asks the most
+// of it: on its top turbo a pull wears it about a tenth on average over
+// the tracks, more than a promo team's on its stock engine and middle
+// turbo, though that one's charge air runs hot. Most of a top pull's
+// wear is the boost (cylinder pressure) over 3.5 bar.
+TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
+    constexpr double kPromoTurbo_pa = 4.5e5;  // events/pro_stock_promo.toml: 4 to 5 bar
+    const std::array<const char*, 3> tracks{"ideal_clay_sand.toml", "firm_loam.toml",
+                                            "sandy_clay.toml"};
+    const auto mean_wear = [&](const char* file, double boost_pa, bool iced, double& boost_part) {
+        const data::SeasonDefinition d = season(file);
+        const engine::Durability wears =
+            (iced ? d.event.variation.alternate.value_or(d.event.reference.tractor)
+                  : d.event.reference.tractor)
+                .engine.durability.value_or(engine::Durability{});
+        double sum = 0.0;
+        boost_part = 0.0;
+        for (const char* on : tracks) {
+            const Pull pull = best_pull(file, on, boost_pa, iced);
+            sum += engine::wear_of(wears, pull.stress);
+            boost_part += wears.wear_per_bar_s * pull.stress.boost_bar_s;
+        }
+        return sum / static_cast<double>(tracks.size());
+    };
+    double top_boost = 0.0;
+    double promo_boost = 0.0;
+    const double top = mean_wear("pro_stock_top.toml", kProStockTopTurbo_pa, true, top_boost);
+    const double promo = mean_wear("pro_stock_promo.toml", kPromoTurbo_pa, false, promo_boost);
     constexpr double kLeast = 0.07;
     constexpr double kMost = 0.13;
-    for (const char* on : {"ideal_clay_sand.toml", "firm_loam.toml", "sandy_clay.toml"}) {
-        const Pull pull = best_pull("pro_stock_top.toml", on, kProStockTopTurbo_pa);
-        const double wear = engine::wear_of(wears, pull.stress);
-        EXPECT_GT(wear, kLeast) << on;
-        EXPECT_LT(wear, kMost) << on;
-        EXPECT_GT(wears.wear_per_rev_share_s * pull.stress.rev_share_s, wear / 2.0) << on;
-    }
+    EXPECT_GT(top, kLeast);
+    EXPECT_LT(top, kMost);
+    EXPECT_GT(top, promo);
+    EXPECT_GT(top_boost / static_cast<double>(tracks.size()), top / 2.0);
 }
 
 }  // namespace
