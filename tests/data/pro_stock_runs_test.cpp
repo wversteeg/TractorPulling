@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <optional>
@@ -246,31 +247,52 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
     constexpr double kPromoTurbo_pa = 4.5e5;  // events/pro_stock_promo.toml: 4 to 5 bar
     const std::array<const char*, 3> tracks{"ideal_clay_sand.toml", "firm_loam.toml",
                                             "sandy_clay.toml"};
-    const auto mean_wear = [&](const char* file, double boost_pa, bool iced, double& boost_part) {
+    // Over the tracks: the mean wear of a pull, its boost part's mean,
+    // and the least and most of a single pull.
+    struct Wear {
+        double mean = 0.0;
+        double boost = 0.0;
+        double least = 1.0;
+        double most = 0.0;
+    };
+    const auto wear_over_tracks = [&](const char* file, double boost_pa, bool iced) {
         const data::SeasonDefinition d = season(file);
         const engine::Durability wears =
             (iced ? d.event.variation.alternate.value_or(d.event.reference.tractor)
                   : d.event.reference.tractor)
                 .engine.durability.value_or(engine::Durability{});
-        double sum = 0.0;
-        boost_part = 0.0;
+        Wear w;
         for (const char* on : tracks) {
             const Pull pull = best_pull(file, on, boost_pa, iced);
-            sum += engine::wear_of(wears, pull.stress);
-            boost_part += wears.wear_per_bar_s * pull.stress.boost_bar_s;
+            const double wear = engine::wear_of(wears, pull.stress);
+            w.mean += wear;
+            w.boost += wears.wear_per_bar_s * pull.stress.boost_bar_s;
+            w.least = std::min(w.least, wear);
+            w.most = std::max(w.most, wear);
         }
-        return sum / static_cast<double>(tracks.size());
+        const auto n = static_cast<double>(tracks.size());
+        w.mean /= n;
+        w.boost /= n;
+        return w;
     };
-    double top_boost = 0.0;
-    double promo_boost = 0.0;
-    const double top = mean_wear("pro_stock_top.toml", kProStockTopTurbo_pa, true, top_boost);
-    const double promo = mean_wear("pro_stock_promo.toml", kPromoTurbo_pa, false, promo_boost);
+    const Wear top = wear_over_tracks("pro_stock_top.toml", kProStockTopTurbo_pa, true);
+    const Wear promo = wear_over_tracks("pro_stock_promo.toml", kPromoTurbo_pa, false);
     constexpr double kLeast = 0.07;
     constexpr double kMost = 0.13;
-    EXPECT_GT(top, kLeast);
-    EXPECT_LT(top, kMost);
-    EXPECT_GT(top, promo);
-    EXPECT_GT(top_boost / static_cast<double>(tracks.size()), top / 2.0);
+    EXPECT_GT(top.mean, kLeast);
+    EXPECT_LT(top.mean, kMost);
+    // No single track far out of the band.
+    constexpr double kTrackLeast = 0.04;
+    constexpr double kTrackMost = 0.16;
+    EXPECT_GT(top.least, kTrackLeast);
+    EXPECT_LT(top.most, kTrackMost);
+    // A promo pull about 7 %.
+    constexpr double kPromoLeast = 0.04;
+    constexpr double kPromoMost = 0.10;
+    EXPECT_GT(promo.mean, kPromoLeast);
+    EXPECT_LT(promo.mean, kPromoMost);
+    EXPECT_GT(top.mean, promo.mean);
+    EXPECT_GT(top.boost, top.mean / 2.0);
 }
 
 }  // namespace

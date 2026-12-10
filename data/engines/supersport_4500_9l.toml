@@ -93,9 +93,9 @@ torque_nm = [1810, 2190, 2690, 3250, 3690, 3940, 4000, 3900, 3730, 3480, 3200, 2
 # How it wears (engine::Durability, engine/wear.hpp): every pull at full
 # load a little; boost over 5 bar (the cylinder pressure), charge air over
 # 60 °C (the fuel map's limit: the pistons' heat) and revs over what the
-# engine is built for much more. A top pull on 6 bar wears it about 5 %,
-# a promo pull about 3 % (an air-to-air intercooler's hot charge air):
-# a season driven hard wears it out unless it is maintained. A worn
+# engine is built for much more. A top pull on 6 bar wears it about 5 %
+# (4 to 7 %), a promo pull about 3 % (an air-to-air intercooler's hot
+# charge air): a season driven hard wears it out unless it is maintained. A worn
 # engine driven hard breaks: at half worn a top pull about 4 % of the
 # time; a top season sees a few breakages, a promo one fewer.
 # Revs wear it above 2700 rpm, the class's limit for 9 l.
