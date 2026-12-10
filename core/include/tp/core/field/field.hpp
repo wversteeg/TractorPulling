@@ -144,10 +144,12 @@ struct Field {
 /// track length at the latest (or after their max duration). A tractor
 /// tire touching a chalk line before the full-pull line ends it out of
 /// bounds at 0 m. Nothing if the puller, sled, track or rules are invalid.
-/// Runs a whole pull: for setup and scripted events, not inside a frame.
-[[nodiscard]] std::optional<run::Result> run_pull(const Puller& puller, const sled::Params& sled,
-                                                  const track::Params& track,
-                                                  const run::Rules& rules) noexcept;
+/// With `breakdown` (a counting pull at an event) the engine may break in
+/// it (run::Breakdown). Runs a whole pull: for setup and scripted events,
+/// not inside a frame.
+[[nodiscard]] std::optional<run::Result> run_pull(
+    const Puller& puller, const sled::Params& sled, const track::Params& track,
+    const run::Rules& rules, std::optional<run::Breakdown> breakdown = std::nullopt) noexcept;
 
 /// As run_pull(), with the pull's data log in `log` as the tractor's logger
 /// records it (session::PullLog, a sample every session::kLogInterval_s and

@@ -29,21 +29,31 @@ constexpr engine::Stress kTenSeconds{.full_load_s = 10.0};
 
 TEST(FieldWear, AnEngineWithoutDurabilityNeitherWearsNorDraws) {
     math::SplitMix64 draws{1};
-    const Worn worn = wear_pull(engine::testing::reference_params(), 0.3, kTenSeconds, draws);
-    EXPECT_EQ(worn.wear_after, 0.3);
-    EXPECT_EQ(worn.breakage, engine::Breakage::kNone);
+    EXPECT_FALSE(breakdown_for(engine::testing::reference_params(), 0.3, draws).has_value());
     math::SplitMix64 untouched{1};
     EXPECT_EQ(draws.next(), untouched.next()) << "no draw taken";
+    const Worn worn =
+        worn_by(engine::testing::reference_params(), 0.3, run::Result{.stress = kTenSeconds});
+    EXPECT_EQ(worn.wear_after, 0.3);
+    EXPECT_EQ(worn.breakage, engine::Breakage::kNone);
 }
 
+// A counting pull's draw is taken before it, one per pull; the pull adds
+// its wear, or what broke in it leaves the engine to be rebuilt.
 TEST(FieldWear, APullAddsItsWearAndABreakageRebuildsTheEngine) {
     math::SplitMix64 draws{1};
-    const Worn worn = wear_pull(wearing(), 0.0, kTenSeconds, draws);
-    EXPECT_EQ(worn.breakage, engine::Breakage::kNone) << "a fresh engine, a light pull";
+    const std::optional<run::Breakdown> breakdown = breakdown_for(wearing(), 0.2, draws);
+    ASSERT_TRUE(breakdown.has_value());
+    const run::Breakdown drawn = breakdown.value_or(run::Breakdown{.wear_before = -1.0});
+    EXPECT_EQ(drawn.wear_before, 0.2);
+    math::SplitMix64 same{1};
+    EXPECT_EQ(drawn.draw, same.uniform());
+    const Worn worn = worn_by(wearing(), 0.0, run::Result{.stress = kTenSeconds});
+    EXPECT_EQ(worn.breakage, engine::Breakage::kNone);
     EXPECT_DOUBLE_EQ(worn.wear_after, 0.01);
-    // Worn out by this pull: it always breaks, and is rebuilt.
-    const Worn broke = wear_pull(wearing(), 0.995, kTenSeconds, draws);
-    EXPECT_EQ(broke.breakage, engine::Breakage::kBearings);
+    const Worn broke = worn_by(
+        wearing(), 0.5, run::Result{.stress = kTenSeconds, .breakage = engine::Breakage::kRod});
+    EXPECT_EQ(broke.breakage, engine::Breakage::kRod);
     EXPECT_EQ(broke.wear_after, 0.0);
 }
 

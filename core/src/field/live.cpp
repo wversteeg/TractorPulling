@@ -199,14 +199,17 @@ void LiveEvent::start_next() noexcept {
         crew_line(crew_report(track_, next->kind, event_.pulls_done(), rules,
                               crew_seed(seed_, next->puller, event_.pulls_done())),
                   pull.puller, rules);
-    if (start_job(pull.puller, pull.sled, rules)) {
+    // The breakage's draw before the pull, as in play_event.
+    const std::optional<run::Breakdown> breakdown =
+        breakdown_for(pull.puller.tractor.engine, wear_.at(who), breakages_);
+    if (start_job(pull.puller, pull.sled, rules, breakdown)) {
         job_pull_ = next;
         job_gear_ = pull.puller.driver.gear;
     }
 }
 
-bool LiveEvent::start_job(const Puller& puller, const sled::Params& sled,
-                          const run::Rules& rules) noexcept {
+bool LiveEvent::start_job(const Puller& puller, const sled::Params& sled, const run::Rules& rules,
+                          std::optional<run::Breakdown> breakdown) noexcept {
     const std::optional<pull::Model> model =
         pull::Model::create({.tractor = puller.tractor,
                              .sled = sled,
@@ -217,7 +220,7 @@ bool LiveEvent::start_job(const Puller& puller, const sled::Params& sled,
         return false;
     }
     job_.emplace(Job{.model = *model,
-                     .state = run::start(*model),
+                     .state = run::start(*model, breakdown),
                      .plan = puller.driver,
                      .driver = {},
                      .rules = rules});
@@ -407,13 +410,14 @@ void LiveEvent::finish_pull(const run::Result& result) noexcept {
     entry->reached_m = result.distance_m;
     entry->disqualified = result.ending == run::Ending::kOutOfBounds;
     entry->gear = job_gear_;
-    entry->outcome =
-        entry->disqualified ? event_.record_disqualified() : event_.record(result.distance_m);
+    const bool broke = result.breakage != engine::Breakage::kNone;
+    entry->outcome = entry->disqualified ? event_.record_disqualified(broke)
+                                         : event_.record(result.distance_m, broke);
     entry->full_pull_m = event_.full_pull_m();
     entry->knives = event_.sled().knives.count;
     entry->pushdown_start_m = event_.sled().pushdown_start_m;
     entry->box_mass_kg = event_.sled().box_mass_kg;
-    wear_engine(job_pull_->puller, result.stress, *entry);
+    wear_engine(job_pull_->puller, result, *entry);
     job_pull_.reset();
     settle();
 }
@@ -431,25 +435,36 @@ event::Outcome LiveEvent::record_player(const run::Result& result, int gear) noe
     // play_event's whoever the player is.
     static_cast<void>(on_this_pull(field_.pullers[static_cast<std::size_t>(player_)], event_.sled(),
                                    pull_to_pull_, pulls_));
+    // The breakage's draw player_breakdown() showed, taken now.
+    static_cast<void>(
+        breakdown_for(field_.pullers[static_cast<std::size_t>(player_)].tractor.engine,
+                      wear_.at(static_cast<std::size_t>(player_)), breakages_));
     entry->pull = *pull;
     entry->reached_m = result.distance_m;
     entry->disqualified = result.ending == run::Ending::kOutOfBounds;
     entry->gear = gear;
-    entry->outcome =
-        entry->disqualified ? event_.record_disqualified() : event_.record(result.distance_m);
+    const bool broke = result.breakage != engine::Breakage::kNone;
+    entry->outcome = entry->disqualified ? event_.record_disqualified(broke)
+                                         : event_.record(result.distance_m, broke);
     entry->full_pull_m = event_.full_pull_m();
     entry->knives = event_.sled().knives.count;
     entry->pushdown_start_m = event_.sled().pushdown_start_m;
     entry->box_mass_kg = event_.sled().box_mass_kg;
-    wear_engine(pull->puller, result.stress, *entry);
+    wear_engine(pull->puller, result, *entry);
     settle();
     return entry->outcome;
 }
 
-void LiveEvent::wear_engine(int puller, const engine::Stress& stress, LogEntry& entry) noexcept {
+std::optional<run::Breakdown> LiveEvent::player_breakdown() const noexcept {
+    // A copy of the stream: record_player() takes the draw.
+    math::SplitMix64 draws = breakages_;
+    const auto who = static_cast<std::size_t>(player_);
+    return breakdown_for(field_.pullers.at(who).tractor.engine, wear_.at(who), draws);
+}
+
+void LiveEvent::wear_engine(int puller, const run::Result& result, LogEntry& entry) noexcept {
     const auto who = static_cast<std::size_t>(puller);
-    const Worn worn =
-        wear_pull(field_.pullers.at(who).tractor.engine, wear_.at(who), stress, breakages_);
+    const Worn worn = worn_by(field_.pullers.at(who).tractor.engine, wear_.at(who), result);
     wear_.at(who) = worn.wear_after;
     entry.wear_after = worn.wear_after;
     entry.breakage = worn.breakage;

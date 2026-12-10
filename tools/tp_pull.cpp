@@ -506,6 +506,8 @@ std::string_view describe(tp::run::Ending ending) {
             return "timed out";
         case tp::run::Ending::kOutOfBounds:
             return "out of bounds: a tire touched the chalk line";
+        case tp::run::Ending::kEngineBroke:
+            return "engine broke: rolled out";
     }
     return "?";
 }

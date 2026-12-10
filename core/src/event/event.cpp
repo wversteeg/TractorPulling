@@ -210,6 +210,9 @@ int Event::pulls_ahead(int puller) const noexcept {
         ++ahead;
     }
     const Entry& entry = entries_[static_cast<std::size_t>(puller)];
+    if (entry.broken) {
+        return ahead;
+    }
     if (pull_off_round_ > 0) {
         const bool to_pull = ahead > 0;
         const bool at_the_line = entry.pull_off_rounds == pull_off_round_ &&
@@ -387,15 +390,15 @@ void Event::retest_next() noexcept {
     }
 }
 
-Outcome Event::record(double reached_m) noexcept {
-    return record_pull(reached_m, false);
+Outcome Event::record(double reached_m, bool engine_broke) noexcept {
+    return record_pull(reached_m, false, engine_broke);
 }
 
-Outcome Event::record_disqualified() noexcept {
-    return record_pull(0.0, true);
+Outcome Event::record_disqualified(bool engine_broke) noexcept {
+    return record_pull(0.0, true, engine_broke);
 }
 
-Outcome Event::record_pull(double reached_m, bool disqualified) noexcept {
+Outcome Event::record_pull(double reached_m, bool disqualified, bool engine_broke) noexcept {
     const std::optional<Pull> pull = next();
     if (!pull) {
         return {};
@@ -405,8 +408,19 @@ Outcome Event::record_pull(double reached_m, bool disqualified) noexcept {
     ++head_;
     ++completed_;
     Outcome outcome;
+    entry.broken = entry.broken || engine_broke;
     switch (pull->kind) {
         case PullKind::kTest:
+            if (engine_broke) {
+                // Broken, the test pull counts as it is: no re-pull, and
+                // it says nothing about the sled; the next puller tests.
+                entry.test_pull_number = completed_;
+                entry.pulled = true;
+                entry.reached_m = reached;
+                entry.disqualified = disqualified;
+                retest_next();
+                break;
+            }
             if (disqualified) {
                 // Out of bounds, the test pull says nothing about the sled
                 // and does not count: the next puller tests, and this one
@@ -573,8 +587,11 @@ int Event::pull_off_field(std::array<bool, kMaxPullers>& in, double& best_full_m
     const int candidates = pull_off_round_ == 0 ? count_ - guests_ : count_;
     for (int i = 0; i < candidates; ++i) {
         const Entry& e = entries_[static_cast<std::size_t>(i)];
+        // After the main round a broken puller keeps the place they made
+        // (start_pull_off leaves them out); after a pull-off round they are
+        // out.
         const bool candidate =
-            pull_off_round_ == 0 ? e.pulled : e.pull_off_rounds == pull_off_round_;
+            pull_off_round_ == 0 ? e.pulled : e.pull_off_rounds == pull_off_round_ && !e.broken;
         const double reached = pull_off_round_ == 0 ? e.reached_m : e.pull_off_reached_m;
         if (candidate && reached >= line_m) {
             in[static_cast<std::size_t>(i)] = true;
@@ -606,7 +623,22 @@ void Event::start_pull_off() noexcept {
     // Who pulls in the next pull-off round, in running order.
     std::array<bool, kMaxPullers> in{};
     double best_full_m = -1.0;
-    const int qualifiers = pull_off_field(in, best_full_m);
+    int qualifiers = pull_off_field(in, best_full_m);
+    // A broken puller's place in the pull-off stays theirs, empty: no one
+    // else is filled in for them.
+    for (int i = 0; i < count_; ++i) {
+        Entry& e = entries_[static_cast<std::size_t>(i)];
+        if (!in[static_cast<std::size_t>(i)]) {
+            continue;
+        }
+        if (pull_off_round_ == 0) {
+            e.made_pull_off = true;
+        }
+        if (e.broken) {
+            in[static_cast<std::size_t>(i)] = false;
+            --qualifiers;
+        }
+    }
     if (qualifiers < 2 || pull_off_round_ >= kMaxPullOffRounds) {
         queue_size_ = 0;
         head_ = 0;
@@ -647,6 +679,37 @@ bool Event::finished() const noexcept {
     return !pending_decision_ && head_ >= queue_size_;
 }
 
+namespace {
+
+// Whether `a` ranks ahead of `b` (R-8).
+bool ranks_ahead(const Standing& a, const Standing& b) noexcept {
+    if (a.pull_off_rounds != b.pull_off_rounds) {
+        return a.pull_off_rounds > b.pull_off_rounds;
+    }
+    if (a.pull_off_distance_m() != b.pull_off_distance_m()) {
+        return a.pull_off_distance_m() > b.pull_off_distance_m();
+    }
+    // Who made the pull-off is ahead of who did not; among them, who
+    // broke before pulling it off is behind, all on one shared place.
+    if (a.made_pull_off != b.made_pull_off) {
+        return a.made_pull_off;
+    }
+    const bool a_lost = a.made_pull_off && a.engine_broke && a.pull_off_rounds == 0;
+    const bool b_lost = b.made_pull_off && b.engine_broke && b.pull_off_rounds == 0;
+    if (a_lost != b_lost) {
+        return b_lost;
+    }
+    if (a_lost) {
+        return false;
+    }
+    if (a.disqualified != b.disqualified) {
+        return b.disqualified;
+    }
+    return a.distance_m > b.distance_m;
+}
+
+}  // namespace
+
 std::span<const Standing> Event::standings() noexcept {
     std::size_t size = 0;
     std::array<int, kMaxPullers> position{};
@@ -665,6 +728,8 @@ std::span<const Standing> Event::standings() noexcept {
                     .full_pull = e.reached_m >= line_m_,
                     .disqualified = e.disqualified,
                     .guest = guest(i),
+                    .engine_broke = e.broken,
+                    .made_pull_off = e.made_pull_off,
                     .pull_off_rounds = e.pull_off_rounds,
                     .pull_off_distances_m = {}};
         for (int r = 0; r < e.pull_off_rounds; ++r) {
@@ -672,30 +737,18 @@ std::span<const Standing> Event::standings() noexcept {
             standing.pull_off_distances_m[round] = official_pull_off(e.pull_off_history_m[round]);
         }
     }
-    const auto ahead = [](const Standing& a, const Standing& b) {
-        if (a.pull_off_rounds != b.pull_off_rounds) {
-            return a.pull_off_rounds > b.pull_off_rounds;
-        }
-        if (a.pull_off_distance_m() != b.pull_off_distance_m()) {
-            return a.pull_off_distance_m() > b.pull_off_distance_m();
-        }
-        if (a.disqualified != b.disqualified) {
-            return b.disqualified;
-        }
-        return a.distance_m > b.distance_m;
-    };
     const std::span<Standing> list{standings_.data(), size};
     // Equal results keep the running order, so the list is the same on
     // every platform.
-    std::ranges::sort(list, [&](const Standing& a, const Standing& b) {
-        if (ahead(a, b) || ahead(b, a)) {
-            return ahead(a, b);
+    std::ranges::sort(list, [&position](const Standing& a, const Standing& b) {
+        if (ranks_ahead(a, b) || ranks_ahead(b, a)) {
+            return ranks_ahead(a, b);
         }
         return position[static_cast<std::size_t>(a.puller)] <
                position[static_cast<std::size_t>(b.puller)];
     });
     for (std::size_t i = 0; i < size; ++i) {
-        const bool tied = i > 0 && !ahead(list[i - 1], list[i]);
+        const bool tied = i > 0 && !ranks_ahead(list[i - 1], list[i]);
         list[i].place = tied ? list[i - 1].place : static_cast<int>(i) + 1;
     }
     return list;

@@ -115,13 +115,31 @@ bool touches_line(const pull::Model& model, const pull::State& state, const Rule
            edge_touches(body, heading, start_m, wheelbase_m, -front_m, rules);
 }
 
-State start(const pull::Model& model) noexcept {
+State start(const pull::Model& model, std::optional<Breakdown> breakdown) noexcept {
     return State{.pull = pull::initial_state(model),
                  .steps = 0,
                  .top_speed_m_s = 0.0,
                  .stress = {},
+                 .breakdown = breakdown,
+                 .broke = engine::Breakage::kNone,
                  .result = {}};
 }
+
+namespace {
+
+// Whether the pull so far breaks the engine: what breaks, else nothing.
+engine::Breakage breaks_now(const State& state, const engine::Params& engine) noexcept {
+    if (!state.breakdown || !engine.durability || state.broke != engine::Breakage::kNone) {
+        return engine::Breakage::kNone;
+    }
+    const engine::Durability& d = *engine.durability;
+    const double chance = engine::break_chance(d, state.breakdown->wear_before,
+                                               engine::wear_of(d, state.stress), state.stress.map);
+    return state.breakdown->draw < chance ? engine::weakest(d, state.stress)
+                                          : engine::Breakage::kNone;
+}
+
+}  // namespace
 
 pull::Output step(State& state, const pull::Model& model, const Rules& rules,
                   const vehicle::Input& input, double dt_s) noexcept {
@@ -129,13 +147,29 @@ pull::Output step(State& state, const pull::Model& model, const Rules& rules,
         return {};
     }
     const bool sled_was_moving = state.pull.sled.distance_m > 0.0;
-    const pull::Output out = pull::step(state.pull, model, input, dt_s);
+    const bool broken = state.broke != engine::Breakage::kNone;
+    // A broken engine stays dead; the driver has the clutch pressed and the
+    // throttle shut, and steers on as they roll out.
+    vehicle::Input held = input;
+    if (broken) {
+        held.throttle = 0.0;
+        held.clutch_pedal = 1.0;
+        state.pull.tractor.engine.running = false;
+    }
+    const pull::Output out = pull::step(state.pull, model, held, dt_s);
     ++state.steps;
     const double time_s = static_cast<double>(state.steps) * dt_s;
     const sled::State& sled = state.pull.sled;
     state.top_speed_m_s = std::max(state.top_speed_m_s, sled.velocity_m_s);
-    engine::add_stress(state.stress, model.tractor().params().engine, state.pull.tractor.engine,
-                       out.tractor.engine, dt_s);
+    const engine::Params& engine = model.tractor().params().engine;
+    if (!broken) {
+        engine::add_stress(state.stress, engine, state.pull.tractor.engine, out.tractor.engine,
+                           dt_s);
+        state.broke = breaks_now(state, engine);
+        if (state.broke != engine::Breakage::kNone) {
+            state.pull.tractor.engine.running = false;
+        }
+    }
     // Measured down the track at the sled's front, like the chalk lines: a
     // sled that weaves travels further than it pulls (sled.distance_m is
     // that travel).
@@ -147,12 +181,17 @@ pull::Output step(State& state, const pull::Model& model, const Rules& rules,
                               .time_s = time_s,
                               .top_speed_m_s = state.top_speed_m_s,
                               .stress = state.stress,
-                              .out_of_bounds_at_m = out_of_bounds_at_m};
+                              .out_of_bounds_at_m = out_of_bounds_at_m,
+                              .breakage = state.broke};
     };
+    // Broken, the run ends once the sled stands, rolled out or never moved.
+    const bool rolled_out = state.broke != engine::Breakage::kNone && sled.velocity_m_s == 0.0;
     if (touches_line(model, state.pull, rules)) {
         finish(Ending::kOutOfBounds, 0.0, std::max(pulled_m, 0.0));
     } else if (pulled_m >= rules.track_length_m) {
         finish(Ending::kFullPull, rules.track_length_m);
+    } else if (rolled_out) {
+        finish(Ending::kEngineBroke, pulled_m);
     } else if (const std::optional<Ending> stop =
                    stopped(state.pull, out, rules, sled_was_moving, pulled_m)) {
         finish(*stop, pulled_m);

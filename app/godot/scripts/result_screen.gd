@@ -27,6 +27,7 @@ const ENDINGS := {
 	"stopped": "The sled stopped",
 	"timed_out": "Time is up",
 	"out_of_bounds": "Out of bounds: a tire touched the chalk line",
+	"engine_broke": "The engine broke: rolled out",
 }
 const RESULT_SIZE := Vector2(960.0, 600.0)
 const ENGINE_BAR_SIZE := Vector2(260.0, 18.0)
@@ -157,7 +158,7 @@ func _show_engine(entry: Dictionary) -> void:
 static func engine_text(entry: Dictionary) -> String:
 	var broke := String(entry.get("breakage", ""))
 	if not broke.is_empty():
-		return "The %s broke: rebuilt before your next pull" % broke
+		return "The %s broke: out for the rest of the event, rebuilt after it" % broke
 	var before := WearBar.words(float(entry.get("wear_before", 0.0)))
 	var after := WearBar.words(float(entry.get("wear_after", 0.0)))
 	return after if before == after else "%s → %s" % [before, after]

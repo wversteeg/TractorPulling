@@ -134,11 +134,14 @@ struct State {
 
 /// The pull alone: hooked at the start line, the green flag already waved.
 /// The turn ends with the pull, as run::start and run::step do.
-[[nodiscard]] State at_the_line(const pull::Model& model) noexcept;
+[[nodiscard]] State at_the_line(const pull::Model& model,
+                                std::optional<run::Breakdown> breakdown = std::nullopt) noexcept;
 
 /// The whole turn: the tractor in `parking`, in neutral, its engine
 /// idling, the chain off and the sled held at the start line.
-[[nodiscard]] State from_the_parking(const pull::Model& model, const Parking& parking) noexcept;
+[[nodiscard]] State from_the_parking(
+    const pull::Model& model, const Parking& parking,
+    std::optional<run::Breakdown> breakdown = std::nullopt) noexcept;
 
 /// How the tractor's hitch stands to the sled's hook, in the sled's frame:
 /// how far apart they are, along and across the sled's line [m].

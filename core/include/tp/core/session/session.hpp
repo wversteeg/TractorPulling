@@ -47,6 +47,10 @@ struct Setup {
     /// centre line (pull::Params::start_y_m); at most
     /// run::max_start_offset_m either way [m].
     double start_y_m = 0.0;
+    /// Whether and when the engine may break in the pull (a counting pull
+    /// at an event: field::LiveEvent::player_breakdown); none: it never
+    /// does.
+    std::optional<run::Breakdown> breakdown = std::nullopt;
 };
 
 enum class SetupError : std::uint8_t {

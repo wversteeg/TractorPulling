@@ -68,6 +68,8 @@ const char* ending_name(run::Ending ending) {
             return "timed_out";
         case run::Ending::kOutOfBounds:
             return "out_of_bounds";
+        case run::Ending::kEngineBroke:
+            return "engine_broke";
     }
     return "unknown";
 }

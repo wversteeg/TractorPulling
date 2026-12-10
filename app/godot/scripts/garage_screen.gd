@@ -597,7 +597,7 @@ func _show_engine() -> void:
 			else "Not after your first pull: the engine runs as it is until this event is over"
 	_health_bar.wear = wear
 	_health_words.text = WearBar.words(wear)
-	_rebuild_note.text = "A broken engine is rebuilt at the track before its next pull: %s." \
+	_rebuild_note.text = "A broken engine puts you out of the event and is rebuilt after it: %s." \
 			% euros(int(engine.get("rebuild_cost_eur", 0)))
 	for child in _stages_box.get_children():
 		child.queue_free()

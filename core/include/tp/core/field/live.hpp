@@ -82,9 +82,15 @@ public:
     /// pull-off (field::crew_report).
     [[nodiscard]] crew::Report player_crew_report() const noexcept;
 
+    /// Whether and when the player's engine may break in their pending
+    /// pull: the draw record_player() takes (field::breakdown_for), for the
+    /// game's run of it (session::Setup::breakdown); nothing for an engine
+    /// that does not wear.
+    [[nodiscard]] std::optional<run::Breakdown> player_breakdown() const noexcept;
     /// Records the player's pull (`gear` the gear they pulled in): out of
-    /// bounds counts 0 m, as for every puller. Only while turn() is
-    /// kPlayerPull.
+    /// bounds counts 0 m, as for every puller; an engine that broke in it
+    /// (run::Result::breakage) puts them out of the event. Only while
+    /// turn() is kPlayerPull.
     event::Outcome record_player(const run::Result& result, int gear) noexcept;
     /// The player stopped short of the restart line and pulls again
     /// event::kDeferPlaces later instead of recording the pull (Event::
@@ -152,8 +158,8 @@ private:
               std::span<const double> wear) noexcept;
 
     /// Starts `job_` for `puller` on `sled`; false if the model is invalid.
-    bool start_job(const Puller& puller, const sled::Params& sled,
-                   const run::Rules& rules) noexcept;
+    bool start_job(const Puller& puller, const sled::Params& sled, const run::Rules& rules,
+                   std::optional<run::Breakdown> breakdown = std::nullopt) noexcept;
     /// Starts the next piece of the rivals' work: a gear trial or a pull
     /// in `job_`, or what needs no steps (the player's gear guess, a
     /// rival's decision).
@@ -178,7 +184,7 @@ private:
     void settle() noexcept;
     LogEntry* next_entry() noexcept;
     /// Wears `puller`'s engine by a pull's `stress` into `entry`.
-    void wear_engine(int puller, const engine::Stress& stress, LogEntry& entry) noexcept;
+    void wear_engine(int puller, const run::Result& result, LogEntry& entry) noexcept;
 
     event::Rules rules_;
     Venue venue_;

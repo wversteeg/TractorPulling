@@ -4,17 +4,22 @@
 
 namespace tp::field {
 
-Worn wear_pull(const engine::Params& params, double wear_before, const engine::Stress& stress,
-               math::SplitMix64& draws) noexcept {
+std::optional<run::Breakdown> breakdown_for(const engine::Params& params, double wear_before,
+                                            math::SplitMix64& draws) noexcept {
+    if (!params.durability) {
+        return std::nullopt;
+    }
+    return run::Breakdown{.wear_before = wear_before, .draw = draws.uniform()};
+}
+
+Worn worn_by(const engine::Params& params, double wear_before, const run::Result& result) noexcept {
     if (!params.durability) {
         return {.wear_after = wear_before, .breakage = engine::Breakage::kNone};
     }
-    const engine::Durability& d = *params.durability;
-    const engine::Breakage broke = engine::breaks(d, wear_before, stress, draws.uniform());
-    if (broke != engine::Breakage::kNone) {
-        return {.wear_after = 0.0, .breakage = broke};
+    if (result.breakage != engine::Breakage::kNone) {
+        return {.wear_after = 0.0, .breakage = result.breakage};
     }
-    return {.wear_after = wear_before + engine::wear_of(d, stress),
+    return {.wear_after = wear_before + engine::wear_of(*params.durability, result.stress),
             .breakage = engine::Breakage::kNone};
 }
 
