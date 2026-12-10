@@ -70,6 +70,16 @@ const RACING_SEAT_BACK_M := 0.7
 const HOOD_WIDTH_M := 0.62
 const HOOD_TOP_M := 0.65          # above the rear axle
 const HOOD_PAST_FRONT_AXLE_M := 0.3
+# A model's low seat (its "seat": "low", a Pro Stock's): the floor, the
+# seat, the driver, the controls and the cage this much lower, the driver
+# down between the rear wheels [m].
+const LOW_SEAT_DROP_M := 0.32
+# A model's "huge" stack (a Pro Stock's): this much thicker and longer
+# than the usual one, and standing just ahead of the cage, this far ahead
+# of the rear axle [m].
+const HUGE_STACK_RADIUS := 2.2
+const HUGE_STACK_LENGTH := 1.55
+const HUGE_STACK_AHEAD_M := 1.05
 const CAB_ROOF_M := 1.75          # above the rear axle
 const CAB_HALF_DEPTH_M := 0.55
 # The cab-side exhaust ends this far over the cab's roof [m].
@@ -165,7 +175,8 @@ const NEEDLE := Color(0.9, 0.2, 0.1)
 # from the tread's middle they start (a share of the width) [m, rad]. A
 # farm tire's few tall lugs, an open centre between the halves; one cut for
 # pulling, lower; a puller tire's many low, sharp bars meeting in the
-# middle as a V.
+# middle as a V; a radial cut down until it is nearly smooth, its bars
+# barely standing off the carcass.
 const TREADS := {
 	"farm": {"lugs": 20, "height_m": 0.08, "thick_m": 0.11, "length": 0.46, "turn_rad": 0.62,
 			"from_middle": 0.05},
@@ -173,6 +184,8 @@ const TREADS := {
 			"from_middle": 0.0},
 	"puller": {"lugs": 46, "height_m": 0.035, "thick_m": 0.045, "length": 0.54,
 			"turn_rad": 0.42, "from_middle": 0.0},
+	"radial": {"lugs": 64, "height_m": 0.012, "thick_m": 0.03, "length": 0.5,
+			"turn_rad": 0.35, "from_middle": 0.0},
 }
 # A big painted weight box on the front (a model's "box" nose): its size
 # beside the bonnet's width, its height and depth [m].
@@ -181,6 +194,8 @@ const BOX_HEIGHT_M := 0.42
 const BOX_DEPTH_M := 0.38
 # How far the box's middle sits above the frame's end, a share of its height.
 const BOX_RISE := 0.3
+# The lamp in a weight block's front (a Pro Stock's nose) [m].
+const NOSE_LAMP_RADIUS_M := 0.09
 # A front weight's thickness and the step from one to the next [m].
 const PLATE_THICK_M := 0.045
 const PLATE_PITCH_M := 0.05
@@ -208,7 +223,10 @@ const DIRT_FULL_SLIP := 0.5
 # its power, up to SMOKE_SIZE_MAX times as much [W, puffs].
 const SMOKE_REFERENCE_POWER_W := 68000.0
 const SMOKE_PUFFS := 60
-const SMOKE_SIZE_MAX := 3.5
+const SMOKE_SIZE_MAX := 5.5
+# The puffs stop growing in number from this size on (the phone's budget);
+# bigger engines' puffs are only bigger and blown out faster.
+const SMOKE_PUFFS_MOST_SIZE := 3.5
 # How black the smoke burns (soot, 0 to 1) at full fuel: a pulling
 # engine's full fuel is rich, so mostly black already; blacker still
 # while the turbo lags behind the fuel (too little air) and as the load
@@ -234,6 +252,20 @@ const SMOKE_PRESSURE_POWER := 1.0
 const SMOKE_CLEAN := Color(0.42, 0.42, 0.43)
 const SMOKE_SOOTY := Color(0.015, 0.015, 0.015)
 const SMOKE_FROM_FUEL := 0.05
+# The flame out of the stack: an engine of more than FLAME_FROM_POWER_W
+# (about 2200 hp, a Pro Stock's) pulling hard, on nearly full fuel at
+# nearly full boost, blows burning fuel out of its stack, a red tongue
+# about the size of a beer bottle (FLAME_LENGTH_M, flickering down to
+# FLAME_SHORTEST of it) [W, share, m].
+const FLAME_FROM_POWER_W := 1.62e6
+const FLAME_FROM_FUEL := 0.9
+const FLAME_FROM_BOOST := 0.8
+const FLAME_LENGTH_M := 0.25
+const FLAME_SHORTEST := 0.6
+const FLAME_OUTER := Color(1.0, 0.28, 0.05, 0.85)
+const FLAME_INNER := Color(1.0, 0.78, 0.25, 0.95)
+const FLAME_OUTER_WIDTH := 0.75
+const FLAME_INNER_WIDTH := 0.4
 # Speed from which the rolling tires raise dust [m/s].
 const DUST_FROM_SPEED_M_S := 0.3
 
@@ -252,6 +284,17 @@ var _front_right := Node3D.new()
 var _front_weights := Node3D.new()
 var _rear_weights := Node3D.new()
 var _smoke := CPUParticles3D.new()
+# The flame at the stack's top, shown while the engine pulls hard enough
+# (_show_flame()); and whether this engine can make one.
+var _flame := Node3D.new()
+var _flaming_engine := false
+# What the driver sits in (the floor, the seat, the cage, the controls,
+# the cab camera): the body, or a node set lower for a low seat.
+var _cockpit: Node3D = _body
+# How far the hood reaches past the front axle, and how much wider it is
+# than the usual (the model's hood_reach, hood_width) [m, share].
+var _hood_reach_m := HOOD_PAST_FRONT_AXLE_M
+var _hood_width := 1.0
 var _dirt: Array[CPUParticles3D] = []
 var _dust: Array[CPUParticles3D] = []
 # What the tractor was built for (its look and sizes): built again when
@@ -313,7 +356,7 @@ func _notification(what: int) -> void:
 func _free_loose_parts() -> void:
 	for part: Node in [_body, _hitch, _rear_left, _rear_right, _front_left_steer,
 			_front_right_steer, _front_left, _front_right, _front_weights, _rear_weights,
-			_smoke, _steering_wheel, _rev_needle, _boost_needle]:
+			_smoke, _flame, _steering_wheel, _rev_needle, _boost_needle]:
 		if part.get_parent() == null:
 			part.free()
 
@@ -334,6 +377,7 @@ func build(d: Dictionary) -> void:
 		_build_body(d)
 	_show_weights(d)
 	_size_smoke(TractorView.smoke_size_of(float(d.get("max_net_power_w", 0.0))))
+	_flaming_engine = TractorView.can_flame(float(d.get("max_net_power_w", 0.0)))
 	_turbo = float(d.get("full_boost_bar", 1.0)) > 0.0
 
 
@@ -368,6 +412,8 @@ func _take_down() -> void:
 	_front_weights = Node3D.new()
 	_rear_weights = Node3D.new()
 	_smoke = CPUParticles3D.new()
+	_flame = Node3D.new()
+	_cockpit = _body
 	_dirt.clear()
 	_dust.clear()
 	_steering_wheel = Node3D.new()
@@ -401,12 +447,20 @@ func _build_body(d: Dictionary) -> void:
 	_hood_top_m = HOOD_TOP_M * float(_style["hood_height"])
 	_frame_past_hood_m = RACK_PAST_HOOD_M if _style.get("nose", "bumper") == "rack" \
 			else FRAME_PAST_HOOD_M
-	_weight_box = _style.get("nose", "bumper") == "box"
+	_weight_box = _style.get("nose", "bumper") in ["box", "block"]
 	_bumper_depth_m = BOX_DEPTH_M if _weight_box else BUMPER_DEPTH_M
 	_bonnet_share = float(_style["hood_height"])
+	_hood_reach_m = float(_style.get("hood_reach", HOOD_PAST_FRONT_AXLE_M))
+	_hood_width = float(_style.get("hood_width", 1.0))
 	_cab_roof_m = CAB_FLOOR_M + (CAB_ROOF_M - CAB_FLOOR_M) * float(_style["cab_height"])
 	_body.position = TrackSpace.point(0.0, 0.0, axle_height_m)
 	add_child(_body)
+	_cockpit = _body
+	if _style.get("seat", "") == "low":
+		_cockpit = Node3D.new()
+		_cockpit.name = "LowCockpit"
+		_cockpit.position = TrackSpace.point(0.0, 0.0, -LOW_SEAT_DROP_M)
+		_body.add_child(_cockpit)
 	_add_driveline(wheelbase_m, rear_track_m, front_track_m, axle_height_m)
 	if bonnet:
 		_add_bonnet(wheelbase_m)
@@ -432,11 +486,11 @@ func _build_body(d: Dictionary) -> void:
 
 	# On the farm hood's front; on a pulling tractor, from its bumper.
 	if pulling:
-		_front_weights.position = TrackSpace.point(wheelbase_m + HOOD_PAST_FRONT_AXLE_M
+		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m
 				+ _frame_past_hood_m + _bumper_depth_m / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M, 0.0,
 				_front_radius_m - axle_height_m + FRAME_ABOVE_FRONT_AXLE_M)
 	else:
-		_front_weights.position = TrackSpace.point(wheelbase_m + HOOD_PAST_FRONT_AXLE_M + 0.05,
+		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m + 0.05,
 				0.0, _front_radius_m - axle_height_m + 0.35)
 	_body.add_child(_front_weights)
 	_body.add_child(_rear_weights)
@@ -472,7 +526,7 @@ func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: floa
 # nose, lamp strips in the grille); its stripe, louvres and number on each
 # side, a grille with bars, and lamps.
 func _add_hood(wheelbase_m: float) -> void:
-	var front_m := wheelbase_m + HOOD_PAST_FRONT_AXLE_M
+	var front_m := wheelbase_m + _hood_reach_m
 	var back_m := 0.75
 	var length_m := front_m - back_m
 	var top_m := _hood_top_m
@@ -489,7 +543,7 @@ func _add_hood(wheelbase_m: float) -> void:
 	hood.position = TrackSpace.point(back_m, 0.0, 0.0)
 	hood.rotation.x = -fall_rad
 	# Wider and taller on a bigger rebuilt tractor (sideways and up only).
-	hood.scale = Vector3(_hood_scale, _hood_scale, 1.0)
+	hood.scale = Vector3(_hood_scale * _hood_width, _hood_scale, 1.0)
 	var block_height_m := depth_m if shape != "round" else depth_m * 0.55
 	var block := Art.box(Vector3(HOOD_WIDTH_M, block_height_m, length_m), look.paint, 0.35)
 	block.material_override = Art.paint(look.paint)
@@ -558,7 +612,7 @@ func _add_hood(wheelbase_m: float) -> void:
 # model sets its height (its bottom stays on the frame) and whether it is
 # rounded or square-edged.
 func _add_bonnet(wheelbase_m: float) -> void:
-	var front_m := wheelbase_m + HOOD_PAST_FRONT_AXLE_M
+	var front_m := wheelbase_m + _hood_reach_m
 	var back_m := 0.75
 	var length_m := front_m - back_m
 	var width_m := BONNET_WIDTH_M * _body_scale
@@ -621,7 +675,7 @@ func bonnet_top_m() -> float:
 # under the bonnet and a bumper ahead of the nose.
 func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 	var from_m := wheelbase_m - 0.6
-	var to_m := wheelbase_m + HOOD_PAST_FRONT_AXLE_M + _frame_past_hood_m
+	var to_m := wheelbase_m + _hood_reach_m + _frame_past_hood_m
 	var z_m := _front_radius_m - axle_height_m + FRAME_ABOVE_FRONT_AXLE_M
 	var rail_size := Vector3(FRAME_RAIL_M.x * _body_scale, FRAME_RAIL_M.y * _body_scale,
 			to_m - from_m)
@@ -635,9 +689,19 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 	if _weight_box:
 		# A big weight box in the trim, its front a grid of slots, sitting
 		# on the frame's end.
+		# A Pro Stock's weight block ("block"): dark iron, a lamp in its front.
+		var block: bool = _style["nose"] == "block"
 		bumper = Art.instance(Art.rounded_box(Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
 				BOX_HEIGHT_M * _body_scale, BOX_DEPTH_M), 0.04, Vector3.AXIS_Z),
-				Art.paint(look.trim))
+				Art.material(IRON, 0.5, 0.4) if block else Art.paint(look.trim))
+		if block:
+			var lamp := Art.instance(Art.cylinder_mesh(NOSE_LAMP_RADIUS_M, NOSE_LAMP_RADIUS_M,
+					0.05, 16), _lamp(LAMP, 2.0))
+			lamp.name = "NoseLamp"
+			lamp.rotation.x = PI / 2.0
+			lamp.position = TrackSpace.point(to_m + BOX_DEPTH_M / 2.0 + 0.02, 0.0,
+					z_m + BOX_HEIGHT_M * _body_scale * (BOX_RISE + 0.15))
+			_body.add_child(lamp)
 		bumper.position = TrackSpace.point(to_m, 0.0, z_m + BOX_HEIGHT_M * _body_scale * BOX_RISE)
 		for row in 2:
 			var slot := Art.box(Vector3(BONNET_WIDTH_M * _body_scale * 0.7, 0.04, 0.02),
@@ -662,7 +726,7 @@ func _add_cab(rear_track_m: float) -> void:
 	_cab_half_width_m = half_width_m
 	var floor := Art.box(Vector3(2.0 * half_width_m, 0.06, 2.0 * CAB_HALF_DEPTH_M), IRON)
 	floor.position = TrackSpace.point(0.15, 0.0, 0.35)
-	_body.add_child(floor)
+	_cockpit.add_child(floor)
 	var cab: String = _style["cab"]
 	match cab:
 		"cab":
@@ -689,16 +753,16 @@ func _add_frame_posts(half_width_m: float, canopy: bool) -> void:
 		var post := Art.box(Vector3(0.08, height_m, 0.08), FRAME, 0.4)
 		post.position = TrackSpace.point(x_m, side * (half_width_m - 0.05),
 				CAB_FLOOR_M + height_m / 2.0)
-		_body.add_child(post)
+		_cockpit.add_child(post)
 	var beam := Art.box(Vector3(2.0 * half_width_m, 0.08, 0.08), FRAME, 0.4)
 	beam.position = TrackSpace.point(x_m, 0.0, _cab_roof_m)
-	_body.add_child(beam)
+	_cockpit.add_child(beam)
 	if canopy:
 		var roof := Art.instance(Art.rounded_box(Vector3(2.0 * half_width_m + 0.1, 0.06, 1.2), 0.03,
 				Vector3.AXIS_Z), Art.paint(look.trim))
 		roof.name = "CabRoof"
 		roof.position = TrackSpace.point(x_m + 0.5, 0.0, _cab_roof_m + 0.05)
-		_body.add_child(roof)
+		_cockpit.add_child(roof)
 		_add_roof_extras(x_m + 0.5, half_width_m, _cab_roof_m + 0.08)
 
 
@@ -716,7 +780,7 @@ func _add_cell() -> void:
 			else (Art.paint(look.paint) if finish == "paint" else Art.material(FRAME, 0.4, 0.4))
 	var cell := Node3D.new()
 	cell.name = "Cell"
-	_body.add_child(cell)
+	_cockpit.add_child(cell)
 	# Each hoop's points, from one foot over the arch to the other.
 	var hoops: Array[PackedVector3Array] = []
 	for x_m: float in CELL_HOOPS_M:
@@ -772,14 +836,14 @@ func _add_cage(half_width_m: float, roof: bool) -> void:
 			var post := Art.cylinder(ROLL_BAR_TUBE_M, height_m, CHROME, 10)
 			post.material_override = cage
 			post.position = TrackSpace.point(x_m, side * half_width_m, CAB_FLOOR_M + height_m / 2.0)
-			_body.add_child(post)
+			_cockpit.add_child(post)
 	for side: float in [-1.0, 1.0]:
 		for z_m: float in [CAB_FLOOR_M + height_m * 0.45, _cab_roof_m]:
 			var rail := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, front_m - back_m, CHROME, 8)
 			rail.material_override = cage
 			rail.rotation.x = PI / 2.0
 			rail.position = TrackSpace.point((back_m + front_m) / 2.0, side * half_width_m, z_m)
-			_body.add_child(rail)
+			_cockpit.add_child(rail)
 	if roof:
 		_add_roof(half_width_m, (back_m + front_m) / 2.0)
 		return
@@ -789,14 +853,14 @@ func _add_cage(half_width_m: float, roof: bool) -> void:
 		across.material_override = cage
 		across.rotation.z = PI / 2.0
 		across.position = TrackSpace.point(x_m, 0.0, _cab_roof_m)
-		_body.add_child(across)
+		_cockpit.add_child(across)
 	var diagonal := Vector3(front_m - back_m, 2.0 * half_width_m, 0.0)
 	var brace := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, diagonal.length(), CHROME, 8)
 	brace.name = "CageBrace"
 	brace.material_override = cage
 	brace.rotation = Vector3(PI / 2.0, atan2(diagonal.y, diagonal.x), 0.0)
 	brace.position = TrackSpace.point((back_m + front_m) / 2.0, 0.0, _cab_roof_m)
-	_body.add_child(brace)
+	_cockpit.add_child(brace)
 	# And across the back, corner to corner: a full roll cage.
 	var back_brace := Vector2(2.0 * half_width_m, height_m)
 	var cross := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, back_brace.length(), CHROME, 8)
@@ -804,7 +868,7 @@ func _add_cage(half_width_m: float, roof: bool) -> void:
 	cross.material_override = cage
 	cross.rotation.z = atan2(back_brace.x, back_brace.y)
 	cross.position = TrackSpace.point(back_m, 0.0, CAB_FLOOR_M + height_m / 2.0)
-	_body.add_child(cross)
+	_cockpit.add_child(cross)
 
 
 # The roof over a cab or a cage: flat or rounded, as the model has it, in
@@ -817,13 +881,13 @@ func _add_roof(half_width_m: float, middle_m: float) -> void:
 			Vector3.AXIS_Z), Art.paint(look.trim))
 	roof.name = "CabRoof"
 	roof.position = TrackSpace.point(middle_m, 0.0, _cab_roof_m + CAB_ROOF_THICK_M / 2.0)
-	_body.add_child(roof)
+	_cockpit.add_child(roof)
 	if rounded:
 		# A domed top over the flat one.
 		var dome := Art.instance(Art.rounded_box(Vector3(size.x - 0.12, 0.1, size.z - 0.16), 0.05,
 				Vector3.AXIS_Z), Art.paint(look.trim))
 		dome.position = TrackSpace.point(middle_m, 0.0, _cab_roof_m + CAB_ROOF_THICK_M + 0.03)
-		_body.add_child(dome)
+		_cockpit.add_child(dome)
 	_add_roof_extras(middle_m, half_width_m, _cab_roof_m + CAB_ROOF_THICK_M
 			+ (0.08 if rounded else 0.0))
 
@@ -837,13 +901,13 @@ func _add_roof_extras(middle_m: float, half_width_m: float, top_m: float) -> voi
 		beacon.material_override = _lamp(BEACON, 1.2)
 		beacon.position = TrackSpace.point(middle_m - CAB_HALF_DEPTH_M + 0.15,
 				half_width_m - 0.12, top_m + 0.05)
-		_body.add_child(beacon)
+		_cockpit.add_child(beacon)
 	if _style["roof_lamps"]:
 		for side: float in [-1.0, 1.0]:
 			var lamp := Art.instance(_box_mesh(WORK_LAMP_M), _lamp(LAMP, 1.0))
 			lamp.position = TrackSpace.point(middle_m + CAB_HALF_DEPTH_M + CAB_ROOF_OVERHANG_M,
 					side * (half_width_m - 0.12), top_m - CAB_ROOF_THICK_M / 2.0)
-			_body.add_child(lamp)
+			_cockpit.add_child(lamp)
 
 
 # A hoop of tube behind the seat, braced back to the frame.
@@ -856,7 +920,7 @@ func _add_roll_bar(half_width_m: float) -> void:
 		var post := Art.cylinder(ROLL_BAR_TUBE_M, height_m, CHROME, 10)
 		post.material_override = Art.paint(CHROME, 0.3)
 		post.position = TrackSpace.point(x_m, side * bar_half_width_m, 0.35 + height_m / 2.0)
-		_body.add_child(post)
+		_cockpit.add_child(post)
 		# The brace: from two thirds up the post back down to the frame.
 		var from := Vector3(x_m, side * bar_half_width_m, 0.35 + height_m * 0.66)
 		var to := Vector3(-ROLL_BAR_BRACE_BEHIND_M, side * bar_half_width_m, 0.38)
@@ -865,13 +929,13 @@ func _add_roll_bar(half_width_m: float) -> void:
 		brace.position = TrackSpace.point((from.x + to.x) / 2.0, from.y, (from.z + to.z) / 2.0)
 		# Tilted in the tractor's x-z plane, about TrackSpace's sideways axis.
 		brace.rotation.x = atan2(to.x - from.x, from.z - to.z)
-		_body.add_child(brace)
+		_cockpit.add_child(brace)
 	var top := Art.cylinder(ROLL_BAR_TUBE_M, 2.0 * bar_half_width_m + 2.0 * ROLL_BAR_TUBE_M,
 			CHROME, 10)
 	top.material_override = Art.paint(CHROME, 0.3)
 	top.rotation.z = PI / 2.0
 	top.position = TrackSpace.point(x_m, 0.0, top_m)
-	_body.add_child(top)
+	_cockpit.add_child(top)
 
 
 # A closed farm cab: black corner posts, glass all round, a roof in the
@@ -887,12 +951,12 @@ func _add_cab_frame(half_width_m: float) -> void:
 		for side: float in [-1.0, 1.0]:
 			var post := Art.box(Vector3(CAB_POST_M, height_m, CAB_POST_M), FRAME, 0.4)
 			post.position = TrackSpace.point(x_m, side * half_width_m, middle_z_m)
-			_body.add_child(post)
+			_cockpit.add_child(post)
 	# The sills along the doors' feet.
 	for side: float in [-1.0, 1.0]:
 		var sill := Art.box(Vector3(CAB_POST_M, CAB_POST_M, 2.0 * CAB_HALF_DEPTH_M), FRAME, 0.4)
 		sill.position = TrackSpace.point(middle_m, side * half_width_m, CAB_FLOOR_M)
-		_body.add_child(sill)
+		_cockpit.add_child(sill)
 	# The glass: the screen, both doors and the back window.
 	var glass := _glass()
 	var panes: Array[Array] = [
@@ -910,35 +974,35 @@ func _add_cab_frame(half_width_m: float) -> void:
 		window.name = "CabGlass" + str(pane[0])
 		window.position = TrackSpace.point(at.x, at.y, at.z)
 		window.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_body.add_child(window)
+		_cockpit.add_child(window)
 	# The back wall below the window, and the sill across its top.
 	var wall_height_m := CAB_BACK_SILL_M - CAB_FLOOR_M
 	var wall := Art.box(Vector3(2.0 * half_width_m, wall_height_m, 0.03), FRAME, 0.6)
 	wall.name = "CabBackWall"
 	wall.position = TrackSpace.point(back_m, 0.0, CAB_FLOOR_M + wall_height_m / 2.0)
-	_body.add_child(wall)
+	_cockpit.add_child(wall)
 	var back_sill := Art.box(Vector3(2.0 * half_width_m, CAB_POST_M, CAB_POST_M), FRAME, 0.4)
 	back_sill.position = TrackSpace.point(back_m, 0.0, CAB_BACK_SILL_M)
-	_body.add_child(back_sill)
+	_cockpit.add_child(back_sill)
 	_add_roof(half_width_m, middle_m)
 	var lining := Art.box(Vector3(2.0 * half_width_m + 0.04, 0.05,
 			2.0 * CAB_HALF_DEPTH_M + 0.04), FRAME, 0.6)
 	lining.position = TrackSpace.point(middle_m, 0.0, _cab_roof_m - 0.01)
-	_body.add_child(lining)
+	_cockpit.add_child(lining)
 	for side: float in [-1.0, 1.0]:
 		# The mirror: an arm out from the front post, the glass at its end.
 		var arm := Art.box(Vector3(MIRROR_ARM_M, 0.025, 0.025), FRAME, 0.4)
 		arm.position = TrackSpace.point(front_m, side * (half_width_m + MIRROR_ARM_M / 2.0),
 				_cab_roof_m - 0.25)
-		_body.add_child(arm)
+		_cockpit.add_child(arm)
 		var mirror := Art.box(MIRROR_M, FRAME, 0.3)
 		mirror.name = "Mirror"
 		mirror.position = TrackSpace.point(front_m, side * (half_width_m + MIRROR_ARM_M),
 				_cab_roof_m - 0.35)
-		_body.add_child(mirror)
+		_cockpit.add_child(mirror)
 	var handle := Art.box(Vector3(0.03, 0.02, 0.14), CHROME, 0.25, 0.8)
 	handle.position = TrackSpace.point(back_m + 0.2, half_width_m + 0.02, CAB_FLOOR_M + 0.75)
-	_body.add_child(handle)
+	_cockpit.add_child(handle)
 
 
 # Clear glass that casts no shadow of its own.
@@ -963,18 +1027,18 @@ static func _lamp(colour: Color, energy: float) -> StandardMaterial3D:
 func _add_seat_and_driver(racing: bool) -> void:
 	var seat := Art.box(Vector3(0.45, 0.1, 0.45), FRAME, 0.7)
 	seat.position = TrackSpace.point(-0.05, 0.0, 0.62)
-	_body.add_child(seat)
+	_cockpit.add_child(seat)
 	# A pulling tractor's seat: a high back with side wings.
 	var back_m := RACING_SEAT_BACK_M if racing else 0.45
 	var back := Art.instance(Art.rounded_box(Vector3(0.45, back_m, 0.08), 0.06 if racing else 0.0,
 			Vector3.AXIS_Z), Art.material(FRAME, 0.7))
 	back.position = TrackSpace.point(-0.27, 0.0, 0.62 + back_m / 2.0)
-	_body.add_child(back)
+	_cockpit.add_child(back)
 	if racing:
 		for side: float in [-1.0, 1.0]:
 			var wing := Art.box(Vector3(0.06, back_m * 0.6, 0.18), FRAME, 0.7)
 			wing.position = TrackSpace.point(-0.21, side * 0.22, 0.62 + back_m * 0.4)
-			_body.add_child(wing)
+			_cockpit.add_child(wing)
 	_add_dashboard()
 	_add_steering_wheel()
 	# The driver in blue overalls, seated: People face +z, the tractor -z
@@ -982,7 +1046,7 @@ func _add_seat_and_driver(racing: bool) -> void:
 	var driver := People.one(true, look.driver_shirt)
 	driver.rotation.y = PI
 	driver.position = TrackSpace.point(0.37, 0.0, 0.3)
-	_body.add_child(driver)
+	_cockpit.add_child(driver)
 	if _pulling_look:
 		# A puller on a pulling frame wears a helmet, as the rules ask.
 		driver.add_child(People.helmet(look.trim))
@@ -994,7 +1058,7 @@ func _add_steering_wheel() -> void:
 	var mount := Node3D.new()
 	mount.position = TrackSpace.point(WHEEL_AT.x, WHEEL_AT.y, WHEEL_AT.z)
 	mount.rotation.x = WHEEL_TILT_RAD
-	_body.add_child(mount)
+	_cockpit.add_child(mount)
 	var column := Art.cylinder(0.03, 0.5, FRAME, 8)
 	column.position = Vector3(0.0, -0.27, 0.0)
 	mount.add_child(column)
@@ -1017,7 +1081,7 @@ func _add_dashboard() -> void:
 	var panel := Node3D.new()
 	panel.position = TrackSpace.point(DASH_AT.x, DASH_AT.y, DASH_AT.z)
 	panel.rotation.x = -DASH_TILT_RAD
-	_body.add_child(panel)
+	_cockpit.add_child(panel)
 	var board := Art.box(DASH_SIZE, FRAME, 0.7)
 	panel.add_child(board)
 	var cowl := Art.box(Vector3(DASH_SIZE.x, 0.03, 0.12), FRAME, 0.7)
@@ -1318,7 +1382,11 @@ func _add_smoke(wheelbase_m: float) -> void:
 	var length_m := 1.0 if kind != "tall" else 1.35
 	if kind == "fat":
 		length_m *= FAT_STACK_LENGTH
-	var at := Vector3(x_m, 0.18, base_m + length_m / 2.0 - 0.05)
+	elif kind == "huge":
+		# A Pro Stock's: one big pipe straight up just ahead of the cage.
+		length_m *= HUGE_STACK_LENGTH
+		x_m = HUGE_STACK_AHEAD_M
+	var at := Vector3(x_m, 0.18 if kind != "huge" else 0.0, base_m + length_m / 2.0 - 0.05)
 	var places: Array[Vector3] = [at]
 	if kind == "twin":
 		places = [Vector3(x_m - 0.3, 0.22, at.z), Vector3(x_m - 0.3, -0.22, at.z)]
@@ -1329,7 +1397,8 @@ func _add_smoke(wheelbase_m: float) -> void:
 		places = [Vector3(0.15 + CAB_HALF_DEPTH_M + 0.04, -(_cab_half_width_m + 0.12),
 				0.2 + length_m / 2.0)]
 	var radius_m := 0.055 * _body_scale * (0.85 if kind == "twin" else 1.0) \
-			* (FAT_STACK_RADIUS if kind == "fat" else 1.0)
+			* (FAT_STACK_RADIUS if kind == "fat" else 1.0) \
+			* (HUGE_STACK_RADIUS if kind == "huge" else 1.0)
 	var finish := CHROME
 	for place: Vector3 in places:
 		var stack := Art.cylinder(radius_m, length_m, finish, 12, 0.2, 0.9)
@@ -1340,6 +1409,7 @@ func _add_smoke(wheelbase_m: float) -> void:
 		_body.add_child(cap)
 	var out: Vector3 = places[0]
 	_smoke.position = TrackSpace.point(out.x, out.y, out.z + length_m / 2.0)
+	_add_flame(TrackSpace.point(out.x, out.y, out.z + length_m / 2.0), radius_m)
 	_smoke.amount = SMOKE_PUFFS
 	_smoke.lifetime = 2.2
 	_smoke.emitting = false
@@ -1377,10 +1447,11 @@ func _add_smoke(wheelbase_m: float) -> void:
 # as many more puffs, each bigger and blown out faster as its square root.
 # Set again with the engine (upgrades change it), the body built or not.
 func _size_smoke(size: float) -> void:
-	if is_equal_approx(size, smoke_size) and _smoke.amount == roundi(SMOKE_PUFFS * size):
+	var puffs := roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE))
+	if is_equal_approx(size, smoke_size) and _smoke.amount == puffs:
 		return
 	smoke_size = size
-	_smoke.amount = roundi(SMOKE_PUFFS * size)
+	_smoke.amount = puffs
 	var grow := sqrt(size)
 	_smoke.scale_amount_min = 0.7 * grow
 	_smoke.scale_amount_max = 1.1 * grow
@@ -1393,6 +1464,65 @@ func _size_smoke(size: float) -> void:
 static func smoke_size_of(max_net_power_w: float) -> float:
 	return clampf(sqrt(maxf(max_net_power_w, 0.0) / SMOKE_REFERENCE_POWER_W), 1.0,
 			SMOKE_SIZE_MAX)
+
+
+# Whether an engine of `max_net_power_w` blows flames out of its stack
+# when it pulls hard: only the most powerful (FLAME_FROM_POWER_W).
+static func can_flame(max_net_power_w: float) -> bool:
+	return max_net_power_w > FLAME_FROM_POWER_W
+
+
+# How hard the engine pulls for a flame, 0 (none) to 1: nearly full fuel
+# (FLAME_FROM_FUEL) at nearly full boost (FLAME_FROM_BOOST), the more the
+# nearer full; none from an engine that cannot (can_flame()).
+static func flame_strength(fuel: float, boost: float, flaming_engine: bool) -> float:
+	if not flaming_engine:
+		return 0.0
+	var on_fuel := inverse_lerp(FLAME_FROM_FUEL, 1.0, clampf(fuel, 0.0, 1.0))
+	var on_boost := inverse_lerp(FLAME_FROM_BOOST, 1.0, clampf(boost, 0.0, 1.0))
+	if on_fuel < 0.0 or on_boost < 0.0:
+		return 0.0
+	return clampf(0.5 + 0.25 * (on_fuel + on_boost), 0.0, 1.0)
+
+
+# The flame at the stack's top (`at`, the body's space), narrower than the
+# stack (`radius_m`; FLAME_OUTER_WIDTH, FLAME_INNER_WIDTH of it): a red outer tongue round a yellow core, both lit by
+# themselves, pointing up; hidden until the engine pulls hard.
+func _add_flame(at: Vector3, radius_m: float) -> void:
+	_flame.name = "Flame"
+	_flame.position = at
+	_flame.visible = false
+	for layer: Array in [[FLAME_OUTER, FLAME_OUTER_WIDTH], [FLAME_INNER, FLAME_INNER_WIDTH]]:
+		var colour: Color = layer[0]
+		var width: float = layer[1]
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow.albedo_color = colour
+		glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# A cone of unit height, its base on the stack's top: scaled by
+		# _show_flame() to the flame's length.
+		var tongue := Art.instance(Art.cylinder_mesh(0.0, radius_m * width, 1.0, 12), glow)
+		tongue.position = Vector3(0.0, 0.5, 0.0)
+		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_flame.add_child(tongue)
+	_body.add_child(_flame)
+
+
+# The flame shown while the engine pulls hard (flame_strength()), its
+# length flickering from FLAME_SHORTEST of FLAME_LENGTH_M up to all of it
+# at full strength.
+func _show_flame(fuel: float, boost: float, running: bool) -> void:
+	var strength := TractorView.flame_strength(fuel, boost, _flaming_engine) if running else 0.0
+	_flame.visible = strength > 0.0
+	if _flame.visible:
+		var length_m := FLAME_LENGTH_M * lerpf(FLAME_SHORTEST, 1.0, randf() * strength)
+		_flame.scale = Vector3(1.0, length_m, 1.0)
+
+
+# Whether the flame shows (for the tests).
+func flame_showing() -> bool:
+	return _flame.visible
 
 
 # How black the smoke is, 0 (clean) to 1: the fuel burnt (its share, `fuel`,
@@ -1535,7 +1665,7 @@ func cab_camera() -> Camera3D:
 		_cab_camera.rotation.x = -EYES_DOWN_RAD
 		# From inside the driver's helmet: not drawn.
 		_cab_camera.set_cull_mask_value(People.HELMET_LAYER, false)
-		_body.add_child(_cab_camera)
+		_cockpit.add_child(_cab_camera)
 	return _cab_camera
 
 
@@ -1601,6 +1731,7 @@ func _show_smoke(s: Dictionary) -> void:
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
 	_smoke.color = Color(TractorView.smoke_colour(black), thick)
 	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * pow(smoke_size, SMOKE_PRESSURE_POWER)
+	_show_flame(fuel, float(s.get("boost", 0.0)), running)
 
 
 static func _box_mesh(size: Vector3) -> BoxMesh:

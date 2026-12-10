@@ -571,6 +571,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(rebuilt.find_child(part, true, false) != null, "the rebuilt tractor's %s" % part)
 	_expect(rebuilt.find_child("Bonnet", true, false) == null, "no pulling bonnet when rebuilt")
 	var rack := rebuilt.find_child("Bumper", true, false) as MeshInstance3D
+	var rack_front_m := -rack.global_position.z
 	_expect(-rack.global_position.z + TractorView.BUMPER_DEPTH_M / 2.0 > bumper_front_m,
 			"the weight rack reaches further than the bumper")
 	# On a weight box: the weights are the box's own plates, no yellow
@@ -595,9 +596,34 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		d["rear_tire_tread"] = tread
 		rebuilt.build(d)
 		lugs[tread] = rebuilt.rear_lug_count()
-	_expect(lugs["puller"] > lugs["cut"] and lugs["cut"] > lugs["farm"] and lugs["farm"] > 0,
-			"the tread drawn as fitted: %s" % lugs)
+	d["rear_tire_tread"] = "radial"
+	rebuilt.build(d)
+	lugs["radial"] = rebuilt.rear_lug_count()
+	_expect(lugs["puller"] > lugs["cut"] and lugs["cut"] > lugs["farm"] and lugs["farm"] > 0
+			and lugs["radial"] > lugs["puller"], "the tread drawn as fitted: %s" % lugs)
 	rebuilt.free()
+	# A Pro Stock: the driver low between the rear wheels, the hood
+	# reaching further past the front axle, one huge stack, and a flame
+	# out of it only from an engine that big pulling hard.
+	var pro := TractorView.new()
+	root.add_child(pro)
+	pro.look.style_id = "ps_square"
+	d["max_net_power_w"] = 1.85e6
+	pro.build(d)
+	var cockpit := pro.find_child("LowCockpit", true, false) as Node3D
+	_expect(cockpit != null and cockpit.position.y < 0.0
+			and cockpit.find_child("Helmet", true, false) != null
+			and pro.cab_camera().get_parent() == cockpit,
+			"the Pro Stock's driver, seat and cell dropped low, the cab camera with them")
+	var nose := pro.find_child("Bumper", true, false) as MeshInstance3D
+	_expect(-nose.global_position.z > rack_front_m,
+			"the Pro Stock's longer hood and frame reach further than the Supersport's")
+	_expect(not pro.flame_showing(), "no flame standing still")
+	pro._show_flame(1.0, 1.0, true)
+	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
+	pro._show_flame(1.0, 1.0, false)
+	_expect(not pro.flame_showing(), "no flame from a stopped engine")
+	pro.free()
 	_expect(farm.find_child("Helmet", true, false) == null, "no helmet in a farm cab")
 	# The Supersport classes ask a full roll cage and no cab: every rebuilt
 	# model has one.
@@ -889,6 +915,17 @@ func _check_smoke() -> void:
 			and TractorView.smoke_size_of(585000.0) > 2.5
 			and TractorView.smoke_size_of(1e9) == TractorView.SMOKE_SIZE_MAX,
 			"more smoke from a bigger engine")
+	# A flame only from the most powerful engines (the Pro Stock's 2,500 hp,
+	# not a Supersport's), at nearly full fuel and boost.
+	_expect(TractorView.can_flame(1.85e6) and not TractorView.can_flame(1.5e6),
+			"a flame from the Pro Stock's engine only")
+	_expect(TractorView.flame_strength(1.0, 1.0, true) == 1.0
+			and TractorView.flame_strength(0.95, 0.9, true) > 0.0
+			and TractorView.flame_strength(0.95, 0.9, true) < 1.0
+			and TractorView.flame_strength(0.5, 1.0, true) == 0.0
+			and TractorView.flame_strength(1.0, 0.5, true) == 0.0
+			and TractorView.flame_strength(1.0, 1.0, false) == 0.0,
+			"the flame only at nearly full fuel and boost, the more the nearer full")
 	var tractor: TractorView = _pull.get("tractor_view")
 	_expect(tractor.smoke_size >= 1.0 and tractor.smoke_size < 1.05,
 			"the farm stock tractor's smoke about the reference's: %.4f" % tractor.smoke_size)

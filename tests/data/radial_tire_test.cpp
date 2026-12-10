@@ -52,7 +52,7 @@ TEST(RadialTire, IsWithinTheProStockLimits) {
     const double unloaded_m = radial().size.radius_m + radial().size.deflection_m;
     EXPECT_LE(2.0 * std::numbers::pi * unloaded_m, 5.334);
     EXPECT_LT(radial().size.section_width_m, puller().size.section_width_m);
-    EXPECT_EQ(radial().tread, Tread::kCut);
+    EXPECT_EQ(radial().tread, Tread::kRadial);
 }
 
 // The radial's flat footprint and low bars bite at little slip: turning

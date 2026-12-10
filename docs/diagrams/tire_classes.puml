@@ -71,6 +71,7 @@ package "tp::tire" {
     kFarm
     kCut
     kPuller
+    kRadial
     --
     for drawing only: the physics
     reads the traction curve

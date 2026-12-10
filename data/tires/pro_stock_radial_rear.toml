@@ -15,7 +15,7 @@
 # Narrower, it floats less on a soft track (Brixius' mobility number).
 # The limit is the fully built tire's; the garage sets it.
 [tire]
-tread = "cut"                      # the pattern drawn (the grip is in [tire.traction])
+tread = "radial"                   # the pattern drawn (the grip is in [tire.traction])
 radius_m = 0.785                   # rolling radius, loaded: 0.845 m unloaded, 5.31 m round
 section_width_m = 0.65
 section_height_m = 0.44            # the 75 % section (0.49 m) cut down to the rules' round

@@ -1,5 +1,5 @@
 # The garage for the Pro Stock class (docs/career.md, "7. Pro Stock";
-# docs/plans/pro_stock.md): the class's own tractor (tractors/pro_stock.toml),
+# docs/career.md): the class's own tractor (tractors/pro_stock.toml),
 # bought from the dealer as the class's tractors come, its chassis built for
 # pulling, and built up to the class's limits. Nothing carries over from the
 # Supersport 4.5 t (docs/career.md, "No part moves across"): every part is
@@ -176,23 +176,22 @@ paint_cost_eur = 1400
 # Pulling tractors on their maker's hood and grille (the rules keep the
 # stock look), the bonnet long and low past the front axle, the driver low
 # between the rear wheels in a roll cage, one big stack off the single
-# turbo, a weight block at the nose. Drawn as the Supersport's for now
-# (docs/plans/pro_stock.md, step 5).
+# turbo, a weight block with a lamp at the nose.
 [[garage.dealer.models]]
 name = "Titan Eighties"
-style = "ss_square"
+style = "ps_square"
 cost_eur = 12000
 about = "An eighties tractor's square hood, long and low, a black roll cage and one big stack."
 
 [[garage.dealer.models]]
 name = "Titan Low"
-style = "ss_low"
+style = "ps_low"
 cost_eur = 12000
 about = "Built low: a low, wide square hood, a low black cage and one big stack."
 
 [[garage.dealer.models]]
 name = "Titan Modern"
-style = "ss_sloped"
+style = "ps_sloped"
 cost_eur = 12000
 about = "A modern tractor's sloping hood and lamp strips, long and low, a cage in its colour."
 

@@ -104,9 +104,9 @@ static func schemes() -> Dictionary:
 	pro_stock.disc = Color(0.62, 0.63, 0.66)
 	pro_stock.ring = pro_stock.rim
 	pro_stock.driver_shirt = Color(0.95, 0.85, 0.2)
-	# Drawn as the Supersport's low rebuilt tractor until the class has
-	# its own shapes (docs/plans/pro_stock.md, step 5).
-	pro_stock.style_id = "ss_low"
+	# A tractor built for pulling: its eighties-hood model until the
+	# dealer's model is picked.
+	pro_stock.style_id = "ps_square"
 	return {standard.name: standard, sport_2500.name: sport_2500, sport_4500.name: sport_4500,
 			supersport_3600.name: supersport_3600, supersport_4500.name: supersport_4500,
 			pro_stock.name: pro_stock}

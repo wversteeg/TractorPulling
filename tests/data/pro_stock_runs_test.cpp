@@ -36,7 +36,7 @@ data::Track track(const char* file) {
     return std::move(loaded).value();
 }
 
-// Pro Stock's tractor comes built for pulling (docs/plans/pro_stock.md,
+// Pro Stock's tractor comes built for pulling (docs/career.md,
 // step 4), against the Supersport 4.5 t's rebuilt farm tractor: its centre
 // of gravity lower (the driver and the engine set low), its weights at the
 // rules' 4.0 m ahead of the rear axle on a longer frame, its mass spread
@@ -160,7 +160,7 @@ TEST(ProStockRuns, ATopProStockPullsItsSledWithTheFrontFloating) {
 
 // The engine fully built (its full curve, the garage's pulling governor at
 // 3500 rpm): about 2500 hp on the stock turbo's 4 bar, about 3000 hp on
-// the top turbo's 6 bar (docs/plans/pro_stock.md, a game estimate).
+// the top turbo's 6 bar (docs/career.md, a game estimate).
 TEST(ProStockRuns, TheEngineMakesAbout2500HpAnd3000OnTheTopTurbo) {
     auto loaded = data::load_engine(std::string{TP_DATA_DIR} + "/engines/pro_stock_8l.toml");
     ASSERT_TRUE(loaded.ok()) << loaded.error().message;

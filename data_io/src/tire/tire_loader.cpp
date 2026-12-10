@@ -44,8 +44,11 @@ tire::Tread read_tread(detail::Reader& reader) {
     if (tread == "puller") {
         return tire::Tread::kPuller;
     }
+    if (tread == "radial") {
+        return tire::Tread::kRadial;
+    }
     if (tread != "farm") {
-        reader.fail("tire.tread", R"(must be "farm", "cut" or "puller")");
+        reader.fail("tire.tread", R"(must be "farm", "cut", "puller" or "radial")");
     }
     return tire::Tread::kFarm;
 }

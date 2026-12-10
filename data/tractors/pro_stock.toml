@@ -1,7 +1,7 @@
 # The Pro Stock class's tractor (ETPC 2026 ch. 4 and 12; docs/career.md,
 # "7. Pro Stock"): a farm tractor's make built for pulling, no longer a
 # farm tractor. The chassis is how the class's tractors come, no garage
-# part (docs/plans/pro_stock.md): the driver sits low between the rear
+# part (docs/career.md): the driver sits low between the rear
 # wheels, the engine low on a longer frame, the bonnet longer and wider
 # (not higher), so the centre of gravity sits lower than the Supersport
 # 4.5 t's (tractors/supersport_4500.toml) and the weights hang as far

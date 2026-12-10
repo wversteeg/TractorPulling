@@ -6,7 +6,7 @@
 # The rules set no engine speed: the limit here is the engine's own top
 # (engines/pro_stock_8l.toml, max_high_idle_rpm). The simulation does not
 # model displacement, valves or the turbo's wheel: the class's garage
-# sells only legal parts (docs/plans/pro_stock.md).
+# sells only legal parts (docs/career.md).
 
 [class]
 max_mass_kg = 3500.0          # tractor as weighed, driver included
