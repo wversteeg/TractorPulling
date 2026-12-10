@@ -57,12 +57,13 @@ TEST(ProStockRuns, TheTractorIsBuiltLowAndLong) {
     EXPECT_GT(pro.pitch_inertia_kg_m2 / pro.mass_kg, ss.pitch_inertia_kg_m2 / ss.mass_kg);
 }
 
-// How a pull went: how far, and over how much of it the front tires were
-// off the ground and the wheelie bar down.
+// How a pull went: how far, over how much of it the front tires were off
+// the ground and the wheelie bar down, and what it asked of the engine.
 struct Pull {
     double distance_m = 0.0;
     double floating_share = 0.0;
     double on_the_bar_share = 0.0;
+    engine::Stress stress{};
 };
 
 constexpr double kDt_s = 0.001;
@@ -109,7 +110,8 @@ Pull top_pull(const char* file, const char* on, int gear, double boost_pa) {
             on_the_bar += loads.wheelie_bar_n > 0.0 ? 1 : 0;
         }
     }
-    Pull pull{.distance_m = state.result.value_or(run::Result{}).distance_m};
+    const run::Result result = state.result.value_or(run::Result{});
+    Pull pull{.distance_m = result.distance_m, .stress = result.stress};
     if (counted > 0) {
         pull.floating_share = static_cast<double>(floating) / counted;
         pull.on_the_bar_share = static_cast<double>(on_the_bar) / counted;
@@ -226,6 +228,24 @@ TEST(ProStockRuns, TheEngineRunsWithoutAGovernorAt4500To5500Rpm) {
     const auto& garage = season("pro_stock_promo.toml").garage.catalogue.upgrades;
     for (const auto& upgrade : garage) {
         EXPECT_NE(upgrade.part, garage::Part::kRatedSpeed);
+    }
+}
+
+// A Pro Stock wears its engine fast (owner: about 10 % a pull, checked
+// after every event): a top pull on the top turbo wears it 7 to 13 %,
+// most of it on revs, as the engine runs past 4800 rpm on every pull.
+TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenth) {
+    const data::SeasonDefinition d = season("pro_stock_top.toml");
+    const engine::Durability wears = d.event.variation.alternate.value_or(d.event.reference.tractor)
+                                         .engine.durability.value_or(engine::Durability{});
+    constexpr double kLeast = 0.07;
+    constexpr double kMost = 0.13;
+    for (const char* on : {"ideal_clay_sand.toml", "firm_loam.toml", "sandy_clay.toml"}) {
+        const Pull pull = best_pull("pro_stock_top.toml", on, kProStockTopTurbo_pa);
+        const double wear = engine::wear_of(wears, pull.stress);
+        EXPECT_GT(wear, kLeast) << on;
+        EXPECT_LT(wear, kMost) << on;
+        EXPECT_GT(wears.wear_per_rev_share_s * pull.stress.rev_share_s, wear / 2.0) << on;
     }
 }
 

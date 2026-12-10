@@ -107,14 +107,14 @@ torque_nm = [1810, 2190, 2690, 3250, 3690, 3940, 4000, 3900, 3730, 3480, 3200, 2
 # time; a top season sees a few breakages, a promo one fewer.
 # Revs wear it above 2700 rpm, the class's limit for 9 l.
 [engine.durability]
-wear_per_full_load_s = 0.0005
+wear_per_full_load_s = 0.001
 rev_limit_rpm = 2700
-wear_per_rev_share_s = 0.006
+wear_per_rev_share_s = 0.012
 boost_limit_bar = 5.0
-wear_per_bar_s = 0.0007
+wear_per_bar_s = 0.0014
 heat_limit_c = 60.0
-wear_per_k_s = 0.00005
-break_per_wear = 6.0
+wear_per_k_s = 0.0001
+break_per_wear = 3
 
 # The settings the top teams turn before a pull (vehicle::Tuning; the
 # player's come from the garage): the fuel curve tilted up to 15 % to

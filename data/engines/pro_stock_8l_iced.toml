@@ -98,12 +98,12 @@ torque_nm = [1067, 1333, 1600, 1933, 2333, 2733, 3100, 3400, 3633, 3800, 3867, 3
 [engine.durability]
 wear_per_full_load_s = 0.0006
 rev_limit_rpm = 4800
-wear_per_rev_share_s = 0.006
+wear_per_rev_share_s = 0.048
 boost_limit_bar = 5.0
 wear_per_bar_s = 0.0008
 heat_limit_c = 60.0
 wear_per_k_s = 0.00005
-break_per_wear = 6.0
+break_per_wear = 0.75
 
 # The settings the top teams turn before a pull (vehicle::Tuning; the
 # player's come from the garage): the fuel curve tilted up to 15 % to
