@@ -47,7 +47,7 @@
 #   from there; usual otherwise;
 # - stack "huge": one big pipe out of the hood ahead of the cage;
 #   stack_ahead: how far ahead of the rear axle it stands [m] (1.4);
-# - nose "block": a weight block with a lamp in its front.
+# - nose "block": a weight block (the Blender model), its weights on its sides.
 class_name TractorModels
 extends RefCounted
 

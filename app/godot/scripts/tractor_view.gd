@@ -350,6 +350,8 @@ var _frame_past_hood_m := FRAME_PAST_HOOD_M
 var _bumper_depth_m := BUMPER_DEPTH_M
 # A weight box on the front (a model's "box" nose), its plates the weights.
 var _weight_box := false
+# A Pro Stock's weight block (nose "block"), the model, its weights on its sides.
+var _weight_block := false
 # The rear tires' tread drawn (TREADS).
 var _tread: Dictionary = TREADS["cut"]
 var _rear_radius_m := 1.0
@@ -479,6 +481,7 @@ func _build_body(d: Dictionary) -> void:
 	_frame_past_hood_m = RACK_PAST_HOOD_M if _style.get("nose", "bumper") == "rack" \
 			else FRAME_PAST_HOOD_M
 	_weight_box = _style.get("nose", "bumper") in ["box", "block"]
+	_weight_block = _style.get("nose", "bumper") == "block"
 	_bumper_depth_m = BOX_DEPTH_M if _weight_box else BUMPER_DEPTH_M
 	_bonnet_share = float(_style["hood_height"])
 	_hood_reach_m = float(_style.get("hood_reach", HOOD_PAST_FRONT_AXLE_M))
@@ -785,7 +788,7 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 		# the body's paint, a stainless front plate with its handle) fitted
 		# to the box's size, no lamp (as on the owner's photos); its weights
 		# hang on its sides (_show_weights()).
-		var block: bool = _style["nose"] == "block"
+		var block := _weight_block
 		var size := Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
 				BOX_HEIGHT_M * _body_scale, BOX_DEPTH_M)
 		if block:
@@ -1452,7 +1455,7 @@ func _show_weights(d: Dictionary) -> void:
 	# Each end gets its share of the mass, in plates or discs of their size.
 	# Rounded up, so a little weight at an end still shows.
 	var plates := mini(ceili(position_share * mass_kg / PLATE_KG - WEIGHT_COUNT_TOLERANCE), MAX_PLATES)
-	if _style.get("nose", "") == "block":
+	if _weight_block:
 		# A Pro Stock's weight block: dark plates hung on its sides, as on
 		# the owner's photos, one side then the other; its front stays
 		# clear. The block's middle lies behind this node, at its rise.

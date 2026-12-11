@@ -621,7 +621,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(-nose.global_position.z > rack_front_m,
 			"the Pro Stock's longer hood and frame reach further than the Supersport's")
 	# Its front weight block the Blender model: the box, its front plate,
-	# handle and side plates, each a mesh.
+	# handle, posts and lip, each a mesh.
 	_expect(nose.find_children("*", "MeshInstance3D", true, false).size() >= 4,
 			"the Pro Stock's weight block, the model with its front plate and handle")
 	# Its weights hang on the block's sides, both of them, its front clear.
