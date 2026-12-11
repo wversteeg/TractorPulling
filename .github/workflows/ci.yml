@@ -55,6 +55,9 @@ jobs:
 
       - name: Install tools
         run: |
+          # The runner image's Microsoft repository (unused here) often answers
+          # 403 and fails the whole update: drop it first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build libclang-rt-${LLVM_VERSION}-dev
 
@@ -175,6 +178,9 @@ jobs:
 
       - name: Install Ninja and the NDK
         run: |
+          # The runner image's Microsoft repository (unused here) often answers
+          # 403 and fails the whole update: drop it first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build
           yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
@@ -270,6 +276,9 @@ jobs:
       # whose driver brings libraries a headless run never loads.
       - name: Install Ninja, Xvfb and Mesa
         run: |
+          # The runner image's Microsoft repository (unused here) often answers
+          # 403 and fails the whole update: drop it first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build xvfb libgl1-mesa-dri
 
@@ -340,6 +349,9 @@ jobs:
 
       - name: Install Ninja and MinGW-w64
         run: |
+          # The runner image's Microsoft repository (unused here) often answers
+          # 403 and fails the whole update: drop it first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build g++-mingw-w64-x86-64-posix
 
@@ -397,6 +409,9 @@ jobs:
 
       - name: Install Ninja
         run: |
+          # The runner image's Microsoft repository (unused here) often answers
+          # 403 and fails the whole update: drop it first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build
 
@@ -497,6 +512,9 @@ jobs:
 
       - name: Install Ninja
         run: |
+          # The runner image's Microsoft repository (unused here) often answers
+          # 403 and fails the whole update: drop it first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build
 
@@ -700,6 +718,9 @@ jobs:
 
       - name: Install tools
         run: |
+          # The runner image's Microsoft repository (unused here) often answers
+          # 403 and fails the whole update: drop it first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build clang-tidy-${LLVM_VERSION} clang-tools-${LLVM_VERSION}
 
@@ -756,6 +777,9 @@ jobs:
 
       - name: Install clang-format
         run: |
+          # The runner image's Microsoft repository (unused here) often answers
+          # 403 and fails the whole update: drop it first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q clang-format-${LLVM_VERSION}
 
