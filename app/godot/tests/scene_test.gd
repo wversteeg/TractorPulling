@@ -1013,27 +1013,29 @@ func _check_engine_sound() -> void:
 
 # The turbo's sound grows with its size: a farm tractor's 1 bar turbo
 # barely heard, a big one plainly. Each sound is made from the same seed,
-# so less the same engine without a turbo (its size 0) what is left is
-# the turbo alone.
+# so less the same engine with its turbo unheard (its size 0) what is
+# left is the turbo alone.
 func _check_turbo_size() -> void:
 	_expect(EngineSound.turbo_size_of(1.0) < EngineSound.turbo_size_of(3.0)
 			and EngineSound.turbo_size_of(0.0) == 1.0
 			and EngineSound.turbo_size_of(100.0) == EngineSound.TURBO_SIZE_MAX,
 			"the turbo's size from its boost")
-	var frames_of := func(full_boost_bar: float) -> PackedVector2Array:
+	var frames_of := func(full_boost_bar: float, heard: bool) -> PackedVector2Array:
 		var sound := EngineSound.new()
 		sound.configure({"engine_cylinders": 6, "idle_omega_rad_s": 84.0,
 				"rated_omega_rad_s": 262.0, "full_boost_bar": full_boost_bar})
-		if full_boost_bar == 0.0:
+		if not heard:
 			sound.turbo_size = 0.0
 		sound.show_snapshot({"engine_running": true, "engine_omega_rad_s": 262.0,
 				"throttle": 1.0, "boost": 1.0})
 		var frames := sound.sample_frames(int(EngineSound.MIX_RATE_HZ))
 		sound.free()
 		return frames
-	var without: PackedVector2Array = frames_of.call(0.0)
+	# Less the same engine with the turbo unheard (its size 0, the same
+	# boost through the stack): the turbo alone.
 	var turbo := func(full_boost_bar: float) -> float:
-		var frames: PackedVector2Array = frames_of.call(full_boost_bar)
+		var frames: PackedVector2Array = frames_of.call(full_boost_bar, true)
+		var without: PackedVector2Array = frames_of.call(full_boost_bar, false)
 		var sum := 0.0
 		for i in frames.size():
 			sum += (frames[i].x - without[i].x) ** 2
@@ -1045,7 +1047,8 @@ func _check_turbo_size() -> void:
 
 
 # The turbo wheel spools up with the boost and, the throttle shut, spins
-# down slowly on its own: its whistle still heard falling for seconds.
+# down slowly on its own (as TURBO_SPIN_DOWN_S says): its whistle still
+# heard falling for seconds.
 func _check_turbo_spin_down() -> void:
 	var sound := EngineSound.new()
 	sound.configure({"engine_cylinders": 6, "idle_omega_rad_s": 141.0,
@@ -1056,21 +1059,29 @@ func _check_turbo_spin_down() -> void:
 	var spooled := sound.turbo_speed()
 	sound.show_snapshot({"engine_running": true, "engine_omega_rad_s": 141.0, "throttle": 0.0,
 			"boost": 0.0})
+	var spinning_down := func(after_s: float) -> float:
+		return EngineSound.TURBO_LOW_SHARE + (spooled - EngineSound.TURBO_LOW_SHARE) \
+				* exp(-after_s / EngineSound.TURBO_SPIN_DOWN_S)
 	sound.sample_frames(int(EngineSound.MIX_RATE_HZ / 2.0))
 	var half_second := sound.turbo_speed()
-	sound.sample_frames(int(EngineSound.MIX_RATE_HZ * 8.0))
+	sound.sample_frames(int(EngineSound.MIX_RATE_HZ * 4.0))
 	var later := sound.turbo_speed()
-	_expect(spooled > 0.95 and half_second > 0.6 and later < 0.15,
+	# The boost itself falls away over FOLLOW_S first: a little slower.
+	var off := 0.03
+	_expect(spooled > 0.95 and half_second > 0.5
+			and absf(half_second - spinning_down.call(0.5)) < off
+			and absf(later - spinning_down.call(4.5)) < off,
 			"the turbo spins down slowly: %.2f, %.2f after half a second, %.2f later" % [
 			spooled, half_second, later])
 	sound.free()
 
 
 # The open stack: each cylinder's own strength averages out (the lope
-# leaves the loudness as it is), and the stack roars more the more gas a
-# firing pushes out: a Pro Stock's 4 bar against a farm tractor's 1, at
-# the same speed and throttle (the roar's share of the sound, by its
-# sample-to-sample steps, which weigh its hiss).
+# leaves the loudness as it is), and the stack's pops and roar grow with
+# the gas a firing pushes out: a Pro Stock's 4 bar against a farm
+# tractor's 1. The same turbo's sound in each, and the same seed, so less
+# the same engine unboosted (0 bar) what is left is the stack's part the
+# boost adds.
 func _check_open_stack() -> void:
 	var biases := EngineSound.cylinder_biases(6)
 	var mean := 0.0
@@ -1080,24 +1091,28 @@ func _check_open_stack() -> void:
 		spread = maxf(spread, absf(bias))
 	_expect(biases.size() == 6 and absf(mean) < 1e-9 and spread > 0.1,
 			"each cylinder its own strength, averaging out: mean %.3f, spread %.2f" % [mean, spread])
-	var roar := func(full_boost_bar: float) -> float:
+	var frames_of := func(full_boost_bar: float) -> PackedVector2Array:
 		var sound := EngineSound.new()
 		sound.configure({"engine_cylinders": 6, "idle_omega_rad_s": 84.0,
 				"rated_omega_rad_s": 262.0, "full_boost_bar": full_boost_bar})
+		sound.turbo_size = 1.0
+		sound.full_boost_bar = full_boost_bar
 		sound.show_snapshot({"engine_running": true, "engine_omega_rad_s": 262.0,
 				"throttle": 1.0, "boost": 1.0})
-		sound.sample_frames(int(EngineSound.MIX_RATE_HZ / 2.0))
-		var frames := sound.sample_frames(int(EngineSound.MIX_RATE_HZ / 2.0))
+		var frames := sound.sample_frames(int(EngineSound.MIX_RATE_HZ))
 		sound.free()
-		var level := 0.0
-		var steps := 0.0
-		for i in range(1, frames.size()):
-			level += frames[i].x * frames[i].x
-			steps += (frames[i].x - frames[i - 1].x) ** 2
-		return sqrt(steps / level)
-	var farm: float = roar.call(1.0)
-	var pro: float = roar.call(4.0)
-	_expect(pro > 1.3 * farm, "a bigger boost roars more: %.3f against %.3f" % [pro, farm])
+		return frames
+	var unboosted: PackedVector2Array = frames_of.call(0.0)
+	var stack := func(full_boost_bar: float) -> float:
+		var frames: PackedVector2Array = frames_of.call(full_boost_bar)
+		var sum := 0.0
+		for i in frames.size():
+			sum += (frames[i].x - unboosted[i].x) ** 2
+		return sqrt(sum / frames.size())
+	var farm: float = stack.call(1.0)
+	var pro: float = stack.call(4.0)
+	_expect(farm > 0.0 and pro > 2.5 * farm,
+			"a bigger boost pops and roars more: %.4f against %.4f" % [pro, farm])
 
 
 # The web's way, tried here: the engine's sound made ahead as two seamless

@@ -107,14 +107,17 @@ const MUFFLER_OPEN_HZ := 1800.0
 # of it unboosted [Hz]; its air is noise around that. Its speed follows
 # the boost up (the recordings' whistle rises about as the boost does), and
 # spins down slowly, on its own inertia, once the throttle shuts (a time
-# constant) [s]. Never past TURBO_TOP_HZ, kept below half the rate the sound is made
-# at.
-const TURBO_FULL_HZ := 8000.0
-const TURBO_TOP_HZ := 7000.0
+# constant) [s]. The pitch is the reference turbo's: a bigger one whistles
+# lower (as the square root of its size), a smaller one higher, but never
+# past TURBO_TOP_HZ, kept below half the rate the sound is made at (only
+# the smallest, a farm tractor's 1 bar, reaches it).
+const TURBO_FULL_HZ := 6500.0
+const TURBO_TOP_HZ := 7500.0
 const TURBO_LOW_SHARE := 0.12
 const TURBO_SPIN_DOWN_S := 2.4
 # The exhaust's pulses drive the turbine: its whistle wavers by this share
-# with each firing.
+# with each firing (about its pitch: the burst's mean over a firing is a
+# little under the 0.5 it is taken about, too little to hear).
 const TURBO_FLUTTER := 0.015
 # The turbo's size, from its full boost [bar]: the levels and pitch above
 # are a turbo of TURBO_REFERENCE_BAR's. A bigger one moves more air, so it
@@ -156,8 +159,10 @@ var enabled := true
 var cylinders := DEFAULT_CYLINDERS
 var idle_omega_rad_s := 80.0
 var rated_omega_rad_s := 250.0
-# The turbo's size against the reference's (turbo_size()).
+# The turbo's size against the reference's (turbo_size()), and its full
+# boost [bar]: an engine without a known boost as the reference's.
 var turbo_size := 1.0
+var full_boost_bar := 0.0
 
 # What the engine is doing now, and what the sound has caught up with.
 var _target_omega_rad_s := 0.0
@@ -256,11 +261,14 @@ func configure(dimensions: Dictionary) -> void:
 	cylinders = count if count > 0 else DEFAULT_CYLINDERS
 	idle_omega_rad_s = dimensions.get("idle_omega_rad_s", idle_omega_rad_s)
 	rated_omega_rad_s = dimensions.get("rated_omega_rad_s", rated_omega_rad_s)
-	turbo_size = EngineSound.turbo_size_of(float(dimensions.get("full_boost_bar", 0.0)))
+	var boost_bar := float(dimensions.get("full_boost_bar", 0.0))
+	turbo_size = EngineSound.turbo_size_of(boost_bar)
+	full_boost_bar = boost_bar if boost_bar > 0.0 else TURBO_REFERENCE_BAR
 	if loops:
 		_idle_loop_omega_rad_s = idle_omega_rad_s
 		_load_loop_omega_rad_s = rated_omega_rad_s
-		var key := "%d/%f/%f/%f" % [cylinders, idle_omega_rad_s, rated_omega_rad_s, turbo_size]
+		var key := "%d/%f/%f/%f/%f" % [cylinders, idle_omega_rad_s, rated_omega_rad_s, turbo_size,
+				full_boost_bar]
 		if not _loop_cache.has(key):
 			_loop_cache[key] = [
 				make_loop({"engine_running": true, "engine_omega_rad_s": idle_omega_rad_s,
@@ -280,10 +288,13 @@ func make_loop(s: Dictionary) -> AudioStreamWAV:
 	maker.idle_omega_rad_s = idle_omega_rad_s
 	maker.rated_omega_rad_s = rated_omega_rad_s
 	maker.turbo_size = turbo_size
+	maker.full_boost_bar = full_boost_bar
 	maker.show_snapshot(s)
 	maker.sample_frames(int(MIX_RATE_HZ * LOOP_SETTLE_S))
 	var firing_rate_hz := maxf(firing_hz(float(s.get("engine_omega_rad_s", 0.0)), cylinders), 1.0)
-	var firings := maxf(roundf(LOOP_S * firing_rate_hz), 1.0)
+	# Whole cycles (every cylinder once), so each cylinder's own strength
+	# carries on across the seam.
+	var firings := maxf(roundf(LOOP_S * firing_rate_hz / cylinders), 1.0) * cylinders
 	var length := int(roundf(firings / firing_rate_hz * MIX_RATE_HZ))
 	var blend := int(LOOP_BLEND_S * MIX_RATE_HZ)
 	var frames := maker.sample_frames(length + blend)
@@ -361,12 +372,12 @@ func _play_loops(delta: float) -> void:
 	load_loop.volume_db = linear_to_db(maxf(load_gain, 1e-5))
 
 
-# A turbo of `full_boost_bar` against the reference's, within its limits;
+# A turbo of `boost_bar` (its full boost) against the reference's, within its limits;
 # 1 when the boost is not known (0).
-static func turbo_size_of(full_boost_bar: float) -> float:
-	if full_boost_bar <= 0.0:
+static func turbo_size_of(boost_bar: float) -> float:
+	if boost_bar <= 0.0:
 		return 1.0
-	return clampf(full_boost_bar / TURBO_REFERENCE_BAR, TURBO_SIZE_MIN, TURBO_SIZE_MAX)
+	return clampf(boost_bar / TURBO_REFERENCE_BAR, TURBO_SIZE_MIN, TURBO_SIZE_MAX)
 
 
 # The firing frequency of an engine with `count` cylinders at
@@ -470,8 +481,7 @@ func sample_frames(count: int) -> PackedVector2Array:
 		# The open stack: the firing's gas pops out, and roars at speed;
 		# both with the charge, the boost's absolute pressure against the
 		# reference turbo's at full boost.
-		var charge := (1.0 + TURBO_REFERENCE_BAR * turbo_size * _boost) \
-				/ (1.0 + TURBO_REFERENCE_BAR)
+		var charge := (1.0 + full_boost_bar * _boost) / (1.0 + TURBO_REFERENCE_BAR)
 		_roar_high += (noise - _roar_high) * roar_lp
 		_roar_low += (_roar_high - _roar_low) * roar_hp
 		var roar := (_roar_high - _roar_low) * lerpf(1.0, minf(_burst, 1.0), pulsing)
@@ -480,12 +490,15 @@ func sample_frames(count: int) -> PackedVector2Array:
 		# The turbo: air rushing (noise smoothed near its pitch) and its
 		# whistle, both with the wheel's speed and the turbo's size; the
 		# whistle wavers with the firings driving the turbine.
+		# Heard above its idling speed only: from there up with the boost,
+		# and falling away as it spins down.
+		var whine := (_spool - TURBO_LOW_SHARE) / (1.0 - TURBO_LOW_SHARE)
 		var whistle_hz := minf(turbo_hz * _spool, TURBO_TOP_HZ) \
 				* (1.0 + TURBO_FLUTTER * (_burst - 0.5))
 		_turbo_phase = fmod(_turbo_phase + whistle_hz * dt_s, 1.0)
 		_air += (noise - _air) * air
 		var turbo := turbo_size * (TURBO_AIR_LEVEL * _boost * _air
-				+ TURBO_WHISTLE_LEVEL * _spool * sin(TAU * _turbo_phase))
+				+ TURBO_WHISTLE_LEVEL * whine * sin(TAU * _turbo_phase))
 		var mixed := _muffled + stack + turbo
 		_dc_out = mixed - _dc_in + DC_BLOCK * _dc_out
 		_dc_in = mixed
