@@ -135,9 +135,18 @@ def socket(name: str, at: tuple) -> None:
     bpy.context.collection.objects.link(empty)
 
 
-def smoothstep(a: float, b: float, t: float) -> float:
+def ease_in(a: float, b: float, t: float) -> float:
+    """0 up to a, then rising ever faster to 1 at b: a line that leaves
+    the level without a kink and steepens toward its end."""
     u = min(1.0, max(0.0, (t - a) / (b - a)))
-    return u * u * (3.0 - 2.0 * u)
+    return u * u
+
+
+# The curved bonnet: where its top leaves the level (a share of its length
+# from the back: 0.42 is 58% from the front) and how far it falls by the
+# nose, before the nose's own rounding [m].
+CURVE_FROM = 0.42
+CURVE_DROP_M = 0.2
 
 
 # The shapes. Each builds its parts and returns its length [m].
@@ -156,14 +165,15 @@ def modern() -> float:
 
 
 def curved() -> float:
-    """Rounded all over: its top curves far down in front into an upright
-    grille, the sides bulging."""
+    """Level from the cab to about 58% from the front, then curving down
+    ever steeper, one fluent line, to an upright nose that still stands
+    well above the weight block ahead of it; the sides bulging."""
     length = 2.1
     loft("bonnet", length,
          width=lambda t: 0.78 + 0.08 * math.sin(math.pi * min(1.0, t * 1.3)),
-         top=lambda t: 0.9 - 0.38 * smoothstep(0.15, 1.0, t), bottom=lambda t: 0.0,
-         square=lambda t: 3.2 - 0.8 * t, nose_round_m=0.45, slot=paint())
-    box("grille", (length, 0.0, 0.22), (0.04, 0.5, 0.32), material("grille", (0.03, 0.03, 0.03), 0.6))
+         top=lambda t: 0.9 - CURVE_DROP_M * ease_in(CURVE_FROM, 1.0, t), bottom=lambda t: 0.0,
+         square=lambda t: 3.2 - 0.8 * t, nose_round_m=0.08, slot=paint())
+    box("grille", (length, 0.0, 0.25), (0.04, 0.5, 0.36), material("grille", (0.03, 0.03, 0.03), 0.6))
     lamps(length - 0.01, 0.42, 0.56, 0.07)
     vents(1.15, 0.45, 0.86, 2)
     return length
