@@ -247,6 +247,11 @@ scripts/platform_runs.sh build/godot/tools/tp_pull
 cmake --preset web && cmake --build --preset web && ctest --preset web
 scripts/platform_runs.sh node build/web/tools/tp_pull.js
 cmake --preset godot-web && cmake --build --preset godot-web
+# Our own models (tools/models): Blender as a Python module, pinned; each
+# script writes art/models/<part>.blend and .png, and the game's .glb
+python3 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/requirements.txt
+.venv-models/bin/python tools/models/rear_fender.py
+.venv-models/bin/python tools/models/bonnets.py
 # The game exported (after the godot, godot-android-*, godot-windows and
 # godot-web builds; needs Godot's export templates, ANDROID_HOME and
 # JAVA_HOME): a debug APK, the Windows game and the web game in
@@ -296,6 +301,7 @@ Presets: `debug`, `release`, `asan-ubsan`, `android-arm64`, `android-x86_64`, `g
 - Ask questions when requirements are ambiguous. State what you chose and why.
 - Do not add dependencies without explaining the trade-off. Approved so far: GoogleTest, Google Benchmark, toml++, godot-cpp (the Godot extension only). In CI: the Godot editor binary for the extension's test, and Godot's export templates for the exports, downloaded from Godot's releases at a pinned version and checked against their SHA-512; MinGW-w64 from Ubuntu for the Windows extension; ccache from Ubuntu, with its cache kept by GitHub's `actions/cache` between runs (`.github/actions/ccache`), so unchanged code such as godot-cpp is not compiled again; Emscripten's SDK (emsdk), cloned at Godot's version's release tag, for the web build; and `reactivecircus/android-emulator-runner`, which runs the Android tests on an emulator; it is third-party and runs with KVM access, so it is pinned to a commit and updated by hand.
 - Art assets are vendored, not fetched: so far Kenney's CC0 starter-kit models in `app/godot/assets/kenney`, credited with their source commits in its README. Only CC0 or similarly free licences; say where each comes from.
+- Our own models are built by Blender scripts in `tools/models/` (Blender as a Python module, `bpy`, pinned in `tools/models/requirements.txt`; never needed by the game or its build). Each writes the `.blend` and a preview to `art/models/` (for an artist to carry on from) and the `.glb` the game loads to `app/godot/assets/models/` (see `art/models/README.md`).
 
 ## Dependencies
 

@@ -1304,7 +1304,7 @@ func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
 	var across := rear_width_m / MOLDED_FENDER_TIRE_WIDTH_M
 	for side: float in [-1.0, 1.0]:
 		var fender := packed.instantiate() as Node3D
-		fender.name = "MoldedFender"
+		fender.name = "MoldedFenderLeft" if side > 0.0 else "MoldedFenderRight"
 		fender.rotation.y = PI / 2.0
 		fender.scale = Vector3(radius, radius, -side * across)
 		fender.position = TrackSpace.point(0.0, side * rear_track_m / 2.0, 0.0)

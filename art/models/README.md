@@ -1,0 +1,23 @@
+# Our own models
+
+Made for this game by the Blender scripts in `tools/models/` (Blender as a
+Python module, `bpy`, at the version pinned in
+`tools/models/requirements.txt`); our own work, under the repository's
+licence. Each script writes here the `.blend` (to open in Blender and carry
+on from) and a preview render, and the `.glb` the game loads to
+`app/godot/assets/models/`.
+
+| model | script | in the game |
+|---|---|---|
+| `rear_fender` | `rear_fender.py` | the Pro Stock tractors' rear fenders (`TractorView`, "molded") |
+| `bonnet_modern`, `bonnet_curved`, `bonnet_classic` | `bonnets.py` | not yet |
+
+Each `.glb` has its material slots by name (`paint_main`, `grille`,
+`chrome`, `lamp`), which the game replaces with its own, and empty nodes
+named `socket_*` where it joins the tractor (`socket_axle`: the rear axle).
+Sizes in metres; x forward, y left, z up in Blender (glTF turns that into
+y up).
+
+Change a model by changing its script's numbers and running it again. Once
+an artist takes a model over in Blender, export the `.glb` from the
+`.blend` here and stop running its script (say so in the table).

@@ -74,3 +74,6 @@ CMakeUserPresets.json
 
 # Blender keeps the previous save as .blend1.
 *.blend1
+
+# The Blender model scripts' virtual environment.
+.venv-models/
