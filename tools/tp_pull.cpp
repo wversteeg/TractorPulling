@@ -1208,6 +1208,24 @@ Parsed parse_engine_option(std::string_view arg, std::string_view value, PullOpt
     return Parsed::kUnknown;
 }
 
+// The breakdown an event draws for a pull: the engine's wear before it and
+// the draw, each 0 to 1.
+Parsed parse_breakdown_option(std::string_view arg, std::string_view value, PullOptions& pull) {
+    if (arg != "--wear" && arg != "--break-draw") {
+        return Parsed::kUnknown;
+    }
+    const auto share = parse_number<double>(value);
+    if (!share || *share < 0.0 || *share > 1.0) {
+        return Parsed::kInvalid;
+    }
+    if (arg == "--wear") {
+        pull.wear_before = *share;
+    } else {
+        pull.break_draw = share;
+    }
+    return Parsed::kOk;
+}
+
 Parsed parse_tuning_option(std::string_view arg, std::string_view value, PullOptions& pull) {
     if (arg == "--ballast") {
         const auto position = parse_number<double>(value);
@@ -1250,19 +1268,7 @@ Parsed parse_tuning_option(std::string_view arg, std::string_view value, PullOpt
     if (arg == "--downshift") {
         return parse_share(value, pull.downshift_share);
     }
-    if (arg == "--wear" || arg == "--break-draw") {
-        const auto share = parse_number<double>(value);
-        if (!share || *share < 0.0 || *share > 1.0) {
-            return Parsed::kInvalid;
-        }
-        if (arg == "--wear") {
-            pull.wear_before = *share;
-        } else {
-            pull.break_draw = share;
-        }
-        return Parsed::kOk;
-    }
-    return Parsed::kUnknown;
+    return parse_breakdown_option(arg, value, pull);
 }
 
 // An option that takes a value: `-o`, `--seed`, `--easy`, `--pro`, or a
