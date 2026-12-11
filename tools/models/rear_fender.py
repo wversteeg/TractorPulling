@@ -15,47 +15,76 @@ import bpy  # first: bmesh and mathutils come with it
 import bmesh
 from mathutils import Vector
 
-# The fender over the tire [m]: its inner radius (the tire's plus a gap),
-# its width across, and the arc it covers, from behind the axle (0 = level
-# behind) round over the top to the front [deg].
+# The tire it is built for [m]; the game scales the fender to its own.
 TIRE_RADIUS_M = 0.80
-GAP_M = 0.08
-WIDTH_M = 0.78
-ARC_FROM_DEG = 10.0
-ARC_TO_DEG = 150.0
-# The sheet's thickness, and how far its outer edge curls down over the
-# tire's shoulder [m]; how round its edges are.
+TIRE_WIDTH_M = 0.75
+# The arc it covers, measured from behind the axle (0 = level behind, 90
+# = straight up, 180 = level ahead) [deg]: from just behind the top, where
+# the sled's chain leaves the back open, down to low ahead of the tire.
+ARC_FROM_DEG = 75.0
+ARC_TO_DEG = 168.0
+# Its gap over the tire, at the back and at the front end, where a pulling
+# fender stands off further from the tread that throws the clay [m].
+GAP_BACK_M = 0.06
+GAP_FRONT_M = 0.14
+# Its back end kicks up this much over its last ARC_KICK_DEG [m, deg].
+KICK_M = 0.05
+KICK_DEG = 10.0
+# Across: this much wider than the tire; the crown of its top (how much
+# higher its middle stands than its edges); the outer edge's roll down
+# over the tire's shoulder; the inner edge's wall down to the body [m].
+WIDER_M = 0.06
+CROWN_M = 0.025
+OUTER_ROLL_M = 0.09
+INNER_WALL_M = 0.24
+# The sheet's thickness and the rounding of its cut edges [m].
 SHEET_M = 0.012
-SIDE_CURL_M = 0.10
 EDGE_BEVEL_M = 0.02
-ARC_SEGMENTS = 32
-CROSS_SEGMENTS = 12
+ARC_SEGMENTS = 40
+CROSS_SEGMENTS = 20
+
+
+def smoothstep(t: float) -> float:
+    t = min(1.0, max(0.0, t))
+    return t * t * (3.0 - 2.0 * t)
 
 
 def fender_mesh() -> bpy.types.Object:
-    """A sheet swept along the arc; its cross-section is flat across the
-    tread and curls down at both edges, as a pulling fender's does."""
-    radius = TIRE_RADIUS_M + GAP_M
+    """A sheet swept along the arc. Its cross-section, from the outer edge
+    (-y) to the inner (+y, the tractor's middle for the right-hand fender;
+    the game mirrors it for the left): rolled down over the tire's
+    shoulder, a crowned top, then a wall straight down to the body."""
+    width = TIRE_WIDTH_M + WIDER_M
+    # The section as (across, down from the arc) points [m].
+    section = []
+    roll = CROSS_SEGMENTS // 4
+    for j in range(roll + 1):
+        # The outer roll: a quarter circle down from the top's outer edge.
+        a = (1.0 - j / roll) * math.pi / 2.0
+        section.append((-width / 2.0 + OUTER_ROLL_M * (1.0 - math.cos(a)) * 0.6,
+                        OUTER_ROLL_M * math.sin(a)))
+    top = CROSS_SEGMENTS - roll
+    x0 = section[-1][0]
+    for j in range(1, top + 1):
+        u = j / top
+        y = x0 + (width / 2.0 - x0) * u
+        section.append((y, -CROWN_M * math.sin(math.pi * u)))
+    for k in range(1, 4):
+        section.append((width / 2.0, INNER_WALL_M * k / 3.0))
     mesh = bpy.data.meshes.new("rear_fender")
     bm = bmesh.new()
     rows = []
     for i in range(ARC_SEGMENTS + 1):
-        a = math.radians(ARC_FROM_DEG + (ARC_TO_DEG - ARC_FROM_DEG) * i / ARC_SEGMENTS)
-        # The arc angle measured from behind: x = -cos, z = sin.
+        f = i / ARC_SEGMENTS
+        deg = ARC_FROM_DEG + (ARC_TO_DEG - ARC_FROM_DEG) * f
+        a = math.radians(deg)
+        radius = TIRE_RADIUS_M + GAP_BACK_M + (GAP_FRONT_M - GAP_BACK_M) * smoothstep(f)
+        radius += KICK_M * (1.0 - smoothstep((deg - ARC_FROM_DEG) / KICK_DEG))
         out = Vector((-math.cos(a), 0.0, math.sin(a)))
-        row = []
-        for j in range(CROSS_SEGMENTS + 1):
-            u = j / CROSS_SEGMENTS * 2.0 - 1.0          # -1 .. 1 across
-            y = u * WIDTH_M / 2.0
-            # The curl: flat in the middle, falling as a quarter circle
-            # over the outer fifth of each side.
-            edge = max(0.0, (abs(u) - 0.8) / 0.2)
-            drop = SIDE_CURL_M * (1.0 - math.cos(edge * math.pi / 2.0))
-            p = out * (radius - drop) + Vector((0.0, y, 0.0))
-            row.append(bm.verts.new(p))
-        rows.append(row)
+        rows.append([bm.verts.new(out * (radius - down) + Vector((0.0, y, 0.0)))
+                     for y, down in section])
     for i in range(ARC_SEGMENTS):
-        for j in range(CROSS_SEGMENTS):
+        for j in range(len(section) - 1):
             bm.faces.new((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]))
     bm.to_mesh(mesh)
     bm.free()
@@ -93,14 +122,14 @@ def socket(name: str, at: Vector) -> None:
 
 def preview(path: str, target: bpy.types.Object) -> None:
     """A three-quarter view with a stand-in tire, rendered on the CPU."""
-    bpy.ops.mesh.primitive_cylinder_add(radius=TIRE_RADIUS_M, depth=WIDTH_M * 0.85,
+    bpy.ops.mesh.primitive_cylinder_add(radius=TIRE_RADIUS_M, depth=TIRE_WIDTH_M,
                                         rotation=(math.pi / 2, 0, 0), vertices=48)
     tire = bpy.context.object
     tire.name = "preview_tire"
     tire.data.materials.append(paint("preview_rubber", (0.03, 0.03, 0.03), 0.9))
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     bpy.context.collection.objects.link(cam)
-    cam.location = (3.2, -3.4, 1.9)
+    cam.location = (3.4, -3.2, 1.7)
     direction = Vector((0.0, 0.0, 0.35)) - cam.location
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))

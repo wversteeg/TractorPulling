@@ -71,3 +71,6 @@ Testing/
 .cache/
 compile_commands.json
 CMakeUserPresets.json
+
+# Blender keeps the previous save as .blend1.
+*.blend1
