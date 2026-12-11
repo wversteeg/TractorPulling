@@ -20,9 +20,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
+#include <iomanip>
 #include <limits>
+#include <locale>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -52,9 +54,10 @@ godot::String to_godot(const std::string& text) {
 // `value` in as many significant digits as it takes to read it back
 // exactly (17 for a double).
 std::string exact_text(double value, int digits) {
-    std::array<char, 32> buffer{};
-    const int written = std::snprintf(buffer.data(), buffer.size(), "%.*g", digits, value);
-    return written > 0 ? std::string(buffer.data()) : std::string{};
+    std::ostringstream text;
+    text.imbue(std::locale::classic());
+    text << std::setprecision(digits) << value;
+    return text.str();
 }
 
 // GDScript's integers are 64-bit: held to the int range before they narrow,
