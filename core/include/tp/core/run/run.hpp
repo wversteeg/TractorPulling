@@ -54,6 +54,23 @@ enum class Ending : std::uint8_t {
     /// A tractor tire touched a chalk line before the full-pull line: the
     /// pull is disqualified and counts 0 m.
     kOutOfBounds,
+    /// The engine broke in the pull (Breakdown): it died, the driver
+    /// pressed the clutch and the tractor rolled out until the sled stopped,
+    /// where the pull is measured.
+    kEngineBroke,
+};
+
+/// The chance that the engine breaks in a pull (a counting pull at an
+/// event; a practice pull never breaks): it breaks the moment the chance
+/// that the pull so far breaks it (engine::break_chance, from the wear it
+/// has added so far) passes `draw`. That chance only grows through the
+/// pull, so a pull breaks it exactly when the whole pull's chance is over
+/// the draw, as engine::breaks after it.
+struct Breakdown {
+    /// The engine's wear before the pull, 0 to 1.
+    double wear_before = 0.0;
+    /// A uniform number in [0, 1) from the event's seeded stream.
+    double draw = 1.0;
 };
 
 struct Result {
@@ -69,6 +86,9 @@ struct Result {
     /// Out of bounds: how far down the track the sled had pulled when the
     /// tire touched the line (the distance counts 0 m); 0 otherwise [m].
     double out_of_bounds_at_m = 0.0;
+    /// What broke in the engine (Ending::kEngineBroke, or a full pull it
+    /// rolled out over the end after), else nothing.
+    engine::Breakage breakage = engine::Breakage::kNone;
 };
 
 /// Before the sled has pulled this far, a stop with the engine running and
@@ -94,6 +114,12 @@ struct State {
     double top_speed_m_s = 0.0;
     /// Derived from the steps, so not in the hash, as the top speed.
     engine::Stress stress{};
+    /// Whether and when the engine may break in this pull; none: it never
+    /// does.
+    std::optional<Breakdown> breakdown;
+    /// What broke, once it has: the engine stays dead and the clutch
+    /// pressed to the end of the run.
+    engine::Breakage broke = engine::Breakage::kNone;
     std::optional<Result> result;
 };
 
@@ -115,8 +141,10 @@ inline constexpr double kStartClearance_m = 1.5;
 [[nodiscard]] double max_start_offset_m(const vehicle::Params& tractor,
                                         const Rules& rules) noexcept;
 
-/// The tractor at the start line, ready to pull.
-[[nodiscard]] State start(const pull::Model& model) noexcept;
+/// The tractor at the start line, ready to pull; with `breakdown`, its
+/// engine may break in the pull.
+[[nodiscard]] State start(const pull::Model& model,
+                          std::optional<Breakdown> breakdown = std::nullopt) noexcept;
 
 /// One step of the pull while the run is on; once it has ended, nothing
 /// moves and the output is empty.
@@ -126,6 +154,10 @@ pull::Output step(State& state, const pull::Model& model, const Rules& rules,
 constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     pull::hash_append(hash, state.pull);
     hash.add(state.steps);
+    // Only once broken, so a pull that cannot break hashes as before.
+    if (state.broke != engine::Breakage::kNone) {
+        hash.add(static_cast<std::uint64_t>(state.broke));
+    }
 }
 
 }  // namespace tp::run

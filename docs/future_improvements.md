@@ -136,6 +136,11 @@ for the big features; they are repeated at the end for completeness.
 
 ## Tractor
 
+- **A broken engine is towed off.** After a breakage the tractor rolls out
+  with its engine dead, but once the pull is over the turn starts the
+  engine again so the tractor drives back to the parking. A broken
+  tractor is pulled off the track by another tractor; no smoke, noise or
+  oil on the track either.
 - **The rear tires never leave the ground.** The rear axle is the pitch
   pivot and stays at the tire's radius, so a tractor that stands up onto
   its wheelie bar keeps its rear tires down: the bar takes only part of

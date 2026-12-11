@@ -561,6 +561,92 @@ TEST(Event, QualifyingFillsUpWithTheBestFromNinetyMetres) {
     EXPECT_EQ(pull_off, (std::vector<int>{0, 1, 3, 5})) << "full pulls 1 and 5, then 95 and 93";
 }
 
+// Runs the event to its end as run() does; the pullers in `broken` break
+// their engine in their first counting pull. Returns the pull-off's pullers
+// in order.
+std::vector<int> run_breaking(Event& event, const std::array<double, 7>& reach,
+                              const std::vector<int>& broken) {
+    std::vector<int> pull_off;
+    std::vector<int> broke;
+    while (!event.finished()) {
+        if (event.decision_due()) {
+            event.decide(event.suggested_keep());
+            continue;
+        }
+        const Pull pull = next_of(event);
+        if (pull.kind == PullKind::kPullOff) {
+            pull_off.push_back(pull.puller);
+            event.record(80.0);
+            continue;
+        }
+        const bool breaks = std::ranges::find(broken, pull.puller) != broken.end() &&
+                            std::ranges::find(broke, pull.puller) == broke.end();
+        if (breaks) {
+            broke.push_back(pull.puller);
+        }
+        event.record(reach[static_cast<std::size_t>(pull.puller)], breaks);
+    }
+    return pull_off;
+}
+
+int place_of(Event& event, int puller) {
+    for (const Standing& s : event.standings()) {
+        if (s.puller == puller) {
+            return s.place;
+        }
+    }
+    return 0;
+}
+
+// A puller whose engine broke pulls no more: their place in the pull-off
+// stays empty (the next best is not filled in), and they take the place
+// after those who pull it off; two broken share it.
+TEST(Event, ABrokenEngineLeavesItsPullOffPlaceEmpty) {
+    // Puller 0 tests at 95 m and keeps it; the pull-off is 0, 1, 3 and 5.
+    constexpr std::array<double, 7> kReach = {95.0, 100.0, 89.0, 93.0, 91.0, 100.0, 70.0};
+    Event one = make(7);
+    EXPECT_EQ(run_breaking(one, kReach, {1}), (std::vector<int>{0, 3, 5}))
+        << "puller 4 (91 m) is not filled in";
+    EXPECT_EQ(place_of(one, 1), 4);
+    EXPECT_EQ(place_of(one, 4), 5);
+    EXPECT_EQ(one.pulls_ahead(1), 0);
+
+    Event two = make(7);
+    EXPECT_EQ(run_breaking(two, kReach, {1, 5}), (std::vector<int>{0, 3}));
+    EXPECT_EQ(place_of(two, 1), 3);
+    EXPECT_EQ(place_of(two, 5), 3) << "shared";
+    EXPECT_EQ(place_of(two, 4), 5);
+
+    // Three broken: one left in, the winner without a pull-off.
+    Event three = make(7);
+    EXPECT_TRUE(run_breaking(three, kReach, {1, 3, 5}).empty());
+    EXPECT_EQ(place_of(three, 0), 1);
+    EXPECT_EQ(place_of(three, 1), 2);
+    EXPECT_EQ(place_of(three, 3), 2);
+    EXPECT_EQ(place_of(three, 5), 2);
+}
+
+// A test pull in which the engine broke counts as it is: no keep-or-
+// re-pull, and the next puller tests the sled.
+TEST(Event, ABrokenTestPullCountsAndTheNextPullerTests) {
+    Event event = make(4);
+    ASSERT_EQ(next_of(event).kind, PullKind::kTest);
+    const sled::Params before = event.sled();
+    event.record(40.0, true);
+    EXPECT_EQ(event.sled().box_mass_kg, before.box_mass_kg) << "says nothing about the sled";
+    EXPECT_EQ(next_of(event).kind, PullKind::kTest);
+    EXPECT_EQ(next_of(event).puller, 1);
+    EXPECT_EQ(event.pulls_ahead(0), 0);
+    run(event, [](const Pull&) { return 60.0; });
+    bool counted = false;
+    for (const Standing& s : event.standings()) {
+        if (s.puller == 0) {
+            counted = s.distance_m == 40.0 && s.engine_broke;
+        }
+    }
+    EXPECT_TRUE(counted);
+}
+
 // The pulls a puller may still pull: their pull and a place in the
 // pull-off at first, the pull-off alone while their pull may qualify, none
 // once it cannot or the event is over; whoever pulls next has one ahead.
@@ -617,6 +703,23 @@ TEST(Event, CountsAFurtherPullOffRound) {
         tied.record(pull.kind == PullKind::kPullOff ? 90.0 : 100.0);
     }
     EXPECT_TRUE(checked);
+
+    // Every pull-off round tied at the line: in the last round none more.
+    Event always = make(4);
+    bool last_checked = false;
+    while (!always.finished()) {
+        if (always.decision_due()) {
+            always.decide(true);
+            continue;
+        }
+        const Pull pull = next_of(always);
+        if (pull.pull_off_round == kMaxPullOffRounds && !last_checked) {
+            EXPECT_EQ(always.pulls_ahead(pull.puller), 1) << "the last round: no further one";
+            last_checked = true;
+        }
+        always.record(pull.kind == PullKind::kPullOff ? 120.0 : 100.0);
+    }
+    EXPECT_TRUE(last_checked);
 }
 
 // The pull-off sled is heavier by enough steps that the strongest full pull

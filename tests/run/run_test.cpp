@@ -83,8 +83,9 @@ Result result_of(const State& state) {
     return *state.result;
 }
 
-Outcome drive(const pull::Model& model, const Driver& driver, const Rules& rules = kRules) {
-    Outcome outcome{.state = start(model), .result = {}};
+Outcome drive(const pull::Model& model, const Driver& driver, const Rules& rules = kRules,
+              std::optional<Breakdown> breakdown = std::nullopt) {
+    Outcome outcome{.state = start(model, breakdown), .result = {}};
     State& state = outcome.state;
     for (int i = 0; !state.result; ++i) {
         step(state, model, rules, driver.input(i * kDt_s), kDt_s);
@@ -308,6 +309,73 @@ TEST(Run, FullPullThenPullOffOnAHeavierSled) {
     const Outcome pull_off = drive(model_with(sled::heavier(sled, 2)), {.gear = 6});
     EXPECT_NE(pull_off.result.ending, Ending::kFullPull);
     EXPECT_LT(pull_off.result.distance_m, kRules.track_length_m);
+}
+
+// The reference tractor with an engine that wears at full load and breaks
+// readily.
+pull::Model wearing_model() {
+    vehicle::Params tractor = vehicle::testing::reference_params();
+    tractor.engine.durability =
+        engine::Durability{.wear_per_full_load_s = 0.01,
+                           .rev_limit_rad_s = 2.0 * tractor.engine.rated_omega_rad_s,
+                           .wear_per_rev_share_s = 0.0,
+                           .boost_limit_pa = 1.0e6,
+                           .wear_per_bar_s = 0.0,
+                           .heat_limit_k = 1000.0,
+                           .wear_per_k_s = 0.0,
+                           .break_per_wear = 20.0};
+    const auto model = pull::Model::create(
+        {.tractor = tractor, .sled = light_sled(), .track = track::testing::reference_params()});
+    if (!model) {
+        std::abort();
+    }
+    return *model;
+}
+
+std::uint64_t hash_of(const State& state) {
+    hash::Fnv1a hash;
+    hash_append(hash, state);
+    return hash.value();
+}
+
+// An engine breaks in the pull once the chance that the pull so far breaks
+// it passes the draw: it dies, the clutch is pressed, the tractor rolls out
+// and the pull is measured where the sled stops. A draw over the whole
+// pull's chance never breaks it, and the run is as one that cannot break;
+// one under it does, as engine::breaks would after it.
+TEST(Run, ABrokenEngineDiesAndTheTractorRollsOut) {
+    constexpr double kWorn = 0.3;
+    const pull::Model model = wearing_model();
+    const engine::Durability d =
+        model.tractor().params().engine.durability.value_or(engine::Durability{});
+    const Outcome whole = drive(model, {.gear = 6});
+    ASSERT_EQ(whole.result.ending, Ending::kFullPull);
+    const double chance = engine::break_chance(d, kWorn, engine::wear_of(d, whole.result.stress));
+    ASSERT_GT(chance, 0.2);
+    ASSERT_LT(chance, 1.0);
+
+    const Outcome spared =
+        drive(model, {.gear = 6}, kRules, Breakdown{.wear_before = kWorn, .draw = chance * 1.001});
+    EXPECT_EQ(spared.result.ending, Ending::kFullPull);
+    EXPECT_EQ(spared.result.breakage, engine::Breakage::kNone);
+    EXPECT_EQ(hash_of(spared.state), hash_of(whole.state));
+
+    const Outcome broke =
+        drive(model, {.gear = 6}, kRules, Breakdown{.wear_before = kWorn, .draw = chance * 0.5});
+    EXPECT_EQ(broke.result.ending, Ending::kEngineBroke);
+    EXPECT_EQ(broke.result.breakage, engine::Breakage::kBearings);
+    EXPECT_FALSE(broke.state.pull.tractor.engine.running);
+    EXPECT_GT(broke.distance_when_engine_stopped_m, 0.0);
+    EXPECT_GT(broke.result.distance_m, broke.distance_when_engine_stopped_m) << "rolled out";
+    EXPECT_LT(broke.result.distance_m, whole.result.distance_m);
+    EXPECT_LT(engine::wear_of(d, broke.result.stress), engine::wear_of(d, whole.result.stress))
+        << "no more wear once broken";
+
+    const Outcome just =
+        drive(model, {.gear = 6}, kRules, Breakdown{.wear_before = kWorn, .draw = chance * 0.999});
+    // Broken just short of the end, it rolls on over it: a full pull, and
+    // broken all the same.
+    EXPECT_NE(just.result.breakage, engine::Breakage::kNone) << "as engine::breaks after it";
 }
 
 // The reference track, watered from 30 m on: the wet stretch is softer and

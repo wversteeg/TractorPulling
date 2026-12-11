@@ -133,8 +133,8 @@ Session::Session(const pull::Model& model, const Setup& setup, const FixedStepCl
       easy_(setup.easy),
       pro_(setup.pro),
       clock_(clock),
-      turn_(setup.parking ? turn::from_the_parking(model, *setup.parking)
-                          : turn::at_the_line(model)),
+      turn_(setup.parking ? turn::from_the_parking(model, *setup.parking, setup.breakdown)
+                          : turn::at_the_line(model, setup.breakdown)),
       assist_(),
       input_(),
       output_(),

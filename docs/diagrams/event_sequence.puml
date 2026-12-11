@@ -16,13 +16,16 @@ loop until finished()
     Event -> Event : keep: the test pull counts;\nre-pull: queued after the 6th pull
   else next() is a pull
     Caller -> Event : next(), sled(), full_pull_m()
-    Caller -> Run : run the puller (a little different each pull)\non sled() until the sled stops, or reaches the full-pull line\n(a competition pull or re-pull) or max_distance_m (a test pull or pull-off)
+    Caller -> Run : run the puller (a little different each pull,\nits engine able to break: run::Breakdown) on sled() until the sled stops, or reaches the full-pull line\n(a competition pull or re-pull) or max_distance_m (a test pull or pull-off)
     Run --> Caller : where it stopped, and how it ended
     alt a tractor tire touched a chalk line
-      Caller -> Event : record_disqualified()
+      Caller -> Event : record_disqualified(engine_broke)
       Event -> Event : 0 m, behind every pull that counts;\na test pull: the sled stays, the next puller tests
     else
-      Caller -> Event : record(reached_m)
+      Caller -> Event : record(reached_m, engine_broke)
+      opt engine broke
+        Event -> Event : pulls no more: a test pull counts as it is (the next puller tests);\nits pull-off place stays empty, shared place after those who pull off
+      end
       opt test pull
         Event -> Event : operator: line to 110 m, lighter or heavier\nfor the field's average; after a change the next puller tests
       end

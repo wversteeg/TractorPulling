@@ -970,7 +970,11 @@ std::optional<session::Setup> TractorPullEvent::player_setup() const {
         season_->event()->turn() != field::LiveEvent::Turn::kPlayerPull) {
         return std::nullopt;
     }
-    return started(data::run_setup(vehicle::tuned(player_tractor(), tuning_), *season_->event()));
+    session::Setup setup =
+        started(data::run_setup(vehicle::tuned(player_tractor(), tuning_), *season_->event()));
+    // The counting pull may break the engine (a practice pull never does).
+    setup.breakdown = season_->event()->player_breakdown();
+    return setup;
 }
 
 std::optional<session::Setup> TractorPullEvent::practice_setup(const data::Track* track) const {

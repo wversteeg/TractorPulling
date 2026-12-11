@@ -310,6 +310,7 @@ constexpr double kStep_s =
 template <typename OnStep>
 std::optional<run::Result> scripted_pull(const Puller& puller, const sled::Params& sled,
                                          const track::Params& track, const run::Rules& rules,
+                                         std::optional<run::Breakdown> breakdown,
                                          OnStep on_step) noexcept {
     const auto model = pull::Model::create({.tractor = puller.tractor,
                                             .sled = sled,
@@ -318,7 +319,7 @@ std::optional<run::Result> scripted_pull(const Puller& puller, const sled::Param
     if (!model || run::validate(rules)) {
         return std::nullopt;
     }
-    run::State state = run::start(*model);
+    run::State state = run::start(*model, breakdown);
     driver::State driver;
     while (!state.result) {
         const double t_s = static_cast<double>(state.steps) * kStep_s;
@@ -333,8 +334,9 @@ std::optional<run::Result> scripted_pull(const Puller& puller, const sled::Param
 }  // namespace
 
 std::optional<run::Result> run_pull(const Puller& puller, const sled::Params& sled,
-                                    const track::Params& track, const run::Rules& rules) noexcept {
-    return scripted_pull(puller, sled, track, rules,
+                                    const track::Params& track, const run::Rules& rules,
+                                    std::optional<run::Breakdown> breakdown) noexcept {
+    return scripted_pull(puller, sled, track, rules, breakdown,
                          [](const run::State&, const pull::Model&, const pull::Output&,
                             const vehicle::Input&) noexcept {});
 }
@@ -345,7 +347,7 @@ std::optional<run::Result> logged_pull(const Puller& puller, const sled::Params&
     const auto every = static_cast<std::uint64_t>(std::llround(session::kLogInterval_s / kStep_s));
     log.clear();
     return scripted_pull(
-        puller, sled, track, rules,
+        puller, sled, track, rules, std::nullopt,
         [&](const run::State& state, const pull::Model& model, const pull::Output& output,
             const vehicle::Input& input) noexcept {
             const double logged_s = static_cast<double>(state.steps) * kStep_s;

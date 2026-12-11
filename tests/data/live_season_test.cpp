@@ -294,17 +294,28 @@ data::SeasonDefinition wearing_season() {
 
 // Plays the event to its end, the player's pulls short of the line at ten
 // seconds of full load each.
-void play_out_wearing(LiveEvent& event) {
+// The player's pulls stand in for the game's: the same reach and stress
+// every time, broken where the game's run would break with that stress
+// (LiveEvent::player_breakdown, engine::breaks).
+void play_out_wearing(LiveEvent& event, const vehicle::Params& player) {
     for (int guard = 0; guard < 100'000 && event.turn() != LiveEvent::Turn::kFinished &&
                         event.turn() != LiveEvent::Turn::kFailed;
          ++guard) {
         if (event.turn() == LiveEvent::Turn::kRivals) {
             event.advance(kSlice);
         } else if (event.turn() == LiveEvent::Turn::kPlayerPull) {
-            event.record_player({.ending = run::Ending::kStalled,
-                                 .distance_m = kPlayerReach_m,
-                                 .stress = {.full_load_s = 10.0}},
-                                kPlayerGear);
+            run::Result result{.ending = run::Ending::kStalled,
+                               .distance_m = kPlayerReach_m,
+                               .stress = {.full_load_s = 10.0}};
+            const std::optional<run::Breakdown> breakdown = event.player_breakdown();
+            if (breakdown && player.engine.durability) {
+                result.breakage = engine::breaks(*player.engine.durability, breakdown->wear_before,
+                                                 result.stress, breakdown->draw);
+                if (result.breakage != engine::Breakage::kNone) {
+                    result.ending = run::Ending::kEngineBroke;
+                }
+            }
+            event.record_player(result, kPlayerGear);
         } else {
             event.decide_player(event.suggested_keep());
         }
@@ -325,7 +336,7 @@ TEST(LiveSeason, EnginesWearFromEventToEvent) {
     LiveEvent* event = season->event();
     ASSERT_NE(event, nullptr);
     EXPECT_FALSE(season->set_wear(std::array{0.1})) << "not while an event is pulled";
-    play_out_wearing(*event);
+    play_out_wearing(*event, player);
     ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
     const Wear after_first = event->wear();
     ASSERT_TRUE(season->score_event());
@@ -385,7 +396,7 @@ TEST(LiveSeason, ThePlayerMaintainsTheirEngineUntilTheirFirstPull) {
     EXPECT_FALSE(season->player_may_maintain());
     EXPECT_FALSE(season->set_player_wear(0.0)) << "after the player's first pull";
     EXPECT_EQ(event->wear()[0], pulled);
-    play_out_wearing(*event);
+    play_out_wearing(*event, player);
     ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
     EXPECT_FALSE(season->player_may_maintain()) << "pulled, not yet scored";
     EXPECT_FALSE(season->set_player_wear(0.0)) << "pulled, not yet scored";
@@ -408,7 +419,7 @@ TEST(LiveSeason, APlayersBrokenEngineIsRebuiltAndPaidFor) {
     EXPECT_FALSE(season->between_events());
     LiveEvent* event = season->event();
     ASSERT_NE(event, nullptr);
-    play_out_wearing(*event);
+    play_out_wearing(*event, player);
     ASSERT_EQ(event->turn(), LiveEvent::Turn::kFinished);
     EXPECT_FALSE(season->between_events()) << "finished, not yet scored";
     const int breakages = season->player_breakages();
@@ -444,7 +455,7 @@ TEST(LiveSeason, RivalsMaintainTheirEnginesBetweenEvents) {
     ASSERT_TRUE(season->start_event(data::venue(e.sled, d.rounds[0].track), player, 0.6));
     LiveEvent* event = season->event();
     ASSERT_NE(event, nullptr);
-    play_out_wearing(*event);
+    play_out_wearing(*event, player);
     const Wear after = event->wear();
     garage::Career career = garage::new_career(d.garage.catalogue);
     career.money_eur = 100'000;

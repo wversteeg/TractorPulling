@@ -25,7 +25,7 @@ between and their blend), so 833 µs. The limits live in
 ## How it is checked
 
 - **On CI's ARM runner**, the release jobs run the budgeted benchmarks
-  (`BM_GameStep`, `BM_SessionFrame`, `BM_PullStep`, `BM_VehicleStep` and the
+  (`BM_GameStep`, `BM_GameStepBreakable`, `BM_SessionFrame`, `BM_PullStep`, `BM_VehicleStep` and the
   most expensive step, `BM_VehicleStepBrakeHeld`, where a brake holds its
   side at rest) five times and compare the median CPU times with the `ci_arm64_ns` limits
   (`scripts/check_speed_budget.py`). The limits only mean something on that
@@ -71,6 +71,11 @@ and `BM_VehicleStep`), so the worst game step is about `BM_GameStep` plus that
 difference: about 0.8 µs on the runner, still far inside the phone budget.
 The phone budget stays on `BM_GameStep` alone; the brake-held step keeps its
 own runner limit.
+
+An event's pull on an engine that can break (a durability in its data and a
+breakdown drawn for the pull) also asks each step whether the engine breaks
+now. `BM_GameStepBreakable` is `BM_GameStep` with that check: about 1 % more
+on a desktop, so it keeps `BM_GameStep`'s runner limit.
 
 ## Measuring on a phone
 

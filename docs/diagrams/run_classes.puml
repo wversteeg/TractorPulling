@@ -25,6 +25,11 @@ package "tp::run" {
     kStopped
     kTimedOut
     kOutOfBounds
+    kEngineBroke, rolled out
+  }
+  class Breakdown <<struct>> {
+    +wear_before : double
+    +draw : double, the event's, before the pull
   }
   class Result <<struct>> {
     +ending : Ending
@@ -33,18 +38,21 @@ package "tp::run" {
     +top_speed_m_s : double
     +stress : engine::Stress (not hashed)
     +out_of_bounds_at_m : double
+    +breakage : engine::Breakage
   }
   class State <<struct>> {
     +pull : pull::State
     +steps : uint64
     +top_speed_m_s : double
     +stress : engine::Stress (not hashed)
+    +breakdown : optional<Breakdown>
+    +broke : engine::Breakage (hashed once broken)
     +result : optional<Result>
   }
   enum ParamError
   class "run functions" as RunFns <<free functions>> {
     +validate(const Rules&) : optional<ParamError>
-    +start(const pull::Model&) : State
+    +start(const pull::Model&, optional<Breakdown>) : State
     +touches_line(const pull::Model&, const pull::State&, const Rules&) : bool
     +max_start_offset_m(const vehicle::Params&, const Rules&) : double
     +kStartClearance_m = 1.5
@@ -53,6 +61,7 @@ package "tp::run" {
   }
   Result *-- Ending
   State *-- Result
+  State *-- Breakdown
   RunFns ..> Rules
   RunFns ..> State
   RunFns ..> ParamError
@@ -65,6 +74,8 @@ note bottom of RunFns
   the run ends at the sled's first stop after it has moved
   (a stall within kStallRestartsWithin_m: none if restarts_a_stall, the turn's driver),
   measured where it stands, or with a full pull at the track's end;
+  with a Breakdown the engine breaks once engine::break_chance of the pull
+  so far passes its draw: dead, clutch pressed, rolled out (kEngineBroke);
   the clock is steps × dt, exact
 end note
 @enduml

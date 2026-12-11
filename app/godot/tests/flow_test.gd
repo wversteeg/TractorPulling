@@ -1194,7 +1194,7 @@ func _check_garage_engine(event: TractorPullEvent, garage: GarageScreen) -> void
 	_expect(ResultScreen.engine_text({"wear_before": 0.05, "wear_after": 0.12, "breakage": ""})
 			== "Fresh → Good"
 			and ResultScreen.engine_text({"wear_before": 0.5, "wear_after": 0.0,
-					"breakage": "piston"}) == "The piston broke: rebuilt before your next pull",
+					"breakage": "piston"}) == "The piston broke: out for the rest of the event, rebuilt after it",
 			"the result's engine line")
 
 

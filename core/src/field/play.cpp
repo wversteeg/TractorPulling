@@ -180,8 +180,11 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
                                   crew_seed(seed, pull->puller, ev.pulls_done())),
                       this_pull.puller, this_rules);
         const Puller& puller = this_pull.puller;
+        // The breakage's draw before the pull, in the order pulled.
+        const std::optional<run::Breakdown> breakdown =
+            breakdown_for(puller.tractor.engine, played.wear.at(who), breakages);
         const std::optional<run::Result> result =
-            run_pull(puller, this_pull.sled, venue.track, this_rules);
+            run_pull(puller, this_pull.sled, venue.track, this_rules, breakdown);
         if (!result) {
             return std::nullopt;
         }
@@ -189,14 +192,14 @@ std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& tr
         entry.reached_m = result->distance_m;
         entry.disqualified = result->ending == run::Ending::kOutOfBounds;
         entry.gear = puller.driver.gear;
-        entry.outcome =
-            entry.disqualified ? ev.record_disqualified() : ev.record(result->distance_m);
+        const bool broke = result->breakage != engine::Breakage::kNone;
+        entry.outcome = entry.disqualified ? ev.record_disqualified(broke)
+                                           : ev.record(result->distance_m, broke);
         entry.full_pull_m = ev.full_pull_m();
         entry.knives = ev.sled().knives.count;
         entry.pushdown_start_m = ev.sled().pushdown_start_m;
         entry.box_mass_kg = ev.sled().box_mass_kg;
-        const Worn worn =
-            wear_pull(puller.tractor.engine, played.wear.at(who), result->stress, breakages);
+        const Worn worn = worn_by(puller.tractor.engine, played.wear.at(who), *result);
         played.wear.at(who) = worn.wear_after;
         entry.wear_after = worn.wear_after;
         entry.breakage = worn.breakage;

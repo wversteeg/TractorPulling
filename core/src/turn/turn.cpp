@@ -31,17 +31,18 @@ std::optional<ParamError> validate(const Parking& parking, const run::Rules& rul
     return std::nullopt;
 }
 
-State at_the_line(const pull::Model& model) noexcept {
+State at_the_line(const pull::Model& model, std::optional<run::Breakdown> breakdown) noexcept {
     return State{.stage = Stage::kPulling,
-                 .run = run::start(model),
+                 .run = run::start(model, breakdown),
                  .from_the_parking = false,
                  .ready_steps = 0,
                  .sled_back = false};
 }
 
-State from_the_parking(const pull::Model& model, const Parking& parking) noexcept {
+State from_the_parking(const pull::Model& model, const Parking& parking,
+                       std::optional<run::Breakdown> breakdown) noexcept {
     State state{.stage = Stage::kToTheSled,
-                .run = run::start(model),
+                .run = run::start(model, breakdown),
                 .from_the_parking = true,
                 .ready_steps = 0,
                 .sled_back = false};
@@ -228,6 +229,10 @@ bool may_restart(const State& state) noexcept {
     if (!result || !just_stopped || state.restarts >= kMaxRestarts || state.restart_declined) {
         return false;
     }
+    // A broken engine pulls no more.
+    if (result->breakage != engine::Breakage::kNone) {
+        return false;
+    }
     // A sled nudged less than the stop counts from stands until the time is
     // up (run::kStopCountsFrom_m): a stop too.
     const bool nudged =
@@ -257,7 +262,7 @@ void restart(State& state, const pull::Model& model) noexcept {
     }
     // Pulled back by the officials: the tractor at the line on the chain as
     // run::start has it, in neutral, its engine idling.
-    state.run = run::start(model);
+    state.run = run::start(model, state.run.breakdown);
     state.ready_steps = 0;
     state.sled_back = false;
     ++state.restarts;
@@ -276,7 +281,9 @@ pull::Output step(State& state, const pull::Model& model, const run::Rules& rule
         input.pull_on = true;
         // A stall before the sled has moved is no stop (run::stopped): the
         // driver starts the engine again, ready to pull.
-        if (pull.sled.position_m - model.sled_start_m() < run::kStallRestartsWithin_m) {
+        // Not a broken engine: it stays dead (run::step).
+        if (pull.sled.position_m - model.sled_start_m() < run::kStallRestartsWithin_m &&
+            state.run.broke == engine::Breakage::kNone) {
             restart_if_stalled(pull, model, input);
         }
         // The driver starts a stall at the start again (above): no stop.

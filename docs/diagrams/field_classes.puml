@@ -119,7 +119,7 @@ package "tp::field" {
   class "field functions" as FieldFns <<free functions>> {
     +validate(reference, variation, rules, count) : optional<ParamError>
     +generate(reference, variation, rules, count, seed) : optional<Field>
-    +run_pull(const Puller&, const sled::Params&, const track::Params&,\n      const run::Rules&) : optional<run::Result>
+    +run_pull(const Puller&, const sled::Params&, const track::Params&,\n      const run::Rules&, optional<run::Breakdown>) : optional<run::Result>
     +best_gear(const Puller&, sled, track, lowest, highest, const run::Rules&) : optional<int>
     +gear_for_the_day(const GearTrial& best, const GearTrial& lowest) : GearTrial
     +guess_gear(const Puller&, best, lowest, highest, SplitMix64&) : int
@@ -144,7 +144,8 @@ package "tp::field" {
     +guests_at(season_seed, number, const Guests&) : array<int, 8>
     +with_guests(const Field& competitors, const Field& pool, span<const int> chosen) : Field
     +log_hash(span<const LogEntry>) : uint64
-    +wear_pull(const engine::Params&, wear_before, const engine::Stress&, SplitMix64&) : Worn
+    +breakdown_for(const engine::Params&, wear_before, SplitMix64&) : optional<run::Breakdown>
+    +worn_by(const engine::Params&, wear_before, const run::Result&) : Worn
     +wear_of(span<const double> wear, puller) : double
     +good_buy(reference, const garage::Catalogue&, const garage::Career&, sled, track,\n      lowest, highest, const run::Rules&) : optional<GoodBuy> (metres per euro, kGoodBuySteps heavier)
     +with_buy(const garage::Catalogue&, const garage::Career&, const Buy&) : garage::Career
@@ -166,6 +167,7 @@ package "tp::field" {
     +sled() : const sled::Params&
     +pull_rules() : run::Rules
     +player_crew_report() : crew::Report
+    +player_breakdown() : optional<run::Breakdown>
     +record_player(const run::Result&, gear) : event::Outcome
     +suggested_keep() : bool
     +decide_player(keep)

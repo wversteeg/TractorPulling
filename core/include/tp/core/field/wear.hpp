@@ -4,9 +4,11 @@
 #include "tp/core/engine/wear.hpp"
 #include "tp/core/event/event.hpp"
 #include "tp/core/math/random.hpp"
+#include "tp/core/run/run.hpp"
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace tp::field {
@@ -22,16 +24,22 @@ inline constexpr std::uint64_t kWearStream = 0xd1b54a32d192ed03ULL;
 /// What a pull did to an engine.
 struct Worn {
     /// The wear after the pull; 0 after a breakage (the engine is rebuilt
-    /// before the tractor pulls again).
+    /// after the event, its puller out of it).
     double wear_after = 0.0;
     engine::Breakage breakage = engine::Breakage::kNone;
 };
 
-/// The wear a pull with `stress` leaves an engine of `params` at, and
-/// whether it broke (engine::breaks, one draw from `draws`). An engine
-/// without a durability never wears and takes no draw.
-[[nodiscard]] Worn wear_pull(const engine::Params& params, double wear_before,
-                             const engine::Stress& stress, math::SplitMix64& draws) noexcept;
+/// Whether and when a counting pull may break an engine of `params` worn
+/// `wear_before` (run::Breakdown): one draw from `draws`, taken before the
+/// pull. An engine without a durability never breaks and takes no draw.
+[[nodiscard]] std::optional<run::Breakdown> breakdown_for(const engine::Params& params,
+                                                          double wear_before,
+                                                          math::SplitMix64& draws) noexcept;
+
+/// What the pull that ended in `result` did to an engine of `params` worn
+/// `wear_before`: its wear added, or what broke in it.
+[[nodiscard]] Worn worn_by(const engine::Params& params, double wear_before,
+                           const run::Result& result) noexcept;
 
 /// `wear`'s value for `puller`, 0 outside it (a field that starts fresh).
 [[nodiscard]] double wear_of(std::span<const double> wear, int puller) noexcept;

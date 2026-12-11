@@ -50,6 +50,8 @@ package "tp::event" {
     +full_pull : bool
     +disqualified : bool
     +guest : bool, not in the competition
+    +engine_broke : bool, pulls no more
+    +made_pull_off : bool
     +pull_off_rounds : int
     +pull_off_distances_m : array<double, 5>, each round's
     +pull_off_distance_m() : double, the last round's
@@ -68,8 +70,8 @@ package "tp::event" {
     +full_pull_m() : double, the pull-off line in a pull-off
     +main_line_m() : double
     +step_estimate_m() : double
-    +record(reached_m) : Outcome
-    +record_disqualified() : Outcome
+    +record(reached_m, engine_broke = false) : Outcome
+    +record_disqualified(engine_broke = false) : Outcome
     +decision_due() : optional<int>
     +suggested_keep() : bool
     +decide(keep : bool)

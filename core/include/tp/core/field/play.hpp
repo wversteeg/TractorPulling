@@ -41,7 +41,8 @@ struct LogEntry {
     int moved_back = 0;
     /// The puller's engine wear after the pull (0 to 1; 0 for an engine
     /// without a durability), and what broke in it, if anything: a broken
-    /// engine is rebuilt before the next pull, its wear back to 0.
+    /// engine is rebuilt after the event, its wear back to 0, and its
+    /// puller pulls no more at it.
     double wear_after = 0.0;
     engine::Breakage breakage = engine::Breakage::kNone;
 };
@@ -109,7 +110,8 @@ struct PlayedEvent {
 /// suggested. Deterministic for `seed`. The field's last `guests`
 /// pullers are guests (event::Event::create). Each puller's engine starts
 /// at its `wear` (by index; missing: fresh) and wears with every pull
-/// (wear_pull()). Runs whole pulls: for tools, tests and seasons, not
+/// (worn_by()), and may break in a counting pull (breakdown_for()): its
+/// puller then pulls no more at the event. Runs whole pulls: for tools, tests and seasons, not
 /// inside a frame.
 [[nodiscard]] std::optional<PlayedEvent> play_event(const event::Rules& rules, const Venue& venue,
                                                     const Field& field, const Variation& variation,

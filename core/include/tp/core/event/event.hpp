@@ -132,6 +132,11 @@ struct Standing {
     /// event_points gives a guest no points, and the competitors' points
     /// skip the places guests take).
     bool guest = false;
+    /// The engine broke in a counting pull: the puller pulls no more at
+    /// the event.
+    bool engine_broke = false;
+    /// Made the pull-off (whether they pulled in it or not).
+    bool made_pull_off = false;
     /// Pull-off rounds pulled.
     int pull_off_rounds = 0;
     /// The official distance in each pull-off round pulled, the first first.
@@ -199,12 +204,20 @@ public:
 
     /// Records where the sled stopped in the pull next() named, and what the
     /// operator does about it if it was a test pull.
-    Outcome record(double reached_m) noexcept;
+    ///
+    /// `engine_broke`: the engine broke in the pull, and its puller pulls
+    /// no more at this event. The pull counts where the tractor rolled out
+    /// (a test pull too: kept, with no re-pull, and saying nothing about the
+    /// sled, so the next puller tests it). A broken puller who made the
+    /// pull-off keeps their place in it, which no one else takes: they
+    /// share the place after those who pull it off (standings()).
+    Outcome record(double reached_m, bool engine_broke = false) noexcept;
     /// Records the pull next() named as disqualified: it counts 0 m. A
     /// disqualified test pull says nothing about the sled and does not
     /// count: the operator leaves the sled, the next puller tests it, and the
-    /// test puller pulls again where a re-pull goes (no keep-or-re-pull).
-    Outcome record_disqualified() noexcept;
+    /// test puller pulls again where a re-pull goes (no keep-or-re-pull),
+    /// unless the engine broke in it (`engine_broke`): then it counts.
+    Outcome record_disqualified(bool engine_broke = false) noexcept;
 
     /// Moves the pull next() names `places` later in the running order (at
     /// most to its end), for a puller who stopped short of the restart line
@@ -258,6 +271,10 @@ private:
         bool decision_pending = false;
         /// Moved later in the order once already (defer()).
         bool deferred = false;
+        /// The engine broke in a counting pull: no more pulls.
+        bool broken = false;
+        /// Made the pull-off after the main round.
+        bool made_pull_off = false;
     };
 
     static constexpr std::size_t kMaxQueue = std::size_t{3} * kMaxPullers;
@@ -267,7 +284,7 @@ private:
 
     void insert(std::size_t position, const Pull& pull) noexcept;
     void schedule_repull(int puller) noexcept;
-    Outcome record_pull(double reached_m, bool disqualified) noexcept;
+    Outcome record_pull(double reached_m, bool disqualified, bool engine_broke) noexcept;
     Outcome judge_test(int puller, double reached_m) noexcept;
     /// After a change to the sled, or a test pull that showed nothing: the
     /// next pull tests the sled.
