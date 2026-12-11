@@ -16,6 +16,8 @@ const FIELDS_AT_LEAST := 8
 const VENUE_PAST_LANE_M := 24.0 + VenueView.RETURN_LANE_M
 const FRAMES := 600
 const TOLERANCE_M := 1e-4
+# How far a Pro Stock's bonnet nose stands at least above its weight block.
+const NOSE_OVER_BLOCK_M := 0.05
 
 var _pull: Node
 var _frames := 0
@@ -657,6 +659,25 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(bonnet != null and reach_m > bumper_m - 0.6 and reach_m < bumper_m,
 				"%s's model bonnet, out to the nose: %.2f m, the bumper %.2f m" % [
 				style, reach_m, bumper_m])
+		# Its nose stands well above the weight block: the bonnet's top over
+		# its last 5 cm at least NOSE_OVER_BLOCK_M over the block's top.
+		var nose_top_m := 0.0
+		var block_top_m := 0.0
+		if bonnet != null:
+			for node: Node in bonnet.find_children("*", "MeshInstance3D", true, false):
+				var mesh := node as MeshInstance3D
+				for v: Vector3 in mesh.mesh.get_faces():
+					var g := mesh.global_transform * v
+					if -g.z > reach_m - 0.05:
+						nose_top_m = maxf(nose_top_m, g.y)
+		for node: Node in pro.find_child("Bumper", true, false).find_children(
+				"*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			block_top_m = maxf(block_top_m, (mesh.global_transform * mesh.get_aabb()).end.y)
+		print("NOSE ", style, " ", nose_top_m, " ", block_top_m)
+		_expect(nose_top_m > block_top_m + NOSE_OVER_BLOCK_M,
+				"%s's bonnet nose above the weight block: %.2f m, the block %.2f m" % [
+				style, nose_top_m, block_top_m])
 	_expect(not pro.flame_showing(), "no flame standing still")
 	pro._show_flame(1.0, 1.0, true)
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
