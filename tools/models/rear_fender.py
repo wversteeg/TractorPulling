@@ -19,14 +19,13 @@ from mathutils import Vector
 TIRE_RADIUS_M = 0.80
 TIRE_WIDTH_M = 0.75
 # The arc it covers, measured from behind the axle (0 = level behind, 90
-# = straight up, 180 = level ahead) [deg]: from just behind the top, where
-# the sled's chain leaves the back open, down to low ahead of the tire.
-ARC_FROM_DEG = 75.0
-ARC_TO_DEG = 168.0
-# Its gap over the tire, at the back and at the front end, where a pulling
-# fender stands off further from the tread that throws the clay [m].
-GAP_BACK_M = 0.06
-GAP_FRONT_M = 0.14
+# = straight up, 180 = level ahead) [deg]: 70 % of it behind the top and
+# 30 % ahead, ending high enough at both ends that the tire shows below.
+ARC_FROM_DEG = 20.0
+ARC_TO_DEG = 120.0
+# Its gap over the tire, at the back and at the front end [m].
+GAP_BACK_M = 0.08
+GAP_FRONT_M = 0.06
 # Its back end kicks up this much over its last ARC_KICK_DEG [m, deg].
 KICK_M = 0.05
 KICK_DEG = 10.0

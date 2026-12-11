@@ -161,8 +161,8 @@ def curved() -> float:
     length = 2.1
     loft("bonnet", length,
          width=lambda t: 0.78 + 0.08 * math.sin(math.pi * min(1.0, t * 1.3)),
-         top=lambda t: 0.9 - 0.38 * smoothstep(0.45, 1.0, t), bottom=lambda t: 0.0,
-         square=lambda t: 3.2 - 0.8 * t, nose_round_m=0.3, slot=paint())
+         top=lambda t: 0.9 - 0.38 * smoothstep(0.15, 1.0, t), bottom=lambda t: 0.0,
+         square=lambda t: 3.2 - 0.8 * t, nose_round_m=0.45, slot=paint())
     box("grille", (length, 0.0, 0.22), (0.04, 0.5, 0.32), material("grille", (0.03, 0.03, 0.03), 0.6))
     lamps(length - 0.01, 0.42, 0.56, 0.07)
     vents(1.15, 0.45, 0.86, 2)
