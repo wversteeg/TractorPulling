@@ -670,12 +670,12 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 					var g := mesh.global_transform * v
 					if -g.z > reach_m - 0.05:
 						nose_top_m = maxf(nose_top_m, g.y)
-		for node: Node in pro.find_child("Bumper", true, false).find_children(
-				"*", "MeshInstance3D", true, false):
+		var block := pro.find_child("Bumper", true, false)
+		for node: Node in ([] if block == null else block.find_children(
+				"*", "MeshInstance3D", true, false)):
 			var mesh := node as MeshInstance3D
 			block_top_m = maxf(block_top_m, (mesh.global_transform * mesh.get_aabb()).end.y)
-		print("NOSE ", style, " ", nose_top_m, " ", block_top_m)
-		_expect(nose_top_m > block_top_m + NOSE_OVER_BLOCK_M,
+		_expect(block != null and nose_top_m > block_top_m + NOSE_OVER_BLOCK_M,
 				"%s's bonnet nose above the weight block: %.2f m, the block %.2f m" % [
 				style, nose_top_m, block_top_m])
 	_expect(not pro.flame_showing(), "no flame standing still")
