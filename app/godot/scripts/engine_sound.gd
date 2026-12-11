@@ -1,15 +1,25 @@
 # The engine's sound, made as it runs (there are no recordings), after how
-# a diesel sounds: each cylinder's firing is a short burst of pressure
-# into the exhaust, which rings it at its own pitch, a thump rather than a
-# click; no two firings quite alike (strength and timing vary a little, as
-# a real engine's cylinders do); the injection's hard knock, a clatter that
-# grows with the throttle; all through a muffler, more open at full
-# throttle; and the turbo's air and a faint whistle with the boost, louder
-# and deeper the bigger the turbo (a farm tractor's is barely heard). It
-# speeds up and slows down with the engine, grows louder with the throttle
-# and harder as the sled pulls the revs down, and falls silent when the
-# engine stops. Above a knee a soft saturation, never hard clipping, keeps
-# it from crackling when it is loudest; below it the sound is untouched.
+# a pulling tractor's diesel sounds (set against recordings of a Pro Stock,
+# on board: idling, brought up at the line, and pulling): each cylinder's
+# firing is a short burst of pressure into the exhaust, which rings it at
+# its own pitch, a thump rather than a click; each cylinder a little
+# stronger or weaker than the others, the same every cycle (the lope of an
+# idling pulling engine, gone at full fuel), and no two firings quite alike;
+# the injection's hard knock, a clatter that grows with the throttle; the
+# body of it darkened by the pipe at idle, brighter at full throttle. Out
+# of the open stack (no muffler) each firing's gas leaves as a sharp pop,
+# heard one by one at idle, and running together into a roar at speed and
+# under boost: both grow with the gas a firing pushes out, so with the
+# boost (a farm tractor's 1 bar roars far less than a Pro Stock's 4). The
+# turbo: its air and its whistle, the whistle's pitch with the wheel's
+# speed (from a low whine at idle up to several kHz at full boost, a little
+# lower the bigger the turbo), wavering with the firings that drive it, and
+# spinning down slowly when the throttle shuts; louder the bigger the turbo
+# (a farm tractor's is barely heard). It speeds up and slows down with the
+# engine, grows louder with the throttle and harder as the sled pulls the
+# revs down, and falls silent when the engine stops. Above a knee a soft
+# saturation, never hard clipping, keeps it from crackling when it is
+# loudest; below it the sound is untouched.
 #
 # A four-stroke fires cylinders / 2 times a turn, so a six at 2500 rpm
 # fires at 125 Hz. The samples come from sample_frames(), which needs no
@@ -43,6 +53,12 @@ const BURST_ROUGHNESS := 0.35
 # vary by up to these shares.
 const FIRING_STRENGTH_SPREAD := 0.25
 const FIRING_TIMING_SPREAD := 0.03
+# Each cylinder's own strength, the same every cycle, is off the mean by up
+# to this share: the lope, a beat in the cycle (orders of half the turn).
+# At full throttle every cylinder gets its full fuel: this share of the
+# lope is left.
+const CYLINDER_SPREAD := 0.35
+const CYLINDER_SPREAD_AT_FULL := 0.25
 # The exhaust rings at this many times the firing rate, kept within this
 # range, and this sharply (Q) [Hz].
 const EXHAUST_PITCH_PER_FIRING := 1.5
@@ -64,18 +80,42 @@ const BARK_LEVEL := 1.2
 const THUD_LEVEL := 0.35
 const CLATTER_LEVEL := 0.07
 const TURBO_AIR_LEVEL := 0.025
-const TURBO_WHISTLE_LEVEL := 0.015
+const TURBO_WHISTLE_LEVEL := 0.03
+# The open stack: each firing's pop (noise, dying away as fast as the
+# clatter) and the roar, at these levels for a firing at the reference
+# charge. The charge is the absolute pressure the boost gives (1 + bar),
+# against a reference turbo's at full boost: the pops grow with its square
+# root, the roar with its square (a jet's noise grows steeply with its
+# speed), and the roar with the gas flow too (the engine's speed and fuel).
+const POP_LEVEL := 1.6
+const ROAR_LEVEL := 0.45
+# The stack's noise: the pops below ROAR_HIGH_HZ, the roar between the two
+# (above the exhaust's ring) [Hz].
+const ROAR_LOW_HZ := 300.0
+const ROAR_HIGH_HZ := 2000.0
+# Firings run together into a steady roar once they come faster than this;
+# slower, the roar pulses with each [Hz].
+const ROAR_STEADY_HZ := 120.0
 # The clatter is the burst's first moments, high-passed: its own, faster
 # decay (a share of the burst's per sample, as a power).
 const CLATTER_SHARPNESS := 4.0
-# The muffler: a low-pass, closed at idle and opening with the throttle
-# [Hz].
-const MUFFLER_IDLE_HZ := 700.0
+# The pipe darkens the exhaust's body (not the stack's pops and roar): a
+# low-pass, a little more closed at idle than at full throttle [Hz].
+const MUFFLER_IDLE_HZ := 1400.0
 const MUFFLER_OPEN_HZ := 1800.0
-# The turbo whistles at this pitch at full boost, and this share of it
-# unboosted [Hz]; its air is noise around that.
-const TURBO_FULL_HZ := 2600.0
-const TURBO_LOW_SHARE := 0.4
+# The turbo whistles at this pitch at full speed, and turns at this share
+# of it unboosted [Hz]; its air is noise around that. Its speed follows
+# the boost up (the recordings' whistle rises about as the boost does), and
+# spins down slowly, on its own inertia, once the throttle shuts (a time
+# constant) [s]. Never past TURBO_TOP_HZ, kept below half the rate the sound is made
+# at.
+const TURBO_FULL_HZ := 8000.0
+const TURBO_TOP_HZ := 7000.0
+const TURBO_LOW_SHARE := 0.12
+const TURBO_SPIN_DOWN_S := 2.4
+# The exhaust's pulses drive the turbine: its whistle wavers by this share
+# with each firing.
+const TURBO_FLUTTER := 0.015
 # The turbo's size, from its full boost [bar]: the levels and pitch above
 # are a turbo of TURBO_REFERENCE_BAR's. A bigger one moves more air, so it
 # is louder in proportion, and its bigger wheel whistles lower (the pitch
@@ -87,8 +127,8 @@ const TURBO_SIZE_MAX := 2.0
 # Loudness: at idle, at full throttle, and the extra when the sled pulls
 # the engine down from its rated speed (lugging).
 const IDLE_VOLUME := 0.24
-const FULL_VOLUME := 0.64
-const LUGGING_VOLUME := 0.11
+const FULL_VOLUME := 0.44
+const LUGGING_VOLUME := 0.07
 # How quickly the sound follows the engine, as a time constant [s]: smooth
 # between frames, no clicks.
 const FOLLOW_S := 0.05
@@ -127,12 +167,18 @@ var _target_running := false
 var _omega_rad_s := 0.0
 var _throttle := 0.0
 var _boost := 0.0
+# The turbo wheel's speed, a share of its full speed.
+var _spool := 0.0
 var _volume := 0.0
 # Where the firing cycle and the turbo's whistle are (0 to 1); the gap
 # before the next firing (a share of the cycle, varied per firing).
 var _fire_phase := 0.0
 var _turbo_phase := 0.0
 var _next_firing := 1.0
+# Which cylinder fires next, and each one's own strength (a share off the
+# mean, set from the seed).
+var _cylinder := 0
+var _cylinder_bias := PackedFloat64Array()
 # The burst's envelope now (its strength when it fires), and the
 # clatter's, which dies away faster.
 var _burst := 0.0
@@ -150,6 +196,9 @@ var _bk_y2 := 0.0
 var _muffled := 0.0
 var _last_noise := 0.0
 var _air := 0.0
+var _pop := 0.0
+var _roar_low := 0.0
+var _roar_high := 0.0
 var _dc_in := 0.0
 var _dc_out := 0.0
 # The loudest sample before the saturation since last asked, for tests.
@@ -356,7 +405,20 @@ func sample_frames(count: int) -> PackedVector2Array:
 	var muffler := 1.0 - exp(-TAU * lerpf(MUFFLER_IDLE_HZ, MUFFLER_OPEN_HZ, _target_throttle)
 			/ MIX_RATE_HZ)
 	var turbo_hz := TURBO_FULL_HZ / sqrt(maxf(turbo_size, TURBO_SIZE_MIN))
-	var air := 1.0 - exp(-TAU * turbo_hz / MIX_RATE_HZ)
+	var air := 1.0 - exp(-TAU * minf(turbo_hz, TURBO_TOP_HZ) / MIX_RATE_HZ)
+	var spin_down := 1.0 - exp(-dt_s / TURBO_SPIN_DOWN_S)
+	var roar_lp := 1.0 - exp(-TAU * ROAR_HIGH_HZ / MIX_RATE_HZ)
+	var roar_hp := 1.0 - exp(-TAU * ROAR_LOW_HZ / MIX_RATE_HZ)
+	# Slow firings are heard one by one in the roar; fast ones run together.
+	var pulsing := ROAR_STEADY_HZ / maxf(firing_rate_hz, ROAR_STEADY_HZ)
+	# The gas a firing pushes out at full throttle, from the engine's speed
+	# (its share of the rated) and the fuel.
+	var flow := clampf(_omega_rad_s / maxf(rated_omega_rad_s, 1.0), 0.0, 1.0) \
+			* (0.3 + 0.7 * _target_throttle)
+	var lope := CYLINDER_SPREAD * lerpf(1.0, CYLINDER_SPREAD_AT_FULL, _target_throttle)
+	if _cylinder_bias.size() != cylinders:
+		_cylinder_bias = EngineSound.cylinder_biases(cylinders)
+		_cylinder = 0
 	var b0: float = exhaust[0]
 	var a1: float = exhaust[1]
 	var a2: float = exhaust[2]
@@ -370,13 +432,19 @@ func sample_frames(count: int) -> PackedVector2Array:
 		_throttle += (_target_throttle - _throttle) * follow
 		_boost += (_target_boost - _boost) * follow
 		_volume += (target_volume - _volume) * follow
+		# The wheel spools up with the boost and spins down on its own.
+		var spool := TURBO_LOW_SHARE + (1.0 - TURBO_LOW_SHARE) * clampf(_boost, 0.0, 1.0)
+		_spool += (spool - _spool) * (follow if spool > _spool else spin_down)
 		_fire_phase += firing_hz(_omega_rad_s, cylinders) * dt_s
 		if _fire_phase >= _next_firing:
-			# A firing: its strength and the gap to the next vary a little.
+			# A firing: this cylinder's own strength, and its strength and
+			# the gap to the next varying a little.
 			_fire_phase -= _next_firing
 			_next_firing = 1.0 + _random.randf_range(-FIRING_TIMING_SPREAD, FIRING_TIMING_SPREAD)
-			_burst = 1.0 + _random.randf_range(-FIRING_STRENGTH_SPREAD, FIRING_STRENGTH_SPREAD)
+			_burst = (1.0 + lope * _cylinder_bias[_cylinder]) \
+					* (1.0 + _random.randf_range(-FIRING_STRENGTH_SPREAD, FIRING_STRENGTH_SPREAD))
 			_clatter = _burst
+			_cylinder = (_cylinder + 1) % cylinders
 		_burst *= burst_decay
 		_clatter *= clatter_decay
 		var noise := _random.randf_range(-1.0, 1.0)
@@ -393,25 +461,55 @@ func sample_frames(count: int) -> PackedVector2Array:
 		_bk_x1 = excite
 		_bk_y2 = _bk_y1
 		_bk_y1 = bark
-		var knock := (noise - _last_noise) * _clatter * (0.3 + 0.7 * _throttle)
+		var hiss := noise - _last_noise
 		_last_noise = noise
+		var knock := hiss * _clatter * (0.3 + 0.7 * _throttle)
 		var engine := EXHAUST_LEVEL * ring + BARK_LEVEL * bark + THUD_LEVEL * _burst * _burst \
 				+ CLATTER_LEVEL * knock
 		_muffled += (engine - _muffled) * muffler
-		# The turbo: air rushing (noise smoothed near its pitch) and a
-		# faint whistle, both with the boost and the turbo's size.
-		var whistle_hz := turbo_hz * lerpf(TURBO_LOW_SHARE, 1.0, _boost)
+		# The open stack: the firing's gas pops out, and roars at speed;
+		# both with the charge, the boost's absolute pressure against the
+		# reference turbo's at full boost.
+		var charge := (1.0 + TURBO_REFERENCE_BAR * turbo_size * _boost) \
+				/ (1.0 + TURBO_REFERENCE_BAR)
+		_roar_high += (noise - _roar_high) * roar_lp
+		_roar_low += (_roar_high - _roar_low) * roar_hp
+		var roar := (_roar_high - _roar_low) * lerpf(1.0, minf(_burst, 1.0), pulsing)
+		var stack := POP_LEVEL * sqrt(charge) * _roar_high * _clatter \
+				+ ROAR_LEVEL * charge * charge * flow * roar
+		# The turbo: air rushing (noise smoothed near its pitch) and its
+		# whistle, both with the wheel's speed and the turbo's size; the
+		# whistle wavers with the firings driving the turbine.
+		var whistle_hz := minf(turbo_hz * _spool, TURBO_TOP_HZ) \
+				* (1.0 + TURBO_FLUTTER * (_burst - 0.5))
 		_turbo_phase = fmod(_turbo_phase + whistle_hz * dt_s, 1.0)
 		_air += (noise - _air) * air
-		var turbo := turbo_size * _boost * (TURBO_AIR_LEVEL * _air
-				+ TURBO_WHISTLE_LEVEL * _boost * sin(TAU * _turbo_phase))
-		var mixed := _muffled + turbo
+		var turbo := turbo_size * (TURBO_AIR_LEVEL * _boost * _air
+				+ TURBO_WHISTLE_LEVEL * _spool * sin(TAU * _turbo_phase))
+		var mixed := _muffled + stack + turbo
 		_dc_out = mixed - _dc_in + DC_BLOCK * _dc_out
 		_dc_in = mixed
 		var sample := _dc_out * _volume
 		_peak_before_saturation = maxf(_peak_before_saturation, absf(sample))
 		out[i] = Vector2.ONE * saturated(sample)
 	return out
+
+
+# Each of `count` cylinders' own strength, a share off the mean from -1 to
+# 1, the same for every engine of that many (a fixed seed); together they
+# average out, so the engine is as loud as without them.
+static func cylinder_biases(count: int) -> PackedFloat64Array:
+	var random := RandomNumberGenerator.new()
+	random.seed = 2
+	var biases := PackedFloat64Array()
+	biases.resize(count)
+	var mean := 0.0
+	for i in count:
+		biases[i] = random.randf_range(-1.0, 1.0)
+		mean += biases[i] / count
+	for i in count:
+		biases[i] -= mean
+	return biases
 
 
 # A band-pass resonator at `pitch_hz`, as sharp as `q` (RBJ's, constant
@@ -440,6 +538,11 @@ func peak_before_saturation() -> float:
 	var peak := _peak_before_saturation
 	_peak_before_saturation = 0.0
 	return peak
+
+
+# The turbo wheel's speed now, a share of its full speed, for tests.
+func turbo_speed() -> float:
+	return _spool
 
 
 # How loud the sound is now, 0 to 1, for tests.
