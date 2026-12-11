@@ -253,6 +253,7 @@ cmake --preset godot-web && cmake --build --preset godot-web
 python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/requirements.txt
 .venv-models/bin/python tools/models/rear_fender.py
 .venv-models/bin/python tools/models/bonnets.py
+.venv-models/bin/python tools/models/weight_block.py
 # The game exported (after the godot, godot-android-*, godot-windows and
 # godot-web builds; needs Godot's export templates, ANDROID_HOME and
 # JAVA_HOME): a debug APK, the Windows game and the web game in

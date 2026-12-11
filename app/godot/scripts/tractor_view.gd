@@ -161,6 +161,8 @@ const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
 const MODEL_BONNET_STACK_SINK_M := 0.2
 # A model bonnet's file, by its name (tools/models/bonnets.py).
 const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
+# A Pro Stock's front weight block (tools/models/weight_block.py).
+const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
 const ARC_FENDER_FROM_RAD := 0.25
@@ -215,6 +217,10 @@ const NOSE_LAMP_RADIUS_M := 0.09
 # A front weight's thickness and the step from one to the next [m].
 const PLATE_THICK_M := 0.045
 const PLATE_PITCH_M := 0.05
+# A weight block's side plates: their height and length, shares of the
+# block's.
+const SIDE_PLATE_HEIGHT := 0.86
+const SIDE_PLATE_LENGTH := 0.82
 # The weights at the sizes they come in, so any class's ballast draws
 # right: a suitcase weight on the front bracket, a wheel weight on a rear
 # hub [kg]; and as many as the bracket and a hub take.
@@ -642,9 +648,21 @@ func _add_hood(wheelbase_m: float) -> void:
 # paint, the dark grille, chrome and the lamps. No race number on
 # its sides, as on no tractor.
 func _add_model_bonnet(hood: Node3D, length_m: float, top_m: float, depth_m: float) -> void:
-	var packed := load(MODEL_BONNET % _style["bonnet_model"]) as PackedScene
-	var model := packed.instantiate() as Node3D
+	var model := _fitted_model(MODEL_BONNET % _style["bonnet_model"], length_m, HOOD_WIDTH_M,
+			depth_m)
 	model.name = "ModelBonnet"
+	model.position = TrackSpace.point(length_m / 2.0, 0.0, top_m - depth_m / 2.0)
+	hood.add_child(model)
+
+
+# A model made in Blender (tools/models), fitted to a box `along_m` long,
+# `across_m` wide and `up_m` high and centred on its holder's origin; its
+# material slots given the tractor's (_model_material()). The model is x
+# forward, y up, z across (glTF's axes): turned a quarter to run along the
+# track (TrackSpace's x is Godot's -z). Empty if the model has no size.
+func _fitted_model(path: String, along_m: float, across_m: float, up_m: float) -> Node3D:
+	var holder := Node3D.new()
+	var model := (load(path) as PackedScene).instantiate() as Node3D
 	var box := AABB()
 	var first := true
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
@@ -654,24 +672,23 @@ func _add_model_bonnet(hood: Node3D, length_m: float, top_m: float, depth_m: flo
 		first = false
 		for i in mesh.get_surface_override_material_count():
 			var slot := mesh.mesh.surface_get_material(i)
-			mesh.set_surface_override_material(i, _bonnet_material(
+			mesh.set_surface_override_material(i, _model_material(
 					slot.resource_name if slot != null else ""))
 	if first or box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
-		push_error("bonnet model %s has no size" % _style["bonnet_model"])
+		push_error("model %s has no size" % path)
 		model.free()
-		return
-	# The model is x forward, y up, z across (glTF's axes), its back at
-	# x = 0: turned a quarter to run along the track, then scaled to fit.
+		return holder
 	model.rotation.y = PI / 2.0
-	model.scale = Vector3(length_m / box.size.x, depth_m / box.size.y,
-			HOOD_WIDTH_M / box.size.z)
-	model.position = TrackSpace.point(-box.position.x * model.scale.x, 0.0,
-			top_m - depth_m - box.position.y * model.scale.y)
-	hood.add_child(model)
+	model.scale = Vector3(along_m / box.size.x, up_m / box.size.y, across_m / box.size.z)
+	var centre := box.get_center()
+	model.position = TrackSpace.point(-centre.x * model.scale.x, centre.z * model.scale.z,
+			-centre.y * model.scale.y)
+	holder.add_child(model)
+	return holder
 
 
 # The tractor's material for a model's slot, by the slot's name.
-func _bonnet_material(slot: String) -> Material:
+func _model_material(slot: String) -> Material:
 	match slot:
 		"grille":
 			return Art.material(FRAME, 0.6)
@@ -762,15 +779,22 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 				Art.material(BONNET_DARK, 0.5, 0.3))
 		rail.position = TrackSpace.point((from_m + to_m) / 2.0, side * rails_apart_m / 2.0, z_m)
 		_body.add_child(rail)
-	var bumper: MeshInstance3D
+	var bumper: Node3D
 	if _weight_box:
 		# A big weight box in the trim, its front a grid of slots, sitting
 		# on the frame's end.
-		# A Pro Stock's weight block ("block"): dark iron, a lamp in its front.
+		# A Pro Stock's weight block ("block"): the Blender model (a box in
+		# the body's paint, a stainless front plate with its handle) fitted
+		# to the box's size, a lamp above it; its weights hang on its sides
+		# (_show_weights()).
 		var block: bool = _style["nose"] == "block"
-		bumper = Art.instance(Art.rounded_box(Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
-				BOX_HEIGHT_M * _body_scale, BOX_DEPTH_M), 0.04, Vector3.AXIS_Z),
-				Art.material(IRON, 0.5, 0.4) if block else Art.paint(look.trim))
+		var size := Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
+				BOX_HEIGHT_M * _body_scale, BOX_DEPTH_M)
+		if block:
+			bumper = _fitted_model(WEIGHT_BLOCK, BOX_DEPTH_M, size.x, size.y)
+		else:
+			bumper = Art.instance(Art.rounded_box(size, 0.04, Vector3.AXIS_Z),
+					Art.paint(look.trim))
 		if block:
 			var lamp := Art.instance(Art.cylinder_mesh(NOSE_LAMP_RADIUS_M, NOSE_LAMP_RADIUS_M,
 					0.05, 16), _lamp(LAMP, 2.0))
@@ -780,7 +804,7 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 					z_m + BOX_HEIGHT_M * _body_scale * (BOX_RISE + 0.15))
 			_body.add_child(lamp)
 		bumper.position = TrackSpace.point(to_m, 0.0, z_m + BOX_HEIGHT_M * _body_scale * BOX_RISE)
-		for row in 2:
+		for row in (0 if block else 2):
 			var slot := Art.box(Vector3(BONNET_WIDTH_M * _body_scale * 0.7, 0.04, 0.02),
 					BONNET_DARK, 0.6)
 			slot.position = TrackSpace.point(to_m + BOX_DEPTH_M / 2.0 + 0.005, 0.0,
@@ -1438,7 +1462,22 @@ func _show_weights(d: Dictionary) -> void:
 	# Each end gets its share of the mass, in plates or discs of their size.
 	# Rounded up, so a little weight at an end still shows.
 	var plates := mini(ceili(position_share * mass_kg / PLATE_KG - WEIGHT_COUNT_TOLERANCE), MAX_PLATES)
-	if _weight_box:
+	if _style.get("nose", "") == "block":
+		# A Pro Stock's weight block: dark plates hung on its sides, as on
+		# the owner's photos, one side then the other; its front stays
+		# clear. The block's middle lies behind this node, at its rise.
+		var height_m := BOX_HEIGHT_M * _body_scale
+		var half_width_m := (BONNET_WIDTH_M * _body_scale + BOX_WIDER_M) / 2.0
+		for i in plates:
+			var side := 1.0 if i % 2 == 0 else -1.0
+			var k := floori(i / 2.0)
+			var plate := Art.box(Vector3(PLATE_THICK_M, height_m * SIDE_PLATE_HEIGHT,
+					BOX_DEPTH_M * SIDE_PLATE_LENGTH), BONNET_DARK.lightened(0.06 * (k % 2)), 0.5)
+			plate.position = TrackSpace.point(-(BOX_DEPTH_M / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M),
+					side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
+					height_m * (BOX_RISE - 0.03))
+			_front_weights.add_child(plate)
+	elif _weight_box:
 		# A weight box: its plates are the box's own, its shape and paint,
 		# stacked onto its front; no suitcase weights, no bracket.
 		var size := Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,

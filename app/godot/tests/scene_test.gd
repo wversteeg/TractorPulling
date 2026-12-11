@@ -617,9 +617,22 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			and cockpit.find_child("Helmet", true, false) != null
 			and pro.cab_camera().get_parent() == cockpit,
 			"the Pro Stock's driver, seat and cell dropped low, the cab camera with them")
-	var nose := pro.find_child("Bumper", true, false) as MeshInstance3D
+	var nose := pro.find_child("Bumper", true, false) as Node3D
 	_expect(-nose.global_position.z > rack_front_m,
 			"the Pro Stock's longer hood and frame reach further than the Supersport's")
+	# Its front weight block the Blender model: the box, its front plate,
+	# handle and side plates, each a mesh.
+	_expect(nose.find_children("*", "MeshInstance3D", true, false).size() >= 4,
+			"the Pro Stock's weight block, the model with its front plate and handle")
+	# Its weights hang on the block's sides, both of them, its front clear.
+	var side_plates := pro.front_weights_node().get_children().filter(
+			func(p: Node) -> bool: return not p.is_queued_for_deletion())
+	var lefts := side_plates.filter(func(p: Node) -> bool: return (p as Node3D).position.x < 0.0)
+	_expect(side_plates.size() >= 2 and lefts.size() > 0 and lefts.size() < side_plates.size()
+			and side_plates.all(func(p: Node) -> bool:
+				return absf((p as Node3D).position.x) > TractorView.BONNET_WIDTH_M / 2.0),
+			"the Pro Stock's weights on the block's sides: %d, %d on the left" % [
+			side_plates.size(), lefts.size()])
 	# The stack out of the hood ahead of the cage, each model's where it
 	# has it; the modern one's hood rounding down to its grille.
 	var square_stack_m := -pro.stack_top().z
