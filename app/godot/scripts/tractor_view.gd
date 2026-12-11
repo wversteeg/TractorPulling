@@ -157,6 +157,11 @@ const SHORT_FENDER_WIDER_M := 0.04
 # The molded fender's model and the tire it was built for (radius and
 # width, tools/models/rear_fender.py) [m]: it is scaled to this tractor's.
 const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
+# How far a Pro Stock's stack reaches further down into a model bonnet,
+# whose top may fall below the flat hood's where the stack stands [m].
+const MODEL_BONNET_STACK_SINK_M := 0.2
+# A model bonnet's file, by its name (tools/models/bonnets.py).
+const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
 const ARC_FENDER_FROM_RAD := 0.25
@@ -568,6 +573,9 @@ func _add_hood(wheelbase_m: float) -> void:
 	hood.rotation.x = -fall_rad
 	# Wider and taller on a bigger rebuilt tractor (sideways and up only).
 	hood.scale = Vector3(_hood_scale * _hood_width, _hood_scale, 1.0)
+	if _style.has("bonnet_model"):
+		_add_model_bonnet(hood, length_m, top_m, depth_m)
+		return
 	var block_height_m := depth_m if shape != "round" else depth_m * 0.55
 	# A curved hood: the body and its top stop short of the nose, which
 	# rounds down to the grille (_add_curved_nose()).
@@ -646,6 +654,54 @@ func _add_hood(wheelbase_m: float) -> void:
 		badge.rotation = Vector3(PI / 2.0, 0.0, 0.0)
 		badge.position = TrackSpace.point(length_m + 0.04, 0.0, top_m - 0.18)
 		hood.add_child(badge)
+
+
+# A bonnet made in Blender (the model's "bonnet_model"), fitted to the
+# hood's box: from the hood's back to its nose, from the usual hood's
+# bottom up to its top, as wide as the hood (the hood node widens it on a
+# bigger tractor). The model's material slots get the tractor's: its
+# paint, the dark grille, chrome and the lamps. The race number on its
+# sides, as on the hood built in code.
+func _add_model_bonnet(hood: Node3D, length_m: float, top_m: float, depth_m: float) -> void:
+	var packed := load(MODEL_BONNET % _style["bonnet_model"]) as PackedScene
+	var model := packed.instantiate() as Node3D
+	model.name = "ModelBonnet"
+	var box := AABB()
+	var first := true
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var part := mesh.transform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+		for i in mesh.get_surface_override_material_count():
+			mesh.set_surface_override_material(i, _bonnet_material(
+					mesh.mesh.surface_get_material(i).resource_name))
+	# The model is x forward, y up, z across (glTF's axes), its back at
+	# x = 0: turned a quarter to run along the track, then scaled to fit.
+	model.rotation.y = PI / 2.0
+	model.scale = Vector3(length_m / box.size.x, depth_m / box.size.y,
+			HOOD_WIDTH_M / box.size.z)
+	model.position = TrackSpace.point(-box.position.x * model.scale.x, 0.0,
+			top_m - depth_m - box.position.y * model.scale.y)
+	hood.add_child(model)
+	for side: float in [-1.0, 1.0]:
+		var number := Art.label(look.number, 90, Color.WHITE, Color.BLACK)
+		number.position = TrackSpace.point(length_m * 0.3, side * (HOOD_WIDTH_M / 2.0 + 0.012),
+				top_m - depth_m * 0.45)
+		number.rotation.y = side * -PI / 2.0
+		hood.add_child(number)
+
+
+# The tractor's material for a model's slot, by the slot's name.
+func _bonnet_material(slot: String) -> Material:
+	match slot:
+		"grille":
+			return Art.material(FRAME, 0.6)
+		"chrome":
+			return Art.material(CHROME, 0.25, 0.8)
+		"lamp":
+			return _lamp(LAMP, 1.5)
+	return Art.paint(look.paint)
 
 
 # A curved hood's nose (a Pro Stock's, as on the owner's photo): from the
@@ -1472,11 +1528,17 @@ func _add_smoke(wheelbase_m: float) -> void:
 		# the cage, where the model has it.
 		x_m = float(_style.get("stack_ahead", HUGE_STACK_AHEAD_M))
 		base_m = _hood_top_at(x_m)
+		if _style.has("bonnet_model"):
+			# A model bonnet's top falls towards the nose: the pipe reaches
+			# down into it, its top where it would be.
+			base_m -= MODEL_BONNET_STACK_SINK_M
 	var length_m := 1.0 if kind != "tall" else 1.35
 	if kind == "fat":
 		length_m *= FAT_STACK_LENGTH
 	elif kind == "huge":
 		length_m *= HUGE_STACK_LENGTH
+		if _style.has("bonnet_model"):
+			length_m += MODEL_BONNET_STACK_SINK_M
 	var at := Vector3(x_m, 0.18 if kind != "huge" else 0.0, base_m + length_m / 2.0 - 0.05)
 	var places: Array[Vector3] = [at]
 	if kind == "twin":

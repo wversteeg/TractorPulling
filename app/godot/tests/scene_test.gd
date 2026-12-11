@@ -627,10 +627,21 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(square_stack_m > 1.2 and low_stack_m > square_stack_m + 0.5,
 			"the stack well ahead of the cage, further on the low model: %.2f, %.2f m" % [
 			square_stack_m, low_stack_m])
-	_expect(pro.find_child("CurvedNose", true, false) == null, "no curved nose on a square hood")
 	pro.look.style_id = "ps_curved"
 	pro.build(d)
-	_expect(pro.find_child("CurvedNose", true, false) != null, "the modern hood's curved nose")
+	# Each Pro Stock's bonnet a model made in Blender, filling the hood's
+	# place: its nose as far forward as the hood's.
+	var bonnet := pro.find_child("ModelBonnet", true, false) as Node3D
+	var bumper_m := -(pro.find_child("Bumper", true, false) as Node3D).global_position.z
+	var reach_m := 0.0
+	if bonnet != null:
+		for node: Node in bonnet.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			reach_m = maxf(reach_m, -(mesh.global_transform * mesh.get_aabb()).position.z)
+	_expect(bonnet != null and pro.find_child("CurvedNose", true, false) == null
+			and reach_m > bumper_m - 0.6 and reach_m < bumper_m,
+			"the Pro Stock's model bonnet, out to the nose: %.2f m, the bumper %.2f m" % [
+			reach_m, bumper_m])
 	# The molded fenders (the Blender model): one over each rear tire, the
 	# left-hand one mirrored, so each one's inner wall faces the tractor.
 	var molded := pro.find_children("*MoldedFender*", "", true, false)
