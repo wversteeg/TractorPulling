@@ -601,11 +601,6 @@ func _add_hood(wheelbase_m: float) -> void:
 			louvre.position = TrackSpace.point(length_m - 0.35, side * (HOOD_WIDTH_M / 2.0 + 0.005),
 					top_m - 0.22 - i * 0.05)
 			hood.add_child(louvre)
-		var number := Art.label(look.number, 90, Color.WHITE, Color.BLACK)
-		number.position = TrackSpace.point(length_m * 0.35, side * (HOOD_WIDTH_M / 2.0 + 0.012),
-				top_m - 0.3)
-		number.rotation.y = side * -PI / 2.0
-		hood.add_child(number)
 	# The grille, its bars (chrome on a model that has them) and the lamps.
 	var grille_top_m := top_m - 0.05
 	var grille_height_m := depth_m * 1.1
@@ -644,8 +639,8 @@ func _add_hood(wheelbase_m: float) -> void:
 # hood's box: from the hood's back to its nose, from the usual hood's
 # bottom up to its top, as wide as the hood (the hood node widens it on a
 # bigger tractor). The model's material slots get the tractor's: its
-# paint, the dark grille, chrome and the lamps. No race number on its
-# sides: the owner wants these bonnets clean.
+# paint, the dark grille, chrome and the lamps. No race number on
+# its sides, as on no tractor.
 func _add_model_bonnet(hood: Node3D, length_m: float, top_m: float, depth_m: float) -> void:
 	var packed := load(MODEL_BONNET % _style["bonnet_model"]) as PackedScene
 	var model := packed.instantiate() as Node3D
@@ -732,11 +727,6 @@ func _add_bonnet(wheelbase_m: float) -> void:
 		vent.position = TrackSpace.point(length_m * 0.72, side * (width_m / 2.0 + 0.004),
 				-0.2)
 		bonnet.add_child(vent)
-		var number := Art.label(look.number, 70, Color.WHITE, Color.BLACK)
-		number.position = TrackSpace.point(length_m * 0.3, side * (width_m / 2.0 + 0.012),
-				-0.38)
-		number.rotation.y = side * -PI / 2.0
-		bonnet.add_child(number)
 	var nose := Art.instance(Art.rounded_box(Vector3(width_m - 0.04, height_m - 0.1,
 			0.12), 0.14, Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.4))
 	nose.position = TrackSpace.point(length_m + 0.03, 0.0, -height_m / 2.0)

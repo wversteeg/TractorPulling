@@ -559,6 +559,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(-weights.z > bumper_front_m,
 			"the front weights ahead of the bumper (%.2f m, bumper to %.2f m)" % [
 			-weights.z, bumper_front_m])
+	_expect(pulling.find_children("*", "Label3D", true, false).is_empty(),
+			"no race number on a pulling tractor")
 	pulling.free()
 	# A farm tractor rebuilt for pulling (the Supersport classes): its own
 	# farm hood on the pulling frame, the weights out on its rack.
@@ -642,9 +644,6 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(bonnet != null and reach_m > bumper_m - 0.6 and reach_m < bumper_m,
 				"%s's model bonnet, out to the nose: %.2f m, the bumper %.2f m" % [
 				style, reach_m, bumper_m])
-		var hood := pro.find_child("Hood", true, false)
-		_expect(hood != null and hood.find_children("*", "Label3D", true, false).is_empty(),
-				"%s's model bonnet without a race number on its sides" % style)
 	_expect(not pro.flame_showing(), "no flame standing still")
 	pro._show_flame(1.0, 1.0, true)
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
@@ -652,6 +651,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(not pro.flame_showing(), "no flame from a stopped engine")
 	pro.free()
 	_expect(farm.find_child("Helmet", true, false) == null, "no helmet in a farm cab")
+	_expect(farm.find_children("*", "Label3D", true, false).is_empty(),
+			"no race number on a farm tractor")
 	# The Supersport classes ask a full roll cage and no cab: every rebuilt
 	# model has one.
 	for id: String in TractorModels.STYLES:
