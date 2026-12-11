@@ -653,13 +653,14 @@ for the big features; they are repeated at the end for completeness.
 
 ## Models made in Blender
 
-- **More parts from the Blender scripts.** Only the Pro Stock's rear
-  fenders are drawn from a model so far; the three bonnets in
-  `tools/models/bonnets.py` are built but not yet on a tractor, and the
-  other tractors and the sled are still built in code.
+- **More parts from the Blender scripts.** The Pro Stock's rear fenders
+  and bonnets are models so far; the other tractors and the sled are
+  still built in code.
 - **A check that the models match their scripts.** CI does not run the
-  scripts (Blender is large); a check like the diagrams' would catch a
-  `.glb` that no longer matches its script.
+  scripts (Blender is large). A cheap check without Blender: each script
+  writes a hash of its inputs (its own source and the pinned `bpy`) next
+  to its `.glb`, and CI compares it with the script as committed, so a
+  script changed without regenerating its model fails.
 
 ## The venue
 

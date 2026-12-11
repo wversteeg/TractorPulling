@@ -2,7 +2,7 @@
 
 Made for this game by the Blender scripts in `tools/models/` (Blender as a
 Python module, `bpy`, at the version pinned in
-`tools/models/requirements.txt`); our own work, under the repository's
+`tools/models/requirements.txt`, on the Python version noted there); our own work, under the repository's
 licence. Each script writes here the `.blend` (to open in Blender and carry
 on from) and a preview render, and the `.glb` the game loads to
 `app/godot/assets/models/`.
@@ -10,7 +10,7 @@ on from) and a preview render, and the `.glb` the game loads to
 | model | script | in the game |
 |---|---|---|
 | `rear_fender` | `rear_fender.py` | the Pro Stock tractors' rear fenders (`TractorView`, "molded") |
-| `bonnet_modern`, `bonnet_curved`, `bonnet_classic` | `bonnets.py` | not yet |
+| `bonnet_classic`, `bonnet_modern`, `bonnet_curved` | `bonnets.py` | the Pro Stock models' bonnets: the square, the low and the curved one (`TractorView`, `bonnet_model`) |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
 `chrome`, `lamp`), which the game replaces with its own, and empty nodes

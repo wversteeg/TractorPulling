@@ -559,6 +559,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(-weights.z > bumper_front_m,
 			"the front weights ahead of the bumper (%.2f m, bumper to %.2f m)" % [
 			-weights.z, bumper_front_m])
+	_expect(pulling.find_children("*", "Label3D", true, false).is_empty(),
+			"no race number on a pulling tractor")
 	pulling.free()
 	# A farm tractor rebuilt for pulling (the Supersport classes): its own
 	# farm hood on the pulling frame, the weights out on its rack.
@@ -627,19 +629,21 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(square_stack_m > 1.2 and low_stack_m > square_stack_m + 0.5,
 			"the stack well ahead of the cage, further on the low model: %.2f, %.2f m" % [
 			square_stack_m, low_stack_m])
-	_expect(pro.find_child("CurvedNose", true, false) == null, "no curved nose on a square hood")
-	pro.look.style_id = "ps_curved"
-	pro.build(d)
-	_expect(pro.find_child("CurvedNose", true, false) != null, "the modern hood's curved nose")
-	# The molded fenders (the Blender model): one over each rear tire, the
-	# left-hand one mirrored, so each one's inner wall faces the tractor.
-	var molded := pro.find_children("*MoldedFender*", "", true, false)
-	var mirrored := molded.filter(func(f: Node) -> bool:
-			return (f as Node3D).transform.basis.determinant() < 0.0)
-	_expect(molded.size() == 2 and mirrored.size() == 1
-			and (mirrored[0] as Node3D).position.x < 0.0,
-			"the Pro Stock's molded fenders, the left one mirrored: %d, %d" % [
-			molded.size(), mirrored.size()])
+	# Each Pro Stock's bonnet a model made in Blender, filling the hood's
+	# place: its nose as far forward as the hood's, short of the bumper.
+	for style: String in ["ps_square", "ps_low", "ps_curved"]:
+		pro.look.style_id = style
+		pro.build(d)
+		var bonnet := pro.find_child("ModelBonnet", true, false) as Node3D
+		var bumper_m := -(pro.find_child("Bumper", true, false) as Node3D).global_position.z
+		var reach_m := 0.0
+		if bonnet != null:
+			for node: Node in bonnet.find_children("*", "MeshInstance3D", true, false):
+				var mesh := node as MeshInstance3D
+				reach_m = maxf(reach_m, -(mesh.global_transform * mesh.get_aabb()).position.z)
+		_expect(bonnet != null and reach_m > bumper_m - 0.6 and reach_m < bumper_m,
+				"%s's model bonnet, out to the nose: %.2f m, the bumper %.2f m" % [
+				style, reach_m, bumper_m])
 	_expect(not pro.flame_showing(), "no flame standing still")
 	pro._show_flame(1.0, 1.0, true)
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
@@ -647,6 +651,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(not pro.flame_showing(), "no flame from a stopped engine")
 	pro.free()
 	_expect(farm.find_child("Helmet", true, false) == null, "no helmet in a farm cab")
+	_expect(farm.find_children("*", "Label3D", true, false).is_empty(),
+			"no race number on a farm tractor")
 	# The Supersport classes ask a full roll cage and no cab: every rebuilt
 	# model has one.
 	for id: String in TractorModels.STYLES:

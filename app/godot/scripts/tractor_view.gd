@@ -80,9 +80,6 @@ const LOW_SEAT_DROP_M := 0.32
 const HUGE_STACK_RADIUS := 2.2
 const HUGE_STACK_LENGTH := 0.78
 const HUGE_STACK_AHEAD_M := 1.4
-# A "curved" hood's nose: it rounds down to the grille over this share of
-# the hood's depth.
-const CURVED_NOSE_SHARE := 0.6
 # A farm hood's top rounds over this share of its half width.
 const HOOD_TOP_ROUND := 0.35
 # A farm hood starts this far ahead of the rear axle, at the dashboard [m].
@@ -157,6 +154,13 @@ const SHORT_FENDER_WIDER_M := 0.04
 # The molded fender's model and the tire it was built for (radius and
 # width, tools/models/rear_fender.py) [m]: it is scaled to this tractor's.
 const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
+# How far a Pro Stock's stack reaches further down into a model bonnet
+# [m]: the curved and modern ones' tops fall below the flat hood's where
+# the stack stands; on the classic's flat top the extra length is hidden
+# inside the bonnet, so one value serves all three.
+const MODEL_BONNET_STACK_SINK_M := 0.2
+# A model bonnet's file, by its name (tools/models/bonnets.py).
+const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
 const ARC_FENDER_FROM_RAD := 0.25
@@ -568,14 +572,11 @@ func _add_hood(wheelbase_m: float) -> void:
 	hood.rotation.x = -fall_rad
 	# Wider and taller on a bigger rebuilt tractor (sideways and up only).
 	hood.scale = Vector3(_hood_scale * _hood_width, _hood_scale, 1.0)
+	if _style.has("bonnet_model"):
+		_add_model_bonnet(hood, length_m, top_m, depth_m)
+		return
 	var block_height_m := depth_m if shape != "round" else depth_m * 0.55
-	# A curved hood: the body and its top stop short of the nose, which
-	# rounds down to the grille (_add_curved_nose()).
-	# The top's gentle round stands this much over the hood's sides; the
-	# curved nose starts from its crown.
-	var crown_m := HOOD_WIDTH_M / 2.0 * HOOD_TOP_ROUND
-	var nose_m := depth_m * CURVED_NOSE_SHARE + crown_m if shape == "curved" else 0.0
-	var body_m := length_m - nose_m
+	var body_m := length_m
 	var block := Art.box(Vector3(HOOD_WIDTH_M, block_height_m, body_m), look.paint, 0.35)
 	block.material_override = Art.paint(look.paint)
 	# Its bottom where the usual hood's is, over the engine.
@@ -590,8 +591,6 @@ func _add_hood(wheelbase_m: float) -> void:
 	top.position = TrackSpace.point(body_m / 2.0, 0.0,
 			top_m - (0.0 if shape != "round" else HOOD_WIDTH_M * 0.62))
 	hood.add_child(top)
-	if shape == "curved":
-		_add_curved_nose(hood, body_m, nose_m, top_m + crown_m, depth_m + crown_m)
 	for side: float in [-1.0, 1.0]:
 		var stripe := Art.box(Vector3(0.02, 0.06, length_m * 0.8), look.trim)
 		stripe.position = TrackSpace.point(length_m * 0.55, side * (HOOD_WIDTH_M / 2.0 + 0.005),
@@ -602,32 +601,20 @@ func _add_hood(wheelbase_m: float) -> void:
 			louvre.position = TrackSpace.point(length_m - 0.35, side * (HOOD_WIDTH_M / 2.0 + 0.005),
 					top_m - 0.22 - i * 0.05)
 			hood.add_child(louvre)
-		var number := Art.label(look.number, 90, Color.WHITE, Color.BLACK)
-		number.position = TrackSpace.point(length_m * 0.35, side * (HOOD_WIDTH_M / 2.0 + 0.012),
-				top_m - 0.3)
-		number.rotation.y = side * -PI / 2.0
-		hood.add_child(number)
 	# The grille, its bars (chrome on a model that has them) and the lamps.
-	# A curved hood's grille stands under its rounded nose.
-	var grille_top_m := top_m - 0.05 if shape != "curved" else top_m + crown_m - nose_m
-	var grille_height_m := depth_m * 1.1 if shape != "curved" else grille_top_m - (top_m - depth_m * 1.1)
+	var grille_top_m := top_m - 0.05
+	var grille_height_m := depth_m * 1.1
 	var grille := Art.box(Vector3(HOOD_WIDTH_M - 0.06, grille_height_m, 0.04), FRAME, 0.6)
 	grille.position = TrackSpace.point(length_m + 0.01, 0.0, grille_top_m - grille_height_m / 2.0)
 	hood.add_child(grille)
 	var bars := int(grille_height_m / 0.1)
-	var modern := shape == "sloped" or shape == "curved"
+	var modern := shape == "sloped"
 	var bar_colour := CHROME if _style["chrome"] or not modern else IRON
 	for i in bars:
 		var bar := Art.box(Vector3(HOOD_WIDTH_M - 0.1, 0.025, 0.03), bar_colour, 0.25, 0.8)
 		bar.position = TrackSpace.point(length_m + 0.03, 0.0, grille_top_m - 0.03 - i * 0.1)
 		hood.add_child(bar)
-	if _style["grille_lamps"] and shape == "curved":
-		# One lamp strip across the grille's top, under the curve.
-		var across := Art.instance(_box_mesh(Vector3(HOOD_WIDTH_M - 0.12, 0.05, 0.02)),
-				_lamp(LAMP, 1.5))
-		across.position = TrackSpace.point(length_m + 0.05, 0.0, grille_top_m - 0.05)
-		hood.add_child(across)
-	elif _style["grille_lamps"] and shape == "sloped":
+	if _style["grille_lamps"] and shape == "sloped":
 		# Lamp strips across the nose, a modern tractor's.
 		for side: float in [-1.0, 1.0]:
 			var strip := Art.instance(_box_mesh(Vector3(0.2, 0.04, 0.02)), _lamp(LAMP, 1.5))
@@ -648,21 +635,51 @@ func _add_hood(wheelbase_m: float) -> void:
 		hood.add_child(badge)
 
 
-# A curved hood's nose (a Pro Stock's, as on the owner's photo): from the
-# hood's flat top it rounds down over `nose_m` in a quarter round across
-# its width to the upright grille, the body under the round filled in.
-func _add_curved_nose(hood: Node3D, body_m: float, nose_m: float, top_m: float,
-		depth_m: float) -> void:
-	var curve := Art.axle_cylinder(nose_m, HOOD_WIDTH_M, look.paint, 24, 0.35)
-	curve.material_override = Art.paint(look.paint)
-	curve.position = TrackSpace.point(body_m, 0.0, top_m - nose_m)
-	curve.name = "CurvedNose"
-	hood.add_child(curve)
-	var below_m := depth_m - nose_m
-	var under := Art.box(Vector3(HOOD_WIDTH_M, below_m, nose_m), look.paint, 0.35)
-	under.material_override = Art.paint(look.paint)
-	under.position = TrackSpace.point(body_m + nose_m / 2.0, 0.0, top_m - nose_m - below_m / 2.0)
-	hood.add_child(under)
+# A bonnet made in Blender (the model's "bonnet_model"), fitted to the
+# hood's box: from the hood's back to its nose, from the usual hood's
+# bottom up to its top, as wide as the hood (the hood node widens it on a
+# bigger tractor). The model's material slots get the tractor's: its
+# paint, the dark grille, chrome and the lamps. No race number on
+# its sides, as on no tractor.
+func _add_model_bonnet(hood: Node3D, length_m: float, top_m: float, depth_m: float) -> void:
+	var packed := load(MODEL_BONNET % _style["bonnet_model"]) as PackedScene
+	var model := packed.instantiate() as Node3D
+	model.name = "ModelBonnet"
+	var box := AABB()
+	var first := true
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var part := mesh.transform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+		for i in mesh.get_surface_override_material_count():
+			var slot := mesh.mesh.surface_get_material(i)
+			mesh.set_surface_override_material(i, _bonnet_material(
+					slot.resource_name if slot != null else ""))
+	if first or box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
+		push_error("bonnet model %s has no size" % _style["bonnet_model"])
+		model.free()
+		return
+	# The model is x forward, y up, z across (glTF's axes), its back at
+	# x = 0: turned a quarter to run along the track, then scaled to fit.
+	model.rotation.y = PI / 2.0
+	model.scale = Vector3(length_m / box.size.x, depth_m / box.size.y,
+			HOOD_WIDTH_M / box.size.z)
+	model.position = TrackSpace.point(-box.position.x * model.scale.x, 0.0,
+			top_m - depth_m - box.position.y * model.scale.y)
+	hood.add_child(model)
+
+
+# The tractor's material for a model's slot, by the slot's name.
+func _bonnet_material(slot: String) -> Material:
+	match slot:
+		"grille":
+			return Art.material(FRAME, 0.6)
+		"chrome":
+			return Art.material(CHROME, 0.25, 0.8)
+		"lamp":
+			return _lamp(LAMP, 1.5)
+	return Art.paint(look.paint)
 
 
 # The hood's top [m, above the rear axle], `x_m` ahead of the rear axle:
@@ -710,11 +727,6 @@ func _add_bonnet(wheelbase_m: float) -> void:
 		vent.position = TrackSpace.point(length_m * 0.72, side * (width_m / 2.0 + 0.004),
 				-0.2)
 		bonnet.add_child(vent)
-		var number := Art.label(look.number, 70, Color.WHITE, Color.BLACK)
-		number.position = TrackSpace.point(length_m * 0.3, side * (width_m / 2.0 + 0.012),
-				-0.38)
-		number.rotation.y = side * -PI / 2.0
-		bonnet.add_child(number)
 	var nose := Art.instance(Art.rounded_box(Vector3(width_m - 0.04, height_m - 0.1,
 			0.12), 0.14, Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.4))
 	nose.position = TrackSpace.point(length_m + 0.03, 0.0, -height_m / 2.0)
@@ -1472,11 +1484,17 @@ func _add_smoke(wheelbase_m: float) -> void:
 		# the cage, where the model has it.
 		x_m = float(_style.get("stack_ahead", HUGE_STACK_AHEAD_M))
 		base_m = _hood_top_at(x_m)
+		if _style.has("bonnet_model"):
+			# A model bonnet's top falls towards the nose: the pipe reaches
+			# down into it, its top where it would be.
+			base_m -= MODEL_BONNET_STACK_SINK_M
 	var length_m := 1.0 if kind != "tall" else 1.35
 	if kind == "fat":
 		length_m *= FAT_STACK_LENGTH
 	elif kind == "huge":
 		length_m *= HUGE_STACK_LENGTH
+		if _style.has("bonnet_model"):
+			length_m += MODEL_BONNET_STACK_SINK_M
 	var at := Vector3(x_m, 0.18 if kind != "huge" else 0.0, base_m + length_m / 2.0 - 0.05)
 	var places: Array[Vector3] = [at]
 	if kind == "twin":
