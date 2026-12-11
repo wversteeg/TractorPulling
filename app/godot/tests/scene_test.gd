@@ -642,6 +642,9 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(bonnet != null and reach_m > bumper_m - 0.6 and reach_m < bumper_m,
 				"%s's model bonnet, out to the nose: %.2f m, the bumper %.2f m" % [
 				style, reach_m, bumper_m])
+		var hood := pro.find_child("Hood", true, false)
+		_expect(hood != null and hood.find_children("*", "Label3D", true, false).is_empty(),
+				"%s's model bonnet without a race number on its sides" % style)
 	_expect(not pro.flame_showing(), "no flame standing still")
 	pro._show_flame(1.0, 1.0, true)
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")

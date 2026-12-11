@@ -161,9 +161,6 @@ const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
 const MODEL_BONNET_STACK_SINK_M := 0.2
 # A model bonnet's file, by its name (tools/models/bonnets.py).
 const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
-# Where a model bonnet carries the race number: shares of its length from
-# the back and of its height from the bottom.
-const MODEL_BONNET_NUMBER_AT := Vector2(0.3, 0.55)
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
 const ARC_FENDER_FROM_RAD := 0.25
@@ -647,8 +644,8 @@ func _add_hood(wheelbase_m: float) -> void:
 # hood's box: from the hood's back to its nose, from the usual hood's
 # bottom up to its top, as wide as the hood (the hood node widens it on a
 # bigger tractor). The model's material slots get the tractor's: its
-# paint, the dark grille, chrome and the lamps. The race number on its
-# sides, as on the hood built in code.
+# paint, the dark grille, chrome and the lamps. No race number on its
+# sides: the owner wants these bonnets clean.
 func _add_model_bonnet(hood: Node3D, length_m: float, top_m: float, depth_m: float) -> void:
 	var packed := load(MODEL_BONNET % _style["bonnet_model"]) as PackedScene
 	var model := packed.instantiate() as Node3D
@@ -676,34 +673,6 @@ func _add_model_bonnet(hood: Node3D, length_m: float, top_m: float, depth_m: flo
 	model.position = TrackSpace.point(-box.position.x * model.scale.x, 0.0,
 			top_m - depth_m - box.position.y * model.scale.y)
 	hood.add_child(model)
-	# The number on the bonnet's side where it is, not at its widest: the
-	# model's half width there, from its vertices.
-	var half_width_m := _model_half_width(model,
-			box.position.x + box.size.x * MODEL_BONNET_NUMBER_AT.x,
-			box.position.y + box.size.y * MODEL_BONNET_NUMBER_AT.y,
-			box.size.x * 0.1, box.size.y * 0.1) * model.scale.z
-	for side: float in [-1.0, 1.0]:
-		var number := Art.label(look.number, 90, Color.WHITE, Color.BLACK)
-		number.position = TrackSpace.point(length_m * MODEL_BONNET_NUMBER_AT.x,
-				side * (half_width_m + 0.012),
-				top_m - depth_m * (1.0 - MODEL_BONNET_NUMBER_AT.y))
-		number.rotation.y = side * -PI / 2.0
-		hood.add_child(number)
-
-
-# A model's half width across (its z) at `x` along and `y` up, in its own
-# axes: the widest of its vertices within `dx` and `dy` of there.
-static func _model_half_width(model: Node3D, x: float, y: float, dx: float, dy: float) -> float:
-	var widest := 0.0
-	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		for surface in mesh.mesh.get_surface_count():
-			var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
-			for vertex in vertices:
-				var v := mesh.transform * vertex
-				if absf(v.x - x) < dx and absf(v.y - y) < dy:
-					widest = maxf(widest, absf(v.z))
-	return widest
 
 
 # The tractor's material for a model's slot, by the slot's name.
