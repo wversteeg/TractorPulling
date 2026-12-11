@@ -11,6 +11,7 @@ on from) and a preview render, and the `.glb` the game loads to
 |---|---|---|
 | `rear_fender` | `rear_fender.py` | the Pro Stock tractors' rear fenders (`TractorView`, "molded") |
 | `bonnet_classic`, `bonnet_modern`, `bonnet_curved` | `bonnets.py` | the Pro Stock models' bonnets: the square, the low and the curved one (`TractorView`, `bonnet_model`) |
+| `weight_block` | `weight_block.py` | the Pro Stock's front weight block (`TractorView`, nose `block`); the weights on its sides are drawn by the game |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
 `chrome`, `lamp`), which the game replaces with its own, and empty nodes

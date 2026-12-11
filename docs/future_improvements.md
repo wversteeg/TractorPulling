@@ -653,8 +653,8 @@ for the big features; they are repeated at the end for completeness.
 
 ## Models made in Blender
 
-- **More parts from the Blender scripts.** The Pro Stock's rear fenders
-  and bonnets are models so far; the other tractors and the sled are
+- **More parts from the Blender scripts.** The Pro Stock's rear fenders,
+  bonnets and front weight block are models so far; the other tractors and the sled are
   still built in code.
 - **A check that the models match their scripts.** CI does not run the
   scripts (Blender is large). A cheap check without Blender: each script
