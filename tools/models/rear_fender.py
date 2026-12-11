@@ -19,20 +19,26 @@ from mathutils import Vector
 TIRE_RADIUS_M = 0.80
 TIRE_WIDTH_M = 0.75
 # The arc it covers, measured from behind the axle (0 = level behind, 90
-# = straight up, 180 = level ahead) [deg]: 70 % of it behind the top and
-# 30 % ahead, ending high enough at both ends that the tire shows below.
-ARC_FROM_DEG = 20.0
-ARC_TO_DEG = 120.0
-# Its gap over the tire, at the back and at the front end [m].
-GAP_BACK_M = 0.08
-GAP_FRONT_M = 0.06
+# = straight up, 180 = level ahead) [deg]: from just behind the top, where
+# the sled's chain leaves the back open, down to low ahead of the tire.
+ARC_FROM_DEG = 75.0
+ARC_TO_DEG = 168.0
+# Its gap over the tire, at the back and at the front end, where a pulling
+# fender stands off further from the tread that throws the clay [m].
+GAP_BACK_M = 0.06
+GAP_FRONT_M = 0.14
+# The share of the tire's width it covers, from its inner side: at its
+# back end and at its front end, narrowing between, so that the outer
+# tread shows more the further forward.
+COVER_BACK = 0.7
+COVER_FRONT = 0.3
 # Its back end kicks up this much over its last ARC_KICK_DEG [m, deg].
 KICK_M = 0.05
 KICK_DEG = 10.0
-# Across: this much wider than the tire; the crown of its top (how much
-# higher its middle stands than its edges); the outer edge's roll down
-# over the tire's shoulder; the inner edge's wall down to the body [m].
-WIDER_M = 0.06
+# Across: the crown of its top (how much higher its middle stands than its
+# edges); the outer edge's roll down; the inner edge's wall down to the
+# body; how far the inner wall stands inside the tire's inner side [m].
+INNER_PAST_M = 0.03
 CROWN_M = 0.025
 OUTER_ROLL_M = 0.09
 INNER_WALL_M = 0.24
@@ -48,33 +54,39 @@ def smoothstep(t: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
+def fender_section(outer: float, inner: float) -> list:
+    """The cross-section as (across, down from the arc) points [m], from
+    the outer edge to the inner: rolled down at the outer edge, a crowned
+    top, then the wall straight down to the body."""
+    section = []
+    roll = CROSS_SEGMENTS // 4
+    for j in range(roll + 1):
+        a = (1.0 - j / roll) * math.pi / 2.0
+        section.append((outer + OUTER_ROLL_M * (1.0 - math.cos(a)) * 0.6,
+                        OUTER_ROLL_M * math.sin(a)))
+    top = CROSS_SEGMENTS - roll
+    start = section[-1][0]
+    for j in range(1, top + 1):
+        u = j / top
+        section.append((start + (inner - start) * u, -CROWN_M * math.sin(math.pi * u)))
+    for k in range(1, 4):
+        section.append((inner, INNER_WALL_M * k / 3.0))
+    return section
+
+
 def fender_mesh() -> bpy.types.Object:
     """A sheet swept along the arc. Its cross-section, from the outer edge
     (-y) to the inner (+y, the tractor's middle for the right-hand fender;
     the game mirrors it for the left): rolled down over the tire's
     shoulder, a crowned top, then a wall straight down to the body."""
-    width = TIRE_WIDTH_M + WIDER_M
-    # The section as (across, down from the arc) points [m].
-    section = []
-    roll = CROSS_SEGMENTS // 4
-    for j in range(roll + 1):
-        # The outer roll: a quarter circle down from the top's outer edge.
-        a = (1.0 - j / roll) * math.pi / 2.0
-        section.append((-width / 2.0 + OUTER_ROLL_M * (1.0 - math.cos(a)) * 0.6,
-                        OUTER_ROLL_M * math.sin(a)))
-    top = CROSS_SEGMENTS - roll
-    x0 = section[-1][0]
-    for j in range(1, top + 1):
-        u = j / top
-        y = x0 + (width / 2.0 - x0) * u
-        section.append((y, -CROWN_M * math.sin(math.pi * u)))
-    for k in range(1, 4):
-        section.append((width / 2.0, INNER_WALL_M * k / 3.0))
     mesh = bpy.data.meshes.new("rear_fender")
     bm = bmesh.new()
     rows = []
+    inner = TIRE_WIDTH_M / 2.0 + INNER_PAST_M
     for i in range(ARC_SEGMENTS + 1):
         f = i / ARC_SEGMENTS
+        width = TIRE_WIDTH_M * (COVER_BACK + (COVER_FRONT - COVER_BACK) * f) + INNER_PAST_M
+        section = fender_section(inner - width, inner)
         deg = ARC_FROM_DEG + (ARC_TO_DEG - ARC_FROM_DEG) * f
         a = math.radians(deg)
         radius = TIRE_RADIUS_M + GAP_BACK_M + (GAP_FRONT_M - GAP_BACK_M) * smoothstep(f)
