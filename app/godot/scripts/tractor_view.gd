@@ -212,8 +212,6 @@ const BOX_HEIGHT_M := 0.42
 const BOX_DEPTH_M := 0.38
 # How far the box's middle sits above the frame's end, a share of its height.
 const BOX_RISE := 0.3
-# The lamp in a weight block's front (a Pro Stock's nose) [m].
-const NOSE_LAMP_RADIUS_M := 0.09
 # A front weight's thickness and the step from one to the next [m].
 const PLATE_THICK_M := 0.045
 const PLATE_PITCH_M := 0.05
@@ -785,8 +783,8 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 		# on the frame's end.
 		# A Pro Stock's weight block ("block"): the Blender model (a box in
 		# the body's paint, a stainless front plate with its handle) fitted
-		# to the box's size, a lamp above it; its weights hang on its sides
-		# (_show_weights()).
+		# to the box's size, no lamp (as on the owner's photos); its weights
+		# hang on its sides (_show_weights()).
 		var block: bool = _style["nose"] == "block"
 		var size := Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
 				BOX_HEIGHT_M * _body_scale, BOX_DEPTH_M)
@@ -795,14 +793,6 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 		else:
 			bumper = Art.instance(Art.rounded_box(size, 0.04, Vector3.AXIS_Z),
 					Art.paint(look.trim))
-		if block:
-			var lamp := Art.instance(Art.cylinder_mesh(NOSE_LAMP_RADIUS_M, NOSE_LAMP_RADIUS_M,
-					0.05, 16), _lamp(LAMP, 2.0))
-			lamp.name = "NoseLamp"
-			lamp.rotation.x = PI / 2.0
-			lamp.position = TrackSpace.point(to_m + BOX_DEPTH_M / 2.0 + 0.02, 0.0,
-					z_m + BOX_HEIGHT_M * _body_scale * (BOX_RISE + 0.15))
-			_body.add_child(lamp)
 		bumper.position = TrackSpace.point(to_m, 0.0, z_m + BOX_HEIGHT_M * _body_scale * BOX_RISE)
 		for row in (0 if block else 2):
 			var slot := Art.box(Vector3(BONNET_WIDTH_M * _body_scale * 0.7, 0.04, 0.02),
