@@ -631,6 +631,15 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	pro.look.style_id = "ps_curved"
 	pro.build(d)
 	_expect(pro.find_child("CurvedNose", true, false) != null, "the modern hood's curved nose")
+	# The molded fenders (the Blender model): one over each rear tire, the
+	# left-hand one mirrored, so each one's inner wall faces the tractor.
+	var molded := pro.find_children("*MoldedFender*", "", true, false)
+	var mirrored := molded.filter(func(f: Node) -> bool:
+			return (f as Node3D).transform.basis.determinant() < 0.0)
+	_expect(molded.size() == 2 and mirrored.size() == 1
+			and (mirrored[0] as Node3D).position.x < 0.0,
+			"the Pro Stock's molded fenders, the left one mirrored: %d, %d" % [
+			molded.size(), mirrored.size()])
 	_expect(not pro.flame_showing(), "no flame standing still")
 	pro._show_flame(1.0, 1.0, true)
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")

@@ -651,6 +651,16 @@ for the big features; they are repeated at the end for completeness.
   times a second, to keep a phone's frame. If that still costs too much on
   a phone it could drop lower, or show a still frame between redraws.
 
+## Models made in Blender
+
+- **More parts from the Blender scripts.** Only the Pro Stock's rear
+  fenders are drawn from a model so far; the three bonnets in
+  `tools/models/bonnets.py` are built but not yet on a tractor, and the
+  other tractors and the sled are still built in code.
+- **A check that the models match their scripts.** CI does not run the
+  scripts (Blender is large); a check like the diagrams' would catch a
+  `.glb` that no longer matches its script.
+
 ## The venue
 
 - **A replay on the big screen.** After a run the screen shows the day's

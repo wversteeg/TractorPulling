@@ -32,7 +32,9 @@
 # - fenders: "round" (an arc of panels), "flat" (a flat top over the wheel,
 #   a modern tractor's), "wide" (an arc wider than the tire) or "short" (a
 #   pulling tractor's small arc over the top of the tire, barely wider
-#   than it); the Standard class's farm tractors keep their full fenders;
+#   than it) or "molded" (Pro Stock's: the Blender model
+#   assets/models/rear_fender.glb, made by tools/models/rear_fender.py);
+#   the Standard class's farm tractors keep their full fenders;
 # - beacon, roof_lamps, grille_lamps, chrome: extras.
 # Optional, for tractors built for pulling (Pro Stock's), each its usual
 # value when left out:
@@ -123,19 +125,19 @@ const STYLES := {
 	"ps_square": {"body": REBUILT, "hood": "square", "hood_height": 0.84, "hood_reach": 0.8,
 			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "black",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge",
-			"stack_ahead": 1.4, "fenders": "short",
+			"stack_ahead": 1.4, "fenders": "molded",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
 			"chrome": true},
 	"ps_low": {"body": REBUILT, "hood": "square", "hood_height": 0.74, "hood_reach": 0.85,
 			"hood_width": 1.3, "seat": "low", "cab": "cell", "cell": "chrome",
 			"cab_height": 0.96, "roof": "flat", "stack": "huge",
-			"stack_ahead": 2.1, "fenders": "short",
+			"stack_ahead": 2.1, "fenders": "molded",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
 			"chrome": true},
 	"ps_curved": {"body": REBUILT, "hood": "curved", "hood_height": 0.86, "hood_reach": 0.8,
 			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "paint",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge",
-			"stack_ahead": 1.6, "fenders": "short",
+			"stack_ahead": 1.6, "fenders": "molded",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": true,
 			"chrome": false},
 }

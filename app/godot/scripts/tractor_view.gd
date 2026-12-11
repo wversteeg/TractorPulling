@@ -154,6 +154,11 @@ const SHORT_FENDER_FROM_RAD := 0.85
 const SHORT_FENDER_TO_RAD := 2.15
 const SHORT_FENDER_GAP_M := 0.07
 const SHORT_FENDER_WIDER_M := 0.04
+# The molded fender's model and the tire it was built for (radius and
+# width, tools/models/rear_fender.py) [m]: it is scaled to this tractor's.
+const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
+const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
+const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
 const ARC_FENDER_FROM_RAD := 0.25
 const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
@@ -1217,6 +1222,9 @@ func _flat_slope_rad(flat_m: float, end_m: float, end: float) -> float:
 # each end).
 func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void:
 	var kind: String = _style["fenders"]
+	if kind == "molded":
+		_add_molded_fenders(rear_track_m, rear_width_m)
+		return
 	var short := kind == "short"
 	var radius_m := _rear_radius_m + (SHORT_FENDER_GAP_M if short else 0.12)
 	var width_m := rear_width_m + (0.1 if kind == "round" or kind == "flat"
@@ -1283,6 +1291,26 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 			lamp.rotation = Vector3(PI / 2.0, 0.0, 0.0)
 			lamp.position = TrackSpace.point(radius_m * 0.55, y_m, radius_m * 0.86 + 0.06)
 			_body.add_child(lamp)
+
+
+# The molded fenders: the model over each rear tire, its axle socket on the
+# axle, scaled to the tire and painted the body's colour. The model is
+# built x forward, y up, z across (glTF's axes): turned a quarter about the
+# vertical it runs along the track (TrackSpace's x is Godot's -z). It is
+# the right-hand fender, its inner wall to the left: mirrored on the left.
+func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
+	var packed := load(MOLDED_FENDER) as PackedScene
+	var radius := _rear_radius_m / MOLDED_FENDER_TIRE_RADIUS_M
+	var across := rear_width_m / MOLDED_FENDER_TIRE_WIDTH_M
+	for side: float in [-1.0, 1.0]:
+		var fender := packed.instantiate() as Node3D
+		fender.name = "MoldedFenderLeft" if side > 0.0 else "MoldedFenderRight"
+		fender.rotation.y = PI / 2.0
+		fender.scale = Vector3(radius, radius, -side * across)
+		fender.position = TrackSpace.point(0.0, side * rear_track_m / 2.0, 0.0)
+		for mesh: Node in fender.find_children("*", "MeshInstance3D", true, false):
+			(mesh as MeshInstance3D).material_override = Art.paint(look.paint)
+		_body.add_child(fender)
 
 
 # The drawbar out to the hitch, and the wheelie bar behind the tractor.
