@@ -170,20 +170,27 @@ const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 # A tire model by its tread, or "front" (tools/models/tires.py).
 const MODEL_TIRE := "res://assets/models/tire_%s.glb"
 # A Pro Stock's front weight block (tools/models/weight_block.py).
+# The plate behind a Pro Stock's seat (tools/models/rear_plate.py).
+const REAR_PLATE := "res://assets/models/rear_plate.glb"
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
-# The plate behind a Pro Stock's seat (_add_rear_shield()): brushed steel,
-# where it stands (behind the rear axle), its thickness, its clearance from
-# the tires; its bottom below the axle (above the drawbar and the wheelie
-# bar's rails, which pass under it) and its top (the molded fenders'),
-# shares of the rear tire's radius [m].
-const SHIELD := Color(0.62, 0.63, 0.65)
-const SHIELD_AT_M := -0.36
-const SHIELD_THICK_M := 0.012
-const SHIELD_CLEAR_OF_TIRE_M := 0.04
+# The plate behind a Pro Stock's seat (_add_rear_shield()), in the paint
+# or black (the model's "shield"; tools/models/rear_plate.py): behind the
+# cage's back hoop, covering it, its top under the molded fenders, which
+# reach back over it; its clearance from the tires, and its bottom below the
+# axle (above the drawbar and the wheelie bar's rails, which pass under
+# it), a share of the rear tire's radius [m].
+const SHIELD_BEHIND_CAGE_M := 0.06
+# Its depth (the model's flanges, bent forward) and how far its top reaches
+# up into the fender's back end, hidden by it [m].
+const SHIELD_DEPTH_M := 0.07
+const SHIELD_INTO_FENDER_M := 0.01
+const SHIELD_CLEAR_OF_TIRE_M := 0.02
 const SHIELD_BELOW_AXLE := 0.2
-const SHIELD_UP_TO_FENDER := 1.12
+# The molded fender's underside at its back end, over the tire it was made
+# for (tools/models/rear_fender.py: TIRE_RADIUS_M + GAP_BACK_M) [m].
+const MOLDED_FENDER_BACK_RADIUS_M := 0.86
 const ARC_FENDER_FROM_RAD := 0.25
 const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
@@ -711,6 +718,9 @@ func _model_material(slot: String) -> Material:
 			return _lamp(LAMP, 1.5)
 		"rubber":
 			return Art.material(TIRE, 0.9)
+		"shield":
+			return Art.paint(look.paint) if _style.get("shield", "black") == "paint" \
+					else Art.material(FRAME, 0.45, 0.3)
 	return Art.paint(look.paint)
 
 
@@ -1370,17 +1380,19 @@ func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
 		_body.add_child(fender)
 
 
-# The metal plate behind a Pro Stock's seat: across between the rear
-# tires, from below the axle up to the molded fenders' tops, shielding the
-# driver from the driveline and the tires.
+# The plate behind a Pro Stock's seat: across between the rear tires, from
+# below the axle up under the molded fenders, which overlap it, covering
+# the cage's back hoop, shielding the driver from the driveline and tires.
 func _add_rear_shield(rear_track_m: float, rear_width_m: float) -> void:
 	var width_m := rear_track_m - rear_width_m - 2.0 * SHIELD_CLEAR_OF_TIRE_M
+	var back_m := CELL_HOOPS_M[0] - ROLL_BAR_TUBE_M - SHIELD_BEHIND_CAGE_M
 	var bottom_m := -_rear_radius_m * SHIELD_BELOW_AXLE
-	var top_m := _rear_radius_m * SHIELD_UP_TO_FENDER
-	var shield := Art.instance(Art.rounded_box(Vector3(width_m, top_m - bottom_m,
-			SHIELD_THICK_M), 0.01, Vector3.AXIS_Z), Art.material(SHIELD, 0.35, 0.8))
+	var under_fender_m := _rear_radius_m * MOLDED_FENDER_BACK_RADIUS_M / MOLDED_FENDER_TIRE_RADIUS_M
+	var top_m := sqrt(maxf(under_fender_m * under_fender_m - back_m * back_m, 0.0)) \
+			+ SHIELD_INTO_FENDER_M
+	var shield := _fitted_model(REAR_PLATE, SHIELD_DEPTH_M, width_m, top_m - bottom_m)
 	shield.name = "RearShield"
-	shield.position = TrackSpace.point(SHIELD_AT_M, 0.0, (top_m + bottom_m) / 2.0)
+	shield.position = TrackSpace.point(back_m + SHIELD_DEPTH_M / 2.0, 0.0, (top_m + bottom_m) / 2.0)
 	_body.add_child(shield)
 
 

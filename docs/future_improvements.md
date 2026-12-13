@@ -654,7 +654,7 @@ for the big features; they are repeated at the end for completeness.
 ## Models made in Blender
 
 - **More parts from the Blender scripts.** The Pro Stock's rear fenders,
-  bonnets and front weight block and every tractor's tires are models so
+  bonnets, front weight block and the plate behind its seat, and every tractor's tires, are models so
   far; the rest of the tractors and the sled (its wheels too) are still
   built in code.
 - **Fewer triangles for the tires.** A rear tire model is several

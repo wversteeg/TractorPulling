@@ -12,6 +12,7 @@ on from) and a preview render, and the `.glb` the game loads to
 | `rear_fender` | `rear_fender.py` | the Pro Stock tractors' rear fenders (`TractorView`, "molded") |
 | `bonnet_classic`, `bonnet_modern`, `bonnet_curved` | `bonnets.py` | the Pro Stock models' bonnets: the square, the low and the curved one (`TractorView`, `bonnet_model`) |
 | `tire_farm`, `tire_cut`, `tire_puller`, `tire_radial`, `tire_front` | `tires.py` | every tractor's tires: the rear tire with the tread as fitted (`rear_tire_tread`), the ribbed front tire (`TractorView`, scaled to each tire; the rims are drawn by the game). Each rear tire's lugs per half are in its `lugs` custom property (glTF extras) |
+| `rear_plate` | `rear_plate.py` | the plate behind a Pro Stock's seat, under the molded fenders (`TractorView`, model's `shield`: its `shield` slot black or the paint) |
 | `weight_block` | `weight_block.py` | the Pro Stock's front weight block (`TractorView`, nose `block`); the weights on its sides are drawn by the game |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
