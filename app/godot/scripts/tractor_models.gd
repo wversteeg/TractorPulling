@@ -46,6 +46,8 @@
 # - hood_width: the hood this much wider (1.0);
 # - seat: "low", the driver set down between the rear wheels, the cage
 #   from there; usual otherwise;
+# - rear_end: "model", the wheelie bar and hitch tower made in Blender
+#   (tools/models/rear_end.py); built in code otherwise;
 # - stack "huge": one big pipe out of the hood ahead of the cage;
 #   stack_ahead: how far ahead of the rear axle it stands [m] (1.4);
 # - nose "block": a weight block (the Blender model), its weights on its sides.
@@ -129,19 +131,19 @@ const STYLES := {
 	"ps_square": {"body": REBUILT, "bonnet_model": "classic", "hood": "square", "hood_height": 0.84, "hood_reach": 0.8,
 			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "black",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge",
-			"stack_ahead": 1.4, "fenders": "molded", "shield": "black",
+			"stack_ahead": 1.4, "fenders": "molded", "rear_end": "model", "shield": "black",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
 			"chrome": true},
 	"ps_low": {"body": REBUILT, "bonnet_model": "modern", "hood": "square", "hood_height": 0.74, "hood_reach": 0.85,
 			"hood_width": 1.3, "seat": "low", "cab": "cell", "cell": "chrome",
 			"cab_height": 0.96, "roof": "flat", "stack": "huge",
-			"stack_ahead": 2.1, "fenders": "molded", "shield": "paint",
+			"stack_ahead": 2.1, "fenders": "molded", "rear_end": "model", "shield": "paint",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
 			"chrome": true},
 	"ps_curved": {"body": REBUILT, "bonnet_model": "curved", "hood": "square", "hood_height": 0.86, "hood_reach": 0.8,
 			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "paint",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge",
-			"stack_ahead": 1.6, "fenders": "molded", "shield": "paint",
+			"stack_ahead": 1.6, "fenders": "molded", "rear_end": "model", "shield": "paint",
 			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": true,
 			"chrome": false},
 }

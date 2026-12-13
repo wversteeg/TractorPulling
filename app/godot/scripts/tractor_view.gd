@@ -216,6 +216,8 @@ const WHEELIE_BAR_WHEEL_M := 0.08
 const HITCH_FRONT_M := -0.19
 const HITCH_WIDTH_M := 0.17
 const HITCH_BELOW_M := 0.075
+# How far the hook reaches back past the hitch point [m].
+const HITCH_HOOK_PAST_M := 0.02
 const ARC_FENDER_FROM_RAD := 0.25
 const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
@@ -1454,7 +1456,7 @@ func _add_hitch_and_bar(d: Dictionary, axle_height_m: float, rear_track_m: float
 	var hitch_z_m := float(d["hitch_height_m"]) - axle_height_m
 	_hitch.position = TrackSpace.point(-behind_m, 0.0, hitch_z_m)
 	_body.add_child(_hitch)
-	if _style.get("fenders", "") == "molded":
+	if _style.get("rear_end", "") == "model":
 		_add_model_rear_end(d, behind_m, hitch_z_m, axle_height_m)
 		return
 	var drawbar := Art.box(Vector3(0.12, 0.06, behind_m + 0.2), IRON, 0.4, 0.5)
@@ -1498,7 +1500,7 @@ func _add_model_rear_end(d: Dictionary, behind_m: float, hitch_z_m: float,
 	bar.position = TrackSpace.point((REAR_END_FRONT_M + back_m) / 2.0, 0.0,
 			(REAR_END_TOP_M + bottom_m) / 2.0)
 	_body.add_child(bar)
-	var hook_back_m := -behind_m - HITCH_WIDTH_M / 8.0
+	var hook_back_m := -behind_m - HITCH_HOOK_PAST_M
 	var foot_m := hitch_z_m - HITCH_BELOW_M
 	var hitch := _fitted_model(MODEL_HITCH, HITCH_FRONT_M - hook_back_m, HITCH_WIDTH_M,
 			REAR_END_TOP_M - foot_m)

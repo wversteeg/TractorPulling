@@ -673,10 +673,14 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		var part := mesh.global_transform * mesh.get_aabb()
 		cell_box = part if i == 0 else cell_box.merge(part)
 	var tire_inside_m := float(d["rear_track_m"]) / 2.0 - float(d["rear_tire_width_m"]) / 2.0
-	_expect(cell_box.size.x / 2.0 > TractorView.CELL_HALF_WIDTH_M
+	var tire_w_m := float(d["rear_tire_width_m"])
+	var widened_m := tire_inside_m - TractorView.MOLDED_FENDER_INSIDE_TIRE_M * tire_w_m \
+			/ TractorView.MOLDED_FENDER_TIRE_WIDTH_M - TractorView.CELL_CLEAR_OF_FENDER_M
+	_expect(widened_m > TractorView.CELL_HALF_WIDTH_M + 0.01
+			and cell_box.size.x / 2.0 > widened_m + TractorView.ROLL_BAR_TUBE_M / 2.0 - 0.005
 			and cell_box.end.x - pro.global_position.x < tire_inside_m,
-			"the Pro Stock's cage wide between the tires: %.2f m, the tires' inside %.2f m" % [
-			cell_box.size.x / 2.0, tire_inside_m])
+			"the Pro Stock's cage widened to %.2f m between the tires: %.2f m, their inside %.2f m" % [
+			widened_m, cell_box.size.x / 2.0, tire_inside_m])
 	for part_name: String in ["WheelieBar", "HitchTower"]:
 		var part := pro.find_child(part_name, true, false) as Node3D
 		_expect(part != null and part.find_children("*", "MeshInstance3D", true, false).size() > 0
