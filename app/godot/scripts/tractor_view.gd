@@ -161,8 +161,9 @@ const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
 const MODEL_BONNET_STACK_SINK_M := 0.2
 # A model bonnet's file, by its name (tools/models/bonnets.py).
 const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
-# A Pro Stock's front weight block (tools/models/weight_block.py).
+# A tire model by its tread, or "front" (tools/models/tires.py).
 const MODEL_TIRE := "res://assets/models/tire_%s.glb"
+# A Pro Stock's front weight block (tools/models/weight_block.py).
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75

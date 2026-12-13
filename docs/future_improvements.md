@@ -657,10 +657,11 @@ for the big features; they are repeated at the end for completeness.
   bonnets and front weight block and every tractor's tires are models so
   far; the rest of the tractors and the sled (its wheels too) are still
   built in code.
-- **Fewer triangles for the tires far away.** Each tire model is a few
-  thousand triangles; a lower-detail version (Godot's automatic LOD on
-  import, or a second model) could stand in for the parked rivals' if the
-  frame time on a phone asks for it.
+- **Fewer triangles for the tires.** A rear tire model is several
+  thousand triangles (Godot's import already makes lower-detail versions
+  for far away). Measure the frame time on a phone first; if the tires
+  weigh, cut the base mesh in `tools/models/tires.py` (fewer segments or
+  lug stations).
 - **A check that the models match their scripts.** CI does not run the
   scripts (Blender is large). A cheap check without Blender: each script
   writes a hash of its inputs (its own source and the pinned `bpy`) next

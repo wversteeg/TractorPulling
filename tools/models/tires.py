@@ -26,7 +26,12 @@ from bonnets import material
 
 REF_RADIUS_M = 0.8
 REF_WIDTH_M = 0.75
+# Around the tire, and over the crown and shoulder (a rear tire's; the
+# front's ribbed crown needs more points but fewer around).
 SEGMENTS = 72
+PROFILE_STEPS = 10
+FRONT_SEGMENTS = 48
+FRONT_PROFILE_STEPS = 24
 # The bead, where the rim takes over, and its sidewall's place there,
 # shares of the radius and the width.
 BEAD_RADIUS = 0.58
@@ -63,14 +68,13 @@ def rubber() -> bpy.types.Material:
     return material("rubber", (0.025, 0.025, 0.025), 0.9)
 
 
-def half_profile(crown_m: float, square: float, grooves=()) -> list:
+def half_profile(crown_m: float, square: float, steps: int, grooves=()) -> list:
     """The carcass's right half (y >= 0) as (y, r) points from the crown's
     middle over the shoulder and down the sidewall to the bead."""
     half_w = REF_WIDTH_M / 2.0
     bead_r = REF_RADIUS_M * BEAD_RADIUS
     mid_r = bead_r + 0.5 * (crown_m - bead_r)
     points = []
-    steps = 20
     for k in range(steps + 1):
         a = math.pi / 2.0 * (1.0 - k / steps)
         y = half_w * math.cos(a) ** (2.0 / square)
@@ -84,16 +88,16 @@ def half_profile(crown_m: float, square: float, grooves=()) -> list:
     return points
 
 
-def carcass(right: list) -> bpy.types.Object:
+def carcass(right: list, segments: int) -> bpy.types.Object:
     left = [(-y, r) for (y, r) in reversed(right[1:])]
     loop = left + right  # bead to bead over the top; the last edge closes it
     bm = bmesh.new()
     rings = []
-    for i in range(SEGMENTS):
-        phi = 2.0 * math.pi * i / SEGMENTS
+    for i in range(segments):
+        phi = 2.0 * math.pi * i / segments
         rings.append([bm.verts.new((r * math.sin(phi), y, r * math.cos(phi))) for (y, r) in loop])
-    for i in range(SEGMENTS):
-        a, b = rings[i], rings[(i + 1) % SEGMENTS]
+    for i in range(segments):
+        a, b = rings[i], rings[(i + 1) % segments]
         for j in range(len(loop)):
             k = (j + 1) % len(loop)
             bm.faces.new((a[j], a[k], b[k], b[j]))
@@ -169,15 +173,16 @@ def to_object(name: str, bm: bmesh.types.BMesh, smooth: bool = True) -> bpy.type
 
 def rear(tread: dict) -> bpy.types.Object:
     crown = REF_RADIUS_M - tread["height_m"]
-    right = half_profile(crown, tread["square"])
-    tire = carcass(right)
+    right = half_profile(crown, tread["square"], PROFILE_STEPS)
+    tire = carcass(right, SEGMENTS)
     lugs(right, tread, crown).parent = tire
     tire["lugs"] = tread["lugs"]
     return tire
 
 
 def front() -> bpy.types.Object:
-    return carcass(half_profile(REF_RADIUS_M, FRONT_SQUARE, FRONT_GROOVES))
+    return carcass(half_profile(REF_RADIUS_M, FRONT_SQUARE, FRONT_PROFILE_STEPS, FRONT_GROOVES),
+                   FRONT_SEGMENTS)
 
 
 def preview(path: str) -> None:
