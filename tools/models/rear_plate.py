@@ -9,7 +9,8 @@ Run from the repository root: python tools/models/rear_plate.py
 Sizes in metres for a nominal plate (the game fits it to the gap between
 the tires and to the fenders' height); x forward, y left, z up from its
 bottom, its back face at x = 0. Material slots: shield (the game paints it
-black or in the tractor's paint) and chrome (the bolts).
+black or in the tractor's paint), chrome (the bolts, the badge's frame)
+and grille (the badge's face).
 """
 import math
 import os
@@ -33,6 +34,9 @@ ARCH_HEIGHT_M = 0.2
 # A stiffening fold across it, pressed forward, at this share of its height.
 FOLD_AT = 0.38
 FOLD_M = 0.03
+# A small badge on its back: its height as a share of the plate's, its size [m].
+BADGE_AT = 0.62
+BADGE_M = (0.16, 0.08)
 # Bolts along its sides and its top [m].
 BOLT_RADIUS_M = 0.013
 SIDE_BOLTS = 6
@@ -110,6 +114,10 @@ def build() -> None:
     box("fold", (SHEET_M + FOLD_M / 2.0, 0.0, HEIGHT_M * FOLD_AT),
         (FOLD_M, WIDTH_M - 2.0 * FLANGE_M, 0.05), shield())
     chrome = material("chrome", (0.9, 0.9, 0.92), 0.15, metallic=1.0)
+    # A small plate on its back, as the photo's sticker: its frame and face.
+    box("badge", (-0.004, 0.0, HEIGHT_M * BADGE_AT), (0.006, BADGE_M[0], BADGE_M[1]), chrome)
+    box("badge_face", (-0.008, 0.0, HEIGHT_M * BADGE_AT),
+        (0.004, BADGE_M[0] - 0.02, BADGE_M[1] - 0.02), material("grille", (0.03, 0.03, 0.03), 0.6))
     inset = 0.035
     for side in (-1.0, 1.0):
         for k in range(SIDE_BOLTS):

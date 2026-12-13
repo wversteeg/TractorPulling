@@ -663,6 +663,29 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 					pro.global_position.z - shield_box.end.z),
 			"the plate behind the Pro Stock's seat: between the tires, up under the fenders, "
 			+ "behind the cage: %s" % shield_box)
+	# Its cage wide, out to the fenders' inner decks, and clear of the
+	# tires; its wheelie bar and hitch tower the models, reaching back.
+	var cell := pro.find_child("Cell", true, false)
+	var cell_box := AABB()
+	var cell_meshes := [] if cell == null else cell.find_children("*", "MeshInstance3D", true, false)
+	for i in cell_meshes.size():
+		var mesh := cell_meshes[i] as MeshInstance3D
+		var part := mesh.global_transform * mesh.get_aabb()
+		cell_box = part if i == 0 else cell_box.merge(part)
+	var tire_inside_m := float(d["rear_track_m"]) / 2.0 - float(d["rear_tire_width_m"]) / 2.0
+	var tire_w_m := float(d["rear_tire_width_m"])
+	var widened_m := tire_inside_m - TractorView.MOLDED_FENDER_INSIDE_TIRE_M * tire_w_m \
+			/ TractorView.MOLDED_FENDER_TIRE_WIDTH_M - TractorView.CELL_CLEAR_OF_FENDER_M
+	_expect(widened_m > TractorView.CELL_HALF_WIDTH_M + 0.01
+			and cell_box.size.x / 2.0 > widened_m + TractorView.ROLL_BAR_TUBE_M / 2.0 - 0.005
+			and cell_box.end.x - pro.global_position.x < tire_inside_m,
+			"the Pro Stock's cage widened to %.2f m between the tires: %.2f m, their inside %.2f m" % [
+			widened_m, cell_box.size.x / 2.0, tire_inside_m])
+	for part_name: String in ["WheelieBar", "HitchTower"]:
+		var part := pro.find_child(part_name, true, false) as Node3D
+		_expect(part != null and part.find_children("*", "MeshInstance3D", true, false).size() > 0
+				and part.global_position.z > pro.global_position.z,
+				"the Pro Stock's %s, the model, behind the axle" % part_name)
 	# Its weights hang on the block's sides, both of them, its front clear.
 	var side_plates := pro.front_weights_node().get_children().filter(
 			func(p: Node) -> bool: return not p.is_queued_for_deletion())
