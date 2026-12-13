@@ -161,6 +161,8 @@ const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
 const MODEL_BONNET_STACK_SINK_M := 0.2
 # A model bonnet's file, by its name (tools/models/bonnets.py).
 const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
+# A tire model by its tread, or "front" (tools/models/tires.py).
+const MODEL_TIRE := "res://assets/models/tire_%s.glb"
 # A Pro Stock's front weight block (tools/models/weight_block.py).
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
@@ -195,16 +197,7 @@ const NEEDLE := Color(0.9, 0.2, 0.1)
 # pulling, lower; a puller tire's many low, sharp bars meeting in the
 # middle as a V; a radial cut down until it is nearly smooth, its bars
 # barely standing off the carcass.
-const TREADS := {
-	"farm": {"lugs": 20, "height_m": 0.08, "thick_m": 0.11, "length": 0.46, "turn_rad": 0.62,
-			"from_middle": 0.05},
-	"cut": {"lugs": 23, "height_m": 0.06, "thick_m": 0.085, "length": 0.56, "turn_rad": 0.5,
-			"from_middle": 0.0},
-	"puller": {"lugs": 46, "height_m": 0.035, "thick_m": 0.045, "length": 0.54,
-			"turn_rad": 0.42, "from_middle": 0.0},
-	"radial": {"lugs": 64, "height_m": 0.012, "thick_m": 0.03, "length": 0.5,
-			"turn_rad": 0.35, "from_middle": 0.0},
-}
+const TREADS: Array[String] = ["farm", "cut", "puller", "radial"]
 # A big painted weight box on the front (a model's "box" nose): its size
 # beside the bonnet's width, its height and depth [m].
 const BOX_WIDER_M := 0.16
@@ -353,7 +346,7 @@ var _weight_box := false
 # A Pro Stock's weight block (nose "block"), the model, its weights on its sides.
 var _weight_block := false
 # The rear tires' tread drawn (TREADS).
-var _tread: Dictionary = TREADS["cut"]
+var _tread := "cut"
 var _rear_radius_m := 1.0
 var _front_radius_m := 0.5
 var _rated_rad_s := 230.0
@@ -463,7 +456,9 @@ func _build_body(d: Dictionary) -> void:
 	_rear_radius_m = d["rear_tire_radius_m"]
 	_front_radius_m = d["front_tire_radius_m"]
 	var rear_width_m: float = d["rear_tire_width_m"]
-	_tread = TREADS.get(String(d.get("rear_tire_tread", "cut")), TREADS["cut"])
+	_tread = String(d.get("rear_tire_tread", "cut"))
+	if not _tread in TREADS:
+		_tread = "cut"
 	var front_width_m: float = d["front_tire_width_m"]
 
 	# The model: without one, a tractor behind a roll bar is a pulling
@@ -697,6 +692,8 @@ func _model_material(slot: String) -> Material:
 			return Art.material(CHROME, 0.25, 0.8)
 		"lamp":
 			return _lamp(LAMP, 1.5)
+		"rubber":
+			return Art.material(TIRE, 0.9)
 	return Art.paint(look.paint)
 
 
@@ -1379,9 +1376,12 @@ func _add_hitch_and_bar(d: Dictionary, axle_height_m: float, rear_track_m: float
 func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) -> void:
 	spin.position = TrackSpace.point(0.0, side_m, 0.0)
 	_body.add_child(spin)
-	var lug_height_m: float = _tread["height_m"]
-	var carcass_m := _rear_radius_m - lug_height_m
-	Art.tire(spin, carcass_m, width_m, TIRE)
+	# The tire, a model made in Blender (tools/models/tires.py) with the
+	# tread as fitted (TREADS), fitted to its size.
+	var tire := _fitted_model(MODEL_TIRE % _tread, _rear_radius_m * 2.0, width_m,
+			_rear_radius_m * 2.0)
+	tire.name = "Tire"
+	spin.add_child(tire)
 	var outward := signf(side_m)
 	Art.rim(spin, _rear_radius_m * 0.62, width_m, outward, 10, look.rim)
 	if disc:
@@ -1395,26 +1395,6 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 				Art.material(look.ring, 0.5))
 		ring.position = cover.position
 		spin.add_child(ring)
-	# The tread as fitted (TREADS): lugs in a chevron, each half of the
-	# tread angled towards the middle, reaching over the shoulder onto the
-	# sidewall; a farm tire's apart in the middle, a puller tire's meeting.
-	var lugs: Array[Transform3D] = []
-	var lug := BoxMesh.new()
-	var length_m := width_m * float(_tread["length"])
-	lug.size = Vector3(length_m, lug_height_m * 2.0, float(_tread["thick_m"]))
-	var per_side: int = _tread["lugs"]
-	var turn_rad: float = _tread["turn_rad"]
-	var middle_m := width_m * (float(_tread["from_middle"]) + float(_tread["length"]) / 2.0) \
-			* 0.9
-	for i in per_side:
-		for half: float in [-1.0, 1.0]:
-			var angle := TAU * (float(i) + (0.5 if half > 0.0 else 0.0)) / per_side
-			var basis := Basis(Vector3.RIGHT, -angle) * Basis(Vector3.UP, half * turn_rad)
-			var at := Basis(Vector3.RIGHT, -angle) * Vector3(half * middle_m, carcass_m, 0.0)
-			lugs.append(Transform3D(basis, at))
-	var tread := Art.many(lug, lugs, Art.material(TIRE, 0.9))
-	tread.name = "Lugs"
-	spin.add_child(tread)
 	# A wheel weight's place: on the hub, outboard of the rim and its cap.
 	var weights := Node3D.new()
 	weights.name = "weights"
@@ -1427,12 +1407,10 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 # `side` is 1 on the left, -1 on the right (TrackSpace's y).
 func _add_front_wheel(steer: Node3D, spin: Node3D, width_m: float, side: float) -> void:
 	steer.add_child(spin)
-	Art.tire(spin, _front_radius_m - 0.015, width_m, TIRE)
-	for rib in 3:
-		var ring := Art.instance(Art.torus_across(_front_radius_m - 0.01, 0.018),
-				Art.material(TIRE.lightened(0.05), 0.85))
-		ring.position = TrackSpace.point(0.0, (float(rib) - 1.0) * width_m * 0.28, 0.0)
-		spin.add_child(ring)
+	var tire := _fitted_model(MODEL_TIRE % "front", _front_radius_m * 2.0, width_m,
+			_front_radius_m * 2.0)
+	tire.name = "Tire"
+	spin.add_child(tire)
 	Art.rim(spin, _front_radius_m * 0.58, width_m, side, 6, look.rim)
 
 
@@ -1769,8 +1747,10 @@ func body_scale() -> float:
 
 # The lugs drawn round a rear tire: the tread as fitted (TREADS).
 func rear_lug_count() -> int:
-	var tread := _rear_left.get_node_or_null("Lugs") as MultiMeshInstance3D
-	return tread.multimesh.instance_count if tread != null else 0
+	var carcass := _rear_left.find_child("carcass", true, false)
+	if carcass == null or not carcass.has_meta("extras"):
+		return 0
+	return 2 * int((carcass.get_meta("extras") as Dictionary).get("lugs", 0))
 
 
 # The front weights' node, its children the weights (and a bracket, marked
