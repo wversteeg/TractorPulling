@@ -48,6 +48,9 @@ const FRAME_RAILS_APART_M := 0.5
 const FRAME_PAST_HOOD_M := 0.15
 const FRAME_ABOVE_FRONT_AXLE_M := 0.3
 const BUMPER_DEPTH_M := 0.14
+# A Pro Stock's frame rails start this far ahead of the rear axle, in the
+# gearbox [m].
+const FRAME_FROM_GEARBOX_M := 0.45
 # A pulling tractor's bonnet, frame and stack are drawn for one of this
 # wheelbase (the Sport 2.5 t's) and grow with a longer one: a heavier class
 # pulls a bigger tractor, its bonnet wider and taller [m]. No smaller than
@@ -165,6 +168,16 @@ const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
+# The plate behind a Pro Stock's seat (_add_rear_shield()): brushed steel,
+# where it stands (behind the rear axle), its thickness, its clearance from
+# the tires; its bottom below the axle and its top (the molded fenders'),
+# shares of the rear tire's radius [m].
+const SHIELD := Color(0.62, 0.63, 0.65)
+const SHIELD_AT_M := -0.36
+const SHIELD_THICK_M := 0.012
+const SHIELD_CLEAR_OF_TIRE_M := 0.04
+const SHIELD_BELOW_AXLE := 0.4
+const SHIELD_UP_TO_FENDER := 1.12
 const ARC_FENDER_FROM_RAD := 0.25
 const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
@@ -775,10 +788,23 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 	var rail_size := Vector3(FRAME_RAIL_M.x * _body_scale, FRAME_RAIL_M.y * _body_scale,
 			to_m - from_m)
 	var rails_apart_m := FRAME_RAILS_APART_M * _body_scale
+	var rail_z_m := z_m
+	if _weight_block:
+		# A Pro Stock's frame: deep rails along the bonnet's sides from the
+		# gearbox to the weight block, the bonnet sitting on them, so the
+		# bonnet, the frame and the block are one.
+		from_m = FRAME_FROM_GEARBOX_M
+		var bottom_m := z_m - rail_size.y / 2.0
+		var top_m := (HOOD_TOP_M - 0.5) * _hood_scale
+		rail_size = Vector3(rail_size.x, top_m - bottom_m, to_m - from_m)
+		rail_z_m = (top_m + bottom_m) / 2.0
+		rails_apart_m = HOOD_WIDTH_M * _hood_scale * _hood_width - rail_size.x
 	for side: float in [-1.0, 1.0]:
 		var rail := Art.instance(Art.rounded_box(rail_size, 0.03, Vector3.AXIS_Z),
 				Art.material(BONNET_DARK, 0.5, 0.3))
-		rail.position = TrackSpace.point((from_m + to_m) / 2.0, side * rails_apart_m / 2.0, z_m)
+		rail.name = "FrameRailLeft" if side > 0.0 else "FrameRailRight"
+		rail.position = TrackSpace.point((from_m + to_m) / 2.0, side * rails_apart_m / 2.0,
+				rail_z_m)
 		_body.add_child(rail)
 	var bumper: Node3D
 	if _weight_box:
@@ -1253,6 +1279,7 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 	var kind: String = _style["fenders"]
 	if kind == "molded":
 		_add_molded_fenders(rear_track_m, rear_width_m)
+		_add_rear_shield(rear_track_m, rear_width_m)
 		return
 	var short := kind == "short"
 	var radius_m := _rear_radius_m + (SHORT_FENDER_GAP_M if short else 0.12)
@@ -1340,6 +1367,20 @@ func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
 		for mesh: Node in fender.find_children("*", "MeshInstance3D", true, false):
 			(mesh as MeshInstance3D).material_override = Art.paint(look.paint)
 		_body.add_child(fender)
+
+
+# The metal plate behind a Pro Stock's seat: across between the rear
+# tires, from below the axle up to the molded fenders' tops, shielding the
+# driver from the driveline and the tires.
+func _add_rear_shield(rear_track_m: float, rear_width_m: float) -> void:
+	var width_m := rear_track_m - rear_width_m - 2.0 * SHIELD_CLEAR_OF_TIRE_M
+	var bottom_m := -_rear_radius_m * SHIELD_BELOW_AXLE
+	var top_m := _rear_radius_m * SHIELD_UP_TO_FENDER
+	var shield := Art.instance(Art.rounded_box(Vector3(width_m, top_m - bottom_m,
+			SHIELD_THICK_M), 0.01, Vector3.AXIS_Z), Art.material(SHIELD, 0.35, 0.8))
+	shield.name = "RearShield"
+	shield.position = TrackSpace.point(SHIELD_AT_M, 0.0, (top_m + bottom_m) / 2.0)
+	_body.add_child(shield)
 
 
 # The drawbar out to the hitch, and the wheelie bar behind the tractor.
