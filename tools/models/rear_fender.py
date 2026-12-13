@@ -43,6 +43,14 @@ INNER_PAST_M = 0.03
 CROWN_M = 0.025
 OUTER_ROLL_M = 0.09
 INNER_WALL_M = 0.24
+# A flat deck inward from the crown's inner edge, over the gap between the
+# tire and the cage, as a Pro Stock's fenders have (the owner's photo), and
+# the round tail lamp on its back end: its radius, and how far along the
+# arc from the back end and across the top it sits [m, deg, share].
+INNER_DECK_M = 0.12
+TAIL_LAMP_RADIUS_M = 0.055
+TAIL_LAMP_DEG = 4.0
+TAIL_LAMP_ACROSS = 0.55
 # The sheet's thickness and the rounding of its cut edges [m].
 SHEET_M = 0.012
 EDGE_BEVEL_M = 0.02
@@ -70,9 +78,40 @@ def fender_section(outer: float, inner: float) -> list:
     for j in range(1, top + 1):
         u = j / top
         section.append((start + (inner - start) * u, -CROWN_M * math.sin(math.pi * u)))
+    for k in range(1, 5):
+        section.append((inner + INNER_DECK_M * k / 4.0, 0.0))
+    deck = inner + INNER_DECK_M
     for k in range(1, 4):
-        section.append((inner, INNER_WALL_M * k / 3.0))
+        section.append((deck, INNER_WALL_M * k / 3.0))
     return section
+
+
+def tail_lamp() -> None:
+    """A round lamp in a black housing, set into the fender's back end and
+    looking back, over the deck's join with the crown."""
+    a = math.radians(ARC_FROM_DEG + TAIL_LAMP_DEG)
+    radius = TIRE_RADIUS_M + GAP_BACK_M + KICK_M * (1.0 - smoothstep(TAIL_LAMP_DEG / KICK_DEG))
+    out = Vector((-math.cos(a), 0.0, math.sin(a)))
+    back = Vector((-math.sin(a), 0.0, -math.cos(a)))  # along the arc, towards its back end
+    inner = TIRE_WIDTH_M / 2.0 + INNER_PAST_M
+    outer = inner - TIRE_WIDTH_M * COVER_BACK - INNER_PAST_M
+    y = outer + (inner + INNER_DECK_M - outer) * TAIL_LAMP_ACROSS
+    at = out * (radius + TAIL_LAMP_RADIUS_M * 0.9) + Vector((0.0, y, 0.0))
+    rotation = back.to_track_quat("Z", "Y").to_euler()
+    bpy.ops.mesh.primitive_cylinder_add(radius=TAIL_LAMP_RADIUS_M * 1.2, depth=0.05, vertices=20,
+                                        location=at, rotation=rotation)
+    housing = bpy.context.object
+    housing.name = "tail_lamp_housing"
+    housing.data.materials.append(paint("grille", (0.03, 0.03, 0.03), 0.6))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=TAIL_LAMP_RADIUS_M, segments=16, ring_count=8,
+                                         location=at + back * 0.02)
+    lens = bpy.context.object
+    lens.name = "tail_lamp"
+    lens.scale = (1.0, 1.0, 0.45)
+    lens.rotation_euler = rotation
+    lens.data.materials.append(paint("tail_lamp", (0.9, 0.05, 0.03), 0.2))
+    for poly in lens.data.polygons:
+        poly.use_smooth = True
 
 
 def fender_mesh() -> bpy.types.Object:
@@ -168,6 +207,7 @@ def main() -> None:
     art, game = "art/models", "app/godot/assets/models"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fender = fender_mesh()
+    tail_lamp()
     socket("socket_axle", Vector((0.0, 0.0, 0.0)))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(f"{art}/rear_fender.blend"))
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(f"{game}/rear_fender.glb"),

@@ -23,6 +23,7 @@ const TIRE := Color(0.08, 0.08, 0.08)
 const IRON := Color(0.22, 0.22, 0.24)
 const FRAME := Color(0.06, 0.06, 0.06)
 const CHROME := Color(0.8, 0.8, 0.82)
+const TAIL_LAMP := Color(0.9, 0.06, 0.03)
 const WEIGHT := Color(0.9, 0.72, 0.1)
 # Nearly clear and colourless: the cab and the driver show through it.
 const GLASS := Color(0.92, 0.94, 0.94, 0.15)
@@ -119,7 +120,8 @@ const ROLL_BAR_TUBE_M := 0.035
 # the top of its arches over the helmet, above the rear axle, its hoops
 # along the tractor (behind the seat to before the face), the segments of
 # each arch, and the ladder's rungs up each side, as shares of the posts'
-# height [m].
+# height [m]. A Pro Stock's cage is wider, out to its fenders' inner decks
+# (_cell_half_width_m).
 const CELL_HALF_WIDTH_M := 0.34
 const CELL_TOP_M := 1.86
 const CELL_HOOPS_M: Array[float] = [-0.42, -0.12, 0.2]
@@ -197,6 +199,23 @@ const MOLDED_FENDER_GAP_BACK_M := 0.06
 const MOLDED_FENDER_FROM_DEG := 52.0
 const MOLDED_FENDER_KICK_M := 0.05
 const MOLDED_FENDER_KICK_DEG := 10.0
+# How far its deck's inner wall stands inside the tire's inner side, over
+# that tire (INNER_PAST_M + INNER_DECK_M), and the cage's clearance from it [m].
+const MOLDED_FENDER_INSIDE_TIRE_M := 0.15
+const CELL_CLEAR_OF_FENDER_M := 0.02
+# A Pro Stock's wheelie bar and hitch (tools/models/rear_end.py), fitted
+# from under the axle housing back to the data's wheelie bar tip and
+# hitch: where they start ahead and above, their width; the hitch tower's
+# foot below the hitch, and the wheelie bar's wheel radius [m].
+const WHEELIE_BAR := "res://assets/models/wheelie_bar.glb"
+const MODEL_HITCH := "res://assets/models/hitch.glb"
+const REAR_END_FRONT_M := -0.28
+const REAR_END_TOP_M := -0.17
+const WHEELIE_BAR_WIDTH_M := 0.62
+const WHEELIE_BAR_WHEEL_M := 0.08
+const HITCH_FRONT_M := -0.19
+const HITCH_WIDTH_M := 0.17
+const HITCH_BELOW_M := 0.075
 const ARC_FENDER_FROM_RAD := 0.25
 const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
@@ -375,6 +394,9 @@ var _bumper_depth_m := BUMPER_DEPTH_M
 var _weight_box := false
 # A Pro Stock's weight block (nose "block"), the model, its weights on its sides.
 var _weight_block := false
+# The cage's half width: a Pro Stock's (molded fenders) as wide as its
+# fenders' decks leave between the rear tires, as on the owner's photo [m].
+var _cell_half_width_m := CELL_HALF_WIDTH_M
 # The rear tires' tread drawn (TREADS).
 var _tread := "cut"
 var _rear_radius_m := 1.0
@@ -507,6 +529,11 @@ func _build_body(d: Dictionary) -> void:
 			else FRAME_PAST_HOOD_M
 	_weight_box = _style.get("nose", "bumper") in ["box", "block"]
 	_weight_block = _style.get("nose", "bumper") == "block"
+	_cell_half_width_m = CELL_HALF_WIDTH_M
+	if _style.get("fenders", "") == "molded":
+		_cell_half_width_m = maxf(CELL_HALF_WIDTH_M, rear_track_m / 2.0 - rear_width_m / 2.0
+				- MOLDED_FENDER_INSIDE_TIRE_M * rear_width_m / MOLDED_FENDER_TIRE_WIDTH_M
+				- CELL_CLEAR_OF_FENDER_M)
 	_bumper_depth_m = BOX_DEPTH_M if _weight_box else BUMPER_DEPTH_M
 	_bonnet_share = float(_style["hood_height"])
 	_hood_reach_m = float(_style.get("hood_reach", HOOD_PAST_FRONT_AXLE_M))
@@ -724,6 +751,10 @@ func _model_material(slot: String) -> Material:
 			return _lamp(LAMP, 1.5)
 		"rubber":
 			return Art.material(TIRE, 0.9)
+		"frame":
+			return Art.material(FRAME, 0.5, 0.3)
+		"tail_lamp":
+			return _lamp(TAIL_LAMP, 1.2)
 		"shield":
 			return Art.paint(look.paint) if _style.get("shield", "black") == "paint" \
 					else Art.material(FRAME, 0.45, 0.3)
@@ -909,7 +940,7 @@ func _add_frame_posts(half_width_m: float, canopy: bool) -> void:
 # over the top and up the sides like a ladder; in black, chrome or the
 # paint, as the model has it.
 func _add_cell() -> void:
-	var half_width_m := CELL_HALF_WIDTH_M
+	var half_width_m := _cell_half_width_m
 	var top_m := CAB_FLOOR_M + (CELL_TOP_M - CAB_FLOOR_M) * float(_style["cab_height"])
 	var spring_m := top_m - half_width_m
 	var finish: String = _style.get("cell", "black")
@@ -1423,6 +1454,9 @@ func _add_hitch_and_bar(d: Dictionary, axle_height_m: float, rear_track_m: float
 	var hitch_z_m := float(d["hitch_height_m"]) - axle_height_m
 	_hitch.position = TrackSpace.point(-behind_m, 0.0, hitch_z_m)
 	_body.add_child(_hitch)
+	if _style.get("fenders", "") == "molded":
+		_add_model_rear_end(d, behind_m, hitch_z_m, axle_height_m)
+		return
 	var drawbar := Art.box(Vector3(0.12, 0.06, behind_m + 0.2), IRON, 0.4, 0.5)
 	drawbar.position = TrackSpace.point(-(behind_m - 0.2) / 2.0, 0.0, hitch_z_m)
 	_body.add_child(drawbar)
@@ -1449,6 +1483,29 @@ func _add_hitch_and_bar(d: Dictionary, axle_height_m: float, rear_track_m: float
 			Color(0.9, 0.75, 0.1))
 	cross.position = TrackSpace.point(-bar_m, 0.0, tip_z_m + 0.12)
 	_body.add_child(cross)
+
+
+# A Pro Stock's hitch tower and wheelie bar, the models, each fitted from
+# under the axle housing back and down to the data's hitch and the wheelie
+# bar's tip (its wheels' bottom at the tip's height).
+func _add_model_rear_end(d: Dictionary, behind_m: float, hitch_z_m: float,
+		axle_height_m: float) -> void:
+	var back_m := -float(d["wheelie_bar_behind_rear_axle_m"]) - WHEELIE_BAR_WHEEL_M
+	var bottom_m := float(d["wheelie_bar_tip_height_m"]) - axle_height_m
+	var bar := _fitted_model(WHEELIE_BAR, REAR_END_FRONT_M - back_m, WHEELIE_BAR_WIDTH_M,
+			REAR_END_TOP_M - bottom_m)
+	bar.name = "WheelieBar"
+	bar.position = TrackSpace.point((REAR_END_FRONT_M + back_m) / 2.0, 0.0,
+			(REAR_END_TOP_M + bottom_m) / 2.0)
+	_body.add_child(bar)
+	var hook_back_m := -behind_m - HITCH_WIDTH_M / 8.0
+	var foot_m := hitch_z_m - HITCH_BELOW_M
+	var hitch := _fitted_model(MODEL_HITCH, HITCH_FRONT_M - hook_back_m, HITCH_WIDTH_M,
+			REAR_END_TOP_M - foot_m)
+	hitch.name = "HitchTower"
+	hitch.position = TrackSpace.point((HITCH_FRONT_M + hook_back_m) / 2.0, 0.0,
+			(REAR_END_TOP_M + foot_m) / 2.0)
+	_body.add_child(hitch)
 
 
 func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) -> void:
