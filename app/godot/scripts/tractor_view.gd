@@ -72,6 +72,9 @@ const RACING_SEAT_BACK_M := 0.7
 # Shapes the simulation does not size [m].
 const HOOD_WIDTH_M := 0.62
 const HOOD_TOP_M := 0.65          # above the rear axle
+# The rebuilt tractor's hood body's depth below the usual top: its bottom
+# over the engine, where a Pro Stock's frame rails reach up to [m].
+const HOOD_DEPTH_M := 0.5
 const HOOD_PAST_FRONT_AXLE_M := 0.3
 # A model's low seat (its "seat": "low", a Pro Stock's): the floor, the
 # seat, the driver, the controls and the cage this much lower, the driver
@@ -170,13 +173,14 @@ const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
 # The plate behind a Pro Stock's seat (_add_rear_shield()): brushed steel,
 # where it stands (behind the rear axle), its thickness, its clearance from
-# the tires; its bottom below the axle and its top (the molded fenders'),
+# the tires; its bottom below the axle (above the drawbar and the wheelie
+# bar's rails, which pass under it) and its top (the molded fenders'),
 # shares of the rear tire's radius [m].
 const SHIELD := Color(0.62, 0.63, 0.65)
 const SHIELD_AT_M := -0.36
 const SHIELD_THICK_M := 0.012
 const SHIELD_CLEAR_OF_TIRE_M := 0.04
-const SHIELD_BELOW_AXLE := 0.4
+const SHIELD_BELOW_AXLE := 0.2
 const SHIELD_UP_TO_FENDER := 1.12
 const ARC_FENDER_FROM_RAD := 0.25
 const ARC_FENDER_TO_RAD := PI - 0.55
@@ -579,7 +583,7 @@ func _add_hood(wheelbase_m: float) -> void:
 	var top_m := _hood_top_m
 	var shape: String = _style["hood"]
 	# The hood's body: down to 0.25 m below the usual top, whatever its height.
-	var depth_m := 0.5 + (top_m - HOOD_TOP_M)
+	var depth_m := HOOD_DEPTH_M + (top_m - HOOD_TOP_M)
 	var hood := Node3D.new()
 	hood.name = "Hood"
 	_body.add_child(hood)
@@ -601,7 +605,7 @@ func _add_hood(wheelbase_m: float) -> void:
 	block.material_override = Art.paint(look.paint)
 	# Its bottom where the usual hood's is, over the engine.
 	block.position = TrackSpace.point(body_m / 2.0, 0.0,
-			HOOD_TOP_M - 0.5 + block_height_m / 2.0)
+			HOOD_TOP_M - HOOD_DEPTH_M + block_height_m / 2.0)
 	hood.add_child(block)
 	var top := Art.instance(Art.cylinder_mesh(HOOD_WIDTH_M / 2.0, HOOD_WIDTH_M / 2.0, body_m, 18),
 			Art.paint(look.paint))
@@ -795,7 +799,7 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 		# bonnet, the frame and the block are one.
 		from_m = FRAME_FROM_GEARBOX_M
 		var bottom_m := z_m - rail_size.y / 2.0
-		var top_m := (HOOD_TOP_M - 0.5) * _hood_scale
+		var top_m := (HOOD_TOP_M - HOOD_DEPTH_M) * _hood_scale
 		rail_size = Vector3(rail_size.x, top_m - bottom_m, to_m - from_m)
 		rail_z_m = (top_m + bottom_m) / 2.0
 		rails_apart_m = HOOD_WIDTH_M * _hood_scale * _hood_width - rail_size.x
