@@ -635,12 +635,34 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(rail != null and -rail_box.end.z < TractorView.HOOD_BACK_M
 			and -rail_box.position.z > block_back_m,
 			"the Pro Stock's frame rails from the gearbox into the weight block")
-	var shield := pro.find_child("RearShield", true, false) as MeshInstance3D
-	var shield_box := AABB() if shield == null else shield.global_transform * shield.get_aabb()
-	_expect(shield != null and shield_box.end.y
-			> pro.global_position.y + float(d["rear_tire_radius_m"]) * 2.0
-			and shield_box.size.x < float(d["rear_track_m"]) - float(d["rear_tire_width_m"]),
-			"a steel plate behind the Pro Stock's seat, between the tires, up to the fenders")
+	# The plate behind the seat, the model: between the tires, up under the
+	# fenders, behind the cage's back hoop (covering it, the cage not
+	# through it).
+	var shield := pro.find_child("RearShield", true, false)
+	var shield_box := AABB()
+	var meshes := [] if shield == null else shield.find_children("*", "MeshInstance3D", true, false)
+	for i in meshes.size():
+		var mesh := meshes[i] as MeshInstance3D
+		var part := mesh.global_transform * mesh.get_aabb()
+		shield_box = part if i == 0 else shield_box.merge(part)
+	var axle_y := pro.global_position.y + float(d["rear_tire_radius_m"])
+	# The fenders reach back over it: their back end behind its back face.
+	var fender := pro.find_child("MoldedFenderLeft", true, false)
+	var fender_back_z := -INF
+	for node: Node in ([] if fender == null else fender.find_children("*", "MeshInstance3D", true,
+			false)):
+		var mesh := node as MeshInstance3D
+		fender_back_z = maxf(fender_back_z, (mesh.global_transform * mesh.get_aabb()).end.z)
+	var cage_back_z := pro.global_position.z - TractorView.CELL_HOOPS_M[0] \
+			+ TractorView.ROLL_BAR_TUBE_M
+	_expect(meshes.size() >= 3 and shield_box.end.y > axle_y + 0.8 * float(d["rear_tire_radius_m"])
+			and shield_box.size.x < float(d["rear_track_m"]) - float(d["rear_tire_width_m"])
+			and shield != null and _sheet_front_z(shield) > cage_back_z
+			and shield_box.end.z < fender_back_z
+			and shield_box.end.y >= axle_y + pro.molded_fender_underside_m(
+					pro.global_position.z - shield_box.end.z),
+			"the plate behind the Pro Stock's seat: between the tires, up under the fenders, "
+			+ "behind the cage: %s" % shield_box)
 	# Its weights hang on the block's sides, both of them, its front clear.
 	var side_plates := pro.front_weights_node().get_children().filter(
 			func(p: Node) -> bool: return not p.is_queued_for_deletion())
@@ -1390,3 +1412,10 @@ func _check_hitch_camera(cameras: CameraRig) -> void:
 	cameras.follow(Vector3.ZERO, 0.0, false)
 	_expect(cameras.cab.position.is_equal_approx(ahead) and is_zero_approx(cameras.cab.rotation.y),
 			"the cab looks ahead again")
+
+
+# The front of the plate model's sheet (its node "plate"; its flanges, bent
+# forward at its sides, clear the cage), as global z (behind is +z).
+func _sheet_front_z(shield: Node) -> float:
+	var sheet := shield.find_child("plate", true, false) as MeshInstance3D
+	return -INF if sheet == null else (sheet.global_transform * sheet.get_aabb()).position.z

@@ -19,9 +19,10 @@ from mathutils import Vector
 TIRE_RADIUS_M = 0.80
 TIRE_WIDTH_M = 0.75
 # The arc it covers, measured from behind the axle (0 = level behind, 90
-# = straight up, 180 = level ahead) [deg]: from just behind the top, where
-# the sled's chain leaves the back open, down to low ahead of the tire.
-ARC_FROM_DEG = 75.0
+# = straight up, 180 = level ahead) [deg]: from behind the top, back over
+# the plate behind the seat (the game's RearShield), whose top it overlaps,
+# down to low ahead of the tire.
+ARC_FROM_DEG = 52.0  # the game copies it, GAP_BACK_M and the kick (TractorView)
 ARC_TO_DEG = 168.0
 # Its gap over the tire, at the back and at the front end, where a pulling
 # fender stands off further from the tread that throws the clay [m].
