@@ -170,9 +170,9 @@ const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 # A tire model by its tread, or "front" (tools/models/tires.py).
 const MODEL_TIRE := "res://assets/models/tire_%s.glb"
 # A Pro Stock's front weight block (tools/models/weight_block.py).
+const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 # The plate behind a Pro Stock's seat (tools/models/rear_plate.py).
 const REAR_PLATE := "res://assets/models/rear_plate.glb"
-const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
 const MOLDED_FENDER_TIRE_WIDTH_M := 0.75
 # The plate behind a Pro Stock's seat (_add_rear_shield()), in the paint
@@ -188,9 +188,15 @@ const SHIELD_DEPTH_M := 0.07
 const SHIELD_INTO_FENDER_M := 0.01
 const SHIELD_CLEAR_OF_TIRE_M := 0.02
 const SHIELD_BELOW_AXLE := 0.2
-# The molded fender's underside at its back end, over the tire it was made
-# for (tools/models/rear_fender.py: TIRE_RADIUS_M + GAP_BACK_M) [m].
-const MOLDED_FENDER_BACK_RADIUS_M := 0.86
+# The molded fender's arc, as tools/models/rear_fender.py builds it over
+# the tire it was made for (MOLDED_FENDER_TIRE_RADIUS_M): its underside
+# GAP_BACK_M over the tire at its back end, from ARC_FROM_DEG behind the
+# axle, kicked up KICK_M over its last KICK_DEG [m, deg]. Copied from the
+# script: keep them in step.
+const MOLDED_FENDER_GAP_BACK_M := 0.06
+const MOLDED_FENDER_FROM_DEG := 52.0
+const MOLDED_FENDER_KICK_M := 0.05
+const MOLDED_FENDER_KICK_DEG := 10.0
 const ARC_FENDER_FROM_RAD := 0.25
 const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
@@ -1387,13 +1393,28 @@ func _add_rear_shield(rear_track_m: float, rear_width_m: float) -> void:
 	var width_m := rear_track_m - rear_width_m - 2.0 * SHIELD_CLEAR_OF_TIRE_M
 	var back_m := CELL_HOOPS_M[0] - ROLL_BAR_TUBE_M - SHIELD_BEHIND_CAGE_M
 	var bottom_m := -_rear_radius_m * SHIELD_BELOW_AXLE
-	var under_fender_m := _rear_radius_m * MOLDED_FENDER_BACK_RADIUS_M / MOLDED_FENDER_TIRE_RADIUS_M
-	var top_m := sqrt(maxf(under_fender_m * under_fender_m - back_m * back_m, 0.0)) \
-			+ SHIELD_INTO_FENDER_M
+	var top_m := molded_fender_underside_m(back_m) + SHIELD_INTO_FENDER_M
 	var shield := _fitted_model(REAR_PLATE, SHIELD_DEPTH_M, width_m, top_m - bottom_m)
 	shield.name = "RearShield"
 	shield.position = TrackSpace.point(back_m + SHIELD_DEPTH_M / 2.0, 0.0, (top_m + bottom_m) / 2.0)
 	_body.add_child(shield)
+
+
+# The molded fender's underside above `x_m` behind the rear axle (x_m < 0),
+# over this tractor's rear tire [m, above the axle]: its back end's kick
+# included (near the back end the arc's gap barely grows).
+func molded_fender_underside_m(x_m: float) -> float:
+	var scale := _rear_radius_m / MOLDED_FENDER_TIRE_RADIUS_M
+	var deg := MOLDED_FENDER_FROM_DEG
+	var radius_m := 0.0
+	# Where the arc stands above x_m: a few steps settle the angle, the
+	# radius changing with it in the kick.
+	for i in 4:
+		var t := clampf((deg - MOLDED_FENDER_FROM_DEG) / MOLDED_FENDER_KICK_DEG, 0.0, 1.0)
+		radius_m = scale * (MOLDED_FENDER_TIRE_RADIUS_M + MOLDED_FENDER_GAP_BACK_M
+				+ MOLDED_FENDER_KICK_M * (1.0 - t * t * (3.0 - 2.0 * t)))
+		deg = rad_to_deg(acos(clampf(-x_m / radius_m, -1.0, 1.0)))
+	return radius_m * sin(deg_to_rad(deg))
 
 
 # The drawbar out to the hitch, and the wheelie bar behind the tractor.

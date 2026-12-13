@@ -22,7 +22,7 @@ TIRE_WIDTH_M = 0.75
 # = straight up, 180 = level ahead) [deg]: from behind the top, back over
 # the plate behind the seat (the game's RearShield), whose top it overlaps,
 # down to low ahead of the tire.
-ARC_FROM_DEG = 52.0
+ARC_FROM_DEG = 52.0  # the game copies it, GAP_BACK_M and the kick (TractorView)
 ARC_TO_DEG = 168.0
 # Its gap over the tire, at the back and at the front end, where a pulling
 # fender stands off further from the tread that throws the clay [m].
