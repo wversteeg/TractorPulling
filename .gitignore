@@ -77,3 +77,4 @@ CMakeUserPresets.json
 
 # The Blender model scripts' virtual environment.
 .venv-models/
+__pycache__/

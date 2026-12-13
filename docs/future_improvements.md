@@ -654,8 +654,13 @@ for the big features; they are repeated at the end for completeness.
 ## Models made in Blender
 
 - **More parts from the Blender scripts.** The Pro Stock's rear fenders,
-  bonnets and front weight block are models so far; the other tractors and the sled are
-  still built in code.
+  bonnets and front weight block and every tractor's tires are models so
+  far; the rest of the tractors and the sled (its wheels too) are still
+  built in code.
+- **Fewer triangles for the tires far away.** Each tire model is a few
+  thousand triangles; a lower-detail version (Godot's automatic LOD on
+  import, or a second model) could stand in for the parked rivals' if the
+  frame time on a phone asks for it.
 - **A check that the models match their scripts.** CI does not run the
   scripts (Blender is large). A cheap check without Blender: each script
   writes a hash of its inputs (its own source and the pinned `bpy`) next
