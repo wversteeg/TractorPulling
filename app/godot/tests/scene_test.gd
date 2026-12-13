@@ -626,6 +626,21 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	# handle, posts and lip, each a mesh.
 	_expect(nose.find_children("*", "MeshInstance3D", true, false).size() >= 4,
 			"the Pro Stock's weight block, the model with its front plate and handle")
+	# Its frame: rails from the gearbox, behind the bonnet's back, into the
+	# weight block, reaching up to the bonnet; a steel plate behind the seat.
+	var rail := pro.find_child("FrameRailLeft", true, false) as MeshInstance3D
+	var rail_box := AABB() if rail == null else rail.global_transform * rail.get_aabb()
+	var nose_box := (nose.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D)
+	var block_back_m := -(nose_box.global_transform * nose_box.get_aabb()).end.z
+	_expect(rail != null and -rail_box.end.z < TractorView.HOOD_BACK_M
+			and -rail_box.position.z > block_back_m,
+			"the Pro Stock's frame rails from the gearbox into the weight block")
+	var shield := pro.find_child("RearShield", true, false) as MeshInstance3D
+	var shield_box := AABB() if shield == null else shield.global_transform * shield.get_aabb()
+	_expect(shield != null and shield_box.end.y
+			> pro.global_position.y + float(d["rear_tire_radius_m"]) * 2.0
+			and shield_box.size.x < float(d["rear_track_m"]) - float(d["rear_tire_width_m"]),
+			"a steel plate behind the Pro Stock's seat, between the tires, up to the fenders")
 	# Its weights hang on the block's sides, both of them, its front clear.
 	var side_plates := pro.front_weights_node().get_children().filter(
 			func(p: Node) -> bool: return not p.is_queued_for_deletion())
