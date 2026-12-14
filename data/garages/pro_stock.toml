@@ -82,7 +82,7 @@ levels = [
 # stage is a new pair cut again, but within reach early (owner: cheaper):
 # on 3500 kg the class's power spins its tires, so grip is worth the most
 # metres; a fully built engine still spins the matched pair, and the
-# taller bars give it about 3 m more (tests/data/track_setup_test.cpp's
+# taller bars give it about 1 m more (tests/data/track_setup_test.cpp's
 # fully built tractor: 1 m for about 0.02 of the limit).
 [[garage.upgrades]]
 part = "rear_traction"
@@ -95,7 +95,7 @@ levels = [
     { value = 1.11, cost_eur = 8000, label = "Bars hand cut by a specialist" },
     { value = 1.15, cost_eur = 10000, label = "Bars cut for the class's speed" },
     { value = 1.18, cost_eur = 12500, label = "A matched pair, cut by the specialist" },
-    { value = 1.25, cost_eur = 17500, label = "A matched pair, taller bars cut deep" },
+    { value = 1.21, cost_eur = 17500, label = "A matched pair, taller bars cut deep" },
 ]
 
 [[garage.upgrades]]
