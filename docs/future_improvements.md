@@ -657,6 +657,15 @@ for the big features; they are repeated at the end for completeness.
   bonnets, front weight block and the plate behind its seat, and every
   tractor's tires, are models so far; the rest of the tractors and the
   sled (its wheels too) are still built in code.
+- **Tires that give sideways and squirm (U-38).** The tires are drawn
+  squashed by their load and pressure, flat under the axle; they do not
+  lean over under side force when steering, nor do their lugs squirm in
+  the patch. The side deflection (`tire::SideGrip`'s patch) could bend
+  them in the same shader. The physics keeps the rolling radius: a softer
+  or heavier-loaded tire does not lower the axle or change the gearing.
+  The patch is flattened onto a level ground at the tractor's origin (every
+  track is flat so far): a sloped track needs the ground's height and slope
+  under each tire, and the patch's normals are left as they were.
 - **Fewer triangles for the tires.** A rear tire model is several
   thousand triangles (Godot's import already makes lower-detail versions
   for far away). Measure the frame time on a phone first; if the tires

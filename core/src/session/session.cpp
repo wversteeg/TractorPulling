@@ -87,6 +87,10 @@ Snapshot blend(const Snapshot& from, const Snapshot& to, double alpha) noexcept 
         lerp(from.rear_right_omega_rad_s, to.rear_right_omega_rad_s, alpha);
     out.slip_ratio = lerp(from.slip_ratio, to.slip_ratio, alpha);
     out.front_axle_load_n = lerp(from.front_axle_load_n, to.front_axle_load_n, alpha);
+    out.rear_tire_deflection_m =
+        lerp(from.rear_tire_deflection_m, to.rear_tire_deflection_m, alpha);
+    out.front_tire_deflection_m =
+        lerp(from.front_tire_deflection_m, to.front_tire_deflection_m, alpha);
     out.engine_omega_rad_s = lerp(from.engine_omega_rad_s, to.engine_omega_rad_s, alpha);
     out.boost = lerp(from.boost, to.boost, alpha);
     out.fuel = lerp(from.fuel, to.fuel, alpha);
@@ -249,6 +253,8 @@ Snapshot Session::snapshot() const noexcept {
     const double start_m = model_.start_line_m();
     const double axle_rad_s = tractor.driveline.output_omega_rad_s;
     const turn::HitchToHook gap = turn::hitch_to_hook(model_, pull);
+    const vehicle::TireDeflections squashed =
+        vehicle::tire_deflections(model_.tractor().params(), output_.tractor.axle_loads);
     // None before the tractor stands ready, all of it once the flag is
     // green.
     double flag_progress = 1.0;
@@ -270,6 +276,8 @@ Snapshot Session::snapshot() const noexcept {
             .rear_right_omega_rad_s = axle_rad_s + tractor.differential_rad_s,
             .slip_ratio = output_.tractor.slip_ratio,
             .front_axle_load_n = output_.tractor.axle_loads.front_n,
+            .rear_tire_deflection_m = squashed.rear_m,
+            .front_tire_deflection_m = squashed.front_m,
             .engine_omega_rad_s = tractor.engine.omega_rad_s,
             .engine_running = tractor.engine.running,
             .boost = tractor.engine.boost,

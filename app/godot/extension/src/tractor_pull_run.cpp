@@ -284,6 +284,8 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["rear_right_omega_rad_s"] = s.rear_right_omega_rad_s;
     out["slip_ratio"] = s.slip_ratio;
     out["front_axle_load_n"] = s.front_axle_load_n;
+    out["rear_tire_deflection_m"] = s.rear_tire_deflection_m;
+    out["front_tire_deflection_m"] = s.front_tire_deflection_m;
     out["engine_omega_rad_s"] = s.engine_omega_rad_s;
     out["engine_running"] = s.engine_running;
     out["boost"] = s.boost;
@@ -355,6 +357,13 @@ godot::Dictionary TractorPullRun::tractor_dimensions(const vehicle::Params& trac
     out["ballast_position"] = chassis.ballast.position;
     // What the front axle carries at rest, as the tractor is tuned.
     out["front_axle_rest_load_n"] = chassis::axle_loads_at_rest(chassis).front_n;
+    // The tires squashed at rest, as tuned: drawn that much larger than
+    // their rolling radius, so that at rest they stand flattened on the
+    // ground with the axle where the physics has it.
+    const vehicle::TireDeflections at_rest =
+        vehicle::tire_deflections(tractor, chassis::axle_loads_at_rest(chassis));
+    out["rear_tire_rest_deflection_m"] = at_rest.rear_m;
+    out["front_tire_rest_deflection_m"] = at_rest.front_m;
     out["gear_count"] = static_cast<std::int64_t>(tractor.driveline.gear_count);
     out["has_reverse"] = tractor.driveline.reverse_ratio > 0.0;
     const engine::Params& engine = tractor.engine;

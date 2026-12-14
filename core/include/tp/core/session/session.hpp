@@ -124,6 +124,11 @@ struct Snapshot {
     /// What the ground carries under the front tires [N]: it falls as the
     /// pull lifts the nose, and is 0 with the front in the air.
     double front_axle_load_n = 0.0;
+    /// How far one rear and one front tire are squashed under their loads
+    /// now (vehicle::tire_deflections), for drawing them flattened on the
+    /// ground [m].
+    double rear_tire_deflection_m = 0.0;
+    double front_tire_deflection_m = 0.0;
 
     double engine_omega_rad_s = 0.0;
     bool engine_running = false;

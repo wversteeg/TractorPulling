@@ -725,4 +725,26 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     return out;
 }
 
+// The weights' place a front tire's working load is taken at: halfway
+// between their rearmost and foremost, whatever the puller set.
+constexpr double kWorkingBallastPosition = 0.5;
+
+TireDeflections tire_deflections(const Params& params, const chassis::AxleLoads& loads) noexcept {
+    const double rear_tires = static_cast<double>(std::max(params.rear_tire_count, 1));
+    const chassis::AxleLoads rest = chassis::axle_loads_at_rest(params.chassis);
+    const double front_working_n =
+        chassis::axle_loads_at_rest(
+            chassis::with_ballast_at(params.chassis, kWorkingBallastPosition))
+            .front_n /
+        kFrontTires;
+    // A tire without a reference load gives its deflection at its share at
+    // rest.
+    const double reference_n = params.rear_tire.traction.reference_load_n;
+    const double rear_working_n = reference_n > 0.0 ? reference_n : rest.rear_n / rear_tires;
+    return {.rear_m = tire::deflection_m(params.rear_tire.size, loads.rear_n / rear_tires,
+                                         rear_working_n),
+            .front_m = tire::deflection_m(params.front_tire, loads.front_n / kFrontTires,
+                                          front_working_n)};
+}
+
 }  // namespace tp::vehicle

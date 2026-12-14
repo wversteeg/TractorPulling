@@ -14,6 +14,9 @@ package "components (see their class diagrams)" {
 }
 
 package "tp::vehicle" {
+  class TireDeflections <<struct>> {
+    +rear_m, front_m : double
+  }
   class Params <<struct>> {
     +engine : engine::Params
     +clutch : clutch::Params
@@ -130,6 +133,7 @@ package "tp::vehicle" {
     +step(State&, const Model&, const Input&, const Ground&,\n      const chassis::Drawbar&, dt_s) : Output
     +even(const soil::Surface&) : Ground
     +with_rear_tire(const Params&, const tire::Params&) : optional<Params>
+    +tire_deflections(const Params&, const chassis::AxleLoads&) : TireDeflections
     +solve_chain(engine, driveline Response, TireLine,\n      chassis Prediction, clutch State&, clutch Params, capacity) : ChainSolution
     +hash_append(Fnv1a&, const State&)
   }

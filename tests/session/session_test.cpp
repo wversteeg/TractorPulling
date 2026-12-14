@@ -375,6 +375,12 @@ TEST(Session, ShowsTheTractorPullingTheSled) {
     // The pull takes weight off the front, never all of it.
     EXPECT_GT(now.front_axle_load_n, 0.0);
     EXPECT_LT(now.front_axle_load_n, start_front_n);
+    // The weight the pull moves to the rear squashes its tires more, the
+    // front's less.
+    const Snapshot start = make(reference_setup(Layout::kEasy)).current();
+    EXPECT_GT(start.rear_tire_deflection_m, 0.0);
+    EXPECT_GT(now.rear_tire_deflection_m, start.rear_tire_deflection_m);
+    EXPECT_LT(now.front_tire_deflection_m, start.front_tire_deflection_m);
     // Under load at speed the turbo has built its boost.
     EXPECT_GT(now.boost, 0.5);
     EXPECT_LE(now.boost, 1.0);

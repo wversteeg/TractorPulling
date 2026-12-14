@@ -697,6 +697,36 @@ TEST(SideGrip, RejectsNonsense) {
     EXPECT_EQ(validate(params), ParamError::kNotFinite);
 }
 
+TEST(Deflection, GrowsWithTheLoadUpToItsLimit) {
+    const Size size{
+        .radius_m = 0.8, .section_width_m = 0.6, .section_height_m = 0.4, .deflection_m = 0.05};
+    constexpr double kWorking_n = 10000.0;
+    EXPECT_EQ(deflection_m(size, 0.0, kWorking_n), 0.0);
+    EXPECT_EQ(deflection_m(size, -500.0, kWorking_n), 0.0);
+    EXPECT_DOUBLE_EQ(deflection_m(size, kWorking_n, kWorking_n), size.deflection_m);
+    EXPECT_DOUBLE_EQ(deflection_m(size, 2.0 * kWorking_n, kWorking_n), 2.0 * size.deflection_m);
+    // Never down to the rim.
+    EXPECT_DOUBLE_EQ(deflection_m(size, 100.0 * kWorking_n, kWorking_n),
+                     kMaxDeflectionShare * size.section_height_m);
+    // No working load: the working deflection.
+    EXPECT_EQ(deflection_m(size, kWorking_n, 0.0), size.deflection_m);
+}
+
+// A softer tire gives more under the same load.
+TEST(Deflection, ASofterTireGivesMore) {
+    const Params tire = reference_params();
+    if (tire.pressure.reference_bar <= 0.0) {
+        GTEST_SKIP() << "the reference tire's pressure is not set";
+    }
+    const double load_n = tire.traction.reference_load_n;
+    const double soft_m =
+        deflection_m(at_pressure(tire, tire.pressure.min_bar).size, load_n, load_n);
+    const double hard_m =
+        deflection_m(at_pressure(tire, tire.pressure.max_bar).size, load_n, load_n);
+    EXPECT_GT(soft_m, tire.size.deflection_m);
+    EXPECT_LT(hard_m, tire.size.deflection_m);
+}
+
 // The reference pressure leaves the tire as it is, bit for bit.
 TEST(Pressure, TheReferenceIsTheTire) {
     const Params params = reference_params();

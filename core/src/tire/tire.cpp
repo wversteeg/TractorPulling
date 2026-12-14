@@ -200,6 +200,14 @@ Params at_pressure(const Params& params, double pressure_bar) noexcept {
     return out;
 }
 
+double deflection_m(const Size& size, double load_n, double working_load_n) noexcept {
+    if (!(working_load_n > 0.0)) {
+        return size.deflection_m;
+    }
+    const double load_share = std::max(load_n, 0.0) / working_load_n;
+    return std::min(size.deflection_m * load_share, kMaxDeflectionShare * size.section_height_m);
+}
+
 double mobility_number(const Size& size, double load_n, const soil::Surface& surface) noexcept {
     if (load_n <= 0.0) {
         return std::numeric_limits<double>::infinity();
