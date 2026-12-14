@@ -724,10 +724,26 @@ EngineWear engine_condition(const Catalogue& catalogue, const Career& career) no
     return {.wear = career.engine_wear.at(slot), .lasting = career.engine_lasting.at(slot)};
 }
 
-EngineWear after_maintenance(const MaintenanceStage& stage, EngineWear engine) noexcept {
+EngineWear after_maintenance(const Maintenance& maintenance, std::size_t stage,
+                             EngineWear engine) noexcept {
+    const std::span<const MaintenanceStage> stages = maintenance.offer();
+    if (stage >= stages.size()) {
+        return engine;
+    }
     const double lasting = std::min(engine.lasting, engine.wear);
-    const double wear = lasting + (engine.wear - lasting) * (1.0 - stage.takes_off);
-    return {.wear = wear, .lasting = wear};
+    const double above = engine.wear - lasting;
+    // Stages take off more the deeper they go: the last is the deepest.
+    const double deepest = stages.back().takes_off;
+    return {.wear = lasting + above * (1.0 - stages[stage].takes_off),
+            .lasting = lasting + above * (1.0 - deepest)};
+}
+
+bool new_engine_due(const Maintenance& maintenance, EngineWear engine) noexcept {
+    return maintenance.stage_count > 0 && engine.lasting >= maintenance.new_engine_from;
+}
+
+bool maintenance_due(const Maintenance& maintenance, EngineWear engine) noexcept {
+    return maintenance.stage_count > 0 && engine.wear - engine.lasting >= maintenance.maintain_from;
 }
 
 std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
@@ -750,7 +766,8 @@ std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
         return BuyError::kNotEnoughMoney;
     }
     career.money_eur -= done.cost_eur;
-    const EngineWear after = after_maintenance(done, {.wear = wear, .lasting = lasting});
+    const EngineWear after =
+        after_maintenance(catalogue.maintenance, stage, {.wear = wear, .lasting = lasting});
     wear = after.wear;
     lasting = after.lasting;
     career.maintained = true;
@@ -758,16 +775,13 @@ std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
 }
 
 EngineWear rival_upkeep(const Maintenance& maintenance, EngineWear engine) noexcept {
-    if (maintenance.stage_count == 0) {
-        return engine;
-    }
-    if (engine.lasting >= maintenance.new_engine_from) {
+    if (new_engine_due(maintenance, engine)) {
         return {};
     }
-    if (engine.wear < maintenance.maintain_from) {
+    if (!maintenance_due(maintenance, engine)) {
         return engine;
     }
-    return after_maintenance(maintenance.stages.at(maintenance.rivals_stage), engine);
+    return after_maintenance(maintenance, maintenance.rivals_stage, engine);
 }
 
 std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) noexcept {

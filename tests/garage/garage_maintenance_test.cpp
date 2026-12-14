@@ -87,7 +87,8 @@ TEST(GarageMaintenance, WhatMaintenanceLeavesLasts) {
         ASSERT_EQ(maintain(career, catalogue, 2), std::nullopt) << event;
         const EngineWear after = engine_condition(catalogue, career);
         EXPECT_DOUBLE_EQ(after.wear, before.wear + 0.1 * (1.0 - 0.8)) << event;
-        EXPECT_EQ(after.lasting, after.wear) << event;
+        EXPECT_EQ(after.lasting, after.wear)
+            << "the deepest stage: what it leaves lasts, " << event;
         EXPECT_GT(after.lasting, lasting) << "ages event by event, " << event;
         lasting = after.lasting;
     }
@@ -107,6 +108,28 @@ TEST(GarageMaintenance, WhatMaintenanceLeavesLasts) {
     ASSERT_EQ(maintain(career, catalogue, 0), std::nullopt);
     EXPECT_EQ(new_engine(career, catalogue), std::nullopt);
     EXPECT_TRUE(career.maintained);
+}
+
+// Whichever stage is done, what lasts is what even the deepest stage leaves:
+// a shallow stage ages the engine no more than a deep one, and leaves the
+// rest of its wear for a deeper stage later.
+TEST(GarageMaintenance, AShallowStageLeavesTheRestForADeeperOne) {
+    const Catalogue catalogue = wearing_catalogue();
+    Career shallow = new_career(catalogue);
+    shallow.engine_wear[0] = 0.4;
+    Career deep = shallow;
+    ASSERT_EQ(maintain(shallow, catalogue, 0), std::nullopt);
+    ASSERT_EQ(maintain(deep, catalogue, 2), std::nullopt);
+    EXPECT_DOUBLE_EQ(engine_condition(catalogue, shallow).wear, 0.32);
+    EXPECT_DOUBLE_EQ(engine_condition(catalogue, deep).wear, 0.08);
+    EXPECT_DOUBLE_EQ(engine_condition(catalogue, shallow).lasting, 0.08);
+    EXPECT_DOUBLE_EQ(engine_condition(catalogue, deep).lasting, 0.08) << "the same lasts";
+    // After the next event the deep stage takes off what the shallow one
+    // left, down to the same lasting wear and the rest of that.
+    after_event(shallow, catalogue, 0.32, 0);
+    ASSERT_EQ(maintain(shallow, catalogue, 2), std::nullopt);
+    EXPECT_DOUBLE_EQ(engine_condition(catalogue, shallow).wear, 0.08 + 0.24 * 0.2);
+    EXPECT_DOUBLE_EQ(engine_condition(catalogue, shallow).lasting, 0.08 + 0.24 * 0.2);
 }
 
 // Each engine keeps its own wear; a new one is fresh, at its price.
@@ -144,20 +167,22 @@ TEST(GarageMaintenance, AfterAnEventTheBreakagesArePaid) {
     EXPECT_EQ(career.money_eur, -100);
 }
 
-// A rival team maintains its engine between events once it is worn enough,
-// at the rivals' stage, as the player's maintenance does, and fits a new
-// one once its lasting wear is new_engine_from; a garage without
-// maintenance leaves it as it is.
+// A rival team maintains its engine between events once enough wear has
+// built up since it was last maintained, at the rivals' stage, as the
+// player's maintenance does, and fits a new one once its lasting wear is
+// new_engine_from; a garage without maintenance leaves it as it is.
 TEST(GarageMaintenance, RivalsMaintainOnceWorn) {
     const Maintenance m = wearing_catalogue().maintenance;
     EXPECT_EQ(rival_upkeep(m, {}).wear, 0.0);
     EXPECT_EQ(rival_upkeep(m, {.wear = 0.29, .lasting = 0.0}).wear, 0.29) << "not worn enough";
+    EXPECT_EQ(rival_upkeep(m, {.wear = 0.6, .lasting = 0.4}).wear, 0.6)
+        << "not enough worn since it was last maintained";
     const EngineWear half = rival_upkeep(m, {.wear = 0.3, .lasting = 0.0});
     EXPECT_DOUBLE_EQ(half.wear, 0.15) << "the second stage: half off";
-    EXPECT_DOUBLE_EQ(half.lasting, 0.15);
+    EXPECT_DOUBLE_EQ(half.lasting, 0.06) << "what the deepest stage would leave";
     const EngineWear aged = rival_upkeep(m, {.wear = 0.8, .lasting = 0.4});
     EXPECT_DOUBLE_EQ(aged.wear, 0.6) << "half of the wear above the lasting wear";
-    EXPECT_DOUBLE_EQ(aged.lasting, 0.6);
+    EXPECT_DOUBLE_EQ(aged.lasting, 0.48);
     const EngineWear renewed = rival_upkeep(m, {.wear = 0.6, .lasting = 0.5});
     EXPECT_EQ(renewed.wear, 0.0) << "a new engine";
     EXPECT_EQ(renewed.lasting, 0.0);

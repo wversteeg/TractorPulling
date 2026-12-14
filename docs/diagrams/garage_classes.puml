@@ -72,12 +72,12 @@ package "tp::garage" {
     +paint_cost_eur : int64
   }
   class MaintenanceStage <<struct>> {
-    +takes_off : double (a share of the wear since last maintained)
+    +takes_off : double (a share of the wear above the lasting wear)
     +cost_eur : int64
   }
   class EngineWear <<struct>> {
     +wear : double
-    +lasting : double (no maintenance takes it off)
+    +lasting : double (no maintenance takes it off;\n the deepest stage's leftover)
   }
   class Maintenance <<struct>> {
     +stages : array<MaintenanceStage, 4>
@@ -132,7 +132,9 @@ package "tp::garage" {
     +engine_choice(const Catalogue&) : optional<size_t>
     +engine_wear(const Catalogue&, const Career&) : double
     +engine_condition(const Catalogue&, const Career&) : EngineWear
-    +after_maintenance(const MaintenanceStage&, EngineWear) : EngineWear
+    +after_maintenance(const Maintenance&, stage, EngineWear) : EngineWear
+    +new_engine_due(const Maintenance&, EngineWear) : bool
+    +maintenance_due(const Maintenance&, EngineWear) : bool
     +maintain(Career&, const Catalogue&, stage) : optional<BuyError> (once between events)
     +new_engine(Career&, const Catalogue&) : optional<BuyError>
     +rival_upkeep(const Maintenance&, EngineWear) : EngineWear

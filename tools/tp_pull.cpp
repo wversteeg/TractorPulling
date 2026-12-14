@@ -997,9 +997,7 @@ int keep_engines(const tp::garage::Maintenance& maintenance, const tp::field::We
         // A rebuilt engine (wear 0) is fresh through and through.
         const tp::garage::EngineWear engine{.wear = worn.at(at),
                                             .lasting = std::min(lasting.at(at), worn.at(at))};
-        if (maintenance.stage_count > 0 && engine.lasting >= maintenance.new_engine_from) {
-            ++new_engines;
-        }
+        new_engines += tp::garage::new_engine_due(maintenance, engine) ? 1 : 0;
         const tp::garage::EngineWear kept = tp::garage::rival_upkeep(maintenance, engine);
         wear.at(at) = kept.wear;
         lasting.at(at) = kept.lasting;

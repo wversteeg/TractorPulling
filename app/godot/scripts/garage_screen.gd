@@ -364,9 +364,9 @@ func _build_engine() -> void:
 			+ "built for, boost above its limit and hot charge air wear it most. The data "
 			+ "log's Wear page shows where. The more worn, the likelier a pull breaks it.\n\n"
 			+ "Pick one stage between events and have it done: each includes the ones "
-			+ "before it and takes off a share of the wear since the engine was last "
-			+ "maintained. What it leaves stays (the bar's line): an engine ages, and only "
-			+ "a rebuild after a breakage or a new engine is fresh.")
+			+ "before it and takes off a share of the wear. What even an overhaul would "
+			+ "leave stays for good (the bar's line): an engine ages, and only a rebuild "
+			+ "after a breakage or a new engine is fresh.")
 	_rebuild_note = _label(left, Rect2(20, 500, 570, 60), 16, GarageArt.ORANGE_LIGHT)
 	_rebuild_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stages_box.position = Vector2(660, 84)
@@ -634,7 +634,7 @@ func _show_engine() -> void:
 		button.tapped.connect(func() -> void: pick_stage(at))
 		stage_buttons.append(button)
 		var note := _label(_stages_box, Rect2(8, y + 64, 584, 22), 15, GarageArt.DIM)
-		note.text = "takes off %d %% of the wear since the last maintenance%s" % [
+		note.text = "takes off %d %% of the wear above the line%s" % [
 				roundi(float(stage["takes_off"]) * 100.0), "" if i == 0 else ", with the above"]
 		y += 92.0
 	perform_button = _button(_stages_box, "Have it done", Rect2(0, y + 4, 592, 64), 22)

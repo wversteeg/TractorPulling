@@ -254,15 +254,15 @@ rims = "#d8d8dc"
 # The engine wears (engines/pro_stock_8l.toml: [engine.durability]), about
 # a tenth a top pull, and a worn one breaks readily. Maintenance once
 # between events, as the Supersport 4.5 t's: each stage includes the ones
-# before it and takes off more of the wear since the last maintenance;
-# what it leaves lasts. The teams overhaul it once it is a fifth worn,
-# about every other event (owner: more regular), and fit a new engine once
-# a quarter of the wear lasts (a worn one breaks too readily to keep). The
-# oil and filters are paid for at every event (seasons/pro_stock_*.toml:
-# € 600 more a place). Its engine wears about a quarter an event, so its
-# upkeep is priced to match: the deeper stages and a new engine at half
-# what they would cost by the Supersport 4.5 t's scale, a new engine at a
-# rebuild's price.
+# before it and takes off more of the wear above the lasting wear; what
+# even the overhaul would leave lasts. The teams overhaul it once a fifth
+# more is worn, about every event (owner: more regular), and fit a new
+# engine once a quarter of the wear lasts (a worn one breaks too readily
+# to keep). The oil and filters are paid for at every event
+# (seasons/pro_stock_*.toml: € 600 more a place). Its engine wears about a
+# quarter an event, so its upkeep is priced to match: the deeper stages
+# and a new engine at half what they would cost by the Supersport 4.5 t's
+# scale, a new engine at a rebuild's price.
 [garage.maintenance]
 rebuild_cost_eur = 13000
 new_engine_cost_eur = 13000
