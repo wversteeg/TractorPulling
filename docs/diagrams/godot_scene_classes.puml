@@ -363,7 +363,9 @@ package "GDScript (app/godot/scripts)" {
     +open_upgrade(index)
     +open_choice(index)
     +open_engine()
+    +pick_stage(stage)
     +{static} shows_engine(engine) : bool, where it wears
+    +{static} maintained_wear(wear, lasting, takes_off) : float
     +{static} euros(amount) : String
     ..signals..
     buy_requested(index), choice_requested(choice, alternative),
@@ -391,7 +393,7 @@ package "GDScript (app/godot/scripts)" {
   }
   class WearBar {
     the engine's health: green to red, no number
-    +wear, preview : float
+    +wear, preview, lasting : float
     +{static} colour(wear) : Color
     +{static} words(wear) : String
   }

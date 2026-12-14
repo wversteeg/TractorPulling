@@ -547,6 +547,7 @@ stages = [
 ]
 maintain_from = 0.3
 rivals_stage = "Head off"
+new_engine_from = 0.55
 )";
     const auto result = parse_garage(maintenance, "garage.toml");
     ASSERT_TRUE(result.ok()) << result.error().message;
@@ -558,6 +559,7 @@ rivals_stage = "Head off"
     EXPECT_EQ(m.new_engine_cost_eur, 18000);
     EXPECT_EQ(m.maintain_from, 0.3);
     EXPECT_EQ(m.rivals_stage, 1U);
+    EXPECT_EQ(m.new_engine_from, 0.55);
     EXPECT_EQ(result.value().stage_names, (std::vector<std::string>{"Oil", "Head off"}));
     EXPECT_EQ(parse_garage(kGarage, "garage.toml").value().catalogue.maintenance.stage_count, 0U)
         << "none without it";
@@ -577,6 +579,9 @@ rivals_stage = "Head off"
     EXPECT_NE(error("rivals_stage = \"Head off\"", "rivals_stage = \"Tune-up\"")
                   .find("must name one of the stages"),
               std::string::npos);
+    EXPECT_NE(error("new_engine_from = 0.55", "new_engine_from = 0.0").find("new_engine_from"),
+              std::string::npos);
+    EXPECT_NE(error("new_engine_from = 0.55\n", "").find("new_engine_from"), std::string::npos);
     const auto shipped = load_garage(
         (std::filesystem::path{TP_DATA_DIR} / "garages" / "supersport_4500.toml").generic_string(),
         read_from_disk);

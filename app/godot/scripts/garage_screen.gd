@@ -11,7 +11,8 @@
 #   out; an owned one fits for nothing, one not owned shows its price.
 # - The engine's maintenance, where the garage maintains engines: the
 #   engine's health (WearBar), the stages with what they take off and
-#   cost, and a new engine.
+#   cost, of which the player picks one and has it done, once between
+#   events, and a new engine.
 #
 # The game asks the extension (TractorPullEvent.get_garage()), which holds
 # the money and the class's rules. During an event, once the player has
@@ -23,7 +24,7 @@ signal buy_requested(index: int)
 # Alternative `alternative` of choice `choice`: to buy (and fit) or to fit.
 signal choice_requested(choice: int, alternative: int)
 signal done
-# Maintenance up to stage `stage`, or a new engine.
+# Maintenance with stage `stage` (picked, then done), or a new engine.
 signal maintain_requested(stage: int)
 signal new_engine_requested
 # The paint shop (DealerScreen), from the workshop.
@@ -100,10 +101,14 @@ var _pin_places: Dictionary = PIN_AT
 # The choice screen's buttons, one per alternative.
 var alternative_buttons: Array[TouchButton] = []
 # The workshop's engine card's button, and the maintenance view's: one per
-# stage, and the new engine.
+# stage (tapped, it is picked), the one that has the picked stage done, and
+# the new engine.
 var maintenance_button: TouchButton
 var stage_buttons: Array[TouchButton] = []
+var perform_button: TouchButton
 var new_engine_button: TouchButton
+# The stage picked in the maintenance view; -1 for none.
+var picked_stage := -1
 
 var _garage: Dictionary = {}
 var _message := ""
@@ -197,6 +202,7 @@ func open_choice(index: int) -> void:
 
 func open_engine() -> void:
 	view = View.ENGINE
+	picked_stage = -1
 	_message = ""
 	_show_view()
 
@@ -357,8 +363,10 @@ func _build_engine() -> void:
 	about.text = ("Every pull wears the engine: long at full load, revs above what it is "
 			+ "built for, boost above its limit and hot charge air wear it most. The data "
 			+ "log's Wear page shows where. The more worn, the likelier a pull breaks it.\n\n"
-			+ "Each stage includes the ones before it and takes off a share of the wear, "
-			+ "never all of it: only a rebuild after a breakage or a new engine is fresh.")
+			+ "Pick one stage between events and have it done: each includes the ones "
+			+ "before it and takes off a share of the wear since the engine was last "
+			+ "maintained. What it leaves stays (the bar's line): an engine ages, and only "
+			+ "a rebuild after a breakage or a new engine is fresh.")
 	_rebuild_note = _label(left, Rect2(20, 500, 570, 60), 16, GarageArt.ORANGE_LIGHT)
 	_rebuild_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stages_box.position = Vector2(660, 84)
@@ -592,10 +600,17 @@ func _show_engine() -> void:
 	_icon_part = "engine"
 	_title.text = "MAINTENANCE"
 	var wear := float(engine.get("wear", 0.0))
+	var lasting := float(engine.get("lasting", 0.0))
 	var can := bool(engine.get("can_maintain", false))
-	_subtitle.text = "Before your first pull of an event, as often as you pay for it" if can \
-			else "Not after your first pull: the engine runs as it is until this event is over"
+	var done_once := bool(engine.get("maintained", false))
+	if not can:
+		_subtitle.text = "Not after your first pull: the engine runs as it is until this event is over"
+	elif done_once:
+		_subtitle.text = "Maintained: the next maintenance after the next event"
+	else:
+		_subtitle.text = "Pick one stage and have it done: once between events"
 	_health_bar.wear = wear
+	_health_bar.lasting = lasting
 	_health_words.text = WearBar.words(wear)
 	_rebuild_note.text = "A broken engine puts you out of the event and is rebuilt after it: %s." \
 			% euros(int(engine.get("rebuild_cost_eur", 0)))
@@ -604,27 +619,57 @@ func _show_engine() -> void:
 	stage_buttons.clear()
 	var money := int(_garage.get("money_eur", 0))
 	var stages: Array = engine.get("stages", [])
+	var open := can and not done_once and wear > lasting
+	if not open or picked_stage >= stages.size():
+		picked_stage = -1
 	var y := 0.0
 	for i in stages.size():
 		var stage: Dictionary = stages[i]
 		var cost := int(stage["cost_eur"])
 		var button := _button(_stages_box, "%s  ·  %s" % [stage["name"], euros(cost)],
-				Rect2(0, y, 592, 70), 22)
-		button.disabled = not can or wear <= 0.0 or cost > money
+				Rect2(0, y, 592, 62), 22)
+		button.disabled = not open or cost > money
+		button.selected = i == picked_stage
 		var at := i
-		button.tapped.connect(func() -> void: maintain_requested.emit(at))
+		button.tapped.connect(func() -> void: pick_stage(at))
 		stage_buttons.append(button)
-		var note := _label(_stages_box, Rect2(8, y + 74, 584, 22), 15, GarageArt.DIM)
-		note.text = "takes off %d %% of the wear%s" % [roundi(float(stage["takes_off"]) * 100.0),
-				"" if i == 0 else ", with the stages above"]
-		y += 106.0
+		var note := _label(_stages_box, Rect2(8, y + 64, 584, 22), 15, GarageArt.DIM)
+		note.text = "takes off %d %% of the wear since the last maintenance%s" % [
+				roundi(float(stage["takes_off"]) * 100.0), "" if i == 0 else ", with the above"]
+		y += 92.0
+	perform_button = _button(_stages_box, "Have it done", Rect2(0, y + 4, 592, 64), 22)
+	perform_button.primary = true
+	perform_button.disabled = picked_stage < 0
+	if picked_stage >= 0:
+		var picked: Dictionary = stages[picked_stage]
+		perform_button.text = "Have it done  ·  %s" % euros(int(picked["cost_eur"]))
+		_health_bar.preview = maintained_wear(wear, lasting, float(picked["takes_off"]))
+	else:
+		_health_bar.preview = -1.0
+	perform_button.tapped.connect(func() -> void:
+		if picked_stage >= 0:
+			maintain_requested.emit(picked_stage))
+	y += 88.0
 	var engine_cost := int(engine.get("new_engine_cost_eur", 0))
 	new_engine_button = _button(_stages_box, "New engine  ·  %s" % euros(engine_cost),
-			Rect2(0, y + 10, 592, 70), 22)
+			Rect2(0, y, 592, 64), 22)
 	new_engine_button.disabled = not can or wear <= 0.0 or engine_cost > money
 	new_engine_button.tapped.connect(func() -> void: new_engine_requested.emit())
-	var fresh := _label(_stages_box, Rect2(8, y + 84, 584, 22), 15, GarageArt.DIM)
+	var fresh := _label(_stages_box, Rect2(8, y + 66, 584, 22), 15, GarageArt.DIM)
 	fresh.text = "fresh: no wear at all"
+
+
+# Picks maintenance stage `stage` (the maintenance view's), to have done.
+func pick_stage(stage: int) -> void:
+	picked_stage = stage
+	_show_engine()
+
+
+# The wear after a stage that takes off `takes_off` of the wear above the
+# lasting wear (garage::after_maintenance).
+static func maintained_wear(wear: float, lasting: float, takes_off: float) -> float:
+	var kept := minf(lasting, wear)
+	return kept + (wear - kept) * (1.0 - takes_off)
 
 
 # ---------------------------------------------------------------- helpers

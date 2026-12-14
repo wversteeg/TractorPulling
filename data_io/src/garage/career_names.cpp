@@ -51,11 +51,14 @@ void name_career(const garage::Career& career, const GarageDefinition& garage, S
                                ? garage.model_texts[model].name
                                : "",
                   .paint = paint < garage.paint_texts.size() ? garage.paint_texts[paint].name : ""};
+    out.maintained = career.maintained;
     out.engine_wear.clear();
     const std::vector<std::string> engines = engine_names(garage);
     for (std::size_t e = 0; e < engines.size() && e < garage::kMaxAlternatives; ++e) {
         if (career.engine_wear.at(e) > 0.0) {
-            out.engine_wear.push_back({.engine = engines[e], .wear = career.engine_wear.at(e)});
+            out.engine_wear.push_back({.engine = engines[e],
+                                       .wear = career.engine_wear.at(e),
+                                       .lasting = career.engine_lasting.at(e)});
         }
     }
 }
@@ -113,7 +116,9 @@ garage::Career career_from_names(const SavedCareer& saved, const GarageDefinitio
                           .owned = {},
                           .model = garage::kNoModel,
                           .paint = 0,
-                          .engine_wear = {}};
+                          .engine_wear = {},
+                          .engine_lasting = {},
+                          .maintained = saved.maintained};
     read_look(saved.look, garage, career);
     // An engine the garage does not have is left behind; one not saved is
     // fresh.
@@ -123,6 +128,7 @@ garage::Career career_from_names(const SavedCareer& saved, const GarageDefinitio
         const auto e = static_cast<std::size_t>(engine - engines.begin());
         if (engine != engines.end() && e < garage::kMaxAlternatives) {
             career.engine_wear.at(e) = worn.wear;
+            career.engine_lasting.at(e) = std::clamp(worn.lasting, 0.0, worn.wear);
         }
     }
     for (const SavedUpgrade& upgrade : saved.upgrades) {
@@ -180,6 +186,8 @@ ClassTractors switch_class(const garage::Career& career, const GarageDefinition&
         }
     }
     out.career.money_eur = career.money_eur;
+    // One wallet and one break between events, whatever the class.
+    out.career.maintained = career.maintained;
     std::erase_if(parked, [&](const SavedTractor& t) { return t.class_name == to_class; });
     parked.push_back({.class_name = from_class,
                       .upgrades = left.upgrades,

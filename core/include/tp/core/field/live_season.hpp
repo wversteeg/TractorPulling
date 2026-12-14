@@ -107,7 +107,8 @@ public:
     /// (garage::prize_eur by `prize_by_place`), and leaves their engine at
     /// the wear the event left it, paying a rebuild for each breakage
     /// (garage::after_event, by `catalogue`); the rivals' teams maintain
-    /// their engines for the next event (garage::rival_upkeep).
+    /// their engines, or fit new ones, for the next event (garage::
+    /// rival_upkeep).
     bool score_event(std::span<const std::int64_t> prize_by_place,
                      const garage::Catalogue& catalogue, garage::Career& career) noexcept;
     /// The player's engine breakages in the event being pulled.
@@ -167,11 +168,16 @@ public:
     /// breakage rebuilds the engine (wear 0). Read as the last scored event
     /// left it.
     [[nodiscard]] const Wear& wear() const noexcept { return wear_; }
-    /// Sets the competitors' wear between events (a saved season picked up
-    /// again, or the player's engine maintained): `wear` by index, each 0
-    /// to below 1, at most puller_count(); false, changing nothing, while
-    /// an event is unscored or for a value out of range.
-    bool set_wear(std::span<const double> wear) noexcept;
+    /// Each competitor's lasting wear (garage::EngineWear::lasting), by
+    /// index as wear(): the rivals' teams' maintenance sets it, a new engine
+    /// or a rebuild clears it. The player's is their career's (0 here).
+    [[nodiscard]] const Wear& lasting() const noexcept { return lasting_; }
+    /// Sets the competitors' wear and lasting wear between events (a saved
+    /// season picked up again): `wear` and `lasting` by index, each 0 to
+    /// below 1, at most puller_count(), a lasting wear never above its
+    /// wear (none: 0); false, changing nothing, while an event is unscored
+    /// or for a value out of range.
+    bool set_wear(std::span<const double> wear, std::span<const double> lasting = {}) noexcept;
     [[nodiscard]] const Puller& player() const noexcept {
         return field_.pullers[static_cast<std::size_t>(kPlayer)];
     }
@@ -210,6 +216,7 @@ private:
     std::array<int, season::kMaxEvents> result_sizes_{};
     std::optional<LiveEvent> event_;
     Wear wear_{};
+    Wear lasting_{};
 };
 
 }  // namespace tp::field

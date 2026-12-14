@@ -19,8 +19,11 @@ namespace tp::data {
 /// garage's choices) with every choice at its first alternative, version 5
 /// (before each class kept its own tractor) with no other class's tractor,
 /// version 6 (before the dealers) with each tractor as the dealer's first
-/// model in its first paint (SavedLook). Any other is refused.
-inline constexpr std::int64_t kSeasonSaveVersion = 9;
+/// model in its first paint (SavedLook), version 7 with every engine fresh,
+/// version 8 with the engines as they come (vehicle::Tuning) and version 9
+/// with no lasting wear (all of it maintenance may take off) and the
+/// player free to maintain. Any other is refused.
+inline constexpr std::int64_t kSeasonSaveVersion = 10;
 
 /// An upgrade's level, by the garage's name for it (data::UpgradeText), so
 /// that a save outlives a garage file whose order changes.
@@ -51,6 +54,9 @@ struct SavedLook {
 struct SavedWear {
     std::string engine;
     double wear = 0.0;
+    /// Its lasting wear (garage::Career::engine_lasting), 0 to `wear`;
+    /// none (0) before version 10.
+    double lasting = 0.0;
 };
 
 /// A tractor the player has in another class than the one they pull in
@@ -95,6 +101,9 @@ struct SavedCareer {
     std::optional<SavedLook> look;
     /// Its engines' wear, the worn ones only; none before version 8.
     std::vector<SavedWear> engine_wear{};
+    /// Whether the player has maintained since the last event (garage::
+    /// Career::maintained); false before version 10.
+    bool maintained = false;
 };
 
 /// A season saved between events, to pick up on the next launch: which
@@ -116,6 +125,9 @@ struct SeasonSave {
     /// The competitors' engine wear as the last event left it (field::
     /// LiveSeason::wear), by index; none before version 8 (all fresh).
     std::vector<double> wear;
+    /// Their lasting wear (field::LiveSeason::lasting), by index, at most
+    /// as many as `wear`, each 0 to its wear; none before version 10.
+    std::vector<double> lasting;
 };
 
 /// The save as TOML text. The tuning must be finite (as parse_season_save

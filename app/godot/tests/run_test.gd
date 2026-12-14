@@ -262,7 +262,8 @@ func _check_career_outlives_a_save() -> void:
 
 # The engine's maintenance (get_garage()'s engine, maintain(), new_engine()):
 # a fresh engine needs none; a worn one (as a save keeps it) is maintained
-# a stage at a time or replaced, until the player's first pull of an event
+# once, a stage of the player's choice, or replaced, until the player's
+# first pull of an event
 # (LiveSeason.ThePlayerMaintainsTheirEngineUntilTheirFirstPull: not after).
 func _check_maintenance() -> void:
 	var event := TractorPullEvent.new()
@@ -306,6 +307,10 @@ func _check_maintenance() -> void:
 			and int(garage["money_eur"]) == money - int(stage["cost_eur"])
 			and is_equal_approx(float(event.get_event().get("engine_wear", -1.0)), maintained),
 			"its share off, its cost paid, the event's engine too: %s" % garage["engine"])
+	_expect(garage["engine"]["maintained"]
+			and is_equal_approx(float(garage["engine"]["lasting"]), maintained),
+			"what it left lasts: %s" % garage["engine"])
+	_expect(event.maintain(0) == "maintained already", "once between events")
 	_expect(event.maintain(4) == "no such stage", "no fifth stage")
 	_expect(event.new_engine().is_empty() and float(event.get_garage()["engine"]["wear"]) == 0.0
 			and float(event.get_event().get("engine_wear", -1.0)) == 0.0,

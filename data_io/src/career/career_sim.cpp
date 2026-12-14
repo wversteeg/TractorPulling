@@ -314,19 +314,30 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
     return std::nullopt;
 }
 
-// Maintains the engine once it is worn (the garage's maintain_from, as a
-// sensible team keeps a wearing engine well short of the wear that breaks
-// it), as deep a stage as the money pays for, before anything is bought.
-void maintain(const garage::Catalogue& catalogue, garage::Career& career) {
-    if (catalogue.maintenance.stage_count == 0 ||
-        garage::engine_wear(catalogue, career) < catalogue.maintenance.maintain_from) {
-        return;
+// The engine's upkeep between events, by the rivals' rules (garage::
+// rival_upkeep), as a sensible team keeps a wearing engine well short of
+// the wear that breaks it: a new engine once its lasting wear is
+// new_engine_from and the money pays for it, else, once it is
+// maintain_from worn, one maintenance as deep as the money pays for;
+// before anything is bought. Returns whether a new engine was fitted.
+bool maintain(const garage::Catalogue& catalogue, garage::Career& career) {
+    const garage::Maintenance& m = catalogue.maintenance;
+    if (m.stage_count == 0) {
+        return false;
     }
-    for (std::size_t stage = catalogue.maintenance.stage_count; stage-- > 0;) {
+    const garage::EngineWear engine = garage::engine_condition(catalogue, career);
+    if (engine.lasting >= m.new_engine_from && !garage::new_engine(career, catalogue)) {
+        return true;
+    }
+    if (engine.wear < m.maintain_from) {
+        return false;
+    }
+    for (std::size_t stage = m.stage_count; stage-- > 0;) {
         if (!garage::maintain(career, catalogue, stage)) {
-            return;
+            return false;
         }
     }
+    return false;
 }
 
 // Buys the dealer's cheapest model if the career has no tractor yet.
@@ -383,7 +394,7 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
             // Bought for the next event's track; planning ahead before every
             // buy, so that money goes to the engine worth building (not
             // the one that gains most today) once the level asks for it.
-            maintain(catalogue, career);
+            result.new_engines += maintain(catalogue, career) ? 1 : 0;
             result.upkeep_eur += before_eur - career.money_eur;
             shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()], plan_ahead);
         }

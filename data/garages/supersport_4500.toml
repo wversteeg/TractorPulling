@@ -365,22 +365,28 @@ trim = "#f2f0e8"
 rims = "#d8d8dc"
 
 # The engine wears (engines/supersport_4500_*.toml: [engine.durability]),
-# about 2.5 % a top pull. Maintenance between events, in stages: each
-# includes the ones before it, takes off a larger share of the wear and
-# costs more; none takes off all of it. Only a rebuild after a breakage
-# (paid at the track, whatever the money) or a new engine is fresh.
+# about 2.5 % a top pull. Maintenance once between events, a stage the
+# player picks: each includes the ones before it, takes off a larger share
+# of the wear since the engine was last maintained and costs more; none
+# takes off all of it, and what it leaves lasts (garage::EngineWear), so an
+# engine maintained every event still ages until a new one is due. Only a
+# rebuild after a breakage (paid at the track, whatever the money) or a new
+# engine is fresh. The oil and filters are paid for at every event: each
+# place pays € 600 more for it (seasons/supersport_4500_*.toml).
 [garage.maintenance]
 rebuild_cost_eur = 9000
 new_engine_cost_eur = 18000
 stages = [
-    { name = "Oil and filters", takes_off = 0.15, cost_eur = 400 },
-    { name = "Valves and injectors", takes_off = 0.35, cost_eur = 1200 },
-    { name = "Head off: gaskets and liners", takes_off = 0.60, cost_eur = 3000 },
+    { name = "Oil and filters", takes_off = 0.50, cost_eur = 400 },
+    { name = "Valves and injectors", takes_off = 0.65, cost_eur = 1200 },
+    { name = "Head off: gaskets and liners", takes_off = 0.75, cost_eur = 3000 },
     { name = "Overhaul: bearings, rings and pistons", takes_off = 0.85, cost_eur = 6000 },
 ]
 # Between events a team maintains its engine once it is this worn (the
 # rivals, and the career simulation's player); the rivals' teams then do
-# this stage.
+# this stage; and a team fits a new engine instead once this much of its
+# wear lasts.
 maintain_from = 0.3
 rivals_stage = "Head off: gaskets and liners"
+new_engine_from = 0.5
 

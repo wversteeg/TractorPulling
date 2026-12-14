@@ -1007,7 +1007,10 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
     // The competitors' engines wear from event to event; each event's
     // guests start fresh.
     tp::field::Wear wear{};
+    tp::field::Wear lasting{};
+    const tp::garage::Maintenance& maintenance = definition.garage.catalogue.maintenance;
     int breakages = 0;
+    int new_engines = 0;
     double worn = 0.0;
     int worn_pulls = 0;
     for (const tp::data::SeasonRound& round : definition.rounds) {
@@ -1047,16 +1050,25 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
         // maintained as they are, where in the game the player maintains
         // their own engine (or the career simulation, as deep as it pays).
         for (int i = 0; i < base.pullers; ++i) {
-            double& engine = wear.at(static_cast<std::size_t>(i));
-            engine = tp::garage::rival_upkeep(definition.garage.catalogue.maintenance,
-                                              played->wear.at(static_cast<std::size_t>(i)));
+            const auto at = static_cast<std::size_t>(i);
+            // A rebuilt engine (wear 0) is fresh through and through.
+            const tp::garage::EngineWear engine{
+                .wear = played->wear.at(at),
+                .lasting = std::min(lasting.at(at), played->wear.at(at))};
+            if (engine.lasting >= maintenance.new_engine_from && maintenance.stage_count > 0) {
+                ++new_engines;
+            }
+            const tp::garage::EngineWear kept = tp::garage::rival_upkeep(maintenance, engine);
+            wear.at(at) = kept.wear;
+            lasting.at(at) = kept.lasting;
         }
         tp::event::Event event = played->event;
         championship->add(event.standings());
         report_round(++number, round, *played, event, definition.points, today.count);
     }
     if (worn > 0.0) {
-        std::cout << "\nengines: " << breakages << " breakage(s) over the season; a pull wore one "
+        std::cout << "\nengines: " << breakages << " breakage(s) and " << new_engines
+                  << " new engine(s) over the season; a pull wore one "
                   << kPercent * worn / worn_pulls << " % on average\n";
     }
     std::cout << "\nchampionship (* on the field's other tractor)\n  place  puller  points  wins   "
@@ -1516,7 +1528,7 @@ int career_command(const Options& options) {
     std::string class_name;
     std::vector<tp::data::SavedTractor> parked;
     std::cout << "class            level    season  first events        champ  wins  garage  "
-                 "money     breaks  upkeep\n";
+                 "money     breaks  new  upkeep\n";
     for (std::size_t r = 0; r < career->rungs.size(); ++r) {
         const tp::data::CareerRung& rung = career->rungs[r];
         if (options.class_name && rung.class_name != *options.class_name) {
@@ -1563,7 +1575,7 @@ int career_command(const Options& options) {
                       << std::setw(7) << got.championship_place << std::setw(6) << got.wins
                       << std::setw(8) << std::fixed << std::setprecision(2) << got.garage_share
                       << std::setw(10) << got.money_eur << std::setw(8) << got.breakages
-                      << got.upkeep_eur << '\n';
+                      << std::setw(5) << got.new_engines << got.upkeep_eur << '\n';
         }
     }
     return EXIT_SUCCESS;

@@ -62,18 +62,25 @@ TEST(CareerNames, ReadsBackWhatItNamed) {
     EXPECT_EQ(back.owned, career.owned);
 }
 
-// Each engine's wear by the engine's name: an engine the garage does not
-// have is left behind, one not saved is fresh.
+// Each engine's wear and lasting wear by the engine's name: an engine the
+// garage does not have is left behind, one not saved is fresh; and whether
+// the player has maintained.
 TEST(CareerNames, KeepsEachEnginesWearByName) {
     const GarageDefinition g = garage_of(kWeightsAndPump, kTwoTurbos);
     garage::Career career{.money_eur = 0, .levels = {}, .fitted = {1}, .owned = {0b10}};
     career.engine_wear = {0.0, 0.42};
+    career.engine_lasting = {0.0, 0.3};
+    career.maintained = true;
     SavedCareer named;
     name_career(career, g, named);
     ASSERT_EQ(named.engine_wear.size(), 1U) << "only the worn";
     EXPECT_EQ(named.engine_wear[0].engine, "Big");
     EXPECT_EQ(named.engine_wear[0].wear, 0.42);
+    EXPECT_EQ(named.engine_wear[0].lasting, 0.3);
+    EXPECT_TRUE(named.maintained);
     EXPECT_EQ(career_from_names(named, g).engine_wear, career.engine_wear);
+    EXPECT_EQ(career_from_names(named, g).engine_lasting, career.engine_lasting);
+    EXPECT_TRUE(career_from_names(named, g).maintained);
     const GarageDefinition other = garage_of(kWeightsAndPump, kThreeTurbos);
     EXPECT_EQ(career_from_names(named, other).engine_wear[2], 0.42) << "found where it sits now";
     named.engine_wear[0].engine = "Gone";
