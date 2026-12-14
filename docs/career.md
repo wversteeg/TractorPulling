@@ -665,14 +665,16 @@ each a season with its own field of rivals, on the class's one tractor:
   past its own, so the engine runs full fuel to its own top, 5400 rpm,
   and down the track at 4800 to 5400 rpm, as real Pro Stocks run (4500
   to 5500 rpm), light on the crank for it. On 3500 kg its power spins
-  the radials, so grip is worth the most metres: cheap, the career's
-  player bought the radials' grip, the free weight and the hitch and won
-  promo events on a stock engine, so the grip stages cost the most of
-  any class's (€ 67,500 for the six). Its garage costs about € 299,000
-  (no governor to buy); its promo pays 30 % over the Supersport 4.5 t's
-  (€ 10,630 for a win), its top as the Supersport 4.5 t's. A player
-  coming in with about € 25,000 finishes promo 9th, then first; top
-  12th, first and, fully built, first again. A top pull wears the engine
+  the radials, so grip is worth the most metres: the grip stages cost
+  € 63,000 for the seven, the first ones within reach early (owner:
+  cheaper), the last a pair with taller bars cut deep (€ 17,500, grip
+  1.21). Its garage costs about € 295,000 (no governor to buy); its
+  promo pays 30 % over the Supersport 4.5 t's (€ 10,630 for a win), its
+  top as the Supersport 4.5 t's. The promo field reaches from barely
+  ahead of a new tractor (owner: not last the whole first season) to a
+  little over half the garage. A player coming in with about € 25,000
+  finishes promo 2nd (its first events 11th, 10th and 7th of 14), then
+  first; top first in each of its three seasons. A top pull wears the engine
   about a tenth (its top turbo's boost, and its revs past what it is
   built for), and a worn one breaks readily (about one pull in five at
   half worn), so the teams overhaul it once it is a fifth worn; the
