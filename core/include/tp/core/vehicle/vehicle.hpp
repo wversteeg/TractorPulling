@@ -121,6 +121,18 @@ enum class ParamError : std::uint8_t {
 /// rear axle at their radius and its centre of gravity raised or lowered
 /// with it; the rest of the body stays where it is. Nothing if the result
 /// is not a valid tractor.
+/// How far one rear and one front tire are squashed under the axle loads
+/// (tire::deflection_m), each axle's load shared evenly by its tires. A
+/// rear tire's deflection is given at its traction's reference load (one
+/// tire's share at rest as built; without one, its share at rest), a front
+/// tire's at its share of the front axle at rest. For drawing the tires [m].
+struct TireDeflections {
+    double rear_m = 0.0;
+    double front_m = 0.0;
+};
+[[nodiscard]] TireDeflections tire_deflections(const Params& params,
+                                               const chassis::AxleLoads& loads) noexcept;
+
 [[nodiscard]] std::optional<Params> with_rear_tire(const Params& params,
                                                    const tire::Params& rear_tire) noexcept;
 

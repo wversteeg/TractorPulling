@@ -102,6 +102,7 @@ package "tp::tire" {
     +validate(const Params&) : optional<ParamError>
     +at_pressure(const Params&, pressure_bar) : Params
     +mobility_number(const Size&, load_n, const Surface&) : double
+    +deflection_m(const Size&, load_n, working_load_n) : double
     +slip_ratio(const Params&, wheel_m_s, ground_m_s) : double
     +traction(const Params&, wheel_m_s, ground_m_s, load_n, const Surface&) : Traction
     +driven_rolling_resistance(const Size&, load_n, slip_ratio, const Surface&) : double

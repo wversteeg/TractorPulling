@@ -171,6 +171,8 @@ const MODEL_BONNET_STACK_SINK_M := 0.2
 const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 # A tire model by its tread, or "front" (tools/models/tires.py).
 const MODEL_TIRE := "res://assets/models/tire_%s.glb"
+# The tires squashed on the ground (shaders/tire.gdshader).
+const TIRE_SHADER := preload("res://shaders/tire.gdshader")
 # A Pro Stock's front weight block (tools/models/weight_block.py).
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 # The plate behind a Pro Stock's seat (tools/models/rear_plate.py).
@@ -348,6 +350,17 @@ var _hitch := Marker3D.new()
 var _rear_left := Node3D.new()
 var _rear_right := Node3D.new()
 var _front_left_steer := Node3D.new()
+# Each tire's squashing material, its wheel and whether it is a rear one.
+var _squashed: Array[Dictionary] = []
+# The tires' deflection at rest (drawn that much larger than their rolling
+# radius), the axle's height and the wheelbase, for the body's sag [m].
+var _rear_rest_deflection_m := 0.0
+var _front_rest_deflection_m := 0.0
+var _axle_height_m := 0.0
+var _wheelbase_m := 0.0
+# The tires' deflection now [m].
+var _rear_deflection_m := 0.0
+var _front_deflection_m := 0.0
 var _front_right_steer := Node3D.new()
 var _front_left := Node3D.new()
 var _front_right := Node3D.new()
@@ -509,6 +522,13 @@ func _build_body(d: Dictionary) -> void:
 	var front_track_m: float = d["front_track_m"]
 	_rear_radius_m = d["rear_tire_radius_m"]
 	_front_radius_m = d["front_tire_radius_m"]
+	_rear_rest_deflection_m = float(d.get("rear_tire_rest_deflection_m", 0.0))
+	_front_rest_deflection_m = float(d.get("front_tire_rest_deflection_m", 0.0))
+	_axle_height_m = axle_height_m
+	_wheelbase_m = wheelbase_m
+	_squashed.clear()
+	_rear_deflection_m = _rear_rest_deflection_m
+	_front_deflection_m = _front_rest_deflection_m
 	var rear_width_m: float = d["rear_tire_width_m"]
 	_tread = String(d.get("rear_tire_tread", "cut"))
 	if not _tread in TREADS:
@@ -1515,10 +1535,11 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 	_body.add_child(spin)
 	# The tire, a model made in Blender (tools/models/tires.py) with the
 	# tread as fitted (TREADS), fitted to its size.
-	var tire := _fitted_model(MODEL_TIRE % _tread, _rear_radius_m * 2.0, width_m,
-			_rear_radius_m * 2.0)
+	var free_m := 2.0 * (_rear_radius_m + _rear_rest_deflection_m)
+	var tire := _fitted_model(MODEL_TIRE % _tread, free_m, width_m, free_m)
 	tire.name = "Tire"
 	spin.add_child(tire)
+	_squash(tire, spin, width_m, true)
 	var outward := signf(side_m)
 	Art.rim(spin, _rear_radius_m * 0.62, width_m, outward, 10, look.rim)
 	if disc:
@@ -1541,13 +1562,59 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 	spin.add_child(weights)
 
 
+# The tire drawn squashed on the ground: its rubber the squashing shader,
+# its own material, set each frame (_show_squash).
+func _squash(tire: Node3D, wheel: Node3D, width_m: float, rear: bool) -> void:
+	var squashing := ShaderMaterial.new()
+	squashing.shader = TIRE_SHADER
+	squashing.set_shader_parameter("colour", TIRE)
+	squashing.set_shader_parameter("half_width_m", width_m / 2.0)
+	var rubber := _model_material("rubber")
+	for node: Node in tire.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for i in mesh.get_surface_override_material_count():
+			if mesh.get_surface_override_material(i) == rubber:
+				mesh.set_surface_override_material(i, squashing)
+	_squashed.append({"material": squashing, "wheel": wheel, "rear": rear})
+
+
+# The tires squashed as much as they carry now, the body sagging onto them:
+# it drops with the rear tires' give beyond their rest and pitches by the
+# difference with the front's, the axles where the physics has them when
+# the tires give as at rest.
+func _show_squash(s: Dictionary) -> void:
+	var rear_m := float(s.get("rear_tire_deflection_m", _rear_rest_deflection_m))
+	var front_m := float(s.get("front_tire_deflection_m", _front_rest_deflection_m))
+	var rear_sag_m := rear_m - _rear_rest_deflection_m
+	var front_sag_m := front_m - _front_rest_deflection_m
+	_body.position.y = _axle_height_m - rear_sag_m
+	if _wheelbase_m > 0.0:
+		_body.rotation.x += (rear_sag_m - front_sag_m) / _wheelbase_m
+	_rear_deflection_m = rear_m
+	_front_deflection_m = front_m
+
+
+# Each frame, after the tractor has moved however it was moved (a pull, the
+# dealer's turntable, standing at rest): its tires' axles and the ground.
+func _process(_delta: float) -> void:
+	for tire: Dictionary in _squashed:
+		var wheel := tire["wheel"] as Node3D
+		var squashing := tire["material"] as ShaderMaterial
+		squashing.set_shader_parameter("axle_centre", wheel.global_position)
+		squashing.set_shader_parameter("axle_direction", wheel.global_basis.x.normalized())
+		squashing.set_shader_parameter("ground_y", global_position.y)
+		squashing.set_shader_parameter("deflection_m",
+				_rear_deflection_m if tire["rear"] else _front_deflection_m)
+
+
 # `side` is 1 on the left, -1 on the right (TrackSpace's y).
 func _add_front_wheel(steer: Node3D, spin: Node3D, width_m: float, side: float) -> void:
 	steer.add_child(spin)
-	var tire := _fitted_model(MODEL_TIRE % "front", _front_radius_m * 2.0, width_m,
-			_front_radius_m * 2.0)
+	var free_m := 2.0 * (_front_radius_m + _front_rest_deflection_m)
+	var tire := _fitted_model(MODEL_TIRE % "front", free_m, width_m, free_m)
 	tire.name = "Tire"
 	spin.add_child(tire)
+	_squash(tire, spin, width_m, false)
 	Art.rim(spin, _front_radius_m * 0.58, width_m, side, 6, look.rim)
 
 
@@ -1956,6 +2023,7 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	_rear_right.rotation.x = wrapf(_rear_right_angle, -PI, PI)
 	_front_left.rotation.x = wrapf(_front_angle, -PI, PI)
 	_front_right.rotation.x = wrapf(_front_angle, -PI, PI)
+	_show_squash(s)
 	_show_smoke(s)
 	var slip: float = s["slip_ratio"]
 	var throwing := clampf((slip - DIRT_FROM_SLIP) / (DIRT_FULL_SLIP - DIRT_FROM_SLIP), 0.0, 1.0)

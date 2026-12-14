@@ -686,6 +686,28 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(part != null and part.find_children("*", "MeshInstance3D", true, false).size() > 0
 				and part.global_position.z > pro.global_position.z,
 				"the Pro Stock's %s, the model, behind the axle" % part_name)
+	# The tires drawn squashed by what they carry: at rest as at rest, more
+	# under the pull's weight on the rear, the body sagging onto them and
+	# pitching up as the front lightens; a front in the air round.
+	var rest_rear_m := float(d["rear_tire_rest_deflection_m"])
+	var level_rad := pro._body.rotation.x
+	pro._show_squash({"rear_tire_deflection_m": rest_rear_m + 0.03,
+			"front_tire_deflection_m": 0.0})
+	pro._process(0.0)
+	var rear_squash: Dictionary = pro._squashed.filter(
+			func(t: Dictionary) -> bool: return t["rear"])[0]
+	var front_squash: Dictionary = pro._squashed.filter(
+			func(t: Dictionary) -> bool: return not t["rear"])[0]
+	_expect(rest_rear_m > 0.0 and pro._squashed.size() == 4
+			and is_equal_approx(pro._body.position.y, float(d["rear_axle_height_m"]) - 0.03)
+			and pro._body.rotation.x > level_rad
+			and is_equal_approx(float((rear_squash["material"] as ShaderMaterial)
+					.get_shader_parameter("deflection_m")), rest_rear_m + 0.03)
+			and float((front_squash["material"] as ShaderMaterial)
+					.get_shader_parameter("deflection_m")) == 0.0,
+			"the Pro Stock's tires squashed by their loads, the body sagging onto them")
+	pro._show_squash({})
+	pro._body.rotation.x = level_rad
 	# Its weights hang on the block's sides, both of them, its front clear.
 	var side_plates := pro.front_weights_node().get_children().filter(
 			func(p: Node) -> bool: return not p.is_queued_for_deletion())

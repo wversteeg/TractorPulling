@@ -725,4 +725,17 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     return out;
 }
 
+TireDeflections tire_deflections(const Params& params, const chassis::AxleLoads& loads) noexcept {
+    const double rear_tires = static_cast<double>(std::max(params.rear_tire_count, 1));
+    const chassis::AxleLoads rest = chassis::axle_loads_at_rest(params.chassis);
+    // A tire without a reference load gives its deflection at its share at
+    // rest.
+    const double reference_n = params.rear_tire.traction.reference_load_n;
+    const double rear_working_n = reference_n > 0.0 ? reference_n : rest.rear_n / rear_tires;
+    return {.rear_m = tire::deflection_m(params.rear_tire.size, loads.rear_n / rear_tires,
+                                         rear_working_n),
+            .front_m = tire::deflection_m(params.front_tire, loads.front_n / kFrontTires,
+                                          rest.front_n / kFrontTires)};
+}
+
 }  // namespace tp::vehicle

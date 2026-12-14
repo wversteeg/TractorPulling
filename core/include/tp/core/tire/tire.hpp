@@ -277,6 +277,18 @@ enum class ParamError : std::uint8_t {
 /// reference pressure, gives `params` unchanged, bit for bit.
 [[nodiscard]] Params at_pressure(const Params& params, double pressure_bar) noexcept;
 
+/// The most a tire is drawn squashed, as a share of its section height:
+/// past it the rim would stand on the ground.
+inline constexpr double kMaxDeflectionShare = 0.5;
+
+/// How far the tire's carcass gives under `load_n`: `size.deflection_m` at
+/// `working_load_n`, in proportion to the load (a pneumatic tire's
+/// deflection grows about linearly with its load), never past
+/// kMaxDeflectionShare of the section height; 0 unloaded. With no working
+/// load, the working deflection. For drawing the tire: the physics keeps
+/// the rolling radius (Pressure) [m].
+[[nodiscard]] double deflection_m(const Size& size, double load_n, double working_load_n) noexcept;
+
 /// Brixius' mobility number for one tire under `load_n` [-]; very large
 /// when the tire carries (almost) nothing.
 [[nodiscard]] double mobility_number(const Size& size, double load_n,
