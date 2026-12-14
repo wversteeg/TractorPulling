@@ -307,9 +307,12 @@ func _check_maintenance() -> void:
 			and int(garage["money_eur"]) == money - int(stage["cost_eur"])
 			and is_equal_approx(float(event.get_event().get("engine_wear", -1.0)), maintained),
 			"its share off, its cost paid, the event's engine too: %s" % garage["engine"])
+	# What even the deepest stage would leave lasts, whichever was done.
+	var deepest: Dictionary = (engine["stages"] as Array).back()
 	_expect(garage["engine"]["maintained"]
-			and is_equal_approx(float(garage["engine"]["lasting"]), maintained),
-			"what it left lasts: %s" % garage["engine"])
+			and is_equal_approx(float(garage["engine"]["lasting"]),
+					0.6 * (1.0 - float(deepest["takes_off"]))),
+			"what the overhaul would leave lasts: %s" % garage["engine"])
 	_expect(event.maintain(0) == "maintained already", "once between events")
 	_expect(event.maintain(4) == "no such stage", "no fifth stage")
 	_expect(event.new_engine().is_empty() and float(event.get_garage()["engine"]["wear"]) == 0.0
