@@ -986,6 +986,27 @@ void report_round(int number, const tp::data::SeasonRound& round,
     }
 }
 
+// Each team's upkeep of its engine between events (garage::rival_upkeep),
+// from the wear an event left (`worn`) into `wear` and `lasting`, for the
+// first `pullers`; returns the new engines fitted.
+int keep_engines(const tp::garage::Maintenance& maintenance, const tp::field::Wear& worn,
+                 int pullers, tp::field::Wear& wear, tp::field::Wear& lasting) {
+    int new_engines = 0;
+    for (int i = 0; i < pullers; ++i) {
+        const auto at = static_cast<std::size_t>(i);
+        // A rebuilt engine (wear 0) is fresh through and through.
+        const tp::garage::EngineWear engine{.wear = worn.at(at),
+                                            .lasting = std::min(lasting.at(at), worn.at(at))};
+        if (maintenance.stage_count > 0 && engine.lasting >= maintenance.new_engine_from) {
+            ++new_engines;
+        }
+        const tp::garage::EngineWear kept = tp::garage::rival_upkeep(maintenance, engine);
+        wear.at(at) = kept.wear;
+        lasting.at(at) = kept.lasting;
+    }
+    return new_engines;
+}
+
 int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed) {
     const tp::data::EventDefinition& base = definition.event;
     const auto field =
@@ -1049,19 +1070,7 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
         // no player: its puller 1 is scripted as the rivals are, so it is
         // maintained as they are, where in the game the player maintains
         // their own engine (or the career simulation, as deep as it pays).
-        for (int i = 0; i < base.pullers; ++i) {
-            const auto at = static_cast<std::size_t>(i);
-            // A rebuilt engine (wear 0) is fresh through and through.
-            const tp::garage::EngineWear engine{
-                .wear = played->wear.at(at),
-                .lasting = std::min(lasting.at(at), played->wear.at(at))};
-            if (engine.lasting >= maintenance.new_engine_from && maintenance.stage_count > 0) {
-                ++new_engines;
-            }
-            const tp::garage::EngineWear kept = tp::garage::rival_upkeep(maintenance, engine);
-            wear.at(at) = kept.wear;
-            lasting.at(at) = kept.lasting;
-        }
+        new_engines += keep_engines(maintenance, played->wear, base.pullers, wear, lasting);
         tp::event::Event event = played->event;
         championship->add(event.standings());
         report_round(++number, round, *played, event, definition.points, today.count);
