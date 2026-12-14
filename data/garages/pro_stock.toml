@@ -21,7 +21,7 @@
 # - No governor to buy: the engine has none (engines/pro_stock_8l.toml),
 #   full fuel to its own top.
 # - rear_traction: each radial's traction limit, from used to a matched
-#   pair cut by a specialist.
+#   pair cut by a specialist, and last that pair with taller bars.
 # - ballast_kg: the free weight, up to the class's 3500 kg with the driver.
 # - hitch_height_m: the pulling hitch's top hole, up to the class's 0.5 m.
 # - coolant_c: the intercooler, air to air, water-cooled, then iced.
@@ -82,8 +82,8 @@ levels = [
 # stage is a new pair cut again, but within reach early (owner: cheaper):
 # on 3500 kg the class's power spins its tires, so grip is worth the most
 # metres; a fully built engine still spins the matched pair, and the
-# taller bars give it about 1 m more (tests/data/track_setup_test.cpp's
-# fully built tractor: 1 m for about 0.02 of the limit).
+# taller bars give it about 1 m more (measured fully built in 6th on the
+# top class's sled: about 1 m for 0.02 of the limit).
 [[garage.upgrades]]
 part = "rear_traction"
 name = "Radial grip"
