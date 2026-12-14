@@ -697,7 +697,6 @@ TEST(SideGrip, RejectsNonsense) {
     EXPECT_EQ(validate(params), ParamError::kNotFinite);
 }
 
-// The reference pressure leaves the tire as it is, bit for bit.
 TEST(Deflection, GrowsWithTheLoadUpToItsLimit) {
     const Size size{
         .radius_m = 0.8, .section_width_m = 0.6, .section_height_m = 0.4, .deflection_m = 0.05};
@@ -728,6 +727,7 @@ TEST(Deflection, ASofterTireGivesMore) {
     EXPECT_LT(hard_m, tire.size.deflection_m);
 }
 
+// The reference pressure leaves the tire as it is, bit for bit.
 TEST(Pressure, TheReferenceIsTheTire) {
     const Params params = reference_params();
     const Params same = at_pressure(params, params.pressure.reference_bar);

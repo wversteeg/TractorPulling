@@ -4,6 +4,8 @@
 // through the patch while the patch stays under the axle. The game sets
 // the axle and the deflection each frame (TractorView).
 shader_type spatial;
+// VERTEX and NORMAL in the world: no matrix per vertex.
+render_mode world_vertex_coords;
 
 uniform vec4 colour : source_color = vec4(0.08, 0.08, 0.08, 1.0);
 uniform float roughness = 0.9;
@@ -20,7 +22,7 @@ uniform float bulge = 0.5;
 uniform float bulge_from_cos = 0.6;
 
 void vertex() {
-	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 world = VERTEX;
 	vec3 from_axle = world - axle_centre;
 	float along = dot(from_axle, axle_direction);
 	vec3 radial = from_axle - along * axle_direction;
@@ -31,7 +33,7 @@ void vertex() {
 	world += axle_direction * sign(along) * bulge * deflection_m * near_patch * near_patch
 			* on_side;
 	world.y = max(world.y, ground_y);
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
+	VERTEX = world;
 }
 
 void fragment() {

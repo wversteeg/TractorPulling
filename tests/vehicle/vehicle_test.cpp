@@ -117,7 +117,16 @@ TEST(VehicleParams, TiresGiveUnderTheirAxlesLoads) {
     const chassis::AxleLoads rest = chassis::axle_loads_at_rest(params.chassis);
     const TireDeflections at_rest = tire_deflections(params, rest);
     EXPECT_GT(at_rest.rear_m, 0.0);
-    EXPECT_DOUBLE_EQ(at_rest.front_m, params.front_tire.deflection_m);
+    // The weights forward squash the fronts more at rest.
+    Params back = params;
+    back.chassis.ballast = {.mass_kg = 200.0,
+                            .rear_ahead_of_rear_axle_m = -0.5,
+                            .front_ahead_of_rear_axle_m = params.chassis.wheelbase_m + 0.5,
+                            .position = 0.0};
+    Params forward = back;
+    forward.chassis = chassis::with_ballast_at(back.chassis, 1.0);
+    EXPECT_GT(tire_deflections(forward, chassis::axle_loads_at_rest(forward.chassis)).front_m,
+              tire_deflections(back, chassis::axle_loads_at_rest(back.chassis)).front_m);
     const double moved_n = 0.5 * rest.front_n;
     const TireDeflections pulling = tire_deflections(
         params, {.rear_n = rest.rear_n + moved_n, .front_n = rest.front_n - moved_n});
