@@ -262,7 +262,8 @@ func _check_career_outlives_a_save() -> void:
 
 # The engine's maintenance (get_garage()'s engine, maintain(), new_engine()):
 # a fresh engine needs none; a worn one (as a save keeps it) is maintained
-# a stage at a time or replaced, until the player's first pull of an event
+# once, a stage of the player's choice, or replaced, until the player's
+# first pull of an event
 # (LiveSeason.ThePlayerMaintainsTheirEngineUntilTheirFirstPull: not after).
 func _check_maintenance() -> void:
 	var event := TractorPullEvent.new()
@@ -306,6 +307,13 @@ func _check_maintenance() -> void:
 			and int(garage["money_eur"]) == money - int(stage["cost_eur"])
 			and is_equal_approx(float(event.get_event().get("engine_wear", -1.0)), maintained),
 			"its share off, its cost paid, the event's engine too: %s" % garage["engine"])
+	# What even the deepest stage would leave lasts, whichever was done.
+	var deepest: Dictionary = (engine["stages"] as Array).back()
+	_expect(garage["engine"]["maintained"]
+			and is_equal_approx(float(garage["engine"]["lasting"]),
+					0.6 * (1.0 - float(deepest["takes_off"]))),
+			"what the overhaul would leave lasts: %s" % garage["engine"])
+	_expect(event.maintain(0) == "maintained already", "once between events")
 	_expect(event.maintain(4) == "no such stage", "no fifth stage")
 	_expect(event.new_engine().is_empty() and float(event.get_garage()["engine"]["wear"]) == 0.0
 			and float(event.get_event().get("engine_wear", -1.0)) == 0.0,
@@ -343,7 +351,7 @@ func _check_career() -> void:
 	_expect(event.buy_upgrade(0).is_empty(), "a part bought")
 	var garage := event.get_garage()
 	var save := event.get_save()
-	_expect(save.contains("version = 9") and save.contains("class = \"Practice\"")
+	_expect(save.contains("version = 10") and save.contains("class = \"Practice\"")
 			and save.contains("level = \"Belofte\"") and save.contains("unlocked = \"Practice\"")
 			and save.contains("unlocked_level = \"Belofte\""),
 			"the save names the class and level: %s" % save)

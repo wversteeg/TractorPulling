@@ -173,6 +173,8 @@ godot::String maintenance_error(garage::BuyError error) {
             return "not enough money";
         case garage::BuyError::kNotWorn:
             return "not worn";
+        case garage::BuyError::kMaintained:
+            return "maintained already";
         case garage::BuyError::kNoSuchUpgrade:
         case garage::BuyError::kTopLevel:
         case garage::BuyError::kOwned:
@@ -321,7 +323,8 @@ godot::Dictionary TractorPullEvent::get_career() const {
                                                   .title_on_level = false,
                                                   .other_tractors = {},
                                                   .look = kept.look,
-                                                  .engine_wear = kept.engine_wear};
+                                                  .engine_wear = kept.engine_wear,
+                                                  .maintained = false};
                     tractor = data::career_from_names(named, *garage);
                 }
             }
@@ -528,7 +531,8 @@ godot::String TractorPullEvent::get_save() const {
                           .tuning = tuning_,
                           .career = {},
                           .events = {},
-                          .wear = {}};
+                          .wear = {},
+                          .lasting = {}};
     if (career_ && definition_) {
         data::SavedCareer career{.money_eur = career_->money_eur,
                                  .upgrades = {},
@@ -541,7 +545,8 @@ godot::String TractorPullEvent::get_save() const {
                                  .title_on_level = false,
                                  .other_tractors = {},
                                  .look = {},
-                                 .engine_wear = {}};
+                                 .engine_wear = {},
+                                 .maintained = false};
         if (career_definition_) {
             const std::vector<data::CareerRung>& rungs = career_definition_->rungs;
             const data::CareerRung& here = rungs.at(static_cast<std::size_t>(progress_.rung));
@@ -564,6 +569,8 @@ godot::String TractorPullEvent::get_save() const {
     // The competitors' engines as the last event left them.
     const field::Wear& wear = season_->wear();
     save.wear.assign(wear.begin(), wear.begin() + season_->puller_count());
+    const field::Wear& lasting = season_->lasting();
+    save.lasting.assign(lasting.begin(), lasting.begin() + season_->puller_count());
     return to_godot(data::write_season_save(save));
 }
 
@@ -600,7 +607,7 @@ godot::String TractorPullEvent::resume_season(const godot::String& season_path,
             return "the saved events do not fit the season";
         }
     }
-    if (!saved.wear.empty() && !season_->set_wear(saved.wear)) {
+    if (!saved.wear.empty() && !season_->set_wear(saved.wear, saved.lasting)) {
         season_.reset();
         return "the saved engines' wear does not fit the season";
     }
@@ -1350,6 +1357,9 @@ godot::Dictionary TractorPullEvent::engine_health() const {
     // Until the player's first pull of an event: the start screen starts
     // the event before the player sees the garage.
     out["can_maintain"] = may_maintain();
+    // Once between events; the wear maintenance no longer takes off.
+    out["maintained"] = career_ && career_->maintained;
+    out["lasting"] = career_ ? garage::engine_condition(garage.catalogue, *career_).lasting : 0.0;
     godot::Array stages;
     for (std::size_t i = 0; i < maintenance.stage_count; ++i) {
         const garage::MaintenanceStage& stage = maintenance.stages.at(i);
@@ -1454,6 +1464,7 @@ godot::String TractorPullEvent::buy_alternative(std::int64_t choice, std::int64_
             case garage::BuyError::kNoSuchUpgrade:
             case garage::BuyError::kTopLevel:
             case garage::BuyError::kNotWorn:
+            case garage::BuyError::kMaintained:
                 return "no such part";
             case garage::BuyError::kOwned:
                 return "owned already";
@@ -1502,6 +1513,7 @@ godot::String TractorPullEvent::buy_upgrade(std::int64_t index) {
                 return "no such upgrade";
             case garage::BuyError::kTopLevel:
             case garage::BuyError::kNotWorn:
+            case garage::BuyError::kMaintained:
                 return "top level";
             case garage::BuyError::kNotEnoughMoney:
                 return "not enough money";
@@ -1580,6 +1592,7 @@ godot::String TractorPullEvent::buy_tractor(std::int64_t model, std::int64_t pai
         case garage::BuyError::kNoSuchUpgrade:
         case garage::BuyError::kTopLevel:
         case garage::BuyError::kNotWorn:
+        case garage::BuyError::kMaintained:
             break;
     }
     return "no such model";
@@ -1608,6 +1621,7 @@ godot::String TractorPullEvent::repaint(std::int64_t paint) {
         case garage::BuyError::kNoSuchUpgrade:
         case garage::BuyError::kTopLevel:
         case garage::BuyError::kNotWorn:
+        case garage::BuyError::kMaintained:
             break;
     }
     return "no such paint";

@@ -48,7 +48,7 @@ opt Garage (before the player's first pull of the event)
     Pull -> Pull : save: get_save()
   end
   opt Maintenance (between events, where the engines wear)
-    Player -> Screens : the engine's card, a stage or a new engine
+    Player -> Screens : the engine's card, a stage picked and done\n(once between events), or a new engine
     Pull -> Event : maintain(stage) / new_engine()\n(garage::maintain, garage::new_engine)
     Pull -> Pull : save: get_save()
   end

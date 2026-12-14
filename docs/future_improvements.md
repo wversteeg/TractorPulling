@@ -790,7 +790,8 @@ Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
   too little water at high boost and a turbo that fails are deferred to
   the Super Stock's turbo stages.
 - **The rivals' money:** their teams maintain at the garage's
-  `rivals_stage` once `maintain_from` worn, and pay nothing; a team's
+  `rivals_stage` once `maintain_from` worn, and fit a new engine once
+  `new_engine_from` of its wear lasts, and pay nothing; a team's
   budget (or a driver style that runs its engine harder) could set how far
   it goes.
 

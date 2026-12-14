@@ -171,17 +171,30 @@ bool LiveSeason::score_event() noexcept {
         // guests' are their own.
         const Wear& worn = event_->wear();
         std::copy_n(worn.begin(), field_.count, wear_.begin());
+        // A rebuilt engine (wear 0) is fresh through and through.
+        for (std::size_t i = 0; i < static_cast<std::size_t>(field_.count); ++i) {
+            lasting_.at(i) = std::min(lasting_.at(i), wear_.at(i));
+        }
     }
     return scored_;
 }
 
-bool LiveSeason::set_wear(std::span<const double> wear) noexcept {
+bool LiveSeason::set_wear(std::span<const double> wear, std::span<const double> lasting) noexcept {
     if (!scored_ || wear.size() > static_cast<std::size_t>(field_.count) ||
+        lasting.size() > wear.size() ||
         !std::ranges::all_of(wear, [](double w) { return w >= 0.0 && w < 1.0; })) {
         return false;
     }
+    for (std::size_t i = 0; i < lasting.size(); ++i) {
+        // Written so that NaN is refused too.
+        if (!(lasting[i] >= 0.0) || !(lasting[i] <= wear[i])) {
+            return false;
+        }
+    }
     wear_ = {};
+    lasting_ = {};
     std::ranges::copy(wear, wear_.begin());
+    std::ranges::copy(lasting, lasting_.begin());
     return true;
 }
 
@@ -200,8 +213,11 @@ bool LiveSeason::score_event(std::span<const std::int64_t> prize_by_place,
     // player's is the player's to maintain.
     for (int i = 0; i < field_.count; ++i) {
         if (i != kPlayer) {
-            double& wear = wear_.at(static_cast<std::size_t>(i));
-            wear = garage::rival_upkeep(catalogue.maintenance, wear);
+            const auto at = static_cast<std::size_t>(i);
+            const garage::EngineWear kept = garage::rival_upkeep(
+                catalogue.maintenance, {.wear = wear_.at(at), .lasting = lasting_.at(at)});
+            wear_.at(at) = kept.wear;
+            lasting_.at(at) = kept.lasting;
         }
     }
     return true;

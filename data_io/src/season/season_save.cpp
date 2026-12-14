@@ -126,14 +126,21 @@ std::optional<LoadError> read_engine_wear(const toml::table& table, std::string_
             line != nullptr ? line->at_path("engine").value<std::string>() : std::nullopt;
         const std::optional<double> worn =
             line != nullptr ? line->at_path("wear").value<double>() : std::nullopt;
-        if (!engine || !worn || !wear_valid(*worn)) {
+        // Optional: a save from before version 10 has none (the wear all
+        // maintenance may take off).
+        const toml::node_view<const toml::node> kept =
+            line != nullptr ? line->at_path("lasting") : toml::node_view<const toml::node>{};
+        const std::optional<double> lasting = kept ? kept.value<double>() : 0.0;
+        if (!engine || !worn || !wear_valid(*worn) || !lasting || !(*lasting >= 0.0) ||
+            !(*lasting <= *worn)) {
             return detail::make_error(source, path,
-                                      "every engine needs its name and its wear, 0 to below 1");
+                                      "every engine needs its name and its wear, 0 to below 1, "
+                                      "and a lasting wear (if any) from 0 to its wear");
         }
         if (std::ranges::any_of(out, [&](const SavedWear& w) { return w.engine == *engine; })) {
             return detail::make_error(source, path, "'" + *engine + "' is listed twice");
         }
-        out.push_back({.engine = *engine, .wear = *worn});
+        out.push_back({.engine = *engine, .wear = *worn, .lasting = *lasting});
     }
     return std::nullopt;
 }
@@ -314,14 +321,22 @@ std::optional<LoadError> read_career(const toml::table& root, std::string_view s
                 read_engine_wear(*table, source, "career.engine_wear", career.engine_wear)) {
             return error;
         }
+        // Optional: a save from before version 10 may maintain again.
+        const toml::node_view<const toml::node> maintained = table->at_path("maintained");
+        if (maintained && !maintained.is_boolean()) {
+            return detail::make_error(source, "career.maintained", "must be true or false");
+        }
+        career.maintained = maintained.value_or(false);
     }
     return read_upgrades(root, source, "career.upgrades", career.upgrades);
 }
 
 // The competitors' engine wear (version 8; none if it is not there) into
-// `out`; the error if it is broken.
+// `save.wear`, and their lasting wear (version 10) into `save.lasting`; the
+// error if it is broken.
 std::optional<LoadError> read_field_wear(const toml::table& root, std::string_view source,
-                                         std::vector<double>& out) {
+                                         SeasonSave& save) {
+    std::vector<double>& out = save.wear;
     const toml::node_view<const toml::node> wear = root.at_path("wear");
     if (!wear) {
         return std::nullopt;
@@ -336,6 +351,22 @@ std::optional<LoadError> read_field_wear(const toml::table& root, std::string_vi
             return detail::make_error(source, "wear", "every wear must be 0 to below 1");
         }
         out.push_back(*worn);
+    }
+    const toml::node_view<const toml::node> lasting = root.at_path("lasting");
+    if (!lasting) {
+        return std::nullopt;
+    }
+    const toml::array* kept = lasting.as_array();
+    if (kept == nullptr || kept->size() > out.size()) {
+        return detail::make_error(source, "lasting", "must list at most the wear's engines");
+    }
+    for (std::size_t i = 0; i < kept->size(); ++i) {
+        const std::optional<double> value = (*kept)[i].value<double>();
+        if (!value || !(*value >= 0.0) || !(*value <= out[i])) {
+            return detail::make_error(source, "lasting",
+                                      "every lasting wear must be 0 to its engine's wear");
+        }
+        save.lasting.push_back(*value);
     }
     return std::nullopt;
 }
@@ -424,7 +455,7 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
         return detail::make_error(source, "seed", "must be a whole number of 0 or more");
     }
     save.seed = *parsed;
-    if (std::optional<LoadError> error = read_field_wear(root, source, save.wear)) {
+    if (std::optional<LoadError> error = read_field_wear(root, source, save)) {
         return *error;
     }
 
@@ -486,7 +517,7 @@ std::string parts(const std::optional<SavedLook>& look, const std::vector<SavedU
     out += "engine_wear = [\n";
     for (const SavedWear& engine : wear) {
         out += "    { engine = " + toml_string(engine.engine) + ", wear = " + exact(engine.wear) +
-               " },\n";
+               ", lasting = " + exact(engine.lasting) + " },\n";
     }
     out += "]\n";
     return out;
@@ -502,6 +533,11 @@ std::string write_season_save(const SeasonSave& save) {
     out += "wear = [";
     for (std::size_t i = 0; i < save.wear.size(); ++i) {
         out += (i == 0 ? "" : ", ") + exact(save.wear[i]);
+    }
+    out += "]\n";
+    out += "lasting = [";
+    for (std::size_t i = 0; i < save.lasting.size(); ++i) {
+        out += (i == 0 ? "" : ", ") + exact(save.lasting[i]);
     }
     out += "]\n";
     out += "\n[tuning]\n";
@@ -521,6 +557,7 @@ std::string write_season_save(const SeasonSave& save) {
     out += "unlocked_level = " + toml_string(career.unlocked_level) + "\n";
     out += "seasons_on_level = " + std::to_string(career.seasons_on_level) + "\n";
     out += std::string{"title_on_level = "} + (career.title_on_level ? "true" : "false") + "\n";
+    out += std::string{"maintained = "} + (career.maintained ? "true" : "false") + "\n";
     out += parts(career.look, career.upgrades, career.choices, career.engine_wear);
     for (const SavedTractor& tractor : career.other_tractors) {
         out += "\n[[career.tractors]]\n";

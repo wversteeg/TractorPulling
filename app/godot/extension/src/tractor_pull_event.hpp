@@ -203,9 +203,11 @@ public:
     /// garage that maintains engines ({} for one that does not): {wears
     /// (the fitted engine wears), wear (0 fresh to 1 worn out; in an event,
     /// as its pulls left it), can_maintain (between events, and in an event
-    /// until the player's first pull), stages (each
-    /// {name, takes_off (the share of the wear), cost_eur}, each with the
-    /// ones before it), rebuild_cost_eur (after a breakage),
+    /// until the player's first pull), maintained (maintained since the
+    /// last event: once between events), lasting (the wear maintenance no
+    /// longer takes off, garage::EngineWear), stages (each {name, takes_off
+    /// (the share of the wear above the lasting wear), cost_eur}, each with
+    /// the ones before it), rebuild_cost_eur (after a breakage),
     /// new_engine_cost_eur}. {} before a season.
     [[nodiscard]] godot::Dictionary get_garage() const;
     /// The engine's dyno curve for upgrade `index`'s screen: {now, next},
@@ -220,9 +222,10 @@ public:
     /// Buys the next level of upgrade `index`; "" or why not ("top level",
     /// "not enough money", "not during an event", "no such upgrade").
     godot::String buy_upgrade(std::int64_t index);
-    /// Maintains the fitted engine up to stage `stage` (garage::maintain);
-    /// "" or why not ("not worn", "not enough money", "not during an
-    /// event", "no such stage").
+    /// Maintains the fitted engine up to stage `stage` (garage::maintain),
+    /// once between events; "" or why not ("not worn", "maintained
+    /// already", "not enough money", "not during an event", "no such
+    /// stage").
     godot::String maintain(std::int64_t stage);
     /// A new engine of the kind fitted, wear 0 (garage::new_engine); "" or
     /// why not, as maintain().

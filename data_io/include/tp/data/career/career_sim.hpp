@@ -25,9 +25,11 @@ struct SimSeason {
     /// (garage::build_share): of its own route, not of every part the
     /// garage sells.
     double garage_share = 0.0;
-    /// The engine's breakages, and what its upkeep cost: the maintenance
-    /// and a rebuild for each breakage (at the garage's price) [EUR].
+    /// The engine's breakages and new engines, and what its upkeep cost:
+    /// the maintenance, the new engines and a rebuild for each breakage (at
+    /// the garage's price) [EUR].
     int breakages = 0;
+    int new_engines = 0;
     std::int64_t upkeep_eur = 0;
 };
 

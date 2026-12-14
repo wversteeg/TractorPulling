@@ -48,9 +48,11 @@ SeasonSave example() {
                             .look = SavedLook{.model = "", .paint = ""},
                             .engine_wear = {}}},
         .look = SavedLook{.model = "Sprint Low", .paint = "Night black"},
-        .engine_wear = {{.engine = R"(8.36 l "six")", .wear = 0.1 + 0.2},
-                        {.engine = "", .wear = 0.5}}};
+        .engine_wear = {{.engine = R"(8.36 l "six")", .wear = 0.1 + 0.2, .lasting = 0.1},
+                        {.engine = "", .wear = 0.5}},
+        .maintained = true};
     save.wear = {0.3, 0.0, 0.1 + 0.2};
+    save.lasting = {0.0, 0.0, 0.1 + 0.1};
     save.events = {
         {{.puller = 2, .place = 1},
          {.puller = 0, .place = 2},
@@ -91,9 +93,13 @@ TEST(SeasonSave, ReadsBackWhatItWrote) {
     EXPECT_TRUE(career.title_on_level);
     // The engines' wear to the last bit, the season's and the career's.
     EXPECT_EQ(back.wear, save.wear);
+    EXPECT_EQ(back.lasting, save.lasting);
+    EXPECT_TRUE(career.maintained);
     ASSERT_EQ(career.engine_wear.size(), 2U);
     EXPECT_EQ(career.engine_wear[0].engine, R"(8.36 l "six")");
     EXPECT_EQ(career.engine_wear[0].wear, 0.1 + 0.2);
+    EXPECT_EQ(career.engine_wear[0].lasting, 0.1);
+    EXPECT_EQ(career.engine_wear[1].lasting, 0.0);
     EXPECT_EQ(career.engine_wear[1].engine, "");
     ASSERT_EQ(career.other_tractors.size(), 2U);
     ASSERT_EQ(career.other_tractors[0].engine_wear.size(), 1U);
@@ -273,13 +279,50 @@ TEST(SeasonSave, RefusesAWearOutOfRange) {
     };
     EXPECT_NE(spoilt("wear = [0.29999", "wear = [1.0, 0.29999").find("season.toml: wear"),
               std::string::npos);
-    EXPECT_NE(spoilt("wear = 0.5 }", "wear = -0.5 }").find("career.engine_wear"),
+    EXPECT_NE(spoilt("wear = 0.5,", "wear = -0.5,").find("career.engine_wear"), std::string::npos);
+    EXPECT_NE(spoilt("lasting = 0.10000", "lasting = 0.40000").find("career.engine_wear"),
+              std::string::npos)
+        << "a lasting wear above the wear";
+    EXPECT_NE(
+        spoilt("lasting = 0.10000000000000001", "lasting = \"some\"").find("career.engine_wear"),
+        std::string::npos);
+    EXPECT_NE(spoilt("lasting = [0.0, 0.0, 0.2", "lasting = [0.5, 0.0, 0.2").find("lasting"),
+              std::string::npos)
+        << "a competitor's lasting wear above their wear";
+    EXPECT_NE(spoilt("lasting = [0.0,", "lasting = [0.0, 0.0, 0.0, 0.0,").find("lasting"),
+              std::string::npos)
+        << "more lasting wear than wear";
+    EXPECT_NE(spoilt("maintained = true", "maintained = 1").find("career.maintained"),
               std::string::npos);
     EXPECT_NE(spoilt("{ engine = \"Stock\", wear", "{ wear").find("career.tractors.engine_wear"),
               std::string::npos);
     EXPECT_NE(spoilt("{ engine = \"\", wear", "{ engine = \"8.36 l \\\"six\\\"\", wear")
                   .find("listed twice"),
               std::string::npos);
+}
+
+// Version 10 adds the lasting wear and whether the player has maintained;
+// an older save has none (all of the wear maintenance may take off) and
+// may maintain.
+TEST(SeasonSave, ReadsASaveFromBeforeTheLastingWear) {
+    std::string text = write_season_save(example());
+    const std::string head = "version = " + std::to_string(kSeasonSaveVersion);
+    text.replace(text.find(head), head.size(), "version = 9");
+    for (const char* line : {"lasting = [", "maintained = "}) {
+        const std::size_t at = text.find(line);
+        text.erase(at, text.find('\n', at) + 1 - at);
+    }
+    const std::string lasting = ", lasting = 0.10000";
+    const std::size_t at = text.find(lasting);
+    text.erase(at, text.find(' ', at + lasting.size() - 1) - at);
+    const Result<SeasonSave> read = parse_season_save(text, "season.toml");
+    ASSERT_TRUE(read) << read.error().message;
+    EXPECT_TRUE(read.value().lasting.empty());
+    const SavedCareer career = read.value().career.value_or(SavedCareer{});
+    EXPECT_FALSE(career.maintained);
+    ASSERT_FALSE(career.engine_wear.empty());
+    EXPECT_EQ(career.engine_wear[0].lasting, 0.0);
+    EXPECT_EQ(career.engine_wear[0].wear, 0.1 + 0.2);
 }
 
 // Version 9 adds the engine's settings, each within its range; an older
@@ -304,7 +347,8 @@ TEST(SeasonSave, KeepsTheEngineSettings) {
     EXPECT_EQ(soft.value().tuning.map, 0.0) << "a save from before the map: the soft map";
 
     std::string version_8 = text;
-    version_8.replace(version_8.find("version = 9"), 11, "version = 8");
+    const std::string head = "version = " + std::to_string(kSeasonSaveVersion);
+    version_8.replace(version_8.find(head), head.size(), "version = 8");
     for (const char* line : {"fuel_curve = -0.5\n", "wastegate = 0.3", "water = 0.75\n"}) {
         const std::size_t at = version_8.find(line);
         version_8.erase(at, version_8.find('\n', at) + 1 - at);
@@ -320,8 +364,8 @@ TEST(SeasonSave, KeepsTheEngineSettings) {
 TEST(SeasonSave, RefusesNonsense) {
     EXPECT_EQ(error_of(kHead), "");
     std::string other_version = kHead;
-    other_version.replace(0, 11, "version = 10");
-    EXPECT_NE(error_of(other_version).find("season.toml: version: must be from 1 to 9"),
+    other_version.replace(0, 11, "version = 11");
+    EXPECT_NE(error_of(other_version).find("season.toml: version: must be from 1 to 10"),
               std::string::npos)
         << error_of(other_version);
     std::string version_2 = kHead;

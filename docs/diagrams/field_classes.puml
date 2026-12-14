@@ -206,7 +206,8 @@ package "tp::field" {
     +puller_count() : int
     +player() : const Puller&
     +wear() : const Wear& (carried event to event)
-    +set_wear(span<const double>) : bool (between events)
+    +lasting() : const Wear& (the rivals' lasting wear)
+    +set_wear(span<const double> wear, span<const double> lasting) : bool (between events)
     +points() : const season::Points&
     +standings() : span<const season::Standing>
     --

@@ -19,7 +19,9 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
-prize_money_eur = [10630, 10140, 9650, 9200, 8740, 8290, 7800, 7310, 6860, 6400, 5950, 5490, 5020, 4520]
+# The engine wears: each place pays € 600 more for its maintenance between
+# events, at least the oil and filters (garages/pro_stock.toml).
+prize_money_eur = [11230, 10740, 10250, 9800, 9340, 8890, 8400, 7910, 7460, 7000, 6550, 6090, 5620, 5120]
 garage = "../garages/pro_stock.toml"   # one tractor for the class's levels
 
 [[season.events]]

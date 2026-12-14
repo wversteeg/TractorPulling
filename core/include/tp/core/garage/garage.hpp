@@ -168,10 +168,23 @@ struct Dealer {
 /// (oil and filters, then valves and injectors, ...): the deeper, the more
 /// it takes off and the more it costs, never all of the wear.
 struct MaintenanceStage {
-    /// The share of the engine's wear it takes off, in (0, 1).
+    /// The share it takes off of the wear above the lasting wear
+    /// (EngineWear), in (0, 1).
     double takes_off = 0.0;
     /// What it costs, with the stages before it [EUR].
     std::int64_t cost_eur = 0;
+};
+
+/// An engine's wear, 0 fresh to below 1 (engine::Durability), and the part
+/// of it no maintenance takes off any more. Maintenance takes off a share
+/// of the wear above that, and the share of it even the deepest stage
+/// could not take off lasts from then on (after_maintenance), so an engine
+/// maintained event after event still ages until a new one (or a rebuild
+/// after a breakage) is due; a shallow stage leaves the rest for a deeper
+/// one later.
+struct EngineWear {
+    double wear = 0.0;
+    double lasting = 0.0;
 };
 
 /// What the class's garage does for a wearing engine (engine::Durability):
@@ -186,11 +199,16 @@ struct Maintenance {
     std::int64_t rebuild_cost_eur = 0;
     /// A new engine of the kind fitted [EUR]: wear back to 0.
     std::int64_t new_engine_cost_eur = 0;
-    /// A team maintains its engine between events once it is this worn, in
-    /// (0, 1) (the rivals, rival_upkeep(); the career simulation's player).
+    /// A team maintains its engine between events once this much wear has
+    /// built up above its lasting wear, in (0, 1) (maintenance_due(): the
+    /// rivals; the career simulation's player).
     double maintain_from = 0.0;
     /// The stage the rivals' teams then do (an index into the stages).
     std::size_t rivals_stage = 0;
+    /// A team fits a new engine between events instead once the wear its
+    /// maintenance can no longer take off (EngineWear::lasting) is this,
+    /// in (0, 1) (the rivals; the career simulation's player).
+    double new_engine_from = 0.0;
 
     [[nodiscard]] std::span<const MaintenanceStage> offer() const noexcept {
         return {stages.data(), stage_count};
@@ -236,6 +254,12 @@ struct Career {
     /// alternative of the engine choice (engine_choice()), [0] with none.
     /// An engine not fitted keeps its wear.
     std::array<double, kMaxAlternatives> engine_wear{};
+    /// Each engine's lasting wear (EngineWear::lasting), as engine_wear,
+    /// never above it.
+    std::array<double, kMaxAlternatives> engine_lasting{};
+    /// Whether the player has maintained an engine since the last event:
+    /// once between events (after_event() clears it).
+    bool maintained = false;
 };
 
 enum class ParamError : std::uint8_t {
@@ -268,7 +292,8 @@ enum class ParamError : std::uint8_t {
     kCarry,
     /// Maintenance stages beyond kMaxMaintenanceStages, a share not in
     /// (0, 1), shares or costs that do not rise stage by stage, or a cost
-    /// below 0, a maintain_from not in (0, 1) or no such rivals' stage; or
+    /// below 0, a maintain_from or new_engine_from not in (0, 1) or no such
+    /// rivals' stage; or
     /// none for an engine that wears.
     kMaintenance,
     /// An intercooler's tank (Part::kCoolant) listed before the free
@@ -342,6 +367,8 @@ enum class BuyError : std::uint8_t {
     kOwned,
     /// Maintenance on an engine with no wear to take off.
     kNotWorn,
+    /// Maintenance a second time between events.
+    kMaintained,
 };
 
 /// Whether alternative `alternative` of choice `choice` is owned (the first
@@ -409,28 +436,48 @@ std::optional<FitError> fit(Career& career, const Catalogue& catalogue, std::siz
 
 /// The fitted engine's wear (Career::engine_wear).
 [[nodiscard]] double engine_wear(const Catalogue& catalogue, const Career& career) noexcept;
+/// The fitted engine's wear and lasting wear.
+[[nodiscard]] EngineWear engine_condition(const Catalogue& catalogue,
+                                          const Career& career) noexcept;
 
-/// Maintains the fitted engine up to stage `stage` (0 the first): takes
-/// that stage's share off its wear, paying its cost. As often as the
-/// player pays. The career is unchanged if that cannot be done
-/// (kNoSuchUpgrade: no such stage; kNotWorn: no wear).
+/// `engine` after maintenance stage `stage` of `maintenance`: that share
+/// off the wear above the lasting wear; of that wear, the share even the
+/// deepest stage leaves lasts from now on, whichever stage is done.
+[[nodiscard]] EngineWear after_maintenance(const Maintenance& maintenance, std::size_t stage,
+                                           EngineWear engine) noexcept;
+
+/// Whether a team fits a new engine between events: its lasting wear is
+/// new_engine_from (the rivals; the career simulation's player).
+[[nodiscard]] bool new_engine_due(const Maintenance& maintenance, EngineWear engine) noexcept;
+/// Whether a team maintains between events: maintain_from of wear has
+/// built up above the lasting wear (the rivals; the career simulation's
+/// player does its deepest stage then).
+[[nodiscard]] bool maintenance_due(const Maintenance& maintenance, EngineWear engine) noexcept;
+
+/// Maintains the fitted engine with stage `stage` (which includes the
+/// stages before it): after_maintenance(), paying its cost. Once between events
+/// (Career::maintained). The career is unchanged if that cannot be done
+/// (kNoSuchUpgrade: no such stage; kNotWorn: no wear above the lasting
+/// wear; kMaintained: maintained already since the last event).
 std::optional<BuyError> maintain(Career& career, const Catalogue& catalogue,
                                  std::size_t stage) noexcept;
 
-/// A rival team's engine worn `wear` after the team's maintenance between
-/// events: the rivals' stage once it is maintain_from worn, else as it
-/// is. The rivals pay nothing: their money is not modelled.
-[[nodiscard]] double rival_upkeep(const Maintenance& maintenance, double wear) noexcept;
+/// A rival team's engine after the team's upkeep between events, by the
+/// player's rules: a new engine once new_engine_due(), else the rivals'
+/// stage once maintenance_due(), else as it is. The rivals pay nothing:
+/// their money is not modelled.
+[[nodiscard]] EngineWear rival_upkeep(const Maintenance& maintenance, EngineWear engine) noexcept;
 
-/// Fits a new engine of the kind fitted, paying its cost: wear 0
-/// (kNoSuchUpgrade: the garage sells none; kNotWorn: the fitted one is
-/// fresh).
+/// Fits a new engine of the kind fitted, paying its cost: wear and lasting
+/// wear 0, whether or not the player has maintained (kNoSuchUpgrade: the
+/// garage sells none; kNotWorn: the fitted one is fresh).
 std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) noexcept;
 
 /// After an event: the fitted engine's wear as the event left it
-/// (`wear_after`), and a rebuild paid for each of its `breakages` (the
-/// engine is rebuilt after the event, whatever the money: a team short of
-/// it pays what it has). Returns what was paid [EUR].
+/// (`wear_after`; a rebuilt engine's lasting wear goes with it), a rebuild
+/// paid for each of its `breakages` (the engine is rebuilt after the
+/// event, whatever the money: a team short of it pays what it has), and
+/// the player may maintain again. Returns what was paid [EUR].
 std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear_after,
                          int breakages) noexcept;
 

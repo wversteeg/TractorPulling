@@ -615,8 +615,9 @@ std::optional<LoadError> read_dealer(const toml::table& root, std::string_view s
     return std::nullopt;
 }
 
-// When a team maintains (maintain_from) and the stage the rivals' teams do
-// (rivals_stage, by its name), after the stages.
+// When a team maintains (maintain_from), the stage the rivals' teams do
+// (rivals_stage, by its name), after the stages, and when a team fits a new
+// engine (new_engine_from).
 std::optional<LoadError> read_rivals_upkeep(const toml::table& root, std::string_view source,
                                             GarageDefinition& out) {
     garage::Maintenance& m = out.catalogue.maintenance;
@@ -635,6 +636,14 @@ std::optional<LoadError> read_rivals_upkeep(const toml::table& root, std::string
                                   "must name one of the stages");
     }
     m.rivals_stage = static_cast<std::size_t>(named - out.stage_names.begin());
+    const std::optional<double> renew =
+        root.at_path("garage.maintenance.new_engine_from").value<double>();
+    if (!renew || !(*renew > 0.0) || !(*renew < 1.0)) {
+        return detail::make_error(source, "garage.maintenance.new_engine_from",
+                                  "needs the lasting wear a team fits a new engine from, "
+                                  "between 0 and 1");
+    }
+    m.new_engine_from = *renew;
     return std::nullopt;
 }
 

@@ -1157,7 +1157,8 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 # The engine's health and maintenance: no card where the garage does not
 # maintain engines (the practice class); where it does, the card's bar
 # and the maintenance view, each stage priced and greyed when it cannot be
-# paid. The result's engine line in words.
+# paid, one picked and then done, once between events. The result's engine
+# line in words.
 func _check_garage_engine(event: TractorPullEvent, garage: GarageScreen) -> void:
 	garage.show_garage(event.get_garage())
 	garage.show_workshop()
@@ -1165,9 +1166,10 @@ func _check_garage_engine(event: TractorPullEvent, garage: GarageScreen) -> void
 	_expect(not garage.maintenance_button.is_visible_in_tree(), "no maintenance in the practice class")
 	var worn := event.get_garage()
 	worn["money_eur"] = 1000
-	worn["engine"] = {"wears": true, "wear": 0.4, "can_maintain": true,
-			"stages": [{"name": "Oil and filters", "takes_off": 0.15, "cost_eur": 400},
-					{"name": "Valves and injectors", "takes_off": 0.35, "cost_eur": 1200}],
+	worn["engine"] = {"wears": true, "wear": 0.4, "lasting": 0.2, "can_maintain": true,
+			"maintained": false,
+			"stages": [{"name": "Oil and filters", "takes_off": 0.5, "cost_eur": 400},
+					{"name": "Valves and injectors", "takes_off": 0.65, "cost_eur": 1200}],
 			"rebuild_cost_eur": 9000, "new_engine_cost_eur": 18000}
 	garage.show_garage(worn)
 	await _frames(1)
@@ -1178,9 +1180,33 @@ func _check_garage_engine(event: TractorPullEvent, garage: GarageScreen) -> void
 	_expect(garage.view == GarageScreen.View.ENGINE and stages.size() == 2
 			and not stages[0].disabled and stages[1].disabled and garage.new_engine_button.disabled,
 			"the stages, the dearer ones out of reach")
+	_expect(garage.perform_button.disabled, "nothing done before a stage is picked")
+	var asked: Array[int] = []
+	garage.maintain_requested.connect(func(stage: int) -> void: asked.append(stage))
+	_tap(garage.stage_buttons[0])
+	await _frames(2)
+	_expect(garage.picked_stage == 0 and garage.stage_buttons[0].selected
+			and not garage.perform_button.disabled and asked.is_empty(),
+			"a tap picks the stage, nothing done yet")
+	_expect(is_equal_approx(GarageScreen.maintained_wear(0.4, 0.2, 0.5), 0.3),
+			"half the wear above what lasts off")
 	await _shot("1e_garage_engine")
+	_tap(garage.perform_button)
+	await _frames(2)
+	_expect(asked == [0], "then done: %s" % [asked])
+	# The game's answer to it aside (the practice class has no engine to
+	# maintain): the view as a maintained engine leaves it.
+	worn["engine"]["maintained"] = true
+	garage.show_garage(worn)
+	garage.open_engine()
+	await _frames(1)
+	_expect(garage.stage_buttons.all(func(b: TouchButton) -> bool: return b.disabled)
+			and garage.perform_button.disabled and garage.picked_stage == -1,
+			"once between events")
+	worn["engine"]["maintained"] = false
 	worn["engine"]["can_maintain"] = false
 	garage.show_garage(worn)
+	garage.open_engine()
 	await _frames(1)
 	_expect(garage.stage_buttons[0].disabled, "no maintenance during an event")
 	garage.show_garage(event.get_garage())

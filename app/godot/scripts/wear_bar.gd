@@ -6,6 +6,9 @@ extends Control
 
 const TRACK := Color(0.2, 0.23, 0.28)
 const YELLOW := Color(0.93, 0.78, 0.25)
+# The lasting wear's line: how far past the bar it reaches, and its width.
+const LASTING_OVERHANG := 4.0
+const LASTING_WIDTH := 3.0
 # The words for the health, by the wear they start at.
 const WORDS := [[0.0, "Fresh"], [0.1, "Good"], [0.3, "Worn"], [0.55, "Tired"], [0.8, "Worn out"]]
 
@@ -19,6 +22,14 @@ var wear := 0.0:
 var preview := -1.0:
 	set(value):
 		preview = value
+		queue_redraw()
+
+
+# The wear no maintenance takes off any more (the engine's age): a line
+# across the bar where it stands; 0 for none.
+var lasting := 0.0:
+	set(value):
+		lasting = clampf(value, 0.0, 1.0)
 		queue_redraw()
 
 
@@ -52,6 +63,10 @@ func _draw() -> void:
 		_bar(Rect2(Vector2.ZERO, Vector2(size.x * maxf(health, other), size.y)),
 				Color(colour(minf(wear, preview)), 0.35), radius)
 	_bar(Rect2(Vector2.ZERO, Vector2(size.x * health, size.y)), colour(wear), radius)
+	if lasting > 0.0:
+		var x := size.x * (1.0 - lasting)
+		draw_line(Vector2(x, -LASTING_OVERHANG), Vector2(x, size.y + LASTING_OVERHANG),
+				GarageArt.TEXT, LASTING_WIDTH)
 
 
 func _bar(rect: Rect2, fill: Color, radius: float) -> void:
