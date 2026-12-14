@@ -1,4 +1,4 @@
-"""Tractor tires, built in Blender (bpy): a rear tire for each tread the
+r"""Tractor tires, built in Blender (bpy): a rear tire for each tread the
 game draws (farm, cut, puller, radial) and a ribbed front tire. Each is
 written as .blend and a preview to art/models/, and .glb to
 app/godot/assets/models/ (tire_<tread>.glb, tire_front.glb).
@@ -10,10 +10,15 @@ shoulders and sidewalls bulging out and then in to the bead, where the
 game's rim covers it. The lugs are swept over the crown along that
 profile, angled into a chevron, each half's lugs between the other's,
 and reach over the shoulder onto the sidewall, as a pulling tire's do.
+A cut pulling tire (puller, radial) is a slick with its tread cut in:
+grooves in a V across the whole width, both halves one cut, each groove
+a sawtooth round the tire (|\|\): a face square to the surface, the one
+that drives, then its floor rising back to the surface over the whole
+pitch.
 Sizes in metres for a tire REF_RADIUS_M high and REF_WIDTH_M wide (the
 game scales it to each tire); x forward, y along the axle, z up, the
 axle at the origin. One material slot, rubber. The tire's lug count per
-half is kept in its custom property `lugs` (glTF extras).
+half (a cut tire's grooves) is kept in its custom property `lugs` (glTF extras).
 """
 import math
 import os
@@ -42,7 +47,11 @@ LUG_STATIONS = 6
 # The lug's top narrower than its foot (a share of its thickness).
 LUG_TOP = 0.75
 
-# lugs per half, their height, thickness (round the tire) and length (a
+# A cut tire's groove's floor: points from its square face's foot to the
+# next groove's face (2: a straight floor in angle and depth).
+CUT_RAMP_STEPS = 2
+
+# lugs per half (a cut tire's grooves), their height (its grooves' depth), thickness (round the tire) and length (a
 # share of the width), their angle from the axle's direction, where they
 # start (a share of the width from the middle); the carcass's squareness
 # (a superellipse's exponent: 2 round, higher squarer).
@@ -51,10 +60,11 @@ TREADS = {
              "turn_rad": 0.62, "from_middle": 0.05, "square": 3.0},
     "cut": {"lugs": 23, "height_m": 0.06, "thick_m": 0.085, "length": 0.56,
             "turn_rad": 0.5, "from_middle": 0.0, "square": 3.5},
-    "puller": {"lugs": 46, "height_m": 0.035, "thick_m": 0.045, "length": 0.54,
-               "turn_rad": 0.42, "from_middle": 0.0, "square": 4.5},
-    "radial": {"lugs": 64, "height_m": 0.012, "thick_m": 0.03, "length": 0.5,
-               "turn_rad": 0.35, "from_middle": 0.0, "square": 4.0},
+    # Cut slicks: the V's halves meet in the middle; thick_m unused.
+    "puller": {"lugs": 40, "height_m": 0.03, "thick_m": 0.0, "length": 0.54,
+               "turn_rad": 0.42, "from_middle": 0.0, "square": 4.5, "cut": True},
+    "radial": {"lugs": 56, "height_m": 0.018, "thick_m": 0.0, "length": 0.5,
+               "turn_rad": 0.35, "from_middle": 0.0, "square": 4.0, "cut": True},
 }
 # A front tire: rounder, its tread ribs round the tire between grooves
 # (their places, shares of the width from the middle; depth and width [m]).
@@ -103,6 +113,56 @@ def carcass(right: list, segments: int) -> bpy.types.Object:
             bm.faces.new((a[j], a[k], b[k], b[j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return to_object("carcass", bm)
+
+
+def cut_carcass(right: list, tread: dict) -> bpy.types.Object:
+    """A slick with V grooves cut in: each row of the profile (bead to bead)
+    gets, per groove, the top and the foot of its square face at the same
+    angle, then its floor rising to the next groove's face; the face's
+    angle trails from the middle outward, as the lugs' do. Off the tread
+    band (past the shoulder) the depth is nil and the points merge."""
+    left = [(-y, r) for (y, r) in reversed(right[1:])]
+    loop = left + right
+    n = tread["lugs"]
+    pitch = 2.0 * math.pi / n
+    s_to, s, band = REF_WIDTH_M * tread["length"], 0.0, [0.0]
+    for (y0, r0), (y1, r1) in zip(right, right[1:]):
+        s += math.hypot(y1 - y0, r1 - r0)
+        band.append(s)
+        if r1 < REF_RADIUS_M - LUG_OVER_SHOULDER_M:
+            s_to = min(s_to, s)
+    trail = math.tan(tread["turn_rad"]) / REF_RADIUS_M
+    bm = bmesh.new()
+    rows = []
+    for j, (y, r) in enumerate(loop):
+        a, b = loop[max(j - 1, 0)], loop[min(j + 1, len(loop) - 1)]
+        ty, tr = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(ty, tr)
+        ny, nr = -tr / length, ty / length
+        if nr < 0.0:
+            ny, nr = -ny, -nr
+        s_m = band[abs(j - len(left))]
+        depth = tread["height_m"] if s_m <= s_to + 1e-9 else 0.0
+        # Past the band the shoulder keeps the last grooved row's phase.
+        offset = -trail * min(s_m, s_to)
+        row = []
+        for i in range(n):
+            phi0 = offset + pitch * i
+            for k in range(CUT_RAMP_STEPS):
+                # k 0 the face's top, then its foot and the floor rising.
+                d = 0.0 if k == 0 else depth * (1.0 - (k - 1) / (CUT_RAMP_STEPS - 1))
+                phi = phi0 + pitch * max(0, k - 1) / (CUT_RAMP_STEPS - 1)
+                yy, rr = y - d * ny, r - d * nr
+                row.append(bm.verts.new((rr * math.sin(phi), yy, rr * math.cos(phi))))
+        rows.append(row)
+    m = len(rows[0])
+    for ra, rb in zip(rows, rows[1:] + rows[:1]):
+        for i in range(m):
+            bm.faces.new((ra[i], ra[(i + 1) % m], rb[(i + 1) % m], rb[i]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return to_object("carcass", bm, smooth=False)
 
 
 def along(right: list, s_m: float):
@@ -172,6 +232,10 @@ def to_object(name: str, bm: bmesh.types.BMesh, smooth: bool = True) -> bpy.type
 
 
 def rear(tread: dict) -> bpy.types.Object:
+    if tread.get("cut"):
+        tire = cut_carcass(half_profile(REF_RADIUS_M, tread["square"], PROFILE_STEPS), tread)
+        tire["lugs"] = tread["lugs"]
+        return tire
     crown = REF_RADIUS_M - tread["height_m"]
     right = half_profile(crown, tread["square"], PROFILE_STEPS)
     tire = carcass(right, SEGMENTS)
