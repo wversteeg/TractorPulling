@@ -47,9 +47,9 @@ LUG_STATIONS = 6
 # The lug's top narrower than its foot (a share of its thickness).
 LUG_TOP = 0.75
 
-# A cut tire's groove's floor: points from its square face to the next
-# groove's (2 is a straight floor; the surface curves between them).
-CUT_RAMP_STEPS = 3
+# A cut tire's groove's floor: points from its square face's foot to the
+# next groove's face (2: a straight floor in angle and depth).
+CUT_RAMP_STEPS = 2
 
 # lugs per half (a cut tire's grooves), their height (its grooves' depth), thickness (round the tire) and length (a
 # share of the width), their angle from the axle's direction, where they
@@ -141,9 +141,10 @@ def cut_carcass(right: list, tread: dict) -> bpy.types.Object:
         ny, nr = -tr / length, ty / length
         if nr < 0.0:
             ny, nr = -ny, -nr
-        s_m = band[abs(j - len(left))] if abs(j - len(left)) < len(band) else 1e9
+        s_m = band[abs(j - len(left))]
         depth = tread["height_m"] if s_m <= s_to + 1e-9 else 0.0
-        offset = -trail * s_m if depth > 0.0 else 0.0
+        # Past the band the shoulder keeps the last grooved row's phase.
+        offset = -trail * min(s_m, s_to)
         row = []
         for i in range(n):
             phi0 = offset + pitch * i
