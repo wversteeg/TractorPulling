@@ -259,15 +259,18 @@ rims = "#d8d8dc"
 # about every other event (owner: more regular), and fit a new engine once
 # a quarter of the wear lasts (a worn one breaks too readily to keep). The
 # oil and filters are paid for at every event (seasons/pro_stock_*.toml:
-# € 600 more a place).
+# € 600 more a place). Its engine wears about a quarter an event, so its
+# upkeep is priced to match: the deeper stages and a new engine at half
+# what they would cost by the Supersport 4.5 t's scale, a new engine at a
+# rebuild's price.
 [garage.maintenance]
 rebuild_cost_eur = 13000
-new_engine_cost_eur = 26000
+new_engine_cost_eur = 13000
 stages = [
     { name = "Oil and filters", takes_off = 0.50, cost_eur = 600 },
-    { name = "Valves and injectors", takes_off = 0.65, cost_eur = 1700 },
-    { name = "Head off: gaskets and liners", takes_off = 0.75, cost_eur = 4200 },
-    { name = "Overhaul: bearings, rings and pistons", takes_off = 0.85, cost_eur = 8400 },
+    { name = "Valves and injectors", takes_off = 0.65, cost_eur = 900 },
+    { name = "Head off: gaskets and liners", takes_off = 0.75, cost_eur = 2100 },
+    { name = "Overhaul: bearings, rings and pistons", takes_off = 0.85, cost_eur = 4200 },
 ]
 maintain_from = 0.2
 rivals_stage = "Overhaul: bearings, rings and pistons"

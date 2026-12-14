@@ -314,12 +314,14 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
     return std::nullopt;
 }
 
-// The engine's upkeep between events, by the rivals' rules (garage::
-// rival_upkeep), as a sensible team keeps a wearing engine well short of
-// the wear that breaks it: a new engine once its lasting wear is
-// new_engine_from and the money pays for it, else, once it is
-// maintain_from worn, one maintenance as deep as the money pays for;
-// before anything is bought. Returns whether a new engine was fitted.
+// The engine's upkeep between events, as a sensible team with its own money
+// keeps a wearing engine well short of the wear that breaks it: a new
+// engine once its lasting wear is new_engine_from and the money pays for
+// it; else the cheapest stage every event, and once maintain_from of wear
+// has built up since it was last maintained, the deepest the money pays
+// for (the rivals, who pay nothing, go by the wear alone: garage::
+// rival_upkeep); before anything is bought. Returns whether a new engine
+// was fitted.
 bool maintain(const garage::Catalogue& catalogue, garage::Career& career) {
     const garage::Maintenance& m = catalogue.maintenance;
     if (m.stage_count == 0) {
@@ -329,7 +331,11 @@ bool maintain(const garage::Catalogue& catalogue, garage::Career& career) {
     if (engine.lasting >= m.new_engine_from && !garage::new_engine(career, catalogue)) {
         return true;
     }
-    if (engine.wear < m.maintain_from) {
+    if (engine.wear <= engine.lasting) {
+        return false;
+    }
+    if (engine.wear - engine.lasting < m.maintain_from) {
+        garage::maintain(career, catalogue, 0);
         return false;
     }
     for (std::size_t stage = m.stage_count; stage-- > 0;) {
