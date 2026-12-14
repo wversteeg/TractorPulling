@@ -663,6 +663,9 @@ for the big features; they are repeated at the end for completeness.
   the patch. The side deflection (`tire::SideGrip`'s patch) could bend
   them in the same shader. The physics keeps the rolling radius: a softer
   or heavier-loaded tire does not lower the axle or change the gearing.
+  The patch is flattened onto a level ground at the tractor's origin (every
+  track is flat so far): a sloped track needs the ground's height and slope
+  under each tire, and the patch's normals are left as they were.
 - **Fewer triangles for the tires.** A rear tire model is several
   thousand triangles (Godot's import already makes lower-detail versions
   for far away). Measure the frame time on a phone first; if the tires
