@@ -420,8 +420,11 @@ inline constexpr double kThrownShare = 0.1;
 /// How much a track grips, for showing it, whatever the tractor: a
 /// reference cut tread's grip per unit of load on it, friction 1 plus the
 /// cohesion's part over a reference footprint for each newton of load
-/// (kReferenceFootprint_m2_per_n), times the track's grip factor. Orders
-/// the tracks as every tire's full_bite does at a typical load [-].
+/// (kReferenceFootprint_m2_per_n), times the track's grip factor [-]. It
+/// orders the tracks as a sharp tread's full_bite does (puller, radial; a
+/// cut tire's about level on the dry hard clay and the firm loam). Not a
+/// farm tire's: its blunt lugs ride on a hard, dry clay and grip less there
+/// (lug_grip, P-30), which the track's setup tip tells the player.
 [[nodiscard]] double track_grip(const soil::Surface& surface) noexcept;
 
 /// Motion resistance of a towed (unpowered) tire per unit of load: 1/Bn

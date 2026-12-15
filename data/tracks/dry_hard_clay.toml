@@ -4,7 +4,7 @@
 # under spinning bars (soil::Surface::spin_hold), nearly as moist clay does.
 
 [track]
-setup_tip = "Grippy: weights forward to hold the nose down, normal pressure."   # for the pit board
+setup_tip = "Grippy for sharp bars, not blunt farm lugs: weights forward, normal pressure."   # for the pit board
 length_m = 100.0
 max_duration_s = 120.0
 lane_width_m = 12.0      # between the chalk lines; the NTTO's minimum prepared width

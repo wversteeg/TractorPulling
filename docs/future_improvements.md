@@ -57,7 +57,10 @@ for the big features; they are repeated at the end for completeness.
   cohesion by its tread alone (`tire::tread_shear_bite`: farm, cut, puller,
   radial), the same for every class. The front tires (ribbed) and the
   sled's wheels (smooth) shear none, so on the clays they hold less sideways
-  than a rear tire. A farm tire's blunt lugs ride on a hard, dry clay
+  than a rear tire: turning slowly on a cohesive track the tractor now
+  steers about as much as its wheels point, or a little more (the rear
+  holds better than the front), where it understeered a little before
+  (`VehicleSteering.TurnsAtTheGeometricRateWhenSlow`, within 5 %). A farm tire's blunt lugs ride on a hard, dry clay
   (`lug_bearing_mpa`), so it gains less there than a cut or puller tire.
 - **No tractor-track coupling by design (next).** The tracks' grip is the
   track's own (`tire::track_grip`), but the tires' friction limits, the

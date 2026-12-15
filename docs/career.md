@@ -338,9 +338,9 @@ side by side, each fitted between events (K-6), each best somewhere:
   **puller tires** (30.5L-32, € 5,000: many low bars that bite weakly
   turning slowly, fully at moderate spin and keep most of it spun fast,
   and a higher limit). Each has its own grip upgrade, from worn to hand
-  cut (the traction limits, friction alone: farm 0.44 to 0.56, puller
-  0.58 to 0.83, 0.89 on the 4.5 t; the bars' shear of the clay's
-  cohesion comes on top, P-43).
+  cut (the traction limits, friction alone: farm 0.54 to 0.66, puller
+  0.54 to 0.79, 0.85 on the 4.5 t; the bars' shear of the clay's
+  cohesion comes on top, by the tread, P-43).
   Fully built, the puller tires on the final drive that suits the track
   pull further than the farm tires on the short one on every Supersport
   track (`TireChoice.FarmTiresLoseToPullerTiresOnEveryTrack`): the farm
