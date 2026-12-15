@@ -473,15 +473,12 @@ TEST(SupersportRuns, AWellSetPullGetsNoAdvice) {
     constexpr int kHeavier = 6;
     const data::SeasonDefinition promo = promo_season();
     const data::SeasonDefinition top = top_season();
-    EXPECT_FALSE(advises(
-        read_pull(lugging_trial(promo), -1.0, 0.0)
-            .reading));
+    EXPECT_FALSE(advises(read_pull(lugging_trial(promo), -1.0, 0.0).reading));
     EXPECT_FALSE(
         advises(read_pull(trial_of(promo, "ideal_clay_sand.toml", kHeavier, top_ranges()), 1.0, 0.0)
                     .reading));
     EXPECT_FALSE(advises(
-        read_pull(trial_of(top, "dry_hard_clay.toml", kHeavier, top_ranges()), 0.0, 0.0)
-            .reading));
+        read_pull(trial_of(top, "dry_hard_clay.toml", kHeavier, top_ranges()), 0.0, 0.0).reading));
     EXPECT_FALSE(
         advises(read_pull(trial_of(top, "ideal_clay_sand.toml", kHeavier, top_ranges()), 1.0, 0.0)
                     .reading));

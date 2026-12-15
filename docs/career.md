@@ -205,15 +205,16 @@ Sport 2.5 t a careful clutch and where the weights go, Sport 4.5 t the
 the track decides: the light standard tractor runs out of engine before
 grip on most tracks, a Sport 4.5 t does not (`TrackSetup.*`):
 
-- **Grippy tracks** (the firm loam, the dry hard clay): the chain, hooked
+- **Grippy tracks** (the dry hard clay, the grippiest: its rolled crust's
+  cohesion holds the bars; the firm loam): the chain, hooked
   low on the sled's pan, pulls the hitch down and the nose up, and the
   tires have grip to spare: the weights go forward to hold the nose down.
   With the weights back the tractor stands on its wheelie bar, and the
   bar takes load the rear tires lose. Soft tires' squirming lugs cost
   metres, and a hitch a hole or two below the top may pull further.
-- **The heavy clay**: the tires dig in and bite, the sled ploughs, and the
-  engine is pulled down to a stall before the tires spin out. The weights
-  go forward, and soft tires pay.
+- **The heavy clay**: wet, slick on top and the heaviest soil to throw;
+  the tires dig in and bite, and the sled ploughs. The weights go forward,
+  and soft tires pay.
 - **The loose sandy clay**: the grip runs out first, so the weights stay
   a quarter forward, the most load on the rear tires the front allows.
 - **The watered start**: wet only at the start, grippy after it: the
@@ -684,9 +685,12 @@ each a season with its own field of rivals, on the class's one tractor:
   risk to the engine: the pit board shows the chance of breaking it this
   event; a top tractor gains little from it, its power already beyond
   its grip. The rivals run the soft map. Built low and long, a top
-  tractor pulls with its front floating over three quarters of the pull
-  on a track that grips, on the wheelie bar for at most about a fifth of
-  it. At top the crew chief says only what they see (`crew_advice =
+  tractor with its weights set right (far forward: 800 kg of them move,
+  the garage's free weight) pulls with its front just off the ground
+  over three quarters of the pull on a track that grips, on the wheelie
+  bar for at most about a fifth of it; its weights all back, it rides the
+  bar the whole track. On the dry hard clay it puts its power down,
+  about 2500 kW through the middle of the track. At top the crew chief says only what they see (`crew_advice =
   false`).
 
 ## Upgrades (game choice)

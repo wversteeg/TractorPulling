@@ -358,8 +358,7 @@ double thrown_soil_m3_s(const Size& size, const Footing& footing, double load_n,
 
 double throw_force_n(double thrown_soil_m3_s, double slip_speed_m_s,
                      double loose_density_kg_m3) noexcept {
-    return kThrownShare * loose_density_kg_m3 * std::max(thrown_soil_m3_s, 0.0) *
-           slip_speed_m_s;
+    return kThrownShare * loose_density_kg_m3 * std::max(thrown_soil_m3_s, 0.0) * slip_speed_m_s;
 }
 
 double towed_rolling_resistance(const Size& size, double load_n,

@@ -135,9 +135,8 @@ Surface surface(const Composition& composition) noexcept {
     const double clay_strength =
         clay_strength_pa(moisture, composition.compaction) / kCohesionStrength_pa;
     const double cohesion_pa = clay * kMaxClayCohesion_pa * (1.0 - math::exp(-clay_strength));
-    const double density_kg_m3 =
-        lerp(kLooseDensity_kg_m3, kWetClayDensity_kg_m3,
-             clay * ramp(moisture, kDenseMoisture, kDenseMoistureRange));
+    const double density_kg_m3 = lerp(kLooseDensity_kg_m3, kWetClayDensity_kg_m3,
+                                      clay * ramp(moisture, kDenseMoisture, kDenseMoistureRange));
 
     return {.cone_index_pa = std::min(strength_pa, kMaxConeIndex_pa),
             .grip_factor = grip,

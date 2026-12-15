@@ -426,17 +426,17 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
 // A worn engine breaks the more often the heavier the pull: a top
 // tractor's long, lugging pull on the covered heavy clay with its sled a
 // few steps heavier, at full boost most of it, wears it far more than an
-// easy full pull of a light sled on the ideal clay-sand, so it breaks it more often (owner: a heavy pull before a
-// light, easy full pull). Half worn, the easy one about one in five
-// (owner: "50 % is 20 % ish").
+// easy full pull of a light sled on the ideal clay-sand, so it breaks it more often (owner: a heavy
+// pull before a light, easy full pull). Half worn, the easy one about one in five (owner: "50 % is
+// 20 % ish").
 TEST(ProStockRuns, AHeavyPullIsLikelierToBreakTheEngineThanAnEasyOne) {
     const data::SeasonDefinition d = season("pro_stock_top.toml");
     const engine::Durability wears = d.event.variation.alternate.value_or(d.event.reference.tractor)
                                          .engine.durability.value_or(engine::Durability{});
     constexpr int kLighterSled = -15;  // pull-off steps: a light sled, pulled full
     constexpr int kHeavierSled = 4;
-    const Pull easy = best_pull("pro_stock_top.toml", "ideal_clay_sand.toml",
-                                kProStockTopTurbo_pa, true, 0.0, std::nullopt, kLighterSled);
+    const Pull easy = best_pull("pro_stock_top.toml", "ideal_clay_sand.toml", kProStockTopTurbo_pa,
+                                true, 0.0, std::nullopt, kLighterSled);
     const Pull heavy = best_pull("pro_stock_top.toml", "covered_heavy_clay.toml",
                                  kProStockTopTurbo_pa, true, 0.0, std::nullopt, kHeavierSled);
     EXPECT_GE(easy.distance_m, d.event.rules.full_pull_m);
