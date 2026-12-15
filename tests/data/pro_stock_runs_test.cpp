@@ -103,6 +103,15 @@ double map_gain(const data::SeasonDefinition& d) {
     return 0.0;
 }
 
+// The top Pro Stock field's sled as its operator sets it after the test
+// pulls (sleds/pro_stock.toml is where the operator starts): this many
+// pull-off steps heavier. The other levels' sleds as they are.
+constexpr int kTopProStockOperatorSteps = 6;
+
+int operator_steps(const std::string& file) {
+    return file == "pro_stock_top.toml" ? kTopProStockOperatorSteps : 0;
+}
+
 // A top rival's tractor of the top season in `file` (iced, on the pulling
 // final drive) on its class's top turbo, `boost_pa`, in `gear`, as the
 // reference driver drives it, pulling the top level's sled on `on`.
@@ -136,7 +145,7 @@ Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool 
         puller.tractor = vehicle::tuned(puller.tractor, tuning);
     }
     Venue venue = data::venue(e.sled, track(on));
-    venue.sled = sled::heavier(venue.sled, heavier);
+    venue.sled = sled::heavier(venue.sled, heavier + operator_steps(file));
     const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);
     const auto model =
         pull::Model::create({.tractor = puller.tractor, .sled = venue.sled, .track = venue.track});

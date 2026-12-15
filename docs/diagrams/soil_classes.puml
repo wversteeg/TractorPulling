@@ -20,6 +20,8 @@ package "tp::soil" {
     +spin_fall_off : double
     +spin_hold : double (how the track holds grip spun fast)
     +drag_scale : double, 1 (a track's hard spots raise it)
+    +cohesion_pa : double (clay's, the drier and harder the more)
+    +loose_density_kg_m3 : double (wet clay the heaviest to throw)
   }
   enum ParamError {
     kNotFinite
@@ -41,6 +43,7 @@ note bottom of SoilFns
   strength: sand peaks near 8 % moisture, clay weakens as it gets wetter;
   compaction raises both; mixed by clay fraction
   grip: dust on dry clay, a slick film above clay's plastic limit
-  fall-off: base + sand digging + wet clay smearing
+  fall-off: base + sand digging + wet clay smearing; rolled dry clay binds
+  cohesion: clay × 100 kPa × (1 - e^(-strength / 3 MPa))
 end note
 @enduml

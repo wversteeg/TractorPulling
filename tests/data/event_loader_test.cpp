@@ -292,8 +292,8 @@ TEST(ShippedEvent, ReplayMatchesRegression) {
     const EventLog first = run(definition.value());
     const EventLog again = run(definition.value());
     EXPECT_EQ(again.hash, first.hash);
-    EXPECT_EQ(first.pulls, 20);
-    EXPECT_EQ(first.hash, 0x1440be457afbba7bULL);
+    EXPECT_EQ(first.pulls, 25);
+    EXPECT_EQ(first.hash, 0x74d917316f865161ULL);
 }
 
 // An event's field may run bigger turbos than the reference engine's:
