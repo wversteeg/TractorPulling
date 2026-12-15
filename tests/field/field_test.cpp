@@ -23,14 +23,21 @@ namespace {
 
 using rules::testing::ntto_standard_3500;
 
+// The reference tire's grades: two worn ones, then three good ones.
+constexpr std::array kGrades = {0.60, 0.65, 0.90, 0.93, 0.95};
+
 Puller reference() {
-    return {.tractor = vehicle::testing::reference_params(),
-            .driver = {.gear = 6, .select_gear_s = 0.5, .launch_s = 3.0, .clutch_slip_in_s = 3.0}};
+    Puller puller{
+        .tractor = vehicle::testing::reference_params(),
+        .driver = {.gear = 6, .select_gear_s = 0.5, .launch_s = 3.0, .clutch_slip_in_s = 3.0}};
+    std::ranges::copy(kGrades, puller.tractor.rear_tire.grades.limit.begin());
+    puller.tractor.rear_tire.grades.count = kGrades.size();
+    return puller;
 }
 
 constexpr Variation kVariation{.torque_scale = {.low = 0.95, .high = 1.03},
                                .mass_kg = {.low = 3300.0, .high = 3550.0},
-                               .traction_limit = {.low = 0.90, .high = 0.95},
+                               .tire_grades = {.lowest = 2, .highest = 4},
                                .lowest_gear = 5,
                                .highest_gear = 6,
                                .clutch_slip_in_s = {.low = 2.0, .high = 4.0},
@@ -43,7 +50,7 @@ constexpr Variation kVariation{.torque_scale = {.low = 0.95, .high = 1.03},
                                .boost_pressure_pa = {},
                                .alternate_share = 0.0,
                                .alternate = std::nullopt,
-                               .alternate_traction_limit = {},
+                               .alternate_tire_grades = {},
                                .alternate_spin_fuel = std::nullopt};
 
 Field field_of(int count, std::uint64_t seed, const Variation& variation = kVariation) {
@@ -166,8 +173,10 @@ TEST(Field, EveryPullerMayCompete) {
         EXPECT_LT(p.track_reading, 0.95);
         EXPECT_GE(p.driver.clutch_slip_in_s, 2.0);
         EXPECT_LT(p.driver.clutch_slip_in_s, 4.0);
-        EXPECT_GE(p.tractor.rear_tire.traction.limit, 0.90);
-        EXPECT_LT(p.tractor.rear_tire.traction.limit, 0.95);
+        // One of the tire's own grades: 0.90, 0.93 or 0.95.
+        EXPECT_NE(std::ranges::find(kGrades.begin() + 2, kGrades.end(),
+                                    p.tractor.rear_tire.traction.limit),
+                  kGrades.end());
     }
     // Some drew more torque than the class allows and were tuned down to
     // its limit.
@@ -203,8 +212,8 @@ TEST(Field, PullersDifferAndTheSeedRepeats) {
 TEST(Field, AMixedFieldDrawsBothTractors) {
     Variation v = kVariation;
     v.alternate_share = 0.5;
-    v.alternate = vehicle::testing::reference_params();
-    v.alternate_traction_limit = {.low = 0.60, .high = 0.65};
+    v.alternate = reference().tractor;
+    v.alternate_tire_grades = {.lowest = 0, .highest = 1};
     v.alternate_spin_fuel = 0.0;
     ASSERT_EQ(validate(reference(), v, ntto_standard_3500(), 30), std::nullopt);
     const std::optional<Field> field = generate(reference(), v, ntto_standard_3500(), 30, 11);
@@ -218,7 +227,7 @@ TEST(Field, AMixedFieldDrawsBothTractors) {
         const double limit = puller.tractor.rear_tire.traction.limit;
         const bool alternate = limit <= 0.65;
         EXPECT_EQ(puller.alternate, alternate);
-        EXPECT_TRUE(alternate || (limit >= 0.90 && limit <= 0.95)) << limit;
+        EXPECT_TRUE(alternate || limit >= 0.90) << limit;
         EXPECT_EQ(puller.driver.spin_fuel, alternate ? 0.0 : reference().driver.spin_fuel)
             << "the other tractor's drivers handle spin their own way";
         other += alternate ? 1 : 0;
@@ -240,6 +249,29 @@ TEST(Field, AMixedFieldDrawsBothTractors) {
     v.alternate.reset();
     EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 30), ParamError::kAlternate)
         << "a share without the other tractor";
+}
+
+// A puller's tire grips as its grade does, never a value of its own: two
+// pullers on the same grade have the same limit to the bit, and a range
+// past the tire's grades is refused.
+TEST(Field, PullersDrawTheirTiresGradeNotAGripOfTheirOwn) {
+    const Field field = field_of(event::kMaxPullers, 3);
+    std::set<double> limits;
+    for (int i = 0; i < field.count; ++i) {
+        limits.insert(
+            field.pullers.at(static_cast<std::size_t>(i)).tractor.rear_tire.traction.limit);
+    }
+    EXPECT_EQ(limits, (std::set<double>{0.90, 0.93, 0.95}));
+    Variation v = kVariation;
+    v.tire_grades = {.lowest = 3, .highest = 5};
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15),
+              ParamError::kTireGradesOutOfRange);
+    v.tire_grades = {.lowest = 3, .highest = 2};
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15),
+              ParamError::kTireGradesOutOfRange);
+    v.tire_grades = {};
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), std::nullopt)
+        << "unset: the tire as fitted";
 }
 
 // Left out, the drawbar and the powershift are the reference's; given,

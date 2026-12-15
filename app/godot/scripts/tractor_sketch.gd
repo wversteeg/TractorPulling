@@ -62,7 +62,7 @@ var footprint := -1.0
 const ANCHORS_M := {
 	"engine_torque": Vector2(1.95, 0.22),
 	"engine": Vector2(1.3, 0.22),
-	"rear_traction": Vector2(-0.15, 0.62),
+	"rear_tire_grade": Vector2(-0.15, 0.62),
 	"rear_tire": Vector2(-0.15, 0.62),
 	"ballast_kg": Vector2(3.62, 0.16),
 	"hitch_height_m": Vector2(-0.5, -0.38),

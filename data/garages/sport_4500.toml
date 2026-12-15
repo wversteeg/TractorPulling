@@ -19,7 +19,7 @@
 #   pump, injectors, lift pump, the intercooler, the injection timing, the
 #   manifold, head and cam. The labels name no power: it depends on the
 #   turbo fitted.
-# - rear_traction: the rear tires' traction limit, from worn farm tires to
+# - rear_tire_grade: the rear tires' grade, from worn farm tires to
 #   30.5" farm tires hand cut for pulling (cut tires, not puller tires, in
 #   the NTTO's Sport classes; docs/career.md).
 # - ballast_kg: the free weight. The tractor is at the class's 4500 kg
@@ -68,19 +68,19 @@ levels = [
 ]
 
 [[garage.upgrades]]
-part = "rear_traction"
+part = "rear_tire_grade"
 name = "30.5\" cut farm tires"
 formerly = ["30.5\" puller tires"]   # a save from before keeps its level
 levels = [
-    { value = 0.96, cost_eur = 0, label = "Worn farm tires" },
-    { value = 0.982, cost_eur = 1400, label = "Farm tires, good tread" },
-    { value = 1.005, cost_eur = 1900, label = "New farm tires" },
-    { value = 1.028, cost_eur = 2400, label = "Wide farm tires" },
-    { value = 1.05, cost_eur = 2800, label = "Farm tires, cut" },
-    { value = 1.073, cost_eur = 3300, label = "Farm tires, cut deeper" },
-    { value = 1.087, cost_eur = 3800, label = "Wide farm tires, cut" },
-    { value = 1.102, cost_eur = 4400, label = "30.5\" farm tires, cut" },
-    { value = 1.132, cost_eur = 4900, label = "30.5\" farm tires, hand cut" },
+    { value = 1, cost_eur = 0, label = "Worn farm tires" },
+    { value = 2, cost_eur = 1400, label = "Farm tires, good tread" },
+    { value = 3, cost_eur = 1900, label = "New farm tires" },
+    { value = 4, cost_eur = 2400, label = "Wide farm tires" },
+    { value = 5, cost_eur = 2800, label = "Farm tires, cut" },
+    { value = 6, cost_eur = 3300, label = "Farm tires, cut deeper" },
+    { value = 7, cost_eur = 3800, label = "Wide farm tires, cut" },
+    { value = 8, cost_eur = 4400, label = "30.5\" farm tires, cut" },
+    { value = 9, cost_eur = 4900, label = "30.5\" farm tires, hand cut" },
 ]
 
 [[garage.upgrades]]

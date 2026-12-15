@@ -354,7 +354,7 @@ earns nothing), and the garage spends it, between events:
 | part | starts at | up to (the class's limit) |
 |---|---|---|
 | injection pump | 80 % of the torque, worn: 65 hp | the maker's figures: 84 hp at the PTO (85 hp) |
-| rear tires | worn, traction limit 0.86 | wider deep-tread rubber, 0.95 (rubber only, uncut) |
+| rear tires | worn: the tire's grade 2, traction limit 0.72 | wider deep-tread rubber, grade 6: 0.81 (rubber only, uncut) |
 | weights | 100 kg, 3200 kg in all | 400 kg, 3500 kg (3500 kg) |
 | drawbar | 0.40 m | 0.50 m in three steps, the last the dearest (0.5 m, below the rear axle) |
 | powershift | none | two gears down under load, once a pull (one make) |
@@ -363,8 +363,8 @@ earns nothing), and the garage spends it, between events:
 Each level sets its part outright, so the parts never interact; the season
 loader checks every level against the class (`garage::validate`). Fully
 upgraded, the tractor is at the class's limits like the reference tractor
-the field is drawn around, and beyond it: wider tires (a traction limit of 0.95 against
-0.93), a two-gear powershift step against one, and the governor at the
+the field is drawn around, and beyond it: wider tires (the tire's best grade, a traction limit of 0.81 against
+the reference's 0.79), a two-gear powershift step against one, and the governor at the
 class's engine speed. Prizes are paid as an
 event is scored, once; upgrades are bought between events or before your
 first pull of one (`field::LiveSeason::player_may_change_tractor`). The

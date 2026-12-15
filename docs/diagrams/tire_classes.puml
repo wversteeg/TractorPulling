@@ -69,6 +69,7 @@ package "tp::tire" {
     +carcass_resistance : double
     +digging : Digging
     +tread : Tread
+    +grades : Grades
     +inflation_bar : double (0 the reference)
   }
   enum Tread {
@@ -77,8 +78,16 @@ package "tp::tire" {
     kPuller
     kRadial
     --
-    for drawing only: the physics
-    reads the traction curve
+    how it is drawn, and the share of the
+    track's cohesion its bars shear
+  }
+  class Grades <<struct>> {
+    +limit : array<double, kMaxGrades = 12>
+    +count : size_t
+    --
+    the grades the tire is made in, worst first:
+    a garage or a rival chooses one, so every
+    tractor on it grips the same on a track
   }
   class Pressure <<struct>> {
     +reference_bar : double
@@ -104,6 +113,7 @@ package "tp::tire" {
     +validate(const Size&) : optional<ParamError>
     +validate(const Cornering&) : optional<ParamError>
     +validate(const Params&) : optional<ParamError>
+    +with_grade(const Params&, grade) : optional<Params>\n      (the grade's limit; before at_pressure)
     +at_pressure(const Params&, pressure_bar) : Params
     +mobility_number(const Size&, load_n, const Surface&) : double
     +deflection_m(const Size&, load_n, working_load_n) : double
@@ -137,6 +147,7 @@ package "tp::tire" {
   Params *-- Pressure
   Params *-- Digging
   Params --> Tread
+  Params *-- Grades
   TireFns ..> SideGrip
   TireFns ..> Footing
   TireFns ..> Params

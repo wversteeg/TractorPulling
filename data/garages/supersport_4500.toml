@@ -35,7 +35,7 @@
 #   buys them in turn.
 # - rated_rpm: the governor, full fuel up to it and cut off at the
 #   engine's stop (9.0 l: 2700 rpm; 8.36 l: 3200 rpm).
-# - rear_traction: each rear tire's traction limit: the farm tires' as the
+# - rear_tire_grade: each rear tire's grade: the farm tires' as the
 #   3.6 t's, the puller tires' from used to hand cut and two stages more
 #   than the 3.6 t sells, for the heavier tractor.
 # - ballast_kg: the free weight, up to the class's 4500 kg with the driver.
@@ -163,35 +163,35 @@ levels = [
 # The Supersport 3.6 t's tires: the same 710/70R42 farm tires and
 # 30.5L-32 puller tires, bought again for this tractor.
 [[garage.upgrades]]
-part = "rear_traction"
+part = "rear_tire_grade"
 name = "Farm tire grip"
 choice = "Rear tires"
 alternative = "Modified farm tires"
 levels = [
-    { value = 0.54, cost_eur = 0, label = "Worn farm tires" },
-    { value = 0.57, cost_eur = 1800, label = "Farm tires, good tread" },
-    { value = 0.60, cost_eur = 2300, label = "New 710/70R42 tires" },
-    { value = 0.62, cost_eur = 2700, label = "Regrooved" },
-    { value = 0.64, cost_eur = 3200, label = "Regrooved, lugs sharpened" },
-    { value = 0.66, cost_eur = 3700, label = "Hand regrooved by a specialist" },
+    { value = 1, cost_eur = 0, label = "Worn farm tires" },
+    { value = 2, cost_eur = 1800, label = "Farm tires, good tread" },
+    { value = 3, cost_eur = 2300, label = "New 710/70R42 tires" },
+    { value = 4, cost_eur = 2700, label = "Regrooved" },
+    { value = 5, cost_eur = 3200, label = "Regrooved, lugs sharpened" },
+    { value = 6, cost_eur = 3700, label = "Hand regrooved by a specialist" },
 ]
 
 # The 3.6 t's stages, then two only the heavier tractor's tires take: the
 # bars cut for its load, then a matched pair (both tires the same round,
 # so neither scrubs the other through the differential).
 [[garage.upgrades]]
-part = "rear_traction"
+part = "rear_tire_grade"
 name = "Puller tire grip"
 choice = "Rear tires"
 alternative = "Puller tires"
 levels = [
-    { value = 0.54, cost_eur = 0, label = "Used puller tires" },
-    { value = 0.60, cost_eur = 2000, label = "Puller tires, good bars" },
-    { value = 0.67, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
-    { value = 0.73, cost_eur = 3300, label = "Bars sharpened" },
-    { value = 0.79, cost_eur = 4000, label = "Bars hand cut by a specialist" },
-    { value = 0.82, cost_eur = 4600, label = "Bars cut for the 4.5 t's load" },
-    { value = 0.85, cost_eur = 5300, label = "A matched pair, cut by the specialist" },
+    { value = 2, cost_eur = 0, label = "Used puller tires" },
+    { value = 3, cost_eur = 2000, label = "Puller tires, good bars" },
+    { value = 4, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
+    { value = 5, cost_eur = 3300, label = "Bars sharpened" },
+    { value = 7, cost_eur = 4000, label = "Bars hand cut by a specialist" },
+    { value = 8, cost_eur = 4600, label = "Bars cut for the 4.5 t's load" },
+    { value = 9, cost_eur = 5300, label = "A matched pair, cut by the specialist" },
 ]
 
 [[garage.upgrades]]

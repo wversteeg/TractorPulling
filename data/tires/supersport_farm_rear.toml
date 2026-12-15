@@ -8,8 +8,9 @@
 # built it pulls short of the puller tire, on the drive that suits the
 # track, on every track but the loose sandy clay, where neither gets its
 # sled going (tests/data/tire_choice_test.cpp).
-# The limit is the fully built tire's; the garage sets it.
+# The garage and the rivals choose one of its grades (at the end).
 [tire]
+grade = 6                          # the fitted one of its grades ([[tire.grades]], from 1)
 tread = "farm"                     # the pattern drawn (the grip is in [tire.traction])
 radius_m = 0.98                    # rolling radius
 section_width_m = 0.71
@@ -19,7 +20,6 @@ wheel_inertia_kg_m2 = 70.0         # wheel, rim and tire about the axle
 min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
 
 [tire.traction]
-limit = 0.66                       # μ (friction) on very strong ground at full bite: a regrooved farm tire, well under the puller tire's
 mobility_rate = 0.1                # how fast grip reaches the limit with Bn
 slip_rate = 8.0                    # cut lugs: grip builds with more slip than an uncut farm tire's
 # Spun fast, the tall lugs dig in and smear: grip falls towards
@@ -72,3 +72,30 @@ relaxation_length_m = 0.98         # about the tire's radius
 [tire.digging]
 rate = 0.005                       # m of depth per m of slip, standing
 escape_speed_m_s = 0.5             # moving faster than about this, it hardly digs
+
+# The grades the tire is made in, the worst first: its traction limit, μ
+# on very strong ground at full bite. A garage or a rival chooses a
+# grade, never a grip of its own, so every tractor on it grips the same.
+[[tire.grades]]
+name = "Worn farm tires"
+limit = 0.54
+
+[[tire.grades]]
+name = "Farm tires, good tread"
+limit = 0.57
+
+[[tire.grades]]
+name = "New 710/70R42 tires"
+limit = 0.6
+
+[[tire.grades]]
+name = "Regrooved"
+limit = 0.62
+
+[[tire.grades]]
+name = "Regrooved, lugs sharpened"
+limit = 0.64
+
+[[tire.grades]]
+name = "Hand regrooved by a specialist"
+limit = 0.66

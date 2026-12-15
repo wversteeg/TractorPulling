@@ -28,7 +28,7 @@ downshift_share = 0.9
 [event.field]
 torque_scale = [0.95, 1.03]
 mass_kg = [3300.0, 3550.0]
-traction_limit = [0.90, 0.95]
+tire_grades = [5, 6]
 gears = [5, 6]
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.5, 0.95]

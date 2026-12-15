@@ -65,13 +65,6 @@ for the big features; they are repeated at the end for completeness.
   stock farm tire grips less there than on the softer clays and the
   clay-sand; a cut tire grips about as much there as on the firm loam, a
   puller tire far more.
-- **No tractor-track coupling by design (next).** The tracks' grip is the
-  track's own (`tire::track_grip`), but the tires' friction limits, the
-  garages' `rear_traction` levels and the events' `traction_limit` ranges
-  are still calibrated against a reference track (the clay-sand), so a
-  change to a track shifts what a class's data mean. Next: structure the
-  tire and soil data so a track never needs a class retuned, and a class
-  never a track.
 - **Tire deflection that follows the load.** Brixius' mobility number uses
   the tire's working deflection as a fixed size; a deflection that follows
   the load (and tire pressure as a tuning setting) would make light and

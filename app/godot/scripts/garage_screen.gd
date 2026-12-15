@@ -43,7 +43,7 @@ const CORNER := 14
 # Where each part's pin sits on the workshop's stage (its top-left), round
 # the tractor; a second pin for the same part goes beside the first.
 const PIN_AT := {
-	"rear_traction": Vector2(225, 185),
+	"rear_tire_grade": Vector2(225, 185),
 	"load_downshift_gears": Vector2(390, 112),
 	# No class has both: the turbo is the Supersport's, which has no powershift.
 	"boost_bar": Vector2(390, 112),
@@ -70,7 +70,7 @@ const ABOUT := {
 	"engine_torque": "More fuel and air: the engine's torque all through its range.",
 	"boost_bar": "A bigger turbo: more boost, so more torque at the top, but it comes later and slower.",
 	"rated_rpm": "The governor: full fuel up to higher revs, so the same gear pulls faster.",
-	"rear_traction": "Grip: from worn farm tires to tires cut for pulling, whose lugs bite harder.",
+	"rear_tire_grade": "Grip: from worn farm tires to tires cut for pulling, whose lugs bite harder.",
 	"ballast_kg": "Weights up to the class's limit. Where they sit you set before each pull.",
 	"hitch_height_m": "The pulling hitch's top hole: higher puts more of the sled's pull on the rear tires, and lifts the front sooner.",
 	"load_downshift_gears": "Shift down under load, the clutch in: it saves a pull that bogs at the end.",
@@ -461,7 +461,7 @@ func _show_upgrade() -> void:
 	_subtitle.text = "for the %s%s" % [owner, "" if counts else " (not fitted: kept)"] \
 			if not owner.is_empty() else "Level %d of %d" % [level + 1, levels]
 	var labels: PackedStringArray = line.get("labels", PackedStringArray())
-	_line.show_levels(labels, line.get("costs", []), level, part == "rear_traction", counts)
+	_line.show_levels(labels, line.get("costs", []), level, part == "rear_tire_grade", counts)
 	# The engine on the dyno; any other part described.
 	var dyno := {}
 	if event != null and part in ["engine_torque", "rated_rpm", "boost_bar"]:
@@ -701,7 +701,7 @@ static func pin_places(garage: Dictionary) -> Dictionary:
 	var tire_choice := (garage.get("choices", []) as Array).any(
 			func(choice: Dictionary) -> bool: return choice.get("slot", "") == "rear_tire")
 	if not tire_choice:
-		places["rear_traction"] = PIN_AT["rear_tire"]
+		places["rear_tire_grade"] = PIN_AT["rear_tire"]
 	return places
 
 

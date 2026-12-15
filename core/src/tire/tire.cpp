@@ -122,6 +122,23 @@ bool pressure_valid(const Params& params) noexcept {
         });
 }
 
+// Each grade grips more than the one before, within the traction limit's
+// range.
+bool grades_valid(const Grades& grades) noexcept {
+    if (grades.count > kMaxGrades) {
+        return false;
+    }
+    double before = 0.0;
+    for (std::size_t i = 0; i < grades.count; ++i) {
+        const double limit = grades.limit.at(i);
+        if (!std::isfinite(limit) || limit <= before || limit > kMaxTractionLimit) {
+            return false;
+        }
+        before = limit;
+    }
+    return true;
+}
+
 }  // namespace
 
 std::optional<ParamError> validate(const Params& params) noexcept {
@@ -186,7 +203,19 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (!pressure_valid(params)) {
         return ParamError::kPressureOutOfRange;
     }
+    if (!grades_valid(params.grades)) {
+        return ParamError::kGradesOutOfRange;
+    }
     return std::nullopt;
+}
+
+std::optional<Params> with_grade(const Params& params, std::size_t grade) noexcept {
+    if (grade >= params.grades.count || grade >= kMaxGrades) {
+        return std::nullopt;
+    }
+    Params graded = params;
+    graded.traction.limit = params.grades.limit.at(grade);
+    return graded;
 }
 
 Params at_pressure(const Params& params, double pressure_bar) noexcept {

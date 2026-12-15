@@ -51,9 +51,19 @@ std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part pa
             out.engine = *engine;
             break;
         }
-        case Part::kRearTraction:
-            out.rear_tire.traction.limit = value;
+        case Part::kRearTireGrade: {
+            if (value != std::floor(value) || value < 0.0 ||
+                value >= static_cast<double>(tire::kMaxGrades)) {
+                return std::nullopt;
+            }
+            const std::optional<tire::Params> graded =
+                tire::with_grade(out.rear_tire, static_cast<std::size_t>(value));
+            if (!graded) {
+                return std::nullopt;
+            }
+            out.rear_tire = *graded;
             break;
+        }
         case Part::kBallastMass:
             // The tractor's weights, free to move up to all of them.
             if (value < 0.0 || value > tractor.chassis.ballast.mass_kg) {

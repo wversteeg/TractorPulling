@@ -73,6 +73,29 @@ std::optional<engine::Params> with_governor(const engine::Params& engine, double
     return engine::with_rated_speed(stopped, rated_omega_rad_s);
 }
 
+// One grade of `grades`, each as often; -1 when the range is not set. The
+// number is drawn whether or not, so the draws after it do not move.
+// Taken from a uniform number in [0, 1), the grade follows it: a puller
+// drawn a good grip keeps a good grade.
+int draw_grade(const GradeRange& grades, math::SplitMix64& random) noexcept {
+    const double share = random.uniform();
+    if (grades.lowest < 0) {
+        return -1;
+    }
+    const int choices = grades.highest - grades.lowest + 1;
+    return std::min(grades.highest,
+                    grades.lowest + static_cast<int>(share * static_cast<double>(choices)));
+}
+
+// Whether `grades` is unset, or in order within `tire`'s grades.
+bool grades_fit(const GradeRange& grades, const tire::Params& tire) noexcept {
+    if (grades.lowest == -1 && grades.highest == -1) {
+        return true;
+    }
+    return grades.lowest >= 0 && grades.lowest <= grades.highest &&
+           static_cast<std::size_t>(grades.highest) < tire.grades.count;
+}
+
 // The reference with one draw of every varied value, within the class.
 std::optional<Puller> draw(const Puller& reference, const Variation& variation,
                            const rules::ClassRules& class_rules,
@@ -84,13 +107,10 @@ std::optional<Puller> draw(const Puller& reference, const Variation& variation,
     const double torque_scale =
         random.uniform(variation.torque_scale.low, variation.torque_scale.high);
     const double mass_kg = random.uniform(variation.mass_kg.low, variation.mass_kg.high);
-    const double main_traction_limit =
-        random.uniform(variation.traction_limit.low, variation.traction_limit.high);
-    const double alternate_traction_limit =
-        two_kinds ? random.uniform(variation.alternate_traction_limit.low,
-                                   variation.alternate_traction_limit.high)
-                  : 0.0;
-    const double traction_limit = alternated ? alternate_traction_limit : main_traction_limit;
+    const int main_grade = draw_grade(variation.tire_grades, random);
+    const int alternate_grade =
+        two_kinds ? draw_grade(variation.alternate_tire_grades, random) : -1;
+    const int grade = alternated ? alternate_grade : main_grade;
     const double slip_in_s =
         random.uniform(variation.clutch_slip_in_s.low, variation.clutch_slip_in_s.high);
     const double track_reading =
@@ -139,7 +159,14 @@ std::optional<Puller> draw(const Puller& reference, const Variation& variation,
     puller.tractor.chassis.pitch_inertia_kg_m2 *= mass / base.chassis.mass_kg;
     puller.tractor.chassis.yaw_inertia_kg_m2 *= mass / base.chassis.mass_kg;
     puller.tractor.chassis.mass_kg = mass;
-    puller.tractor.rear_tire.traction.limit = traction_limit;
+    if (grade >= 0) {
+        const std::optional<tire::Params> graded =
+            tire::with_grade(puller.tractor.rear_tire, static_cast<std::size_t>(grade));
+        if (!graded) {
+            return std::nullopt;
+        }
+        puller.tractor.rear_tire = *graded;
+    }
     puller.driver.clutch_slip_in_s = slip_in_s;
     puller.track_reading = track_reading;
     puller.alternate = alternated;
@@ -179,10 +206,9 @@ namespace {
 std::optional<ParamError> validate_kind(const Puller& reference, const Variation& variation,
                                         const rules::ClassRules& class_rules, int count) noexcept {
     const std::array ranges = {variation.torque_scale,      variation.mass_kg,
-                               variation.traction_limit,    variation.clutch_slip_in_s,
-                               variation.track_reading,     variation.downshift_share,
-                               variation.hitch_height_m,    variation.rated_omega_rad_s,
-                               variation.boost_pressure_pa, variation.alternate_traction_limit};
+                               variation.clutch_slip_in_s,  variation.track_reading,
+                               variation.downshift_share,   variation.hitch_height_m,
+                               variation.rated_omega_rad_s, variation.boost_pressure_pa};
     if (!std::ranges::all_of(
             ranges, [](const Range& r) { return std::isfinite(r.low) && std::isfinite(r.high); })) {
         return ParamError::kNotFinite;
@@ -203,6 +229,9 @@ std::optional<ParamError> validate_kind(const Puller& reference, const Variation
     if (variation.lowest_gear < 1 || variation.lowest_gear > variation.highest_gear ||
         variation.highest_gear > gear_count) {
         return ParamError::kGearsOutOfRange;
+    }
+    if (!grades_fit(variation.tire_grades, reference.tractor.rear_tire)) {
+        return ParamError::kTireGradesOutOfRange;
     }
     const int fewest = variation.fewest_load_downshift_gears;
     const int most = variation.most_load_downshift_gears;
@@ -250,7 +279,7 @@ std::optional<ParamError> alternate_error(const Puller& reference, const Variati
     if (variation.alternate_share == 0.0) {
         return std::nullopt;
     }
-    if (!variation.alternate || variation.alternate_traction_limit.low <= 0.0) {
+    if (!variation.alternate || variation.alternate_tire_grades.lowest < 0) {
         return ParamError::kAlternate;
     }
     // The other tractor as the reference: one kind, the same ranges.
@@ -258,7 +287,7 @@ std::optional<ParamError> alternate_error(const Puller& reference, const Variati
     other.tractor = *variation.alternate;
     Variation one_kind = variation;
     one_kind.alternate_share = 0.0;
-    one_kind.traction_limit = variation.alternate_traction_limit;
+    one_kind.tire_grades = variation.alternate_tire_grades;
     return validate_kind(other, one_kind, class_rules, count).has_value()
                ? std::optional<ParamError>{ParamError::kAlternate}
                : std::nullopt;
