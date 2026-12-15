@@ -9,7 +9,7 @@
 #   built engine's (engines/sport_2500.toml, about 350 hp): from a stock
 #   4 l farm engine's 145 hp, through the pump, injectors, a bigger turbo
 #   behind the class's 55 mm inlet, the manifold, head and cam.
-# - rear_traction: the rear tires' traction limit, from worn farm tires to
+# - rear_tire_grade: the rear tires' grade, from worn farm tires to
 #   24.5" farm tires hand cut for pulling (the NTTO's Sport classes allow
 #   cut tires, not puller tires: those come from Supersport on;
 #   docs/career.md); the tire's size stays as tires/sport_rear.toml has
@@ -50,18 +50,18 @@ levels = [
 ]
 
 [[garage.upgrades]]
-part = "rear_traction"
+part = "rear_tire_grade"
 name = "Cut farm tires"
 formerly = ["Puller tires"]   # a save from before keeps its level
 levels = [
-    { value = 0.89, cost_eur = 0, label = "Worn farm tires" },
-    { value = 0.92, cost_eur = 1200, label = "Farm tires, good tread" },
-    { value = 0.95, cost_eur = 1500, label = "New farm tires" },
-    { value = 0.98, cost_eur = 1900, label = "Wide farm tires" },
-    { value = 1.01, cost_eur = 2300, label = "Farm tires, cut" },
-    { value = 1.025, cost_eur = 2700, label = "Farm tires, cut deeper" },
-    { value = 1.04, cost_eur = 3100, label = "Wide farm tires, cut" },
-    { value = 1.055, cost_eur = 3600, label = "24.5\" farm tires, hand cut" },
+    { value = 1, cost_eur = 0, label = "Worn farm tires" },
+    { value = 2, cost_eur = 1200, label = "Farm tires, good tread" },
+    { value = 3, cost_eur = 1500, label = "New farm tires" },
+    { value = 4, cost_eur = 1900, label = "Wide farm tires" },
+    { value = 6, cost_eur = 2300, label = "Farm tires, cut" },
+    { value = 7, cost_eur = 2700, label = "Farm tires, cut deeper" },
+    { value = 8, cost_eur = 3100, label = "Wide farm tires, cut" },
+    { value = 9, cost_eur = 3600, label = "24.5\" farm tires, hand cut" },
 ]
 
 [[garage.upgrades]]

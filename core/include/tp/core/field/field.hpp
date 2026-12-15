@@ -33,6 +33,15 @@ struct Range {
     double high = 0.0;
 };
 
+/// The rear tire's grades a field's pullers draw from, inclusive
+/// (tire::Grades, 0 the worst), each as often. A grade's grip is the
+/// tire's own: two pullers on the same tire and grade grip alike. Both -1
+/// (the default): the tire as the tractor has it.
+struct GradeRange {
+    int lowest = -1;
+    int highest = -1;
+};
+
 /// How much the pullers in a class differ from the reference tractor and
 /// driver. Each puller draws every value uniformly from its range.
 struct Variation {
@@ -40,8 +49,8 @@ struct Variation {
     Range torque_scale;
     /// The whole tractor as weighed [kg].
     Range mass_kg;
-    /// The rear tires' traction limit (rubber, pressure, lugs).
-    Range traction_limit;
+    /// The rear tires' grades.
+    GradeRange tire_grades;
     /// Gears the drivers choose between for each track, inclusive.
     int lowest_gear = 0;
     int highest_gear = 0;
@@ -74,13 +83,14 @@ struct Variation {
     /// A field of two kinds of tractor (the Supersport's promotion level:
     /// some on modified farm tires and their short drive, the rest on
     /// puller tires): this share of the pullers starts from `alternate`
-    /// rather than the reference, their rear tires' traction limit drawn
-    /// from `alternate_traction_limit`; every other range applies to both.
+    /// rather than the reference, their rear tires' grade drawn from
+    /// `alternate_tire_grades` (of the alternate's tire); every other range
+    /// applies to both.
     /// 0 (the default): none, drawn only when set, so a field without it
     /// draws as before.
     double alternate_share = 0.0;
     std::optional<vehicle::Params> alternate;
-    Range alternate_traction_limit;
+    GradeRange alternate_tire_grades;
     /// How the other tractor's drivers handle wheelspin (driver::Plan::
     /// spin_fuel): a farm tire smears spun, so its drivers back right off
     /// the fuel; the reference driver's when not set.
@@ -105,6 +115,8 @@ enum class ParamError : std::uint8_t {
     kNotFinite,
     kRangeOutOfOrder,
     kGearsOutOfRange,
+    /// A tire grade range out of order, or past the tire's grades.
+    kTireGradesOutOfRange,
     /// The powershift's counts out of order, or not fewer than the gears.
     kLoadDownshiftsOutOfRange,
     kCountOutOfRange,
@@ -118,7 +130,7 @@ enum class ParamError : std::uint8_t {
     /// (engine::with_boost_pressure).
     kBoostOutOfRange,
     /// The field's other tractor (Variation::alternate): its share not
-    /// within [0, 1], or set without the tractor, its grip range or a spin
+    /// within [0, 1], or set without the tractor, its tire grades or a spin
     /// fuel within [0, 1]; or a tractor, governor or turbo the field's
     /// ranges and the class rules do not take, as the reference.
     kAlternate,

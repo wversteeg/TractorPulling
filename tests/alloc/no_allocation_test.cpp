@@ -244,7 +244,7 @@ TEST(NoAllocation, AnEventWithAPlayer) {
         .driver = {.gear = 6, .select_gear_s = 0.5, .launch_s = 3.0, .clutch_slip_in_s = 3.0}};
     const field::Variation variation{.torque_scale = {.low = 0.95, .high = 1.03},
                                      .mass_kg = {.low = 3300.0, .high = 3550.0},
-                                     .traction_limit = {.low = 0.90, .high = 0.95},
+                                     .tire_grades = {},
                                      .lowest_gear = 5,
                                      .highest_gear = 6,
                                      .clutch_slip_in_s = {.low = 2.0, .high = 4.0},
@@ -257,7 +257,7 @@ TEST(NoAllocation, AnEventWithAPlayer) {
                                      .boost_pressure_pa = {},
                                      .alternate_share = 0.0,
                                      .alternate = std::nullopt,
-                                     .alternate_traction_limit = {},
+                                     .alternate_tire_grades = {},
                                      .alternate_spin_fuel = std::nullopt};
     const std::optional<field::Field> field =
         field::generate(reference, variation, rules::testing::ntto_standard_3500(), kPullers, 1);

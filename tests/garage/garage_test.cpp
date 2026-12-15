@@ -3,14 +3,17 @@
 #include "tp/core/chassis/chassis.hpp"
 #include "tp/core/engine/engine.hpp"
 #include "tp/core/rules/class_rules.hpp"
+#include "tp/core/tire/tire.hpp"
 #include "tp/core/units/conversions.hpp"
 
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 
 #include "../rules/reference_class.hpp"
 #include "../vehicle/reference_vehicle.hpp"
@@ -28,11 +31,11 @@ Catalogue reference_catalogue() {
                                  {.value = 0.97, .cost_eur = 1400},
                                  {.value = 1.0, .cost_eur = 2000}}},
                      .level_count = 4};
-    c.upgrades[1] = {.part = Part::kRearTraction,
-                     .levels = {{{.value = 0.86, .cost_eur = 0},
-                                 {.value = 0.90, .cost_eur = 800},
-                                 {.value = 0.93, .cost_eur = 1500},
-                                 {.value = 0.95, .cost_eur = 2200}}},
+    c.upgrades[1] = {.part = Part::kRearTireGrade,
+                     .levels = {{{.value = 0.0, .cost_eur = 0},
+                                 {.value = 1.0, .cost_eur = 800},
+                                 {.value = 2.0, .cost_eur = 1500},
+                                 {.value = 3.0, .cost_eur = 2200}}},
                      .level_count = 4};
     c.upgrades[2] = {.part = Part::kBallastMass,
                      .levels = {{{.value = 100.0, .cost_eur = 0},
@@ -59,7 +62,15 @@ Catalogue reference_catalogue() {
     return c;
 }
 
-const vehicle::Params kTractor = vehicle::testing::reference_params();
+// The reference tractor on rear tires made in four grades: the garage picks
+// a grade, never a grip of its own.
+vehicle::Params graded_tractor() {
+    vehicle::Params p = vehicle::testing::reference_params();
+    p.rear_tire.grades = {.limit = {0.86, 0.90, 0.93, 0.95}, .count = 4};
+    return p;
+}
+
+const vehicle::Params kTractor = graded_tractor();
 const rules::ClassRules kClass = rules::testing::ntto_standard_3500();
 
 TEST(Garage, TheReferenceCatalogueFitsTheClass) {
@@ -109,6 +120,21 @@ TEST(Garage, FullyUpgradedIsBeyondTheRivalsTractor) {
     EXPECT_EQ(t.driveline.load_downshift_gears, 2);
     EXPECT_EQ(t.driveline.load_shifts_per_pull, 1);
     EXPECT_TRUE(rules::check(kClass, t).ok());
+}
+
+// The tire upgrade chooses a grade of the tire, never a grip of its own:
+// each level grips as a rival on that grade (P-44).
+TEST(Garage, TheTireUpgradeChoosesAGrade) {
+    const Catalogue catalogue = reference_catalogue();
+    for (std::size_t level = 0; level < 4; ++level) {
+        Career career = new_career(catalogue);
+        career.levels[1] = static_cast<int>(level);
+        const std::optional<vehicle::Params> t = equipped(kTractor, catalogue, career);
+        const std::optional<tire::Params> grade = tire::with_grade(kTractor.rear_tire, level);
+        ASSERT_TRUE(t.has_value() && grade.has_value());
+        EXPECT_EQ(t.value_or(kTractor).rear_tire.traction.limit,
+                  grade.value_or(kTractor.rear_tire).traction.limit);
+    }
 }
 
 // Each level costs its price from the one below, and only with the money.
@@ -245,8 +271,12 @@ TEST(Garage, RefusesNonsense) {
               ParamError::kValueInvalid);
     EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[0].levels[0].value = -1.0; }),
               ParamError::kValueInvalid);
-    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].levels[0].value = -0.5; }),
-              ParamError::kValueInvalid);
+    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].levels[0].value = 0.5; }),
+              ParamError::kValueInvalid)
+        << "half a grade";
+    EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].levels[3].value = 4.0; }),
+              ParamError::kValueInvalid)
+        << "a grade the tire is not made in";
     EXPECT_EQ(error_with(
                   [](Catalogue& c) { c.upgrades[5].levels[1].value = units::rpm_to_rad_s(700.0); }),
               ParamError::kValueInvalid)

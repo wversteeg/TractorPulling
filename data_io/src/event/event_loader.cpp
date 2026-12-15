@@ -1,6 +1,7 @@
 #include "tp/data/event/event_loader.hpp"
 
 #include "tp/core/driveline/driveline.hpp"
+#include "tp/core/tire/tire.hpp"
 #include "tp/core/units/conversions.hpp"
 #include "tp/data/rules/class_rules_loader.hpp"
 #include "tp/data/sled/sled_loader.hpp"
@@ -74,6 +75,9 @@ FieldError describe(field::ParamError error) {
                 "above 0"};
         case ParamError::kGearsOutOfRange:
             return {"event.field.gears", "must be [lowest, highest] within the gearbox"};
+        case ParamError::kTireGradesOutOfRange:
+            return {"event.field.tire_grades",
+                    "must be [lowest, highest] within the rear tire's grades ([[tire.grades]])"};
         case ParamError::kLoadDownshiftsOutOfRange:
             return {"event.field.load_downshift_gears",
                     "must be [fewest, most], fewer than the gearbox's gears"};
@@ -92,7 +96,7 @@ FieldError describe(field::ParamError error) {
         case ParamError::kAlternate:
             return {"event.field.alternate_tractor",
                     "alternate_share within [0, 1], and when above 0 the tractor, "
-                    "alternate_traction_limit and an alternate_spin_fuel within [0, 1]; the "
+                    "alternate_tire_grades and an alternate_spin_fuel within [0, 1]; the "
                     "field's ranges and the class rules must take the tractor as the reference"};
     }
     return {"event.field", "invalid"};
@@ -105,6 +109,19 @@ field::Range range(detail::Reader& reader, std::string_view path) {
         return {};
     }
     return {.low = values[0], .high = values[1]};
+}
+
+// A range of a tire's grades, numbered from 1 (its worst) in the file:
+// [lowest, highest], whole numbers.
+field::GradeRange grade_range(detail::Reader& reader, std::string_view path) {
+    const std::vector<double> values = reader.numbers(path);
+    if (values.size() != 2 || !std::ranges::all_of(values, [](double v) {
+            return v >= 1.0 && v <= static_cast<double>(tire::kMaxGrades) && v == std::floor(v);
+        })) {
+        reader.fail(path, "must be [lowest, highest], whole grades from 1 to 12");
+        return {};
+    }
+    return {.lowest = static_cast<int>(values[0]) - 1, .highest = static_cast<int>(values[1]) - 1};
 }
 
 // How many guests pull at each event, and the pool's names: optional, an
@@ -126,7 +143,7 @@ std::string read_alternate(detail::Reader& reader, field::Variation& variation) 
         return {};
     }
     variation.alternate_share = reader.number("event.field.alternate_share");
-    variation.alternate_traction_limit = range(reader, "event.field.alternate_traction_limit");
+    variation.alternate_tire_grades = grade_range(reader, "event.field.alternate_tire_grades");
     if (reader.has("event.field.alternate_spin_fuel")) {
         variation.alternate_spin_fuel = reader.number("event.field.alternate_spin_fuel");
     }
@@ -142,12 +159,14 @@ field::Variation guests_variation(detail::Reader& reader, const field::Variation
     for (const auto& [key, target] :
          {std::pair{"event.guests.torque_scale", &field::Variation::torque_scale},
           std::pair{"event.guests.mass_kg", &field::Variation::mass_kg},
-          std::pair{"event.guests.traction_limit", &field::Variation::traction_limit},
           std::pair{"event.guests.track_reading", &field::Variation::track_reading},
           std::pair{"event.guests.hitch_height_m", &field::Variation::hitch_height_m}}) {
         if (reader.has(key)) {
             out.*target = range(reader, key);
         }
+    }
+    if (reader.has("event.guests.tire_grades")) {
+        out.tire_grades = grade_range(reader, "event.guests.tire_grades");
     }
     if (reader.has("event.guests.rated_rpm")) {
         const field::Range rpm = range(reader, "event.guests.rated_rpm");
@@ -270,7 +289,7 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
     field::Variation variation{
         .torque_scale = range(reader, "event.field.torque_scale"),
         .mass_kg = range(reader, "event.field.mass_kg"),
-        .traction_limit = range(reader, "event.field.traction_limit"),
+        .tire_grades = grade_range(reader, "event.field.tire_grades"),
         .lowest_gear = 0,
         .highest_gear = 0,
         .clutch_slip_in_s = range(reader, "event.field.clutch_slip_in_s"),
@@ -283,7 +302,7 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
         .boost_pressure_pa = {},
         .alternate_share = 0.0,
         .alternate = std::nullopt,
-        .alternate_traction_limit = {},
+        .alternate_tire_grades = {},
         .alternate_spin_fuel = std::nullopt,
     };
     const std::string alternate_path = read_alternate(reader, variation);

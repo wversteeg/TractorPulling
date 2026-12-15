@@ -961,9 +961,9 @@ func _check_garage_choice(event: TractorPullEvent, garage: GarageScreen) -> void
 	# The grip's pin in the tires' place when there is no choice of tires
 	# (Pro Stock), beside the tire choice when there is.
 	var tires := {"choices": [{"slot": "rear_tire"}]}
-	_expect(GarageScreen.pin_places({})["rear_traction"] == GarageScreen.PIN_AT["rear_tire"]
-			and GarageScreen.pin_places(tires)["rear_traction"]
-			== GarageScreen.PIN_AT["rear_traction"],
+	_expect(GarageScreen.pin_places({})["rear_tire_grade"] == GarageScreen.PIN_AT["rear_tire"]
+			and GarageScreen.pin_places(tires)["rear_tire_grade"]
+			== GarageScreen.PIN_AT["rear_tire_grade"],
 			"the grip's pin in the tires' place without a choice of tires")
 	# Each part's first pin where pin_places() puts it, in the garage shown.
 	var places := GarageScreen.pin_places(event.get_garage())
@@ -978,7 +978,7 @@ func _check_garage_choice(event: TractorPullEvent, garage: GarageScreen) -> void
 	# them, each in a place of its own.
 	var pro_stock := GarageScreen.pin_places({"choices": [{"slot": "driveline"}]})
 	var taken := {}
-	for part: String in ["engine_torque", "boost_bar", "rear_traction", "ballast_kg", "coolant_c",
+	for part: String in ["engine_torque", "boost_bar", "rear_tire_grade", "ballast_kg", "coolant_c",
 			"fuel_curve_tilt", "wastegate_range", "water_max_kg_s", "hitch_height_m",
 			"map_torque_gain", "driveline"]:
 		taken[pro_stock[part]] = true

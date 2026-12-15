@@ -88,6 +88,7 @@ if(TP_BUILD_DATA_IO)
         data/rev_limit_runs_test.cpp
         data/supersport_4500_runs_test.cpp
         data/tire_choice_test.cpp
+        data/tire_grades_test.cpp
         data/radial_tire_test.cpp
         data/pro_stock_runs_test.cpp
         data/brake_steering_runs_test.cpp

@@ -10,9 +10,10 @@
 # bite harder than an uncut tire's and build their grip with much more
 # slip (slip_rate a third of the uncut tire's), so the tire still spins up
 # at the launch; cut lower and sharper, they do not dig in and smear when
-# spun fast as uncut lugs do. The limit is the fully built tire's; the
-# garage sets it.
+# spun fast as uncut lugs do. The garage and the rivals choose one of its
+# grades (at the end).
 [tire]
+grade = 5                          # the fitted one of its grades ([[tire.grades]], from 1)
 tread = "cut"                      # the pattern drawn (the grip is in [tire.traction])
 radius_m = 0.78                    # rolling radius
 section_width_m = 0.62
@@ -22,7 +23,6 @@ wheel_inertia_kg_m2 = 32.0         # wheel, rim and tire about the axle
 min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
 
 [tire.traction]
-limit = 1.00                        # μ on very strong ground at full bite: a hand cut farm tire on a prepared track
 mobility_rate = 0.1                # how fast grip reaches the limit with Bn
 slip_rate = 6.0                    # cut lugs: grip builds with more slip than an uncut farm tire's
 # Cut lower and sharper, the lugs no longer dig in and smear when spun
@@ -73,3 +73,44 @@ relaxation_length_m = 0.78         # about the tire's radius
 [tire.digging]
 rate = 0.005                       # m of depth per m of slip, standing
 escape_speed_m_s = 0.5             # moving faster than about this, it hardly digs
+
+# The grades the tire is made in, the worst first: its traction limit, μ
+# on very strong ground at full bite. A garage or a rival chooses a
+# grade, never a grip of its own, so every tractor on it grips the same.
+# Garages (rear_tire_grade) and events (tire_grades) name a grade by its
+# number, from 1: a grade added or removed means renumbering them.
+[[tire.grades]]
+name = "Worn farm tires"
+limit = 0.89
+
+[[tire.grades]]
+name = "Farm tires, good tread"
+limit = 0.92
+
+[[tire.grades]]
+name = "New farm tires"
+limit = 0.95
+
+[[tire.grades]]
+name = "Wide farm tires"
+limit = 0.98
+
+[[tire.grades]]
+name = "Farm tires, lugs sharpened"
+limit = 1.0
+
+[[tire.grades]]
+name = "Farm tires, cut"
+limit = 1.01
+
+[[tire.grades]]
+name = "Farm tires, cut deeper"
+limit = 1.025
+
+[[tire.grades]]
+name = "Wide farm tires, cut"
+limit = 1.04
+
+[[tire.grades]]
+name = "24.5\" farm tires, hand cut"
+limit = 1.055

@@ -2,6 +2,8 @@
 
 #include "tp/core/soil/soil.hpp"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 
@@ -209,6 +211,19 @@ enum class Tread : std::uint8_t {
     kRadial,
 };
 
+/// The most grades a tire has (Grades).
+inline constexpr std::size_t kMaxGrades = 12;
+
+/// The tire as it is sold and worked on, from worn to hand cut: each grade
+/// its own traction limit (TractionCurve::limit), the worst first. A tire
+/// with its grade grips the same on a track whatever tractor it is on: the
+/// garage's grip upgrades and the rivals' tires choose a grade
+/// (with_grade()), never a limit of their own.
+struct Grades {
+    std::array<double, kMaxGrades> limit{};
+    std::size_t count = 0;
+};
+
 /// A driven tire on soil, after Brixius (1987, ASAE D497): soil strength
 /// (cone index) and the tire's size and load combine into a mobility number
 ///
@@ -232,6 +247,7 @@ enum class Tread : std::uint8_t {
 /// (s < 0) mirrors traction.
 struct Params {
     Size size;
+    /// Its `limit` is the fitted grade's (with_grade()).
     TractionCurve traction;
     /// Side grip; see Cornering.
     Cornering cornering;
@@ -248,8 +264,11 @@ struct Params {
     /// The pressure it is set to (at_pressure()); 0: its reference [bar].
     double inflation_bar = 0.0;
     Digging digging;
-    /// Only for drawing the tire (Tread).
+    /// How the tire is drawn, and how much of the track's cohesion its
+    /// bars shear (tread_shear_bite()).
     Tread tread = Tread::kFarm;
+    /// Its grades; none: the tire has its one limit.
+    Grades grades{};
 };
 
 enum class ParamError : std::uint8_t {
@@ -280,11 +299,19 @@ enum class ParamError : std::uint8_t {
     /// [0, 1), or the deflection at the lowest pressure not less than the
     /// section height.
     kPressureOutOfRange,
+    /// More grades than kMaxGrades, or a grade's limit outside (0, 2] or
+    /// not above the one before.
+    kGradesOutOfRange,
 };
 
 [[nodiscard]] std::optional<ParamError> validate(const Size& size) noexcept;
 [[nodiscard]] std::optional<ParamError> validate(const Cornering& cornering) noexcept;
 [[nodiscard]] std::optional<ParamError> validate(const Params& params) noexcept;
+
+/// The tire at grade `grade` (0 the worst; Grades): its traction limit the
+/// grade's, all else as it is. Nothing for a grade it does not have. Apply
+/// before at_pressure(), which scales the limit.
+[[nodiscard]] std::optional<Params> with_grade(const Params& params, std::size_t grade) noexcept;
 
 /// The tire at `pressure_bar` (held to its range; a pressure that is not
 /// finite, NaN or ±inf, leaves it at the reference): its deflection and

@@ -9,8 +9,9 @@
 # grips about its own load, as real pulling
 # tires do: a 1300 hp engine then has power to spare and spins it at 70
 # km/h and more, the tread taking about 25 to 35 kN halfway down the track.
-# The limit is the fully built tire's; the garage sets it.
+# The garage and the rivals choose one of its grades (at the end).
 [tire]
+grade = 7                          # the fitted one of its grades ([[tire.grades]], from 1)
 tread = "puller"                   # the pattern drawn (the grip is in [tire.traction])
 radius_m = 0.88                    # rolling radius
 section_width_m = 0.78
@@ -20,7 +21,6 @@ wheel_inertia_kg_m2 = 60.0         # wheel, rim and tire about the axle
 min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
 
 [tire.traction]
-limit = 0.79                       # μ on very strong ground at full bite, spun fast: a hand cut puller tire
 mobility_rate = 0.10               # how fast grip reaches the limit with Bn
 slip_rate = 8.0                    # grip builds with slip: a puller tire bites spinning
 # Its many low, sharp bars bite harder the faster they sweep through the
@@ -80,3 +80,44 @@ relaxation_length_m = 0.88         # about the tire's radius
 [tire.digging]
 rate = 0.002                       # m of depth per m of slip, standing
 escape_speed_m_s = 1.0             # moving faster than about this, it hardly digs
+
+# The grades the tire is made in, the worst first: its traction limit, μ
+# on very strong ground at full bite. A garage or a rival chooses a
+# grade, never a grip of its own, so every tractor on it grips the same.
+# Garages (rear_tire_grade) and events (tire_grades) name a grade by its
+# number, from 1: a grade added or removed means renumbering them.
+[[tire.grades]]
+name = "Worn out puller tires"
+limit = 0.49
+
+[[tire.grades]]
+name = "Used puller tires"
+limit = 0.54
+
+[[tire.grades]]
+name = "Puller tires, good bars"
+limit = 0.6
+
+[[tire.grades]]
+name = "New 30.5L-32 puller tires"
+limit = 0.67
+
+[[tire.grades]]
+name = "Bars sharpened"
+limit = 0.73
+
+[[tire.grades]]
+name = "Bars sharpened deeper"
+limit = 0.76
+
+[[tire.grades]]
+name = "Bars hand cut by a specialist"
+limit = 0.79
+
+[[tire.grades]]
+name = "Bars cut for a 4.5 t's load"
+limit = 0.82
+
+[[tire.grades]]
+name = "A matched pair, cut by the specialist"
+limit = 0.85

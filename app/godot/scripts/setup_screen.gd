@@ -264,7 +264,7 @@ func _ready() -> void:
 
 	_weights = _setting(Rect2(380, 440, 280, 204), "WEIGHTS", "ballast_kg", ballast_slider,
 			WEIGHT_COLOUR, "rear", "front")
-	_pressure = _setting(Rect2(676, 440, 280, 204), "REAR TIRES", "rear_traction",
+	_pressure = _setting(Rect2(676, 440, 280, 204), "REAR TIRES", "rear_tire_grade",
 			pressure_slider, TIRE_COLOUR, "soft", "hard")
 	_hitch = _setting(Rect2(972, 440, 280, 204), "HITCH", "hitch_height_m", hitch_slider,
 			HITCH_COLOUR, "low", "top")

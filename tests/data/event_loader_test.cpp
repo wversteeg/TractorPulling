@@ -117,7 +117,7 @@ TEST(EventLoader, LoadsTheShippedEvent) {
     ASSERT_EQ(definition.game.guest_names.size(), 6U);
     EXPECT_EQ(definition.game.guest_names.front(), "Evert");
     EXPECT_EQ(definition.game.guest_variation.torque_scale.high, 1.06);
-    EXPECT_EQ(definition.game.guest_variation.traction_limit.high, 0.82);
+    EXPECT_EQ(definition.game.guest_variation.tire_grades.highest, 5) << "grade 6, from 0";
     EXPECT_EQ(definition.game.guest_variation.mass_kg.high, 3550.0);
     EXPECT_EQ(definition.game.season_guests().pool, 6);
     EXPECT_EQ(definition.reference.driver.gear, 5);
@@ -173,6 +173,18 @@ TEST(EventLoader, RejectsNonsense) {
     EXPECT_NE(error_of(with("load_downshift_gears = [0, 1]", "load_downshift_gears = [0, 9]"))
                   .find("fewer than the gearbox's gears"),
               std::string::npos);
+    // A grade of the tire, from 1: never 0, a part, or past what fits in
+    // a tire's grades (an infinite one included), nor past the tire's own.
+    for (const char* grades : {"[0, 6]", "[1, 5.5]", "[1, inf]", "[1, 1e12]", "[1, 13]"}) {
+        EXPECT_NE(error_of(with("tire_grades = [1, 6]", std::string{"tire_grades = "} + grades))
+                      .find("event.field.tire_grades: must be [lowest, highest], whole grades"),
+                  std::string::npos)
+            << grades;
+    }
+    EXPECT_NE(error_of(with("tire_grades = [1, 6]", "tire_grades = [1, 7]"))
+                  .find("event.field.tire_grades"),
+              std::string::npos)
+        << "the tire is made in six";
     EXPECT_NE(error_of(with("hitch_height_m = [0.38, 0.50]", "hitch_height_m = [0.5, 0.38]"))
                   .find("event.field: every range"),
               std::string::npos);
@@ -244,7 +256,7 @@ TEST(EventLoader, ReadsAMixedField) {
         return;
     }
     EXPECT_NE(v.alternate->rear_tire.tread, promo.value().reference.tractor.rear_tire.tread);
-    EXPECT_NE(v.alternate_traction_limit.low, v.traction_limit.low);
+    EXPECT_NE(v.alternate_tire_grades.lowest, v.tire_grades.lowest);
     EXPECT_EQ(v.alternate_spin_fuel, 0.0) << "farm tires: right off the fuel";
     EXPECT_EQ(promo.value().game.guest_variation.alternate_share, 0.0);
     const auto top =
@@ -291,8 +303,8 @@ TEST(ShippedEvent, ReplayMatchesRegression) {
     const EventLog first = run(definition.value());
     const EventLog again = run(definition.value());
     EXPECT_EQ(again.hash, first.hash);
-    EXPECT_EQ(first.pulls, 25);
-    EXPECT_EQ(first.hash, 0xefb8abdd93b91b41ULL);
+    EXPECT_EQ(first.pulls, 24);
+    EXPECT_EQ(first.hash, 0xc1c7fe772ead0429ULL);
 }
 
 // An event's field may run bigger turbos than the reference engine's:

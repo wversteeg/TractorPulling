@@ -36,7 +36,11 @@ struct PartName {
 
 constexpr std::array<PartName, 12> kParts = {{
     {.key = "engine_torque", .part = garage::Part::kEngineTorque, .to_si = 1.0},
-    {.key = "rear_traction", .part = garage::Part::kRearTraction, .to_si = 1.0},
+    // The tire's grade, numbered from 1 (its worst) in the file.
+    {.key = "rear_tire_grade",
+     .part = garage::Part::kRearTireGrade,
+     .to_si = 1.0,
+     .offset_si = -1.0},
     {.key = "ballast_kg", .part = garage::Part::kBallastMass, .to_si = 1.0},
     {.key = "hitch_height_m", .part = garage::Part::kHitchHeight, .to_si = 1.0},
     {.key = "load_downshift_gears", .part = garage::Part::kLoadDownshift, .to_si = 1.0},
@@ -434,7 +438,7 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
         return detail::make_error(
             source, "garage.upgrades.part",
             "unknown part '" + *part_name +
-                "' (engine_torque, rear_traction, ballast_kg, "
+                "' (engine_torque, rear_tire_grade, ballast_kg, "
                 "hitch_height_m, load_downshift_gears, rated_rpm, boost_bar or coolant_c)");
     }
     const toml::array* levels = table->at_path("levels").as_array();

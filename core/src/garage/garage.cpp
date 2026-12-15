@@ -34,6 +34,16 @@ std::optional<vehicle::Params> with_setting_range(const vehicle::Params& tractor
     return out;
 }
 
+// The tire at grade `value` (a whole number from 0); nothing if it has no
+// such grade.
+std::optional<tire::Params> tire_at_grade(const tire::Params& tire, double value) noexcept {
+    if (value != std::floor(value) || value < 0.0 ||
+        value >= static_cast<double>(tire::kMaxGrades)) {
+        return std::nullopt;
+    }
+    return tire::with_grade(tire, static_cast<std::size_t>(value));
+}
+
 // `tractor` with `part` set to `value`; nothing if it cannot be.
 std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part part,
                                          double value) noexcept {
@@ -51,9 +61,14 @@ std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part pa
             out.engine = *engine;
             break;
         }
-        case Part::kRearTraction:
-            out.rear_tire.traction.limit = value;
+        case Part::kRearTireGrade: {
+            const std::optional<tire::Params> graded = tire_at_grade(out.rear_tire, value);
+            if (!graded) {
+                return std::nullopt;
+            }
+            out.rear_tire = *graded;
             break;
+        }
         case Part::kBallastMass:
             // The tractor's weights, free to move up to all of them.
             if (value < 0.0 || value > tractor.chassis.ballast.mass_kg) {

@@ -36,9 +36,10 @@ enum class Part : std::uint8_t {
     /// injection pump and turbo set to the maker's figures, up to the
     /// class's PTO power).
     kEngineTorque,
-    /// The rear tires' traction limit (tire::Traction::limit): worn tires,
-    /// new ones, a bigger size.
-    kRearTraction,
+    /// The rear tires' grade, a whole number (tire::with_grade, 0 the
+    /// worst): worn tires, new ones, hand cut. The grade's grip is the
+    /// tire's own, the same on whatever tractor (tire::Grades).
+    kRearTireGrade,
     /// The free weight [kg] (chassis::with_free_weight): the tractor is at
     /// its class's mass with its weights fixed at the back; each level
     /// frees more of them to be moved, up to all of them.

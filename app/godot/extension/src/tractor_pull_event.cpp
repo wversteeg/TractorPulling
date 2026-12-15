@@ -84,8 +84,8 @@ const char* part_name(garage::Part part) {
     switch (part) {
         case garage::Part::kEngineTorque:
             return "engine_torque";
-        case garage::Part::kRearTraction:
-            return "rear_traction";
+        case garage::Part::kRearTireGrade:
+            return "rear_tire_grade";
         case garage::Part::kBallastMass:
             return "ballast_kg";
         case garage::Part::kHitchHeight:

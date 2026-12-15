@@ -1,8 +1,11 @@
 #include "tp/data/tire/tire_loader.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "../common/toml_reader.hpp"
 #include "tire_fields.hpp"
@@ -53,13 +56,56 @@ tire::Tread read_tread(detail::Reader& reader) {
     return tire::Tread::kFarm;
 }
 
+// The tire's grades (optional, [[tire.grades]], the worst first, each a
+// name and its traction limit) and the one fitted (`tire.grade`, from 1),
+// whose limit the tire has; without grades, the tire's one limit
+// (`tire.traction.limit`). Never both: a grade's grip is set in one place.
+void read_grades(const toml::table& root, detail::Reader& reader, tire::Params& params) {
+    const toml::node_view<const toml::node> node = root.at_path("tire.grades");
+    if (!node) {
+        params.traction.limit = reader.number("tire.traction.limit");
+        if (reader.has("tire.grade")) {
+            reader.fail("tire.grade", "needs the tire's grades ([[tire.grades]])");
+        }
+        return;
+    }
+    const toml::array* grades = node.as_array();
+    if (grades == nullptr || grades->empty() || grades->size() > tire::kMaxGrades) {
+        reader.fail("tire.grades", "must list 1 to 12 grades, the worst first");
+        return;
+    }
+    if (reader.has("tire.traction.limit")) {
+        reader.fail("tire.traction.limit", "is its grade's (tire.grade) when it has grades");
+        return;
+    }
+    for (std::size_t i = 0; i < grades->size(); ++i) {
+        const toml::table* grade = (*grades)[i].as_table();
+        const std::optional<double> limit =
+            grade != nullptr ? grade->at_path("limit").value<double>() : std::nullopt;
+        const std::optional<std::string> name =
+            grade != nullptr ? grade->at_path("name").value<std::string>() : std::nullopt;
+        if (!limit || !name || name->empty()) {
+            reader.fail("tire.grades", "every grade needs its name and limit");
+            return;
+        }
+        params.grades.limit.at(i) = *limit;
+    }
+    params.grades.count = grades->size();
+    const std::int64_t fitted = reader.integer("tire.grade");
+    if (fitted < 1 || std::cmp_greater(fitted, grades->size())) {
+        reader.fail("tire.grade", "must be one of its grades, from 1");
+        return;
+    }
+    params.traction.limit = params.grades.limit.at(static_cast<std::size_t>(fitted - 1));
+}
+
 Result<tire::Params> read_tire(const toml::table& root, std::string_view source) {
     detail::Reader reader{root, source};
     tire::Params params{
         .size = detail::read_tire_size(reader, kTable),
         .traction =
             {
-                .limit = reader.number("tire.traction.limit"),
+                .limit = 0.0,
                 .mobility_rate = reader.number("tire.traction.mobility_rate"),
                 .slip_rate = reader.number("tire.traction.slip_rate"),
                 // Optional: a tire that grips as much per unit of load
@@ -98,6 +144,7 @@ Result<tire::Params> read_tire(const toml::table& root, std::string_view source)
             },
         .tread = read_tread(reader),
     };
+    read_grades(root, reader, params);
     if (const std::optional<LoadError>& error = reader.error()) {
         return *error;
     }

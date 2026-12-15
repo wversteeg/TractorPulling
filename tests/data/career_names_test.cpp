@@ -131,10 +131,10 @@ levels = [{ value = 0.0, cost_eur = 0, label = "a" }, { value = 50.0, cost_eur =
 TEST(CareerNames, FindsAnUpgradeByAFormerName) {
     const GarageDefinition g = garage_of(R"(
 [[garage.upgrades]]
-part = "rear_traction"
+part = "rear_tire_grade"
 name = "Cut farm tires"
 formerly = ["Puller tires", "Tires"]
-levels = [{ value = 1.0, cost_eur = 0, label = "a" }, { value = 1.1, cost_eur = 1, label = "b" }]
+levels = [{ value = 1, cost_eur = 0, label = "a" }, { value = 2, cost_eur = 1, label = "b" }]
 )",
                                          kTwoTurbos);
     ASSERT_EQ(g.texts.size(), 1U);

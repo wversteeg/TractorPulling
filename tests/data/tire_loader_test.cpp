@@ -194,6 +194,56 @@ TEST(TireLoader, TheShearBiteComesFromTheTread) {
     EXPECT_EQ(without.value().traction.shear_bite, 0.0);
 }
 
+// A tire made in grades lists them worst first and is fitted at one (from
+// 1); its limit is that grade's, never a number of its own (P-44).
+TEST(TireLoader, ReadsTheGrades) {
+    const std::string graded = with("[tire]\n", "[tire]\ngrade = 2\n") +
+                               "\n[[tire.grades]]\nname = \"Worn\"\nlimit = 0.8\n"
+                               "\n[[tire.grades]]\nname = \"New\"\nlimit = 0.9\n";
+    std::string text = graded;
+    text.erase(text.find("limit = 0.9\nmobility_rate"), std::string_view{"limit = 0.9\n"}.size());
+    const auto result = parse_tire(text, "test.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    const tire::Params& tire = result.value();
+    ASSERT_EQ(tire.grades.count, 2U);
+    EXPECT_EQ(tire.grades.limit[0], 0.8);
+    EXPECT_EQ(tire.grades.limit[1], 0.9);
+    EXPECT_EQ(tire.traction.limit, 0.9) << "the fitted grade's";
+    EXPECT_NE(error_of(graded).find("tire.traction.limit: is its grade's"), std::string::npos)
+        << "a limit beside the grades";
+}
+
+TEST(TireLoader, RefusesNonsenseGrades) {
+    std::string plain{kValidTire};
+    plain.erase(plain.find("limit = 0.9\n"), std::string_view{"limit = 0.9\n"}.size());
+    const auto graded = [&](std::string_view grade, std::string_view grades) {
+        std::string text = plain;
+        text.replace(text.find("[tire]\n"), 7, "[tire]\n" + std::string{grade});
+        return text + std::string{grades};
+    };
+    constexpr std::string_view kTwo =
+        "\n[[tire.grades]]\nname = \"a\"\nlimit = 0.8\n\n[[tire.grades]]\nname = \"b\"\nlimit = "
+        "0.9\n";
+    EXPECT_NE(error_of(graded("grade = 3\n", kTwo)).find("tire.grade: must be one of its grades"),
+              std::string::npos);
+    EXPECT_NE(error_of(graded("grade = 0\n", kTwo)).find("tire.grade: must be one of its grades"),
+              std::string::npos);
+    EXPECT_NE(error_of(graded("", kTwo)).find("tire.grade"), std::string::npos) << "none fitted";
+    EXPECT_NE(error_of(graded("grade = 1\n", "\n[[tire.grades]]\nlimit = 0.8\n"))
+                  .find("tire.grades: every grade needs its name and limit"),
+              std::string::npos);
+    EXPECT_NE(
+        error_of(graded("grade = 1\n",
+                        "\n[[tire.grades]]\nname = \"a\"\nlimit = 0.9\n"
+                        "\n[[tire.grades]]\nname = \"b\"\nlimit = 0.8\n"))
+            .find("tire.grades: each grade's limit must be in (0, 2] and above the one before"),
+        std::string::npos);
+    EXPECT_NE(error_of(with("[tire]\n", "[tire]\ngrade = 1\n"))
+                  .find("tire.grade: needs the tire's grades"),
+              std::string::npos)
+        << "a grade without grades";
+}
+
 TEST(TireLoader, RejectsNonsenseValues) {
     struct Case {
         std::string_view from;

@@ -3,6 +3,8 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstddef>
+#include <initializer_list>
 #include <limits>
 #include <utility>
 
@@ -126,6 +128,46 @@ TEST(TireParams, RejectsNonsense) {
               ParamError::kSpinGripOutOfRange);
     EXPECT_EQ(with([](Params& p) { p.traction.fast_spin_grip = std::nan(""); }),
               ParamError::kNotFinite);
+}
+
+// A tire made in grades takes a grade's limit and nothing else: two
+// tractors on the same tire and grade grip the same (P-44).
+TEST(TireGrades, AGradeSetsItsLimitOnly) {
+    Params made = reference_params();
+    made.grades = {.limit = {0.70, 0.75, 0.79}, .count = 3};
+    ASSERT_EQ(validate(made), std::nullopt);
+    const std::optional<Params> worst = with_grade(made, 0);
+    const std::optional<Params> best = with_grade(made, 2);
+    ASSERT_TRUE(worst.has_value() && best.has_value());
+    EXPECT_EQ(worst.value_or(made).traction.limit, 0.70);
+    EXPECT_EQ(best.value_or(made).traction.limit, 0.79);
+    Params as_best = best.value_or(made);
+    as_best.traction.limit = made.traction.limit;
+    EXPECT_EQ(mu_at(as_best, 0.2, reference_surface()), mu_at(made, 0.2, reference_surface()))
+        << "the grade changes the limit, nothing else";
+    EXPECT_EQ(with_grade(made, 3), std::nullopt) << "a grade it is not made in";
+    EXPECT_EQ(with_grade(reference_params(), 0), std::nullopt) << "a tire without grades";
+}
+
+TEST(TireGrades, RejectsNonsense) {
+    const auto with = [](std::initializer_list<double> limits) {
+        Params p = reference_params();
+        std::size_t i = 0;
+        for (const double limit : limits) {
+            p.grades.limit.at(i++) = limit;
+        }
+        p.grades.count = i;
+        return validate(p);
+    };
+    EXPECT_EQ(with({0.7, 0.8}), std::nullopt);
+    EXPECT_EQ(with({0.8, 0.7}), ParamError::kGradesOutOfRange) << "worst first";
+    EXPECT_EQ(with({0.7, 0.7}), ParamError::kGradesOutOfRange) << "no two the same";
+    EXPECT_EQ(with({0.0, 0.7}), ParamError::kGradesOutOfRange);
+    EXPECT_EQ(with({0.7, 2.5}), ParamError::kGradesOutOfRange);
+    EXPECT_EQ(with({0.7, std::nan("")}), ParamError::kGradesOutOfRange);
+    Params too_many = reference_params();
+    too_many.grades.count = kMaxGrades + 1;
+    EXPECT_EQ(validate(too_many), ParamError::kGradesOutOfRange);
 }
 
 // Brixius' mobility number, by hand: CI b d / W (1 + 5 δ/h) / (1 + 3 b/d).

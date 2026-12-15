@@ -338,9 +338,9 @@ side by side, each fitted between events (K-6), each best somewhere:
   **puller tires** (30.5L-32, € 5,000: many low bars that bite weakly
   turning slowly, fully at moderate spin and keep most of it spun fast,
   and a higher limit). Each has its own grip upgrade, from worn to hand
-  cut (the traction limits, friction alone: farm 0.54 to 0.66, puller
-  0.54 to 0.79, 0.85 on the 4.5 t; the bars' shear of the clay's
-  cohesion comes on top, by the tread, P-43).
+  cut (grades of the tire, P-44: the traction limits, friction alone:
+  farm 0.54 to 0.66, puller 0.54 to 0.79, 0.85 on the 4.5 t; the bars'
+  shear of the clay's cohesion comes on top, by the tread, P-43).
   Fully built, the puller tires on the final drive that suits the track
   pull further than the farm tires on the short one on every Supersport
   track (`TireChoice.FarmTiresLoseToPullerTiresOnEveryTrack`): the farm
@@ -717,6 +717,13 @@ turbo and its restrictor, the intercooler and the gearing, Supersport the
 head and valves, the fuel pump and water injection, and the Grand
 National classes the most (the turbo stages in Super Stock). The garage's
 limits (`garage::kMaxUpgrades`, `garage::kMaxLevels`) grow to fit.
+
+**Tire grip is a grade of the tire (P-44).** A tire file lists the grades
+it is made in (`[[tire.grades]]`, worst first, each a traction limit); a
+garage's tire upgrade names a grade (`rear_tire_grade`) and the rivals
+draw one (`tire_grades`), so a grip number never belongs to a tractor or
+a class: two tractors on the same tire and grade grip the same on every
+track, and a change to a track or a tire applies to every class alike.
 
 **How the career simulation buys** (`tp_pull career`, `field::good_buy`;
 the game names no buy, the player chooses): every next upgrade level and

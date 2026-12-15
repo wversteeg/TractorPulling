@@ -1,7 +1,7 @@
 # The garage's drawings: an icon for each kind of part, drawn with lines on
 # any CanvasItem, so the workshop's pins, the part screens and the pit
 # board share them. Parts are named as the garage files name them
-# (data/garages/: engine_torque, rear_traction, ...) and a choice by its
+# (data/garages/: engine_torque, rear_tire_grade, ...) and a choice by its
 # slot (engine, rear_tire, driveline). The menus' buttons have icons here
 # too, named for what they do (practice, garage, event, ...).
 class_name GarageArt
@@ -34,7 +34,7 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 			_engine(ci, centre, s, w, colour)
 		"engine", "boost_bar", "wastegate_range":
 			_turbo(ci, centre, s, w, colour)
-		"rear_traction", "rear_tire":
+		"rear_tire_grade", "rear_tire":
 			_tire(ci, centre, s, w, colour)
 		"ballast_kg":
 			_weight(ci, centre, s, w, colour)
