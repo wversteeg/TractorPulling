@@ -189,6 +189,17 @@ TEST(ProStockRuns, ATopProStockPullsItsSledWithTheFrontFloating) {
     }
 }
 
+// Its radials' long, soft footprint keeps pulling spun fast, and dry clay
+// rolled hard holds together under their bars: a top Pro Stock pulls its
+// top sled at least as far on the dry hard clay as on the clay-sand, its
+// wheels spun to 80 to 110 km/h (soil::Surface::spin_hold).
+TEST(ProStockRuns, ATopProStockPullsAsFarOnTheDryHardClayAsOnTheClaySand) {
+    const Pull hard = best_pull("pro_stock_top.toml", "dry_hard_clay.toml", kProStockTopTurbo_pa);
+    const Pull loose =
+        best_pull("pro_stock_top.toml", "ideal_clay_sand.toml", kProStockTopTurbo_pa);
+    EXPECT_GE(hard.distance_m, loose.distance_m);
+}
+
 // The engine fully built (its full curve; no governor to buy): about
 // 2500 hp on the stock turbo's 4 bar, about 3000 hp on the top turbo's
 // 6 bar (docs/career.md, a game estimate).

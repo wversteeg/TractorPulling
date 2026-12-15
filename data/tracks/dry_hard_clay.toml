@@ -1,6 +1,7 @@
 # A dry, hard-rolled clay track late on a hot day. Very strong: the tires
 # hardly sink in and the sled's pan barely ploughs, but a layer of dust
-# takes the edge off the grip.
+# takes the edge off the grip. Rolled this hard its crust holds together
+# under spinning bars (soil::Surface::spin_hold), nearly as moist clay does.
 
 [track]
 setup_tip = "Grippy: weights forward to hold the nose down, normal pressure."   # for the pit board

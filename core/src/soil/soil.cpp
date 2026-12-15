@@ -45,9 +45,14 @@ constexpr double kSmearMoistureRange = 0.10;
 constexpr double kMaxSmearFallOff = 0.3;
 // How the track holds grip at high slip speed (Surface::spin_hold): its
 // clay, once moist enough to be plastic, binds it; sand and dry, crumbling
-// clay hold the least (kLooseSpinHold).
+// clay hold the least (kLooseSpinHold). Dry clay rolled hard holds together
+// too: its packed crust takes the bars almost as moist clay does, a little
+// polished (kMaxRolledBinding), where loosely worked dry clay crumbles.
 constexpr double kBindingMoisture = 0.06;
 constexpr double kBindingMoistureRange = 0.08;
+constexpr double kRolledBindingCompaction = 0.7;
+constexpr double kRolledBindingCompactionRange = 0.3;
+constexpr double kMaxRolledBinding = 0.8;
 
 double lerp(double from, double to, double t) noexcept {
     return from + t * (to - from);
@@ -102,7 +107,11 @@ Surface surface(const Composition& composition) noexcept {
     const double fall_off =
         kBaseFallOff + kSandDigFallOff * (1.0 - clay) + kMaxSmearFallOff * clay * smear;
 
-    const double binding = clay * ramp(moisture, kBindingMoisture, kBindingMoistureRange);
+    const double rolled_binding =
+        kMaxRolledBinding *
+        ramp(composition.compaction, kRolledBindingCompaction, kRolledBindingCompactionRange);
+    const double binding =
+        clay * std::max(ramp(moisture, kBindingMoisture, kBindingMoistureRange), rolled_binding);
     const double hold = kLooseSpinHold + ((1.0 - kLooseSpinHold) * binding);
 
     return {.cone_index_pa = std::min(strength_pa, kMaxConeIndex_pa),

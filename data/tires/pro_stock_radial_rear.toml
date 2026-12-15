@@ -32,10 +32,13 @@ slip_rate = 10.0                   # the radial's flat footprint: grip builds wi
 # so: turning slowly it has slow_spin_grip of its grip, the grip building
 # over a tread slip speed of about spin_speed_m_s and easing towards
 # fast_spin_grip over fall_speed_m_s on a loose or crumbling track. Its
-# sharp bars cut into any track (no lug bearing, tp::tire::lug_grip).
+# sharp bars cut into any track (no lug bearing, tp::tire::lug_grip). Its
+# long, soft footprint keeps pulling spun fast (Pro Stock wheels turn 80 to
+# 110 km/h over a 35 to 50 km/h tractor): it loses less of its grip, and
+# more slowly, than a stiff bias tire would.
 slow_spin_grip = 0.7
-fast_spin_grip = 0.45
-fall_speed_m_s = 45
+fast_spin_grip = 0.5
+fall_speed_m_s = 60
 spin_speed_m_s = 8
 # Pressed harder than its share of the tractor at rest (the chain pulling
 # down at the hitch, the weights back), the tire grips less per unit of

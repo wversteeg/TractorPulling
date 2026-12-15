@@ -38,13 +38,22 @@ TEST(Soil, ClayWeakensAsItGetsWetter) {
 }
 
 // Moist clay binds the track under the bars, so it holds grip spun fast;
-// sand and dry, crumbling clay let it fall away (Surface::spin_hold).
+// sand and dry, loosely worked clay let it fall away (Surface::spin_hold).
 TEST(Soil, MoistClayHoldsGripSpunFastSandAndDryClayDoNot) {
     const double moist_clay = of(0.75, 0.19, 0.8).spin_hold;
-    EXPECT_GT(moist_clay, of(0.75, 0.05, 0.95).spin_hold) << "dry clay crumbles";
+    EXPECT_GT(moist_clay, of(0.75, 0.05, 0.6).spin_hold) << "dry clay crumbles";
     EXPECT_GT(moist_clay, of(0.0, 0.19, 0.8).spin_hold) << "sand";
     EXPECT_LE(moist_clay, 1.0);
     EXPECT_GT(of(0.0, 0.10, 0.8).spin_hold, 0.0);
+}
+
+// Dry clay rolled hard holds together under the bars, a little polished:
+// nearly as well as moist clay, far better than dry clay loosely worked.
+TEST(Soil, DryClayRolledHardHoldsGripSpunFast) {
+    const double rolled = of(0.75, 0.05, 0.95).spin_hold;
+    EXPECT_GT(rolled, of(0.75, 0.05, 0.6).spin_hold + 0.2) << "rolled hard";
+    EXPECT_LT(rolled, of(0.75, 0.19, 0.95).spin_hold) << "a little polished";
+    EXPECT_DOUBLE_EQ(of(0.75, 0.05, 0.7).spin_hold, kLooseSpinHold) << "not rolled hard";
 }
 
 // Sand is strongest at a moderate moisture: dry sand runs, wet sand flows.

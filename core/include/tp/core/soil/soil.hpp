@@ -33,8 +33,8 @@ inline constexpr double kLooseDensity_kg_m3 = 1500.0;
 
 /// How the ground behaves under a tire or the sled's pan.
 /// The least a track holds a tread's grip spun fast (Surface::spin_hold):
-/// sand and dry, crumbling clay, where the tread falls all the way to its
-/// fast_spin_grip.
+/// sand and dry, loosely worked clay, where the tread falls all the way to
+/// its fast_spin_grip.
 inline constexpr double kLooseSpinHold = 0.3;
 
 struct Surface {
@@ -49,7 +49,8 @@ struct Surface {
     /// into sand.
     double spin_fall_off = 0.0;
     /// How well the track holds a tread's grip at high slip speed, in
-    /// (0, 1]: a tough, moist clay holds together under the bars (1: the
+    /// (0, 1]: a tough clay, moist or rolled hard, holds together under the
+    /// bars (1: the
     /// tread's own fall speed, TractionCurve::fall_speed_m_s, and hardly
     /// any of its fall); a loose or crumbling one (kLooseSpinHold) lets the
     /// bars mill through and throw it out, so the grip falls all the way,
