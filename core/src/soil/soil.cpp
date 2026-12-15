@@ -50,6 +50,12 @@ constexpr double kMaxSmearFallOff = 0.3;
 // polished (kMaxRolledBinding), where loosely worked dry clay crumbles.
 constexpr double kBindingMoisture = 0.06;
 constexpr double kBindingMoistureRange = 0.08;
+constexpr double kRolledBindingCompaction = 0.7;
+constexpr double kRolledBindingCompactionRange = 0.3;
+constexpr double kMaxRolledBinding = 0.8;
+// A rolled soil binds fully from this clay fraction up: a loam's silt and
+// clay pack as well as a heavy clay, a sandy soil less.
+constexpr double kRolledBindingClay = 0.4;
 // The clay's cohesion the bars shear (Surface::cohesion_pa): it follows the
 // clay's strength, up to kMaxClayCohesion_pa for a strong, dry clay (its
 // strength well past kCohesionStrength_pa); sand adds none.
@@ -61,12 +67,6 @@ constexpr double kCohesionStrength_pa = 3.0e6;
 constexpr double kWetClayDensity_kg_m3 = 2000.0;
 constexpr double kDenseMoisture = 0.12;
 constexpr double kDenseMoistureRange = 0.08;
-constexpr double kRolledBindingCompaction = 0.7;
-constexpr double kRolledBindingCompactionRange = 0.3;
-constexpr double kMaxRolledBinding = 0.8;
-// A rolled soil binds fully from this clay fraction up: a loam's silt and
-// clay pack as well as a heavy clay, a sandy soil less.
-constexpr double kRolledBindingClay = 0.4;
 
 double lerp(double from, double to, double t) noexcept {
     return from + t * (to - from);

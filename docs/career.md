@@ -338,7 +338,9 @@ side by side, each fitted between events (K-6), each best somewhere:
   **puller tires** (30.5L-32, € 5,000: many low bars that bite weakly
   turning slowly, fully at moderate spin and keep most of it spun fast,
   and a higher limit). Each has its own grip upgrade, from worn to hand
-  cut (farm 0.68 to 0.80, puller 0.80 to 1.00 of the load at full bite).
+  cut (the traction limits, friction alone: farm 0.44 to 0.56, puller
+  0.58 to 0.83, 0.89 on the 4.5 t; the bars' shear of the clay's
+  cohesion comes on top, P-43).
   Fully built, the puller tires on the final drive that suits the track
   pull further than the farm tires on the short one on every Supersport
   track (`TireChoice.FarmTiresLoseToPullerTiresOnEveryTrack`): the farm
@@ -669,7 +671,7 @@ each a season with its own field of rivals, on the class's one tractor:
   the radials, so grip is worth the most metres: the grip stages cost
   € 63,000 for the seven, the first ones within reach early (owner:
   cheaper), the last a pair with taller bars cut deep (€ 17,500, grip
-  1.21). Its garage costs about € 295,000 (no governor to buy); its
+  1.73, friction alone). Its garage costs about € 295,000 (no governor to buy); its
   promo pays 30 % over the Supersport 4.5 t's (€ 10,630 for a win), its
   top as the Supersport 4.5 t's. The promo field reaches from barely
   ahead of a new tractor (owner: not last the whole first season) to a

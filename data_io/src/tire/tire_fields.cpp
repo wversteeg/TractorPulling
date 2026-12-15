@@ -45,7 +45,8 @@ TireFieldError describe(tire::ParamError error) {
         case ParamError::kLugGripOutOfRange:
             return {"traction", "lug_bearing_mpa must be >= 0 and unsunk_lug_grip in (0, 1]"};
         case ParamError::kShearBiteOutOfRange:
-            return {"traction.shear_bite", "must be in [0, 1]"};
+            return {"traction.shear_bite",
+                    "must be in [0, 1], and needs the tire's reference pressure when above 0"};
         case ParamError::kDiggingOutOfRange:
             return {"digging", "rate must be >= 0 and escape_speed_m_s > 0"};
         case ParamError::kInertiaNotPositive:
