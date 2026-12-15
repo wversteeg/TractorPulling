@@ -158,7 +158,8 @@ double bite_on(const char* tire_file, double load_n, const char* track_file) {
 }
 
 // The sharp treads shear the dry hard clay's cohesion and grip the most
-// there, as the screens show; a hand cut tire about as much as on the firm
+// there, as the screens show; a hand cut tire (the Sport classes', the
+// Supersport's regrooved farm tire) about as much as on the firm
 // loam (within 6 %). A stock farm tire's blunt lugs ride on its
 // crust (P-30): it grips less there than on the clay-sand, which the
 // track's setup tip tells the player.
@@ -176,8 +177,8 @@ TEST(ShippedTracks, SharpTreadsGripMostOnTheDryHardClayFarmLugsLess) {
         }
     }
     constexpr double kAboutAsMuch = 0.06;
-    for (const Rear& cut :
-         {Rear{"sport_rear.toml", 11000.0}, Rear{"sport_4500_rear.toml", 20000.0}}) {
+    for (const Rear& cut : {Rear{"sport_rear.toml", 11000.0}, Rear{"sport_4500_rear.toml", 20000.0},
+                            Rear{"supersport_farm_rear.toml", 17000.0}}) {
         const double dry = bite_on(cut.file, cut.load_n, "dry_hard_clay.toml");
         const double loam = bite_on(cut.file, cut.load_n, "firm_loam.toml");
         EXPECT_NEAR(dry / loam, 1.0, kAboutAsMuch) << cut.file;

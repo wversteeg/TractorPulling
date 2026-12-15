@@ -591,7 +591,10 @@ each a season with its own field of rivals, on the class's one tractor:
   upgrades come quickly. A player who buys as they earn needs two
   seasons at promo (the first at the back, the second into the top two)
   and three at top (at the back, into the top places, then fully built
-  and winning): the career simulation (`tp_pull career`) checks it.
+  and winning): the career simulation (`tp_pull career`) checks it. The
+  Pro Stock is the exception for now: the simulated player wins its promo
+  from the second event and every top season (to be fixed with a more
+  human career player).
 - **The standard class has one level**, the career's warming-up for the
   controls: its few parts (pump, tires, weights, drawbar, powershift;
   the governor stays stock) are too few for three levels of good play.
@@ -599,8 +602,8 @@ each a season with its own field of rivals, on the class's one tractor:
   the player learns what each part does without a long list to work
   through. Its garage costs about € 28,000; a new tractor finishes near the back, two thirds
   of the garage fights for the win with the strongest two or three
-  rivals, and a player who buys as they earn wins it in
-  about two seasons.
+  rivals, and a player who buys as they earn wins it in its
+  third season (10th, 2nd, then 1st).
 - Within a class the tractor stays as it is; a new class is a new tractor
   (see "Every class has its own tractor").
 - **The player picks where to pull each season.** When a new season
