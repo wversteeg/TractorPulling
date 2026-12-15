@@ -6,7 +6,9 @@
 #include "tp/core/garage/garage.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
+#include "tp/core/sled/sled.hpp"
 #include "tp/core/units/conversions.hpp"
+#include "tp/core/vehicle/tuning.hpp"
 #include "tp/data/engine/engine_loader.hpp"
 #include "tp/data/season/season_loader.hpp"
 #include "tp/data/session/run_setup.hpp"
@@ -66,12 +68,29 @@ struct Pull {
     double distance_m = 0.0;
     double floating_share = 0.0;
     double on_the_bar_share = 0.0;
+    /// The engine's mean power through the middle of the track, as a share
+    /// of its most (its dynamometer's peak, settled).
+    double middle_power_share = 0.0;
     engine::Stress stress{};
 };
 
 constexpr double kDt_s = 0.001;
 // Counted from here: the launch lifts every tractor's nose.
 constexpr double kFrom_m = 10.0;
+// The middle of the track, for the engine's power.
+constexpr double kMiddleFrom_m = 20.0;
+constexpr double kMiddleUntil_m = 80.0;
+
+// The engine's most power once settled [W]: its dynamometer's peak.
+double peak_power_w(const engine::Params& engine) {
+    constexpr int kSamples = 200;
+    double peak_w = 0.0;
+    for (int i = 0; i <= kSamples; ++i) {
+        const double omega_rad_s = engine.max_high_idle_omega_rad_s * i / kSamples;
+        peak_w = std::max(peak_w, engine::settled_net_torque_nm(engine, omega_rad_s) * omega_rad_s);
+    }
+    return peak_w;
+}
 
 // The sharpest map's torque gain the garage's custom map tuning sells
 // (its last level).
@@ -89,9 +108,11 @@ double map_gain(const data::SeasonDefinition& d) {
 // reference driver drives it, pulling the top level's sled on `on`.
 // `iced`: the level's alternate tractor, the top teams' (else its
 // reference tractor, as bought); `map`: on the garage's custom map set so
-// (0 soft, 1 the sharpest).
+// (0 soft, 1 the sharpest); `ballast`: the weights' position (0 all back,
+// 1 all forward; else as built); `heavier`: the sled so many pull-off
+// steps heavier.
 Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool iced = true,
-              double map = 0.0) {
+              double map = 0.0, std::optional<double> ballast = std::nullopt, int heavier = 0) {
     const data::SeasonDefinition d = season(file);
     const data::EventDefinition& e = d.event;
     Puller puller = e.reference;
@@ -109,7 +130,13 @@ Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool 
         EXPECT_TRUE(mapped.has_value());
         puller.tractor.engine = mapped.value_or(puller.tractor.engine);
     }
-    const Venue venue = data::venue(e.sled, track(on));
+    if (ballast) {
+        vehicle::Tuning tuning = vehicle::as_built(puller.tractor);
+        tuning.ballast_position = *ballast;
+        puller.tractor = vehicle::tuned(puller.tractor, tuning);
+    }
+    Venue venue = data::venue(e.sled, track(on));
+    venue.sled = sled::heavier(venue.sled, heavier);
     const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);
     const auto model =
         pull::Model::create({.tractor = puller.tractor, .sled = venue.sled, .track = venue.track});
@@ -122,6 +149,8 @@ Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool 
     int counted = 0;
     int floating = 0;
     int on_the_bar = 0;
+    int middle = 0;
+    double middle_power_w = 0.0;
     while (!state.result) {
         const double t_s = static_cast<double>(state.steps) * kDt_s;
         const pull::Output out =
@@ -129,7 +158,14 @@ Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool 
                       driver::input(puller.driver, driver, t_s, state.pull.tractor,
                                     model->tractor().params()),
                       kDt_s);
-        if (state.pull.sled.position_m - model->sled_start_m() >= kFrom_m) {
+        const double pulled_m = state.pull.sled.position_m - model->sled_start_m();
+        if (pulled_m >= kMiddleFrom_m && pulled_m < kMiddleUntil_m) {
+            ++middle;
+            const engine::Output& power = out.tractor.engine;
+            middle_power_w += (power.combustion_torque_nm - power.friction_torque_nm) *
+                              state.pull.tractor.engine.omega_rad_s;
+        }
+        if (pulled_m >= kFrom_m) {
             ++counted;
             const chassis::AxleLoads& loads = out.tractor.axle_loads;
             floating += loads.front_lifted ? 1 : 0;
@@ -142,6 +178,10 @@ Pull top_pull(const char* file, const char* on, int gear, double boost_pa, bool 
         pull.floating_share = static_cast<double>(floating) / counted;
         pull.on_the_bar_share = static_cast<double>(on_the_bar) / counted;
     }
+    if (middle > 0) {
+        pull.middle_power_share =
+            middle_power_w / middle / peak_power_w(model->tractor().params().engine);
+    }
     return pull;
 }
 
@@ -152,12 +192,12 @@ constexpr double kSupersportTopTurbo_pa = 7.0e5;
 
 // Of the pulling gears, the pull that gets furthest.
 Pull best_pull(const char* file, const char* on, double boost_pa, bool iced = true,
-               double map = 0.0) {
+               double map = 0.0, std::optional<double> ballast = std::nullopt, int heavier = 0) {
     constexpr int kLowest = 3;
     constexpr int kHighest = 6;
     Pull best;
     for (int gear = kLowest; gear <= kHighest; ++gear) {
-        const Pull pull = top_pull(file, on, gear, boost_pa, iced, map);
+        const Pull pull = top_pull(file, on, gear, boost_pa, iced, map, ballast, heavier);
         if (pull.distance_m > best.distance_m) {
             best = pull;
         }
@@ -165,28 +205,64 @@ Pull best_pull(const char* file, const char* on, double boost_pa, bool iced = tr
     return best;
 }
 
-// Built low and long, a top Pro Stock pulls with its front floating: on
-// the tracks that grip at the start, its front tires are off the ground
-// for most of the pull (here three quarters of it from 10 m) and more
-// than a top Supersport 4.5 t's, each on its top turbo in its best gear,
-// yet it rides its wheelie bar for at most about a fifth of it (the
-// owner's: the weights far forward hold the nose between the ground and
-// the bar; the firm loam's grip lifts it on to the bar the most). It
+// The weights' positions a team tries (0 all back, 1 all forward).
+constexpr std::array<double, 5> kBallasts{0.0, 0.25, 0.5, 0.75, 1.0};
+
+// Of the weights' positions, each in its best gear, the pull that gets
+// furthest.
+Pull best_set(const char* file, const char* on, double boost_pa) {
+    Pull best;
+    for (const double ballast : kBallasts) {
+        const Pull pull = best_pull(file, on, boost_pa, true, 0.0, ballast);
+        if (pull.distance_m > best.distance_m) {
+            best = pull;
+        }
+    }
+    return best;
+}
+
+// Built low and long, a top Pro Stock pulls with its front floating (the
+// owner's): set right, its weights far forward, its front tires are just
+// off the ground for most of the pull ("a beer bottle under them": here
+// three quarters of it from 10 m), more than a top Supersport 4.5 t's,
+// each on its top turbo, its weights and gear set where it pulls furthest,
+// and on its wheelie bar for at most about a fifth of it; with its weights
+// all back it rides the bar all the way (or, on the watered start, spins
+// out early), and pulls shorter. Set right it
 // pulls its top sled about 100 m.
 TEST(ProStockRuns, ATopProStockPullsItsSledWithTheFrontFloating) {
     constexpr double kMostOfThePull = 0.75;
     constexpr double kAFifth = 0.25;
+    constexpr double kAllTheWay = 0.75;
     constexpr double kShort_m = 90.0;
     constexpr double kLong_m = 110.0;
     for (const char* on : {"ideal_clay_sand.toml", "firm_loam.toml", "watered_start.toml"}) {
-        const Pull pro = best_pull("pro_stock_top.toml", on, kProStockTopTurbo_pa);
-        const Pull ss = best_pull("supersport_4500_top.toml", on, kSupersportTopTurbo_pa);
+        const Pull pro = best_set("pro_stock_top.toml", on, kProStockTopTurbo_pa);
+        const Pull ss = best_set("supersport_4500_top.toml", on, kSupersportTopTurbo_pa);
         EXPECT_GT(pro.floating_share, kMostOfThePull) << on;
         EXPECT_GT(pro.floating_share, ss.floating_share) << on;
         EXPECT_LT(pro.on_the_bar_share, kAFifth) << on;
         EXPECT_GT(pro.distance_m, kShort_m) << on;
         EXPECT_LT(pro.distance_m, kLong_m) << on;
+        const Pull back =
+            best_pull("pro_stock_top.toml", on, kProStockTopTurbo_pa, true, 0.0, kBallasts.front());
+        EXPECT_TRUE(back.on_the_bar_share > kAllTheWay || back.distance_m < kShort_m / 2.0)
+            << on << ": " << back.on_the_bar_share << " on the bar, " << back.distance_m << " m";
+        EXPECT_LT(back.distance_m, pro.distance_m) << on;
     }
+}
+
+// Dry hard clay grips the most (the owner's, K-7): a top Pro Stock, set
+// right, puts its engine's power down there, about 2500 kW, through the
+// middle of the track (here at least 85 % of its peak on average from
+// 20 to 80 m), more than on the loose clay-sand, where its wheels spin up
+// and the engine runs away from its most power.
+TEST(ProStockRuns, OnTheDryHardClayATopProStockPutsItsPowerDown) {
+    constexpr double kMostOfItsPower = 0.85;
+    const Pull hard = best_set("pro_stock_top.toml", "dry_hard_clay.toml", kProStockTopTurbo_pa);
+    const Pull loose = best_set("pro_stock_top.toml", "sandy_clay.toml", kProStockTopTurbo_pa);
+    EXPECT_GT(hard.middle_power_share, kMostOfItsPower);
+    EXPECT_GT(hard.middle_power_share, loose.middle_power_share);
 }
 
 // Its radials' long, soft footprint keeps pulling spun fast, and dry clay
@@ -339,18 +415,22 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
 }
 
 // A worn engine breaks the more often the heavier the pull: a top
-// tractor's long, lugging pull on the covered heavy clay, at full boost
-// most of it, wears it far more than an easy full pull on the ideal
-// clay-sand, so it breaks it more often (owner: a heavy pull before a
+// tractor's long, lugging pull on the covered heavy clay with its sled a
+// few steps heavier, at full boost most of it, wears it far more than an
+// easy full pull of a light sled on the ideal clay-sand, so it breaks it more often (owner: a heavy pull before a
 // light, easy full pull). Half worn, the easy one about one in five
 // (owner: "50 % is 20 % ish").
 TEST(ProStockRuns, AHeavyPullIsLikelierToBreakTheEngineThanAnEasyOne) {
     const data::SeasonDefinition d = season("pro_stock_top.toml");
     const engine::Durability wears = d.event.variation.alternate.value_or(d.event.reference.tractor)
                                          .engine.durability.value_or(engine::Durability{});
-    const Pull easy = best_pull("pro_stock_top.toml", "ideal_clay_sand.toml", kProStockTopTurbo_pa);
-    const Pull heavy =
-        best_pull("pro_stock_top.toml", "covered_heavy_clay.toml", kProStockTopTurbo_pa);
+    constexpr int kLighterSled = -15;  // pull-off steps: a light sled, pulled full
+    constexpr int kHeavierSled = 4;
+    const Pull easy = best_pull("pro_stock_top.toml", "ideal_clay_sand.toml",
+                                kProStockTopTurbo_pa, true, 0.0, std::nullopt, kLighterSled);
+    const Pull heavy = best_pull("pro_stock_top.toml", "covered_heavy_clay.toml",
+                                 kProStockTopTurbo_pa, true, 0.0, std::nullopt, kHeavierSled);
+    EXPECT_GE(easy.distance_m, d.event.rules.full_pull_m);
     const double easy_wear = engine::wear_of(wears, easy.stress);
     const double heavy_wear = engine::wear_of(wears, heavy.stress);
     EXPECT_GT(heavy_wear, 1.3 * easy_wear);

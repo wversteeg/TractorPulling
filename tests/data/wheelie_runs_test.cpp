@@ -442,8 +442,8 @@ constexpr double kSlam = 0.5;
 
 // A good Supersport 3.6 t pull on clay-sand (videos of NTTO pulls): the
 // nose comes up on the launch and rides light most of the way, touching
-// down now and then in short spikes, never a slam. With the weights halfway
-// and the hitch in its top hole the tractor does that. The weights back
+// down now and then in short spikes, never a slam. With the weights a
+// little behind halfway and the hitch in its top hole the tractor does that. The weights back
 // keep the nose up all the way, on the wheelie bar, which takes load the
 // rear tires lose; the hitch in its lowest hole holds the front down, and a
 // front held down does not give the rear tires the most grip either: both
@@ -451,8 +451,8 @@ constexpr double kSlam = 0.5;
 TEST(WheelieRuns, ASupersportTractorRidesItsNoseLightWithoutSlams) {
     constexpr double kTopHole_m = 0.50;
     constexpr double kLowestHole_m = 0.40;
-    constexpr double kHalfway = 0.5;
-    const Nose good = supersport_nose(kHalfway, kTopHole_m);
+    constexpr double kWellSet = 0.45;
+    const Nose good = supersport_nose(kWellSet, kTopHole_m);
     EXPECT_GE(good.lifts, 1) << "up on the launch";
     EXPECT_GT(good.up_m, 0.5 * good.distance_m) << "up most of the way";
     EXPECT_LT(good.hardest_touch, kSlam) << "short spikes, not slams";
@@ -462,25 +462,32 @@ TEST(WheelieRuns, ASupersportTractorRidesItsNoseLightWithoutSlams) {
     // All but the launch: the nose is up within a few tenths of a metre.
     constexpr double kLaunch_m = 0.3;
     EXPECT_GT(back.up_m, back.distance_m - kLaunch_m) << "up all the way, on the bar";
-    const Nose held_down = supersport_nose(kHalfway, kLowestHole_m);
+    const Nose held_down = supersport_nose(kWellSet, kLowestHole_m);
     EXPECT_LT(held_down.up_m, 1.0) << "the front held down";
-    // The weights halfway pull faster than the weights back, and the sled's
-    // knives drag harder the faster it goes (P-41): the gap is about 4.7 m.
+    // The weights well set pull faster than the weights back, and the sled's
+    // knives drag harder the faster it goes (P-41): the gap is about 3.1 m.
     // Re-measure it when the sled, the tires or the class's engines change.
-    constexpr double kClearly_m = 4.0;
+    constexpr double kClearly_m = 2.5;
     EXPECT_GT(good.distance_m, back.distance_m + kClearly_m);
     EXPECT_GT(good.distance_m, held_down.distance_m + kClearly_m);
 }
 
-// On the covered heavy clay the tires bite harder and lift the nose more:
-// the weights go further forward, about three quarters, and the nose then
-// rides light and taps down without a slam.
+// On the covered heavy clay and the dry hard clay the tires bite harder
+// and lift the nose more: the weights go further forward, past halfway,
+// and the nose then rides light and taps down without a slam, and pulls
+// at least as far as set as on the clay-sand.
 TEST(WheelieRuns, OnHeavyClayASupersportTractorWantsItsWeightsForward) {
     constexpr double kTopHole_m = 0.50;
-    const Nose forward = supersport_nose(kThreeQuarters, kTopHole_m, "covered_heavy_clay.toml");
-    EXPECT_GE(forward.lifts, 1) << "up on the launch";
-    EXPECT_GT(forward.up_m, 0.5 * forward.distance_m) << "up most of the way";
-    EXPECT_LT(forward.hardest_touch, kSlam) << "short spikes, not slams";
+    constexpr double kFurtherForward = 0.6;
+    constexpr double kAsOnTheClaySand = 0.45;
+    for (const char* on : {"covered_heavy_clay.toml", "dry_hard_clay.toml"}) {
+        const Nose forward = supersport_nose(kFurtherForward, kTopHole_m, on);
+        EXPECT_GE(forward.lifts, 1) << on << ": up on the launch";
+        EXPECT_GT(forward.up_m, 0.5 * forward.distance_m) << on << ": up most of the way";
+        EXPECT_LT(forward.hardest_touch, kSlam) << on << ": short spikes, not slams";
+        const Nose as_sand = supersport_nose(kAsOnTheClaySand, kTopHole_m, on);
+        EXPECT_GE(forward.distance_m, as_sand.distance_m) << on;
+    }
 }
 
 }  // namespace

@@ -410,9 +410,9 @@ side by side, each fitted between events (K-6), each best somewhere:
 - **The nose** (videos of good pulls): up on the launch and light most
   of the way, touching down now and then in short spikes (a tenth of a
   second, a fraction of the weight), never a slam. On the clay-sand the
-  weights halfway and the hitch in its top hole do that; on the covered
-  heavy clay, where the tires bite harder, the weights go about three
-  quarters forward. The weights back keep it on the wheelie bar all the
+  weights a little behind halfway and the hitch in its top hole do that;
+  on the covered heavy clay and the dry hard clay, where the tires bite
+  harder, the weights go further forward, past halfway. The weights back keep it on the wheelie bar all the
   way, and the hitch in its lowest hole holds the front down: neither
   gives the rear tires their most grip, and both pull clearly shorter
   (`WheelieRuns.ASupersportTractorRidesItsNoseLightWithoutSlams`,

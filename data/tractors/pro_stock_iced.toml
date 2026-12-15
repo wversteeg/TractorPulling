@@ -1,7 +1,7 @@
 # The Pro Stock tractor as top teams run it: an ice-water intercooler,
 # its 60 kg tank fixed at 3.6 m in place of 60 kg of its weights (the
 # garage's coolant_c at its top level, here as data): the engine with ice
-# in the tank (engines/pro_stock_8l_iced.toml), the weights 340 kg, the
+# in the tank (engines/pro_stock_8l_iced.toml), the weights 740 kg, the
 # centre of gravity and the inertias as chassis::with_tank gives them (the
 # weights halfway as built). For the top level's rivals
 # (events/pro_stock_top.toml, alternate_tractor). Otherwise as
@@ -61,7 +61,7 @@ coupling_limit_nm = 4300.0
 # Body points are measured with the tractor level. The rear axle height is
 # the rear tire's radius.
 [tractor.chassis]
-mass_kg = 3500.0                  # with the driver and all 400 kg of weights
+mass_kg = 3500.0                  # with the driver and all 800 kg of weights
 wheelbase_m = 2.9                 # the class's limit
 cg_ahead_of_rear_axle_m = 0.9343  # 60 kg of the weights (halfway, 1.6 m) in the tank at 3.6 m
 cg_height_m = 1.02                # 6 cm under the Supersport 4.5 t's: the driver and engine set low
@@ -81,7 +81,7 @@ coolant_tank_ahead_of_rear_axle_m = 3.6
 # rear axle to the nose of the long frame, at the class's 4.0 m ahead of
 # the rear axle.
 [tractor.chassis.ballast]
-mass_kg = 340.0                    # 60 kg of the 400 in the tank
+mass_kg = 740.0                    # 60 kg of the 800 in the tank
 rear_ahead_of_rear_axle_m = -0.80  # behind the hitch, within the rear tires' 0.845 m unloaded radius (none beyond the rear tires)
 front_ahead_of_rear_axle_m = 4.0
 position = 0.5

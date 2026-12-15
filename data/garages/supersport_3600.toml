@@ -169,11 +169,11 @@ name = "Puller tire grip"
 choice = "Rear tires"
 alternative = "Puller tires"
 levels = [
-    { value = 0.78, cost_eur = 0, label = "Used puller tires" },
-    { value = 0.84, cost_eur = 2000, label = "Puller tires, good bars" },
-    { value = 0.91, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
-    { value = 0.97, cost_eur = 3300, label = "Bars sharpened" },
-    { value = 1.03, cost_eur = 4000, label = "Bars hand cut by a specialist" },
+    { value = 0.58, cost_eur = 0, label = "Used puller tires" },
+    { value = 0.64, cost_eur = 2000, label = "Puller tires, good bars" },
+    { value = 0.71, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
+    { value = 0.77, cost_eur = 3300, label = "Bars sharpened" },
+    { value = 0.83, cost_eur = 4000, label = "Bars hand cut by a specialist" },
 ]
 
 [[garage.upgrades]]

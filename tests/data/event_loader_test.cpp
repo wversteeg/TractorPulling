@@ -117,7 +117,7 @@ TEST(EventLoader, LoadsTheShippedEvent) {
     ASSERT_EQ(definition.game.guest_names.size(), 6U);
     EXPECT_EQ(definition.game.guest_names.front(), "Evert");
     EXPECT_EQ(definition.game.guest_variation.torque_scale.high, 1.06);
-    EXPECT_EQ(definition.game.guest_variation.traction_limit.high, 0.86);
+    EXPECT_EQ(definition.game.guest_variation.traction_limit.high, 0.66);
     EXPECT_EQ(definition.game.guest_variation.mass_kg.high, 3550.0);
     EXPECT_EQ(definition.game.season_guests().pool, 6);
     EXPECT_EQ(definition.reference.driver.gear, 5);

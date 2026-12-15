@@ -52,7 +52,7 @@ coupling_limit_nm = 4300.0
 # Body points are measured with the tractor level. The rear axle height is
 # the rear tire's radius.
 [tractor.chassis]
-mass_kg = 3500.0                  # with the driver and all 400 kg of weights
+mass_kg = 3500.0                  # with the driver and all 800 kg of weights
 wheelbase_m = 2.9                 # the class's limit
 cg_ahead_of_rear_axle_m = 0.90    # 69 % of the weight on the rear axle at rest, the weights halfway: the long bonnet's engine forward
 cg_height_m = 1.02                # 6 cm under the Supersport 4.5 t's: the driver and engine set low
@@ -72,7 +72,7 @@ coolant_tank_ahead_of_rear_axle_m = 3.6
 # rear axle to the nose of the long frame, at the class's 4.0 m ahead of
 # the rear axle.
 [tractor.chassis.ballast]
-mass_kg = 400.0
+mass_kg = 800.0
 rear_ahead_of_rear_axle_m = -0.80  # behind the hitch, within the rear tires' 0.845 m unloaded radius (none beyond the rear tires)
 front_ahead_of_rear_axle_m = 4.0
 position = 0.5

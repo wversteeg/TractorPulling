@@ -48,7 +48,7 @@ spin_ease_slip = 0.75
 torque_scale = [0.78, 0.92]
 boost_bar = [3.0, 4.5]                 # some on a bigger turbo already
 mass_kg = [4350.0, 4500.0]
-traction_limit = [0.830, 1.000]
+traction_limit = [0.630, 0.800]
 hitch_height_m = [0.44, 0.50]
 rated_rpm = [2300.0, 2520.0]
 gears = [3, 6]
@@ -112,4 +112,4 @@ guest_names = ["Evert", "Hilde", "Martijn", "Truus", "Sjaak", "Wendy"]
 # or finish last.
 [event.guests]
 torque_scale = [0.6, 0.9]
-traction_limit = [0.954, 1.006]
+traction_limit = [0.754, 0.806]

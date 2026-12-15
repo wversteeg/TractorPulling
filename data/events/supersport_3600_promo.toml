@@ -42,7 +42,7 @@ spin_ease_slip = 0.6                # the throttle played against wheelspin past
 torque_scale = [0.50, 0.80]
 boost_bar = [3.0, 3.5]                 # some on a bigger turbo already
 mass_kg = [3400.0, 3600.0]
-traction_limit = [0.730, 0.900]
+traction_limit = [0.530, 0.700]
 hitch_height_m = [0.44, 0.50]
 rated_rpm = [2300.0, 2520.0]
 gears = [3, 6]                         # puller tires geared for wheel speed (5th, 6th), farm tires lower
@@ -106,4 +106,4 @@ guest_names = ["Evert", "Hilde", "Martijn", "Truus", "Sjaak", "Wendy"]
 # or finish last.
 [event.guests]
 torque_scale = [0.6, 0.9]
-traction_limit = [0.954, 1.006]
+traction_limit = [0.754, 0.806]
