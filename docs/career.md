@@ -591,10 +591,11 @@ each a season with its own field of rivals, on the class's one tractor:
   upgrades come quickly. A player who buys as they earn needs two
   seasons at promo (the first at the back, the second into the top two)
   and three at top (at the back, into the top places, then fully built
-  and winning): the career simulation (`tp_pull career`) checks it. The
-  Pro Stock is the exception for now: the simulated player wins its promo
-  from the second event and every top season (to be fixed with a more
-  human career player).
+  and winning): the career simulation (`tp_pull career`) checks it. Two
+  exceptions for now, to be fixed with a more human career player: the
+  simulated player wins the Pro Stock's promo from its second event and
+  every top season, and in both Supersport classes it is 12th in the
+  first two top seasons, then champion (no season into the top places).
 - **The standard class has one level**, the career's warming-up for the
   controls: its few parts (pump, tires, weights, drawbar, powershift;
   the governor stays stock) are too few for three levels of good play.
