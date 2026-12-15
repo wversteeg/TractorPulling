@@ -211,6 +211,19 @@ enum class Tread : std::uint8_t {
     kRadial,
 };
 
+/// The most grades a tire has (Grades).
+inline constexpr std::size_t kMaxGrades = 12;
+
+/// The tire as it is sold and worked on, from worn to hand cut: each grade
+/// its own traction limit (TractionCurve::limit), the worst first. A tire
+/// with its grade grips the same on a track whatever tractor it is on: the
+/// garage's grip upgrades and the rivals' tires choose a grade
+/// (with_grade()), never a limit of their own.
+struct Grades {
+    std::array<double, kMaxGrades> limit{};
+    std::size_t count = 0;
+};
+
 /// A driven tire on soil, after Brixius (1987, ASAE D497): soil strength
 /// (cone index) and the tire's size and load combine into a mobility number
 ///
@@ -232,19 +245,6 @@ enum class Tread : std::uint8_t {
 /// out too. Load sensitivity follows from Bn, and above the tire's
 /// reference load from its load_sensitivity (TractionCurve). Braking
 /// (s < 0) mirrors traction.
-/// The most grades a tire has (Grades).
-inline constexpr std::size_t kMaxGrades = 12;
-
-/// The tire as it is sold and worked on, from worn to hand cut: each grade
-/// its own traction limit (TractionCurve::limit), the worst first. A tire
-/// with its grade grips the same on a track whatever tractor it is on: the
-/// garage's grip upgrades and the rivals' tires choose a grade
-/// (with_grade()), never a limit of their own.
-struct Grades {
-    std::array<double, kMaxGrades> limit{};
-    std::size_t count = 0;
-};
-
 struct Params {
     Size size;
     /// Its `limit` is the fitted grade's (with_grade()).

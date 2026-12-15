@@ -42,8 +42,9 @@ bool is_a_grade(const tire::Params& tire, double limit) {
 }
 
 // Every rival's grip, at every shipped event, the field's and the guests',
-// is a grade of its tire, never a number of its own (P-44).
-TEST(ShippedData, NoGarageOrEventHoldsAGrip) {
+// is a grade of its tire, never a number of its own (P-44). A garage's
+// level can only be a grade: Garage.TheTireUpgradeChoosesAGrade.
+TEST(ShippedData, EveryRivalGripsAGradeOfItsTire) {
     for (const auto& path : files_in("events")) {
         const auto event = load_event(path);
         ASSERT_TRUE(event.ok()) << event.error().message;

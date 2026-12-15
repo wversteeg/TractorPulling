@@ -173,6 +173,18 @@ TEST(EventLoader, RejectsNonsense) {
     EXPECT_NE(error_of(with("load_downshift_gears = [0, 1]", "load_downshift_gears = [0, 9]"))
                   .find("fewer than the gearbox's gears"),
               std::string::npos);
+    // A grade of the tire, from 1: never 0, a part, or past what fits in
+    // a tire's grades (an infinite one included), nor past the tire's own.
+    for (const char* grades : {"[0, 6]", "[1, 5.5]", "[1, inf]", "[1, 1e12]", "[1, 13]"}) {
+        EXPECT_NE(error_of(with("tire_grades = [1, 6]", std::string{"tire_grades = "} + grades))
+                      .find("event.field.tire_grades: must be [lowest, highest], whole grades"),
+                  std::string::npos)
+            << grades;
+    }
+    EXPECT_NE(error_of(with("tire_grades = [1, 6]", "tire_grades = [1, 7]"))
+                  .find("event.field.tire_grades"),
+              std::string::npos)
+        << "the tire is made in six";
     EXPECT_NE(error_of(with("hitch_height_m = [0.38, 0.50]", "hitch_height_m = [0.5, 0.38]"))
                   .find("event.field: every range"),
               std::string::npos);

@@ -1,6 +1,7 @@
 #include "tp/data/event/event_loader.hpp"
 
 #include "tp/core/driveline/driveline.hpp"
+#include "tp/core/tire/tire.hpp"
 #include "tp/core/units/conversions.hpp"
 #include "tp/data/rules/class_rules_loader.hpp"
 #include "tp/data/sled/sled_loader.hpp"
@@ -114,9 +115,10 @@ field::Range range(detail::Reader& reader, std::string_view path) {
 // [lowest, highest], whole numbers.
 field::GradeRange grade_range(detail::Reader& reader, std::string_view path) {
     const std::vector<double> values = reader.numbers(path);
-    if (values.size() != 2 ||
-        !std::ranges::all_of(values, [](double v) { return v >= 1.0 && v == std::floor(v); })) {
-        reader.fail(path, "must be [lowest, highest], whole grades from 1");
+    if (values.size() != 2 || !std::ranges::all_of(values, [](double v) {
+            return v >= 1.0 && v <= static_cast<double>(tire::kMaxGrades) && v == std::floor(v);
+        })) {
+        reader.fail(path, "must be [lowest, highest], whole grades from 1 to 12");
         return {};
     }
     return {.lowest = static_cast<int>(values[0]) - 1, .highest = static_cast<int>(values[1]) - 1};

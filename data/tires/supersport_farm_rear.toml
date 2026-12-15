@@ -76,6 +76,8 @@ escape_speed_m_s = 0.5             # moving faster than about this, it hardly di
 # The grades the tire is made in, the worst first: its traction limit, μ
 # on very strong ground at full bite. A garage or a rival chooses a
 # grade, never a grip of its own, so every tractor on it grips the same.
+# Garages (rear_tire_grade) and events (tire_grades) name a grade by its
+# number, from 1: a grade added or removed means renumbering them.
 [[tire.grades]]
 name = "Worn farm tires"
 limit = 0.54
