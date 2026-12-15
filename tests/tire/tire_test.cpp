@@ -190,7 +190,7 @@ TEST(Tire, FreeRollingTransmitsNoTraction) {
     EXPECT_EQ(t.slip_ratio, 0.0);
 }
 
-// On the reference track traction rises with slip to a peak near μ 0.81 at
+// On the reference track traction rises with slip to a peak near μ 0.61 (friction alone, its shear left out) at
 // a quarter slip, then falls: full wheelspin keeps about 80 % of it. (The
 // slip-ratio curve: braking at the same ratio sweeps the tread slower than
 // driving, so with the spin response neither mirrors exactly.)
@@ -198,7 +198,7 @@ TEST(Tire, TractionPeaksThenFalls) {
     const Params params = unspun();
     const soil::Surface surface = reference_surface();
     const Peak peak = peak_of(params, surface);
-    EXPECT_NEAR(peak.mu, 0.81, 0.02);
+    EXPECT_NEAR(peak.mu, 0.61, 0.02);
     EXPECT_GE(peak.percent, 15);
     EXPECT_LE(peak.percent, 35);
 
