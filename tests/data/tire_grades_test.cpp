@@ -52,10 +52,14 @@ TEST(ShippedData, NoGarageOrEventHoldsAGrip) {
             EXPECT_GE(variation.tire_grades.lowest, 0) << path << ": the rivals draw a grade";
             const std::optional<field::Field> drawn =
                 field::generate(e.reference, variation, e.class_rules, event::kMaxPullers, e.seed);
-            ASSERT_TRUE(drawn.has_value()) << path;
-            for (int i = 0; i < drawn->count; ++i) {
+            if (!drawn) {
+                ADD_FAILURE() << path << ": no field";
+                continue;
+            }
+            const field::Field& pullers = *drawn;
+            for (int i = 0; i < pullers.count; ++i) {
                 const tire::Params& tire =
-                    drawn->pullers.at(static_cast<std::size_t>(i)).tractor.rear_tire;
+                    pullers.pullers.at(static_cast<std::size_t>(i)).tractor.rear_tire;
                 EXPECT_TRUE(is_a_grade(tire, tire.traction.limit))
                     << path << ": puller " << i << " grips " << tire.traction.limit;
             }
@@ -64,7 +68,7 @@ TEST(ShippedData, NoGarageOrEventHoldsAGrip) {
 }
 
 std::optional<std::string> rear_tire_file(const std::filesystem::path& tractor) {
-    std::ifstream in{tractor};
+    const std::ifstream in{tractor};
     std::stringstream text;
     text << in.rdbuf();
     const std::string s = text.str();
