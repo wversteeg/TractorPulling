@@ -674,8 +674,9 @@ each a season with its own field of rivals, on the class's one tractor:
   top as the Supersport 4.5 t's. The promo field reaches from barely
   ahead of a new tractor (owner: not last the whole first season) to a
   little over half the garage. A player coming in with about € 25,000
-  finishes promo 3rd (its first events 11th, 11th and 7th of 14), then
-  first; top first in each of its three seasons. A top pull wears the engine
+  wins promo from its second event (12th, then first; the career
+  simulation's player, to be made more human), then
+  top 2nd, 1st and 1st. A top pull wears the engine
   about a tenth (its top turbo's boost, and its revs past what it is
   built for), and a worn one breaks readily (about one pull in five at
   half worn), so the teams overhaul it once it is a fifth worn; the
