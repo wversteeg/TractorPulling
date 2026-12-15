@@ -31,19 +31,21 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 # launch, and its pullers let them.
 spin_ease_slip = 0.75
 
-# The field: Pro Stock tractors from about a new one to about two
-# thirds of the class's garage (garages/pro_stock.toml), all on the cut
-# radials: a new tractor starts at the back; about two thirds wins.
+# The field: Pro Stock tractors from about a new one to a little over
+# half the class's garage (garages/pro_stock.toml), all on the cut
+# radials. The weakest are barely ahead of a new tractor (owner: not last
+# the whole first season), the best not far past the middle of the
+# garage (owner: promo a little easier).
 # Each driver picks a gear between `gears` for the day's track, the best
 # one as often as their track_reading says (tests/data/
 # rival_difficulty_test.cpp checks where the player's tractor finishes).
 # Pro Stock pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/pro_stock_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.65, 0.90]
+torque_scale = [0.52, 0.85]
 boost_bar = [4.0, 5.0]                 # some on a bigger turbo already
 mass_kg = [3380.0, 3500.0]
-traction_limit = [1.04, 1.16]
+traction_limit = [0.96, 1.13]
 hitch_height_m = [0.44, 0.50]
 gears = [3, 6]
 clutch_slip_in_s = [2.0, 4.0]

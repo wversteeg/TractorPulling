@@ -21,7 +21,7 @@
 # - No governor to buy: the engine has none (engines/pro_stock_8l.toml),
 #   full fuel to its own top.
 # - rear_traction: each radial's traction limit, from used to a matched
-#   pair cut by a specialist.
+#   pair cut by a specialist, and last that pair with taller bars.
 # - ballast_kg: the free weight, up to the class's 3500 kg with the driver.
 # - hitch_height_m: the pulling hitch's top hole, up to the class's 0.5 m.
 # - coolant_c: the intercooler, air to air, water-cooled, then iced.
@@ -77,20 +77,25 @@ levels = [
 
 # The cut radials (tires/pro_stock_radial_rear.toml), from a used pair to a
 # matched pair cut by a specialist (both the same round, so neither scrubs
-# the other through the differential). Dear, as each stage is a new pair
-# cut again: on 3500 kg the class's power spins its tires, so grip is
-# worth the most metres, and cheap it was bought before the engine.
+# the other through the differential), and last a pair with taller bars
+# (cut from a new pair, deeper into the tread, so they bite deeper). Each
+# stage is a new pair cut again, but within reach early (owner: cheaper):
+# on 3500 kg the class's power spins its tires, so grip is worth the most
+# metres; a fully built engine still spins the matched pair, and the
+# taller bars give it about 1 m more (measured fully built in 6th on the
+# top class's sled: about 1 m for 0.02 of the limit).
 [[garage.upgrades]]
 part = "rear_traction"
 name = "Radial grip"
 levels = [
     { value = 0.92, cost_eur = 0, label = "Used cut radials" },
-    { value = 0.97, cost_eur = 5000, label = "Radials, good bars" },
-    { value = 1.02, cost_eur = 7500, label = "New 650/75R32 radials, cut" },
-    { value = 1.07, cost_eur = 10000, label = "Bars sharpened" },
-    { value = 1.11, cost_eur = 12500, label = "Bars hand cut by a specialist" },
-    { value = 1.15, cost_eur = 15000, label = "Bars cut for the class's speed" },
-    { value = 1.18, cost_eur = 17500, label = "A matched pair, cut by the specialist" },
+    { value = 0.97, cost_eur = 3500, label = "Radials, good bars" },
+    { value = 1.02, cost_eur = 5000, label = "New 650/75R32 radials, cut" },
+    { value = 1.07, cost_eur = 6500, label = "Bars sharpened" },
+    { value = 1.11, cost_eur = 8000, label = "Bars hand cut by a specialist" },
+    { value = 1.15, cost_eur = 10000, label = "Bars cut for the class's speed" },
+    { value = 1.18, cost_eur = 12500, label = "A matched pair, cut by the specialist" },
+    { value = 1.21, cost_eur = 17500, label = "A matched pair, taller bars cut deep" },
 ]
 
 [[garage.upgrades]]

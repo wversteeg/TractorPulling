@@ -63,7 +63,7 @@ TREADS = {
     # Cut slicks: the V's halves meet in the middle; thick_m unused.
     "puller": {"lugs": 40, "height_m": 0.03, "thick_m": 0.0, "length": 0.54,
                "turn_rad": 0.42, "from_middle": 0.0, "square": 4.5, "cut": True},
-    "radial": {"lugs": 56, "height_m": 0.018, "thick_m": 0.0, "length": 0.5,
+    "radial": {"lugs": 56, "height_m": 0.03, "thick_m": 0.0, "length": 0.5,
                "turn_rad": 0.35, "from_middle": 0.0, "square": 4.0, "cut": True},
 }
 # A front tire: rounder, its tread ribs round the tire between grooves
