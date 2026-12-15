@@ -31,9 +31,9 @@ levels = [
 part = "rear_traction"
 name = "Rear tires"
 levels = [
-    { value = 0.56, cost_eur = 0, label = "Worn tires" },
-    { value = 0.60, cost_eur = 2000, label = "New farm tires" },
-    { value = 0.65, cost_eur = 3400, label = "Widest deep-tread tires" },
+    { value = 0.72, cost_eur = 0, label = "Worn tires" },
+    { value = 0.76, cost_eur = 2000, label = "New farm tires" },
+    { value = 0.81, cost_eur = 3400, label = "Widest deep-tread tires" },
 ]
 
 [[garage.upgrades]]

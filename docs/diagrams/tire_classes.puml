@@ -36,7 +36,7 @@ package "tp::tire" {
     +unsunk_lug_grip : double = 1
     +squirm : double (0 none)
     +squirm_speed_m_s : double
-    +shear_bite : double (0 none, the cohesion's share sheared)
+    +shear_bite : double (the tread's: tread_shear_bite)
     --
     kMostSquirm: loss = min(2 squirm v / (v + v_sq), 0.9)
   }
@@ -115,6 +115,9 @@ package "tp::tire" {
     +thrown_soil_m3_s(const Size&, load_n, slip_ratio, wheel_m_s, const Surface&) : double
     +throw_force_n(thrown_soil_m3_s, slip_speed_m_s, loose_density_kg_m3) : double
     +footprint_m2(const Params&, load_n) : double
+    +tread_shear_bite(Tread) : double
+    +shear_n(const Params&, load_n, const Surface&) : double
+    +track_grip(const Surface&) : double (the track's own, for the screens)
     +full_bite(const Params&, load_n, const Surface&) : double
     +load_factor(const TractionCurve&, load_n) : double
     +lug_grip(const TractionCurve&, cone_index_pa) : double
@@ -122,7 +125,7 @@ package "tp::tire" {
     +dig_resistance(const Size&, depth_m) : double
     +footing(const Params&, load_n, const Surface&) : Footing
     +traction / driven_rolling_resistance / thrown_soil_m3_s / side_grip\n      on a Footing: the same results, worked out once per step
-    +side_grip(const Size&, const Cornering&, load_n, const Surface&) : SideGrip
+    +side_grip(const Size&, const Cornering&, load_n, const Surface&, shear_n = 0) : SideGrip
     +with_traction(SideGrip, traction_n, full_bite_n, slip_ratio) : SideGrip
     +with_traction(SideGrip, const Traction&, load_n) : SideGrip  (side grip × k(v))
     +side_force_n(const SideGrip&, deflection_m) : double

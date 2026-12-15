@@ -20,10 +20,9 @@ wheel_inertia_kg_m2 = 60.0         # wheel, rim and tire about the axle
 min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
 
 [tire.traction]
-limit = 0.83                       # μ on very strong ground at full bite, spun fast: a hand cut puller tire
+limit = 0.79                       # μ on very strong ground at full bite, spun fast: a hand cut puller tire
 mobility_rate = 0.10               # how fast grip reaches the limit with Bn
 slip_rate = 8.0                    # grip builds with slip: a puller tire bites spinning
-shear_bite = 0.50                  # the share of the track's cohesion its sharp, cut bars shear: more than a farm tire's for its friction, so it bites the dry hard clay's crust hardest (tp::tire::TractionCurve::shear_bite)
 # Its many low, sharp bars bite harder the faster they sweep through the
 # soil, each throwing its slice of track back (the paddle effect): turning
 # slowly it has slow_spin_grip of its grip, and the grip keeps building

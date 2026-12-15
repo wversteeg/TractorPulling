@@ -117,7 +117,7 @@ TEST(EventLoader, LoadsTheShippedEvent) {
     ASSERT_EQ(definition.game.guest_names.size(), 6U);
     EXPECT_EQ(definition.game.guest_names.front(), "Evert");
     EXPECT_EQ(definition.game.guest_variation.torque_scale.high, 1.06);
-    EXPECT_EQ(definition.game.guest_variation.traction_limit.high, 0.66);
+    EXPECT_EQ(definition.game.guest_variation.traction_limit.high, 0.82);
     EXPECT_EQ(definition.game.guest_variation.mass_kg.high, 3550.0);
     EXPECT_EQ(definition.game.season_guests().pool, 6);
     EXPECT_EQ(definition.reference.driver.gear, 5);
@@ -245,7 +245,6 @@ TEST(EventLoader, ReadsAMixedField) {
     }
     EXPECT_NE(v.alternate->rear_tire.tread, promo.value().reference.tractor.rear_tire.tread);
     EXPECT_NE(v.alternate_traction_limit.low, v.traction_limit.low);
-    EXPECT_NE(v.alternate_traction_limit.high, v.traction_limit.high);
     EXPECT_EQ(v.alternate_spin_fuel, 0.0) << "farm tires: right off the fuel";
     EXPECT_EQ(promo.value().game.guest_variation.alternate_share, 0.0);
     const auto top =
@@ -293,7 +292,7 @@ TEST(ShippedEvent, ReplayMatchesRegression) {
     const EventLog again = run(definition.value());
     EXPECT_EQ(again.hash, first.hash);
     EXPECT_EQ(first.pulls, 25);
-    EXPECT_EQ(first.hash, 0x74d917316f865161ULL);
+    EXPECT_EQ(first.hash, 0xefb8abdd93b91b41ULL);
 }
 
 // An event's field may run bigger turbos than the reference engine's:

@@ -36,10 +36,6 @@ slip_rate = 10.0                   # the radial's flat footprint: grip builds wi
 # long, soft footprint keeps pulling spun fast (Pro Stock wheels turn 80 to
 # 110 km/h over a 35 to 50 km/h tractor): it loses less of its grip, and
 # more slowly, than a stiff bias tire would.
-# Its cut bars on a long, soft footprint shear the track's cohesion: on a
-# hard, dry clay that pulls far more than friction alone
-# (tp::tire::TractionCurve::shear_bite).
-shear_bite = 0.6
 slow_spin_grip = 0.7
 fast_spin_grip = 0.5
 fall_speed_m_s = 60

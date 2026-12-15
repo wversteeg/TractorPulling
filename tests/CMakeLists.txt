@@ -105,7 +105,7 @@ if(TP_BUILD_DATA_IO)
     add_executable(tp_balance_tests
         data/field_spread_test.cpp
         data/rival_difficulty_test.cpp
-        data/track_setup_test.cpp)
+        data/track_setup_test.cpp
     target_link_libraries(tp_balance_tests PRIVATE tp::data GTest::gtest_main)
     target_compile_definitions(tp_balance_tests PRIVATE
         TP_DATA_DIR="${TP_DATA_DIR}")

@@ -55,7 +55,7 @@ tire::Tread read_tread(detail::Reader& reader) {
 
 Result<tire::Params> read_tire(const toml::table& root, std::string_view source) {
     detail::Reader reader{root, source};
-    const tire::Params params{
+    tire::Params params{
         .size = detail::read_tire_size(reader, kTable),
         .traction =
             {
@@ -84,8 +84,6 @@ Result<tire::Params> read_tire(const toml::table& root, std::string_view source)
                     kPaPerMpa,
                 .unsunk_lug_grip =
                     reader.optional_number("tire.traction.unsunk_lug_grip").value_or(1.0),
-                // Optional: without it the grip is the friction alone.
-                .shear_bite = reader.optional_number("tire.traction.shear_bite").value_or(0.0),
             },
         .cornering = detail::read_cornering(reader, "tire.cornering"),
         .wheel_inertia_kg_m2 = reader.number("tire.wheel_inertia_kg_m2"),
@@ -102,6 +100,11 @@ Result<tire::Params> read_tire(const toml::table& root, std::string_view source)
     };
     if (const std::optional<LoadError>& error = reader.error()) {
         return *error;
+    }
+    // The bars' shear of the track's cohesion comes with the tread, never
+    // from the file; it needs the reference pressure's footprint.
+    if (params.pressure.reference_bar > 0.0) {
+        params.traction.shear_bite = tire::tread_shear_bite(params.tread);
     }
     if (const auto error = tire::validate(params)) {
         const detail::TireFieldError field_error = detail::describe(*error);

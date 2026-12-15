@@ -422,7 +422,7 @@ TEST(Pull, IsDeterministic) {
 
 // Regression hash; must match on every compiler, build type and platform.
 TEST(Pull, MatchesRegressionHash) {
-    EXPECT_EQ(pull_hash(), 0xab8634ecad72a429ULL);
+    EXPECT_EQ(pull_hash(), 0x5f0c140701b90e30ULL);
 }
 
 }  // namespace

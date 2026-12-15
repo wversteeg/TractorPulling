@@ -53,6 +53,19 @@ for the big features; they are repeated at the end for completeness.
   farm-tire launch spin out without a driver who plays the throttle (only
   the Supersport's scripted drivers do, `driver::Plan::spin_ease_slip`), which
   the scripted pullers do not.
+- **Shear by tread, not by tire.** A tire's bars shear the track's
+  cohesion by its tread alone (`tire::tread_shear_bite`: farm, cut, puller,
+  radial), the same for every class. The front tires (ribbed) and the
+  sled's wheels (smooth) shear none, so on the clays they hold less sideways
+  than a rear tire. A farm tire's blunt lugs ride on a hard, dry clay
+  (`lug_bearing_mpa`), so it gains less there than a cut or puller tire.
+- **No tractor-track coupling by design (next).** The tracks' grip is the
+  track's own (`tire::track_grip`), but the tires' friction limits, the
+  garages' `rear_traction` levels and the events' `traction_limit` ranges
+  are still calibrated against a reference track (the clay-sand), so a
+  change to a track shifts what a class's data mean. Next: structure the
+  tire and soil data so a track never needs a class retuned, and a class
+  never a track.
 - **Tire deflection that follows the load.** Brixius' mobility number uses
   the tire's working deflection as a fixed size; a deflection that follows
   the load (and tire pressure as a tuning setting) would make light and

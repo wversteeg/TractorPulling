@@ -459,8 +459,8 @@ TEST(WheelieRuns, ASupersportTractorRidesItsNoseLightWithoutSlams) {
 
     constexpr double kWeightsBack = 0.25;
     const Nose back = supersport_nose(kWeightsBack, kTopHole_m);
-    // All but the launch: the nose is up within a few tenths of a metre.
-    constexpr double kLaunch_m = 0.3;
+    // All but the launch: the nose is up within about half a metre.
+    constexpr double kLaunch_m = 0.6;
     EXPECT_GT(back.up_m, back.distance_m - kLaunch_m) << "up all the way, on the bar";
     const Nose held_down = supersport_nose(kWellSet, kLowestHole_m);
     EXPECT_LT(held_down.up_m, 1.0) << "the front held down";

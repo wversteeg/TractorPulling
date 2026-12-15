@@ -88,9 +88,10 @@ struct TractionCurve {
     /// The share of the soil's cohesion (soil::Surface::cohesion_pa) its
     /// bars shear over the footprint (footprint_m2()): the cohesion adds
     /// shear_bite · c · A / W to the grip per unit of load before the
-    /// track's grip factor (full_bite). Sharp, cut bars on a soft carcass
-    /// shear the most; a farm tire's blunt lugs less. 0 (the default):
-    /// none, the grip is the friction alone. In [0, 1].
+    /// track's grip factor (full_bite). A property of the tread, not of a
+    /// tire or a class: a tire's data takes it from its tread
+    /// (tread_shear_bite()). 0 (the default): none, the grip is the
+    /// friction alone. In [0, 1].
     double shear_bite = 0.0;
     /// The grip a carcass softer than its reference loses to its lugs
     /// folding and squirming, set by at_pressure() (0 at or above the
@@ -195,10 +196,12 @@ struct Pressure {
     double carcass_loss = 0.0;
 };
 
-/// The tread's pattern, for drawing the tire; the physics reads the
-/// traction curve, never this. A farm tire's few tall lugs; one cut for
-/// pulling, lower and sharper; a puller tire's many low bars; a radial cut
-/// down until it is nearly smooth.
+/// The tread's pattern, for drawing the tire and for the share of the
+/// track's cohesion its bars shear (tread_shear_bite(), which a tire's data
+/// copies into TractionCurve::shear_bite); the rest of the physics reads
+/// the traction curve. A farm tire's few tall lugs; one cut for pulling,
+/// lower and sharper; a puller tire's many low bars; a radial cut down
+/// until it is nearly smooth.
 enum class Tread : std::uint8_t {
     kFarm,
     kCut,
@@ -402,6 +405,25 @@ inline constexpr double kThrownShare = 0.1;
 /// lifting off the track has none.
 [[nodiscard]] double footprint_m2(const Params& params, double load_n) noexcept;
 
+/// The share of the track's cohesion a tread's bars shear: blunt farm lugs
+/// the least, lugs cut sharper for pulling more, a puller tire's many sharp
+/// bars and a cut radial's bars on its long, soft footprint the most. The
+/// same for every tire with that tread, whatever its class.
+[[nodiscard]] double tread_shear_bite(Tread tread) noexcept;
+
+/// The force the tire's bars shear out of the track's cohesion, before the
+/// track's grip factor: shear_bite c A [N]. It does not grow with the load,
+/// so a light tire gets the most from it for each unit of its load.
+[[nodiscard]] double shear_n(const Params& params, double load_n,
+                             const soil::Surface& surface) noexcept;
+
+/// How much a track grips, for showing it, whatever the tractor: a
+/// reference cut tread's grip per unit of load on it, friction 1 plus the
+/// cohesion's part over a reference footprint for each newton of load
+/// (kReferenceFootprint_m2_per_n), times the track's grip factor. Orders
+/// the tracks as every tire's full_bite does at a typical load [-].
+[[nodiscard]] double track_grip(const soil::Surface& surface) noexcept;
+
 /// Motion resistance of a towed (unpowered) tire per unit of load: 1/Bn
 /// plus the tire's own losses, 0.04.
 [[nodiscard]] double towed_rolling_resistance(const Size& size, double load_n,
@@ -443,10 +465,13 @@ struct SideGrip {
     double limit_n = 0.0;
 };
 
+/// `shear_n`: the force the tire's bars shear out of the track's cohesion
+/// (tire::shear_n): the patch holds it sideways as it does along the track.
+/// 0 for a tire whose bars shear none (a smooth or ribbed one).
 [[nodiscard]] SideGrip side_grip(const Size& size, const Cornering& cornering, double load_n,
-                                 const soil::Surface& surface) noexcept;
+                                 const soil::Surface& surface, double shear_n = 0.0) noexcept;
 [[nodiscard]] SideGrip side_grip(const Cornering& cornering, const Footing& footing, double load_n,
-                                 const soil::Surface& surface) noexcept;
+                                 const soil::Surface& surface, double shear_n = 0.0) noexcept;
 
 /// A driven tire's side grip is what its traction leaves: the force it
 /// pulls with uses up part of its grip (a friction ellipse against full

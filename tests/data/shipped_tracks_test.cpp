@@ -1,6 +1,7 @@
 #include "tp/core/driver/driver.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/sled/sled.hpp"
+#include "tp/core/tire/tire.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/data/sled/sled_loader.hpp"
 #include "tp/data/track/track_loader.hpp"
@@ -10,6 +11,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <string>
 
 namespace tp::data {
@@ -114,6 +116,30 @@ double sled_drag_n(const std::string& track_file, double metre) {
     return sled::loads(sled.value(), {.velocity_m_s = kRolling_m_s, .distance_m = metre},
                        {.forward_n = kChainPull_n}, {.pan = surface, .wheels = surface})
         .resistance_n;
+}
+
+// A track's grip as the screens show it (tire::track_grip): the track's
+// own, before any tractor. The dry hard clay grips the most, the firm loam
+// and the covered heavy clay a little less, the clay-sand less again and
+// the loose sandy clay the least (P-43).
+double shown_grip(const std::string& track_file) {
+    const auto track = load_track(kDataDir / "tracks" / track_file);
+    EXPECT_TRUE(track.ok());
+    const auto ground = track.ok() ? track::Model::create(track.value().ground) : std::nullopt;
+    EXPECT_TRUE(ground.has_value());
+    return ground ? tire::track_grip(ground->surface_without_spots(0.0)) : 0.0;
+}
+
+TEST(ShippedTracks, TheShownGripOrdersTheTracks) {
+    const double dry = shown_grip("dry_hard_clay.toml");
+    const double loam = shown_grip("firm_loam.toml");
+    const double heavy = shown_grip("covered_heavy_clay.toml");
+    const double clay_sand = shown_grip("ideal_clay_sand.toml");
+    const double sandy = shown_grip("sandy_clay.toml");
+    EXPECT_GT(dry, loam);
+    EXPECT_GT(dry, heavy);
+    EXPECT_GT(std::min(loam, heavy), clay_sand);
+    EXPECT_GT(clay_sand, sandy);
 }
 
 // The heavy clay, moist after the rain, is softer and stickier than the
