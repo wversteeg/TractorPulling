@@ -678,11 +678,11 @@ each a season with its own field of rivals, on the class's one tractor:
   little over half the garage. A player coming in with about € 25,000
   wins promo from its second event (12th, then first; the career
   simulation's player, to be made more human), then
-  top 2nd, 1st and 1st. A top pull wears the engine
+  top champion all three seasons. A top pull wears the engine
   about a tenth (its top turbo's boost, and its revs past what it is
   built for), and a worn one breaks readily (about one pull in five at
   half worn), so the teams overhaul it once it is a fifth worn; the
-  upkeep, € 17,000 to 50,000 a season, slows the garage, and the engine
+  upkeep, € 10,000 to 52,000 a season, slows the garage, and the engine
   never broke in five seasons. Custom map tuning (€ 8,000) lets the
   player set the map sharper, for up to 10 % more torque, at a great
   risk to the engine: the pit board shows the chance of breaking it this
