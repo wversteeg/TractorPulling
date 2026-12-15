@@ -18,7 +18,7 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
-prize_money_eur = [4700, 4480, 4270, 4070, 3860, 3670, 3450, 3230, 3040, 2830, 2630, 2430, 2220, 2000]
+prize_money_eur = [5880, 5600, 5340, 5090, 4820, 4590, 4310, 4040, 3800, 3540, 3290, 3040, 2780, 2500]
 garage = "../garages/supersport_3600.toml"   # one tractor for the class's levels
 
 [[season.events]]

@@ -42,10 +42,14 @@ struct DayTrial {
 constexpr int kTieBreakSteps = 4;
 
 // How often the simulated player reads the track right (field::Puller::
-// track_reading), as a good rival: otherwise their weights or gear are one
-// step off. A perfect player would be measured against a field set for a
-// good one.
-constexpr double kPlayerTrackReading = 0.8;
+// track_reading), as an ordinary club driver rather than the field's best:
+// otherwise their weights or gear are one step off. A perfect player would
+// be measured against a field set for a good one.
+constexpr double kPlayerTrackReading = 0.65;
+// How often the player buys what the crew chief advises (field::good_buy);
+// otherwise, as players do, the cheapest next part they can afford, or
+// they save on.
+constexpr double kFollowsAdvice = 0.7;
 // The heaviest the tie-break sled is made.
 constexpr int kMostTieBreakSteps = 40;
 
@@ -180,26 +184,31 @@ std::optional<Purchase> cheapest(const garage::Catalogue& catalogue, const garag
     return best;
 }
 
+// Buys the cheapest next purchase if there is enough money; whether it did.
+bool buy_cheapest(const garage::Catalogue& catalogue, garage::Career& career) {
+    const auto p = cheapest(catalogue, career);
+    if (!p || p->cost_eur > career.money_eur) {
+        return false;
+    }
+    const auto error = p->alternative
+                           ? garage::buy_alternative(career, catalogue, p->choice, p->index)
+                           : garage::buy(career, catalogue, p->index);
+    return !error;
+}
+
 // Spends the money on the cheapest next purchase while there is enough.
 void shop(const garage::Catalogue& catalogue, garage::Career& career) {
-    while (const auto p = cheapest(catalogue, career)) {
-        if (p->cost_eur > career.money_eur) {
-            return;
-        }
-        const auto error = p->alternative
-                               ? garage::buy_alternative(career, catalogue, p->choice, p->index)
-                               : garage::buy(career, catalogue, p->index);
-        if (error) {
-            return;
-        }
+    while (buy_cheapest(catalogue, career)) {
     }
 }
 
 // Spends the money as the crew chief advises for `round` (field::good_buy):
 // each good buy while it can be afforded, saving when the advice is to save;
 // when nothing gains on that track any more, the cheapest next purchase.
+// Each time, one in kFollowsAdvice the player goes their own way instead:
+// the cheapest next purchase, if they can pay for it.
 void shop_for(const SeasonDefinition& d, garage::Career& career, const SeasonRound& round,
-              bool plan_ahead) {
+              bool plan_ahead, math::SplitMix64& whims) {
     const EventDefinition& e = d.event;
     const garage::Catalogue& catalogue = d.garage.catalogue;
     const field::Venue venue = data::venue(e.sled, round.track);
@@ -208,6 +217,12 @@ void shop_for(const SeasonDefinition& d, garage::Career& career, const SeasonRou
     const int lowest = e.variation.lowest_gear;
     const int highest = std::min(e.variation.highest_gear + 1, gears);
     for (;;) {
+        if (whims.uniform() >= kFollowsAdvice) {
+            if (!buy_cheapest(catalogue, career)) {
+                return;
+            }
+            continue;
+        }
         const auto advice = field::good_buy(e.reference, catalogue, career, venue.sled, venue.track,
                                             lowest, highest, rules, plan_ahead);
         if (!advice) {
@@ -385,6 +400,8 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
         SimSeason result;
         // The player's guesses: their own stream, from the season's seed.
         math::SplitMix64 guesses{seed + static_cast<std::uint64_t>(s)};
+        // And their whims in the garage, another.
+        math::SplitMix64 whims{~(seed + static_cast<std::uint64_t>(s))};
         for (std::size_t r = 0; r < d.rounds.size(); ++r) {
             const SeasonRound& round = d.rounds[r];
             const auto place = play_event(d, career, *season, round, guesses);
@@ -402,7 +419,7 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
             // the one that gains most today) once the level asks for it.
             result.new_engines += maintain(catalogue, career) ? 1 : 0;
             result.upkeep_eur += before_eur - career.money_eur;
-            shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()], plan_ahead);
+            shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()], plan_ahead, whims);
         }
         for (const season::Standing& st : season->standings()) {
             if (st.puller == field::LiveSeason::kPlayer) {
