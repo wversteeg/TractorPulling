@@ -88,14 +88,14 @@ levels = [
 part = "rear_traction"
 name = "Radial grip"
 levels = [
-    { value = 0.92, cost_eur = 0, label = "Used cut radials" },
-    { value = 0.97, cost_eur = 3500, label = "Radials, good bars" },
-    { value = 1.02, cost_eur = 5000, label = "New 650/75R32 radials, cut" },
-    { value = 1.07, cost_eur = 6500, label = "Bars sharpened" },
-    { value = 1.11, cost_eur = 8000, label = "Bars hand cut by a specialist" },
-    { value = 1.15, cost_eur = 10000, label = "Bars cut for the class's speed" },
-    { value = 1.18, cost_eur = 12500, label = "A matched pair, cut by the specialist" },
-    { value = 1.21, cost_eur = 17500, label = "A matched pair, taller bars cut deep" },
+    { value = 1.44, cost_eur = 0, label = "Used cut radials" },
+    { value = 1.49, cost_eur = 3500, label = "Radials, good bars" },
+    { value = 1.54, cost_eur = 5000, label = "New 650/75R32 radials, cut" },
+    { value = 1.59, cost_eur = 6500, label = "Bars sharpened" },
+    { value = 1.63, cost_eur = 8000, label = "Bars hand cut by a specialist" },
+    { value = 1.67, cost_eur = 10000, label = "Bars cut for the class's speed" },
+    { value = 1.7, cost_eur = 12500, label = "A matched pair, cut by the specialist" },
+    { value = 1.73, cost_eur = 17500, label = "A matched pair, taller bars cut deep" },
 ]
 
 [[garage.upgrades]]

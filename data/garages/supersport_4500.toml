@@ -168,12 +168,12 @@ name = "Farm tire grip"
 choice = "Rear tires"
 alternative = "Modified farm tires"
 levels = [
-    { value = 0.68, cost_eur = 0, label = "Worn farm tires" },
-    { value = 0.71, cost_eur = 1800, label = "Farm tires, good tread" },
-    { value = 0.74, cost_eur = 2300, label = "New 710/70R42 tires" },
-    { value = 0.76, cost_eur = 2700, label = "Regrooved" },
-    { value = 0.78, cost_eur = 3200, label = "Regrooved, lugs sharpened" },
-    { value = 0.80, cost_eur = 3700, label = "Hand regrooved by a specialist" },
+    { value = 0.44, cost_eur = 0, label = "Worn farm tires" },
+    { value = 0.47, cost_eur = 1800, label = "Farm tires, good tread" },
+    { value = 0.50, cost_eur = 2300, label = "New 710/70R42 tires" },
+    { value = 0.52, cost_eur = 2700, label = "Regrooved" },
+    { value = 0.54, cost_eur = 3200, label = "Regrooved, lugs sharpened" },
+    { value = 0.56, cost_eur = 3700, label = "Hand regrooved by a specialist" },
 ]
 
 # The 3.6 t's stages, then two only the heavier tractor's tires take: the
@@ -185,13 +185,13 @@ name = "Puller tire grip"
 choice = "Rear tires"
 alternative = "Puller tires"
 levels = [
-    { value = 1.00, cost_eur = 0, label = "Used puller tires" },
-    { value = 1.06, cost_eur = 2000, label = "Puller tires, good bars" },
-    { value = 1.13, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
-    { value = 1.19, cost_eur = 3300, label = "Bars sharpened" },
-    { value = 1.25, cost_eur = 4000, label = "Bars hand cut by a specialist" },
-    { value = 1.28, cost_eur = 4600, label = "Bars cut for the 4.5 t's load" },
-    { value = 1.31, cost_eur = 5300, label = "A matched pair, cut by the specialist" },
+    { value = 0.78, cost_eur = 0, label = "Used puller tires" },
+    { value = 0.84, cost_eur = 2000, label = "Puller tires, good bars" },
+    { value = 0.91, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
+    { value = 0.97, cost_eur = 3300, label = "Bars sharpened" },
+    { value = 1.03, cost_eur = 4000, label = "Bars hand cut by a specialist" },
+    { value = 1.06, cost_eur = 4600, label = "Bars cut for the 4.5 t's load" },
+    { value = 1.09, cost_eur = 5300, label = "A matched pair, cut by the specialist" },
 ]
 
 [[garage.upgrades]]

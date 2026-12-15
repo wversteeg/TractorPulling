@@ -42,7 +42,7 @@ spin_ease_slip = 0.6                # the throttle played against wheelspin past
 torque_scale = [0.50, 0.80]
 boost_bar = [3.0, 3.5]                 # some on a bigger turbo already
 mass_kg = [3400.0, 3600.0]
-traction_limit = [0.950, 1.120]
+traction_limit = [0.730, 0.900]
 hitch_height_m = [0.44, 0.50]
 rated_rpm = [2300.0, 2520.0]
 gears = [3, 6]                         # puller tires geared for wheel speed (5th, 6th), farm tires lower
@@ -54,7 +54,7 @@ track_reading = [0.5, 0.9]
 # puller tires; the farm tires can win a promo event, not a top one.
 alternate_tractor = "../tractors/supersport_3600_farm.toml"
 alternate_share = 0.4
-alternate_traction_limit = [0.750, 0.800]
+alternate_traction_limit = [0.510, 0.560]
 alternate_spin_fuel = 0.0                # farm tires smear spun: right off the fuel
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
@@ -106,4 +106,4 @@ guest_names = ["Evert", "Hilde", "Martijn", "Truus", "Sjaak", "Wendy"]
 # or finish last.
 [event.guests]
 torque_scale = [0.6, 0.9]
-traction_limit = [1.174, 1.226]
+traction_limit = [0.954, 1.006]

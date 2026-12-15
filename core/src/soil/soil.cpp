@@ -40,8 +40,8 @@ constexpr double kMaxSlickGripLoss = 0.4;
 // they smear wet clay.
 constexpr double kBaseFallOff = 0.15;
 constexpr double kSandDigFallOff = 0.15;
-constexpr double kSmearStartMoisture = 0.18;
-constexpr double kSmearMoistureRange = 0.10;
+constexpr double kSmearStartMoisture = 0.16;
+constexpr double kSmearMoistureRange = 0.08;
 constexpr double kMaxSmearFallOff = 0.3;
 // How the track holds grip at high slip speed (Surface::spin_hold): its
 // clay, once moist enough to be plastic, binds it; sand and dry, crumbling
@@ -50,9 +50,23 @@ constexpr double kMaxSmearFallOff = 0.3;
 // polished (kMaxRolledBinding), where loosely worked dry clay crumbles.
 constexpr double kBindingMoisture = 0.06;
 constexpr double kBindingMoistureRange = 0.08;
+// The clay's cohesion the bars shear (Surface::cohesion_pa): it follows the
+// clay's strength, up to kMaxClayCohesion_pa for a strong, dry clay (its
+// strength well past kCohesionStrength_pa); sand adds none.
+constexpr double kMaxClayCohesion_pa = 100.0e3;
+constexpr double kCohesionStrength_pa = 3.0e6;
+// Loose soil's density (Surface::loose_density_kg_m3): a wet clay holds its
+// water and packs into heavy clods, up to kWetClayDensity_kg_m3 from
+// kDenseMoisture over kDenseMoistureRange.
+constexpr double kWetClayDensity_kg_m3 = 2000.0;
+constexpr double kDenseMoisture = 0.12;
+constexpr double kDenseMoistureRange = 0.08;
 constexpr double kRolledBindingCompaction = 0.7;
 constexpr double kRolledBindingCompactionRange = 0.3;
 constexpr double kMaxRolledBinding = 0.8;
+// A rolled soil binds fully from this clay fraction up: a loam's silt and
+// clay pack as well as a heavy clay, a sandy soil less.
+constexpr double kRolledBindingClay = 0.4;
 
 double lerp(double from, double to, double t) noexcept {
     return from + t * (to - from);
@@ -109,15 +123,28 @@ Surface surface(const Composition& composition) noexcept {
 
     const double rolled_binding =
         kMaxRolledBinding *
-        ramp(composition.compaction, kRolledBindingCompaction, kRolledBindingCompactionRange);
+        ramp(composition.compaction, kRolledBindingCompaction, kRolledBindingCompactionRange) *
+        std::min(clay / kRolledBindingClay, 1.0);
+    // A wet clay smears into a slick film the bars slide on: it binds the
+    // less the more it smears.
     const double binding =
-        clay * std::max(ramp(moisture, kBindingMoisture, kBindingMoistureRange), rolled_binding);
+        std::max(clay * ramp(moisture, kBindingMoisture, kBindingMoistureRange), rolled_binding) *
+        (1.0 - smear);
     const double hold = kLooseSpinHold + ((1.0 - kLooseSpinHold) * binding);
+
+    const double clay_strength =
+        clay_strength_pa(moisture, composition.compaction) / kCohesionStrength_pa;
+    const double cohesion_pa = clay * kMaxClayCohesion_pa * (1.0 - math::exp(-clay_strength));
+    const double density_kg_m3 =
+        lerp(kLooseDensity_kg_m3, kWetClayDensity_kg_m3,
+             clay * ramp(moisture, kDenseMoisture, kDenseMoistureRange));
 
     return {.cone_index_pa = std::min(strength_pa, kMaxConeIndex_pa),
             .grip_factor = grip,
             .spin_fall_off = fall_off,
-            .spin_hold = hold};
+            .spin_hold = hold,
+            .cohesion_pa = cohesion_pa,
+            .loose_density_kg_m3 = density_kg_m3};
 }
 
 }  // namespace tp::soil

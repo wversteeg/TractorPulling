@@ -17,7 +17,7 @@ lane_width_m = 12.0      # between the chalk lines; the NTTO's minimum prepared 
 # pull is heavy. A strong tractor with its
 # weights back climbs onto its wheelie bar here: the weights go forward
 # (TrackSetup.OnHeavyClayTheWeightsGoForward), and soft tires pay.
-grip = 1.45
+grip = 1.17
 
 [track.soil]
 clay_fraction = 0.75

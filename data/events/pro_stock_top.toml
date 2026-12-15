@@ -43,7 +43,7 @@ spin_ease_slip = 0.75
 [event.field]
 torque_scale = [0.88, 0.96]
 mass_kg = [3440.0, 3498.0]
-traction_limit = [1.11, 1.15]
+traction_limit = [1.630, 1.670]
 hitch_height_m = [0.48, 0.5]
 boost_bar = [5.5, 6.0]                 # the top tractors' bigger turbos (engines/pro_stock_8l_iced.toml)
 gears = [3, 6]                         # each picks the gear for the day
@@ -54,7 +54,7 @@ track_reading = [0.9, 1.0]
 # tractors start from the iced one, on its own governor.
 alternate_tractor = "../tractors/pro_stock_iced.toml"
 alternate_share = 1.0
-alternate_traction_limit = [1.11, 1.15]   # as the rest
+alternate_traction_limit = [1.630, 1.670]   # as the rest
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
@@ -105,4 +105,4 @@ guest_names = ["Jeroen", "Annemiek", "Kees", "Lieke", "Hendrik", "Marloes"]
 # event or finish last.
 [event.guests]
 torque_scale = [0.88, 1.0]
-traction_limit = [1.11, 1.15]
+traction_limit = [1.630, 1.670]

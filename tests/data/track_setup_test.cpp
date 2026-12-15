@@ -323,27 +323,23 @@ std::vector<std::string> rounds_on_their_own_tracks(const SportSetup& sport) {
 // Rules of thumb for the weights, on a sled heavy enough that the tractor
 // stops short of the line, where a setting shows. The grippier the track,
 // the further forward the weights: on the grippy tracks (the firm loam, the
-// moist heavy clay) the tires hold and the chain, low on the sled, pulls the
-// nose up; on the loose sandy clay the grip runs out before the front can
-// rise and the rear tires need every kilo. The clay-sand and the wet start
-// (wet only at the start) lie in between: enough weight back to get the
-// sled going, not so much that the grippy rest of the track lifts the nose.
-// The dry hard clay is hard, but too hard for the cut lugs to sink into
-// (tire::lug_grip): they ride on its crust, and it wants the weights back
-// like a loose track, behind the firm loam. And on every track the setup
-// matters: the worst place costs metres against the best.
+// dry hard clay, the moist heavy clay) the tires hold and the chain, low on
+// the sled, pulls the nose up; on the loose sandy clay the grip runs out
+// before the front can rise and the rear tires need every kilo. The
+// clay-sand and the wet start (wet only at the start) lie in between:
+// enough weight back to get the sled going, not so much that the grippy
+// rest of the track lifts the nose. And on every track the setup matters:
+// the worst place costs metres against the best.
 TEST(TrackSetup, TheGrippierTheTrackTheFurtherForwardTheWeights) {
     const SportSetup sport;
     const WeightsCurve loose{sport, "Sandy clay"};
     const WeightsCurve grippiest{sport, "Firm loam"};
-    for (const char* track : {"Firm loam", "Rainy day, covered heavy clay"}) {
+    for (const char* track :
+         {"Firm loam", "Summer, dry hard clay", "Rainy day, covered heavy clay"}) {
         const WeightsCurve grippy{sport, track};
         EXPECT_GE(grippy.wants_weights_at(), loose.wants_weights_at() + kQuarter)
             << track << ": " << grippy.text() << "\nSandy clay: " << loose.text();
     }
-    const WeightsCurve crust{sport, "Summer, dry hard clay"};
-    EXPECT_LE(crust.wants_weights_at() + kQuarter, grippiest.wants_weights_at())
-        << "dry hard clay: " << crust.text() << "\nFirm loam: " << grippiest.text();
     for (const char* track : {"Clay-sand", "Spring opener, watered start"}) {
         const WeightsCurve between{sport, track};
         EXPECT_GT(between.wants_weights_at(), loose.wants_weights_at())
@@ -362,7 +358,7 @@ TEST(TrackSetup, TheGrippierTheTrackTheFurtherForwardTheWeights) {
 // tires that grip less (a lower traction limit) want them clearly further
 // back than the built puller tires.
 TEST(TrackSetup, LessGrippyTiresWantTheWeightsFurtherBack) {
-    constexpr double kLessGrip = 1.1;
+    constexpr double kLessGrip = 0.82;
     const char* firm = "Firm loam";
     const SportSetup grippy;
     const SportSetup less{"sport_4500_top.toml", kLessGrip};

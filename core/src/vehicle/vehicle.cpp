@@ -593,9 +593,11 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     // tractor on (tire::throw_force_n). Explicit within the step: it is a
     // small share of the tread's force.
     const double left_throw_n =
-        tires_per_side * tire::throw_force_n(left_soil_m3_s, left.wheel_m_s - left.ground_m_s);
+        tires_per_side * tire::throw_force_n(left_soil_m3_s, left.wheel_m_s - left.ground_m_s,
+                                             ground.rear_left.loose_density_kg_m3);
     const double right_throw_n =
-        tires_per_side * tire::throw_force_n(right_soil_m3_s, right.wheel_m_s - right.ground_m_s);
+        tires_per_side * tire::throw_force_n(right_soil_m3_s, right.wheel_m_s - right.ground_m_s,
+                                             ground.rear_right.loose_density_kg_m3);
     out.throw_force_n = left_throw_n + right_throw_n;
     out.front_rolling_resistance =
         out.axle_loads.front_n > 0.0

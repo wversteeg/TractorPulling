@@ -85,6 +85,13 @@ struct TractionCurve {
     /// in [Pa].
     double lug_bearing_pa = 0.0;
     double unsunk_lug_grip = 1.0;
+    /// The share of the soil's cohesion (soil::Surface::cohesion_pa) its
+    /// bars shear over the footprint (footprint_m2()): the cohesion adds
+    /// shear_bite · c · A / W to the grip per unit of load before the
+    /// track's grip factor (full_bite). Sharp, cut bars on a soft carcass
+    /// shear the most; a farm tire's blunt lugs less. 0 (the default):
+    /// none, the grip is the friction alone. In [0, 1].
+    double shear_bite = 0.0;
     /// The grip a carcass softer than its reference loses to its lugs
     /// folding and squirming, set by at_pressure() (0 at or above the
     /// reference): with squirm_speed_m_s set, a share that grows with the
@@ -235,6 +242,8 @@ struct Params {
     /// h): added to the driven tire's motion resistance, negative for a
     /// tire harder than the reference.
     double carcass_resistance = 0.0;
+    /// The pressure it is set to (at_pressure()); 0: its reference [bar].
+    double inflation_bar = 0.0;
     Digging digging;
     /// Only for drawing the tire (Tread).
     Tread tread = Tread::kFarm;
@@ -255,6 +264,9 @@ enum class ParamError : std::uint8_t {
     kSpinGripOutOfRange,
     /// The lug bearing negative or the unsunk grip outside (0, 1].
     kLugGripOutOfRange,
+    /// The shear bite outside [0, 1], or set on a tire without a reference
+    /// pressure (the footprint needs one, footprint_m2()).
+    kShearBiteOutOfRange,
     /// The digging rate negative or its escape speed not above 0.
     kDiggingOutOfRange,
     kInertiaNotPositive,
@@ -378,7 +390,17 @@ inline constexpr double kThrownShare = 0.1;
 /// It grows with the soil a tire loosens (more on soft ground, where it
 /// sinks in) and with how fast it spins: on a soft track spinning costs the
 /// engine much more than on a firm one.
-[[nodiscard]] double throw_force_n(double thrown_soil_m3_s, double slip_speed_m_s) noexcept;
+/// `loose_density_kg_m3` is the thrown soil's (soil::Surface).
+[[nodiscard]] double throw_force_n(double thrown_soil_m3_s, double slip_speed_m_s,
+                                   double loose_density_kg_m3) noexcept;
+
+/// The area of a tire's footprint whose bars shear the track [m²]: its
+/// section width times the length of the patch its deflection lays down at
+/// its reference pressure, 2 sqrt(2 r δ) (let down softer, the longer
+/// patch's lugs fold rather than cut; pumped harder, they cut as deep); but
+/// no more than its load spread at that pressure covers, W / p, so a tire
+/// lifting off the track has none.
+[[nodiscard]] double footprint_m2(const Params& params, double load_n) noexcept;
 
 /// Motion resistance of a towed (unpowered) tire per unit of load: 1/Bn
 /// plus the tire's own losses, 0.04.

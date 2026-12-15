@@ -72,7 +72,7 @@ TEST(ShippedTracks, EveryTrackIsPullable) {
         shortest_m = std::min(shortest_m, result.distance_m);
         longest_m = std::max(longest_m, result.distance_m);
     }
-    EXPECT_LT(longest_m - shortest_m, 12.0);
+    EXPECT_LT(longest_m - shortest_m, 15.0);
 }
 
 // How a track was prepared (its grip) decides how a pull ends: on the

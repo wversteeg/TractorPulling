@@ -61,6 +61,16 @@ struct Surface {
     /// track (track::HardSpots), a firmer seam or clods the knives bite
     /// into. The soil model alone always gives 1.
     double drag_scale = 1.0;
+    /// The soil's cohesion that a tread's bars shear as they push against
+    /// it [Pa]: the clay's, strongest rolled hard and dry, weaker the wetter
+    /// it is; sand has none. Over the tire's footprint it adds to the grip
+    /// a pull that does not grow with load (tire::full_bite), as the
+    /// soil's own shear strength (Janosi-Hanamoto: c A + W tan φ). 0: none.
+    double cohesion_pa = 0.0;
+    /// The density of the loose soil a spinning tread throws [kg/m³]: a
+    /// wet, heavy clay is the heaviest, so throwing it costs the engine
+    /// the most (tire::throw_force_n).
+    double loose_density_kg_m3 = kLooseDensity_kg_m3;
 };
 
 /// The surface of a soil, from a semi-empirical model (see soil.cpp). Sand

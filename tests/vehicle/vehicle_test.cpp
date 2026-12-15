@@ -1133,10 +1133,16 @@ TEST(VehicleBrakes, NeverDriveTheWheels) {
 // the tire pushes back depends finely on how hard the free side's
 // spinning tire pulls (at 16 kN instead of 20 kN it does not), so the
 // scenario takes the tire without its loss of grip spun fast
-// (tire::TractionCurve), which would tip it the other way.
+// (tire::TractionCurve), and with its grip as friction alone, about as
+// strong as its friction and shear together on the reference track
+// (kFrictionOnlyLimit): the shear, which grows less with the free side's
+// load, tips it the other way too.
 TEST(VehicleBrakes, HoldAgainstTurningBackwards) {
+    constexpr double kFrictionOnlyLimit = 0.93;
     Params params = reference_params();
     params.rear_tire.traction.fast_spin_grip = 1.0;
+    params.rear_tire.traction.shear_bite = 0.0;
+    params.rear_tire.traction.limit = kFrictionOnlyLimit;
     const std::optional<Model> model = Model::create(params);
     ASSERT_TRUE(model.has_value());
     Pull pull;

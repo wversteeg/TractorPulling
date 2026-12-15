@@ -84,6 +84,8 @@ Result<tire::Params> read_tire(const toml::table& root, std::string_view source)
                     kPaPerMpa,
                 .unsunk_lug_grip =
                     reader.optional_number("tire.traction.unsunk_lug_grip").value_or(1.0),
+                // Optional: without it the grip is the friction alone.
+                .shear_bite = reader.optional_number("tire.traction.shear_bite").value_or(0.0),
             },
         .cornering = detail::read_cornering(reader, "tire.cornering"),
         .wheel_inertia_kg_m2 = reader.number("tire.wheel_inertia_kg_m2"),

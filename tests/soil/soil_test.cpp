@@ -52,8 +52,33 @@ TEST(Soil, MoistClayHoldsGripSpunFastSandAndDryClayDoNot) {
 TEST(Soil, DryClayRolledHardHoldsGripSpunFast) {
     const double rolled = of(0.75, 0.05, 0.95).spin_hold;
     EXPECT_GT(rolled, of(0.75, 0.05, 0.6).spin_hold + 0.2) << "rolled hard";
-    EXPECT_LT(rolled, of(0.75, 0.19, 0.95).spin_hold) << "a little polished";
+    EXPECT_LT(rolled, of(0.75, 0.14, 0.95).spin_hold) << "a little polished";
     EXPECT_DOUBLE_EQ(of(0.75, 0.05, 0.7).spin_hold, kLooseSpinHold) << "not rolled hard";
+}
+
+// A wet clay smears into a slick film the bars slide on: it holds a
+// tread's grip spun fast less than a moist one.
+TEST(Soil, WetClaySmearsAndHoldsGripSpunFastLess) {
+    EXPECT_LT(of(0.75, 0.22, 0.8).spin_hold, of(0.75, 0.19, 0.8).spin_hold);
+    EXPECT_LT(of(0.75, 0.19, 0.8).spin_hold, of(0.75, 0.14, 0.8).spin_hold);
+}
+
+// The bars shear the clay's cohesion: strongest in a dry clay rolled hard,
+// weaker the wetter or looser it is; sand has none.
+TEST(Soil, ClayIsCohesiveTheMoreTheDrierAndHarderSandIsNot) {
+    EXPECT_EQ(of(0.0, 0.10, 0.9).cohesion_pa, 0.0);
+    EXPECT_GT(of(0.75, 0.06, 0.95).cohesion_pa, of(0.75, 0.19, 0.95).cohesion_pa);
+    EXPECT_GT(of(0.75, 0.10, 0.95).cohesion_pa, of(0.75, 0.10, 0.3).cohesion_pa);
+    EXPECT_GT(of(0.75, 0.10, 0.9).cohesion_pa, of(0.4, 0.10, 0.9).cohesion_pa);
+}
+
+// A wet clay's loose soil is the heaviest to throw; sand and dry clay are
+// as loose soil is (kLooseDensity_kg_m3).
+TEST(Soil, WetClayIsTheHeaviestToThrow) {
+    EXPECT_EQ(of(0.0, 0.20, 0.8).loose_density_kg_m3, kLooseDensity_kg_m3);
+    EXPECT_EQ(of(0.75, 0.06, 0.95).loose_density_kg_m3, kLooseDensity_kg_m3);
+    EXPECT_GT(of(0.75, 0.19, 0.8).loose_density_kg_m3, of(0.5, 0.19, 0.8).loose_density_kg_m3);
+    EXPECT_GT(of(0.5, 0.19, 0.8).loose_density_kg_m3, kLooseDensity_kg_m3);
 }
 
 // Sand is strongest at a moderate moisture: dry sand runs, wet sand flows.

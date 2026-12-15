@@ -66,6 +66,7 @@ TEST(TireLoader, ShippedFileMatchesTestReference) {
     EXPECT_EQ(loaded.size.section_height_m, reference.size.section_height_m);
     EXPECT_EQ(loaded.size.deflection_m, reference.size.deflection_m);
     EXPECT_EQ(loaded.traction.limit, reference.traction.limit);
+    EXPECT_EQ(loaded.traction.shear_bite, reference.traction.shear_bite);
     EXPECT_EQ(loaded.traction.mobility_rate, reference.traction.mobility_rate);
     EXPECT_EQ(loaded.traction.slip_rate, reference.traction.slip_rate);
     EXPECT_EQ(loaded.wheel_inertia_kg_m2, reference.wheel_inertia_kg_m2);

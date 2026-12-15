@@ -18,9 +18,10 @@ wheel_inertia_kg_m2 = 60.0         # wheel, rim and tire about the axle
 min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
 
 [tire.traction]
-limit = 1.4                        # μ on very strong ground at full bite: a hand cut farm tire on a prepared track
+limit = 0.89                        # μ on very strong ground at full bite: a hand cut farm tire on a prepared track
 mobility_rate = 0.1                # how fast grip reaches the limit with Bn
 slip_rate = 6.0                    # cut lugs: grip builds with more slip than an uncut farm tire's
+shear_bite = 0.85                   # the share of the track's cohesion its lugs shear: set, as for every rear tire, so dry hard clay grips about 1.12 times the firm loam (tp::tire::TractionCurve::shear_bite)
 # Cut lower and sharper, the lugs no longer dig in and smear when spun
 # fast as an uncut farm tire's do (pulling_rear.toml): no fast_spin_grip
 # (tp::tire::TractionCurve), so grip keeps up however fast it spins.
