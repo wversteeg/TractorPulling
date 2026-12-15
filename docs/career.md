@@ -205,15 +205,16 @@ Sport 2.5 t a careful clutch and where the weights go, Sport 4.5 t the
 the track decides: the light standard tractor runs out of engine before
 grip on most tracks, a Sport 4.5 t does not (`TrackSetup.*`):
 
-- **Grippy tracks** (the firm loam, the dry hard clay): the chain, hooked
+- **Grippy tracks** (the dry hard clay, the grippiest: its rolled crust's
+  cohesion holds the bars; the firm loam): the chain, hooked
   low on the sled's pan, pulls the hitch down and the nose up, and the
   tires have grip to spare: the weights go forward to hold the nose down.
   With the weights back the tractor stands on its wheelie bar, and the
   bar takes load the rear tires lose. Soft tires' squirming lugs cost
   metres, and a hitch a hole or two below the top may pull further.
-- **The heavy clay**: the tires dig in and bite, the sled ploughs, and the
-  engine is pulled down to a stall before the tires spin out. The weights
-  go forward, and soft tires pay.
+- **The heavy clay**: wet, slick on top and the heaviest soil to throw;
+  the tires dig in and bite, and the sled ploughs. The weights go forward,
+  and soft tires pay.
 - **The loose sandy clay**: the grip runs out first, so the weights stay
   a quarter forward, the most load on the rear tires the front allows.
 - **The watered start**: wet only at the start, grippy after it: the
@@ -337,7 +338,9 @@ side by side, each fitted between events (K-6), each best somewhere:
   **puller tires** (30.5L-32, € 5,000: many low bars that bite weakly
   turning slowly, fully at moderate spin and keep most of it spun fast,
   and a higher limit). Each has its own grip upgrade, from worn to hand
-  cut (farm 0.68 to 0.80, puller 0.80 to 1.00 of the load at full bite).
+  cut (the traction limits, friction alone: farm 0.54 to 0.66, puller
+  0.54 to 0.79, 0.85 on the 4.5 t; the bars' shear of the clay's
+  cohesion comes on top, by the tread, P-43).
   Fully built, the puller tires on the final drive that suits the track
   pull further than the farm tires on the short one on every Supersport
   track (`TireChoice.FarmTiresLoseToPullerTiresOnEveryTrack`): the farm
@@ -410,9 +413,9 @@ side by side, each fitted between events (K-6), each best somewhere:
 - **The nose** (videos of good pulls): up on the launch and light most
   of the way, touching down now and then in short spikes (a tenth of a
   second, a fraction of the weight), never a slam. On the clay-sand the
-  weights halfway and the hitch in its top hole do that; on the covered
-  heavy clay, where the tires bite harder, the weights go about three
-  quarters forward. The weights back keep it on the wheelie bar all the
+  weights a little behind halfway and the hitch in its top hole do that;
+  on the covered heavy clay and the dry hard clay, where the tires bite
+  harder, the weights go further forward, past halfway. The weights back keep it on the wheelie bar all the
   way, and the hitch in its lowest hole holds the front down: neither
   gives the rear tires their most grip, and both pull clearly shorter
   (`WheelieRuns.ASupersportTractorRidesItsNoseLightWithoutSlams`,
@@ -588,7 +591,11 @@ each a season with its own field of rivals, on the class's one tractor:
   upgrades come quickly. A player who buys as they earn needs two
   seasons at promo (the first at the back, the second into the top two)
   and three at top (at the back, into the top places, then fully built
-  and winning): the career simulation (`tp_pull career`) checks it.
+  and winning): the career simulation (`tp_pull career`) checks it. Two
+  exceptions for now, to be fixed with a more human career player: the
+  simulated player wins the Pro Stock's promo from its second event and
+  every top season, and in both Supersport classes it is 12th in the
+  first two top seasons, then champion (no season into the top places).
 - **The standard class has one level**, the career's warming-up for the
   controls: its few parts (pump, tires, weights, drawbar, powershift;
   the governor stays stock) are too few for three levels of good play.
@@ -596,8 +603,8 @@ each a season with its own field of rivals, on the class's one tractor:
   the player learns what each part does without a long list to work
   through. Its garage costs about € 28,000; a new tractor finishes near the back, two thirds
   of the garage fights for the win with the strongest two or three
-  rivals, and a player who buys as they earn wins it in
-  about two seasons.
+  rivals, and a player who buys as they earn wins it in its
+  third season (10th, 2nd, then 1st).
 - Within a class the tractor stays as it is; a new class is a new tractor
   (see "Every class has its own tractor").
 - **The player picks where to pull each season.** When a new season
@@ -668,25 +675,29 @@ each a season with its own field of rivals, on the class's one tractor:
   the radials, so grip is worth the most metres: the grip stages cost
   € 63,000 for the seven, the first ones within reach early (owner:
   cheaper), the last a pair with taller bars cut deep (€ 17,500, grip
-  1.21). Its garage costs about € 295,000 (no governor to buy); its
+  1.73, friction alone). Its garage costs about € 295,000 (no governor to buy); its
   promo pays 30 % over the Supersport 4.5 t's (€ 10,630 for a win), its
   top as the Supersport 4.5 t's. The promo field reaches from barely
   ahead of a new tractor (owner: not last the whole first season) to a
   little over half the garage. A player coming in with about € 25,000
-  finishes promo 2nd (its first events 11th, 10th and 7th of 14), then
-  first; top first in each of its three seasons. A top pull wears the engine
+  wins promo from its second event (12th, then first; the career
+  simulation's player, to be made more human), then
+  top champion all three seasons. A top pull wears the engine
   about a tenth (its top turbo's boost, and its revs past what it is
   built for), and a worn one breaks readily (about one pull in five at
   half worn), so the teams overhaul it once it is a fifth worn; the
-  upkeep, € 17,000 to 50,000 a season, slows the garage, and the engine
+  upkeep, € 10,000 to 52,000 a season, slows the garage, and the engine
   never broke in five seasons. Custom map tuning (€ 8,000) lets the
   player set the map sharper, for up to 10 % more torque, at a great
   risk to the engine: the pit board shows the chance of breaking it this
   event; a top tractor gains little from it, its power already beyond
   its grip. The rivals run the soft map. Built low and long, a top
-  tractor pulls with its front floating over three quarters of the pull
-  on a track that grips, on the wheelie bar for at most about a fifth of
-  it. At top the crew chief says only what they see (`crew_advice =
+  tractor with its weights set right (far forward: 800 kg of them move,
+  the garage's free weight) pulls with its front just off the ground
+  over three quarters of the pull on a track that grips, on the wheelie
+  bar for at most about a fifth of it; its weights all back, it rides the
+  bar the whole track. On the dry hard clay it puts its power down,
+  about 2500 kW through the middle of the track. At top the crew chief says only what they see (`crew_advice =
   false`).
 
 ## Upgrades (game choice)

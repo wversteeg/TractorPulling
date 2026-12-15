@@ -593,9 +593,11 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     // tractor on (tire::throw_force_n). Explicit within the step: it is a
     // small share of the tread's force.
     const double left_throw_n =
-        tires_per_side * tire::throw_force_n(left_soil_m3_s, left.wheel_m_s - left.ground_m_s);
+        tires_per_side * tire::throw_force_n(left_soil_m3_s, left.wheel_m_s - left.ground_m_s,
+                                             ground.rear_left.loose_density_kg_m3);
     const double right_throw_n =
-        tires_per_side * tire::throw_force_n(right_soil_m3_s, right.wheel_m_s - right.ground_m_s);
+        tires_per_side * tire::throw_force_n(right_soil_m3_s, right.wheel_m_s - right.ground_m_s,
+                                             ground.rear_right.loose_density_kg_m3);
     out.throw_force_n = left_throw_n + right_throw_n;
     out.front_rolling_resistance =
         out.axle_loads.front_n > 0.0
@@ -613,10 +615,12 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
         tire::side_grip(params.front_tire, params.steering.front_tires,
                         out.axle_loads.front_n / kFrontTires, ground.front);
     const tire::SideGrip rear_left_grip = tire::with_traction(
-        tire::side_grip(tire_params.cornering, left_footing, load_per_tire_n, ground.rear_left),
+        tire::side_grip(tire_params.cornering, left_footing, load_per_tire_n, ground.rear_left,
+                        tire::shear_n(tire_params, load_per_tire_n, ground.rear_left)),
         left.traction, load_per_tire_n);
     const tire::SideGrip rear_right_grip = tire::with_traction(
-        tire::side_grip(tire_params.cornering, right_footing, load_per_tire_n, ground.rear_right),
+        tire::side_grip(tire_params.cornering, right_footing, load_per_tire_n, ground.rear_right,
+                        tire::shear_n(tire_params, load_per_tire_n, ground.rear_right)),
         right.traction, load_per_tire_n);
     out.front_side_force_n =
         kFrontTires * tire::side_force_n(front_grip, state.front_side_deflection_m);

@@ -9,7 +9,7 @@ lane_width_m = 12.0      # between the chalk lines; the NTTO's minimum prepared 
 # reference): well rolled loam, a grippy track. A strong tractor with
 # its weights all back stands on its wheelie bar here: halfway pulls
 # further, and soft tires' squirming lugs cost metres.
-grip = 1.3
+grip = 1.10
 
 [track.soil]
 clay_fraction = 0.4

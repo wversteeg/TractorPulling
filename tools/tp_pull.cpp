@@ -103,6 +103,7 @@
 #include "tp/core/sled/sled.hpp"
 #include "tp/core/soil/soil.hpp"
 #include "tp/core/time/fixed_step_clock.hpp"
+#include "tp/core/tire/tire.hpp"
 #include "tp/core/units/conversions.hpp"
 #include "tp/core/vehicle/tuning.hpp"
 #include "tp/core/vehicle/vehicle.hpp"
@@ -780,10 +781,10 @@ int compare_tracks(const tp::vehicle::Params& tractor, const tp::sled::Params& c
         std::cout << std::left << std::setw(28) << name << std::right << std::fixed
                   << std::setprecision(0) << std::setw(9)
                   << start.cone_index_pa / kPascalsPerKilopascal << " kPa" << std::setprecision(2)
-                  << std::setw(7) << start.grip_factor << std::setw(10) << start.spin_fall_off
-                  << std::setprecision(1) << std::setw(9) << setup.sled.pushdown_start_m << " m  "
-                  << std::setprecision(2) << result.distance_m << " m, " << describe(result.ending)
-                  << '\n';
+                  << std::setw(7) << tp::tire::track_grip(start) << std::setw(10)
+                  << start.spin_fall_off << std::setprecision(1) << std::setw(9)
+                  << setup.sled.pushdown_start_m << " m  " << std::setprecision(2)
+                  << result.distance_m << " m, " << describe(result.ending) << '\n';
         std::cout.unsetf(std::ios::fixed);
     }
     return EXIT_SUCCESS;

@@ -72,15 +72,15 @@ part = "rear_traction"
 name = "30.5\" cut farm tires"
 formerly = ["30.5\" puller tires"]   # a save from before keeps its level
 levels = [
-    { value = 1.29, cost_eur = 0, label = "Worn farm tires" },
-    { value = 1.312, cost_eur = 1400, label = "Farm tires, good tread" },
-    { value = 1.335, cost_eur = 1900, label = "New farm tires" },
-    { value = 1.358, cost_eur = 2400, label = "Wide farm tires" },
-    { value = 1.38, cost_eur = 2800, label = "Farm tires, cut" },
-    { value = 1.403, cost_eur = 3300, label = "Farm tires, cut deeper" },
-    { value = 1.417, cost_eur = 3800, label = "Wide farm tires, cut" },
-    { value = 1.432, cost_eur = 4400, label = "30.5\" farm tires, cut" },
-    { value = 1.462, cost_eur = 4900, label = "30.5\" farm tires, hand cut" },
+    { value = 0.96, cost_eur = 0, label = "Worn farm tires" },
+    { value = 0.982, cost_eur = 1400, label = "Farm tires, good tread" },
+    { value = 1.005, cost_eur = 1900, label = "New farm tires" },
+    { value = 1.028, cost_eur = 2400, label = "Wide farm tires" },
+    { value = 1.05, cost_eur = 2800, label = "Farm tires, cut" },
+    { value = 1.073, cost_eur = 3300, label = "Farm tires, cut deeper" },
+    { value = 1.087, cost_eur = 3800, label = "Wide farm tires, cut" },
+    { value = 1.102, cost_eur = 4400, label = "30.5\" farm tires, cut" },
+    { value = 1.132, cost_eur = 4900, label = "30.5\" farm tires, hand cut" },
 ]
 
 [[garage.upgrades]]

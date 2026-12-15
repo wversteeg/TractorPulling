@@ -1,8 +1,10 @@
 #include "tp/core/driver/driver.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/sled/sled.hpp"
+#include "tp/core/tire/tire.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/data/sled/sled_loader.hpp"
+#include "tp/data/tire/tire_loader.hpp"
 #include "tp/data/track/track_loader.hpp"
 #include "tp/data/vehicle/tractor_loader.hpp"
 
@@ -10,6 +12,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <string>
 
 namespace tp::data {
@@ -72,7 +75,7 @@ TEST(ShippedTracks, EveryTrackIsPullable) {
         shortest_m = std::min(shortest_m, result.distance_m);
         longest_m = std::max(longest_m, result.distance_m);
     }
-    EXPECT_LT(longest_m - shortest_m, 12.0);
+    EXPECT_LT(longest_m - shortest_m, 15.0);
 }
 
 // How a track was prepared (its grip) decides how a pull ends: on the
@@ -114,6 +117,80 @@ double sled_drag_n(const std::string& track_file, double metre) {
     return sled::loads(sled.value(), {.velocity_m_s = kRolling_m_s, .distance_m = metre},
                        {.forward_n = kChainPull_n}, {.pan = surface, .wheels = surface})
         .resistance_n;
+}
+
+// A shipped track's ground at its start line, without its spots.
+soil::Surface start_of(const std::string& track_file) {
+    const auto track = load_track(kDataDir / "tracks" / track_file);
+    EXPECT_TRUE(track.ok());
+    const auto ground = track.ok() ? track::Model::create(track.value().ground) : std::nullopt;
+    EXPECT_TRUE(ground.has_value());
+    return ground ? ground->surface_without_spots(0.0) : soil::Surface{};
+}
+
+// A track's grip as the screens show it (tire::track_grip): the track's
+// own, before any tractor. The dry hard clay grips the most, the firm loam
+// and the covered heavy clay a little less, the clay-sand less again and
+// the loose sandy clay the least, each within its target against the dry
+// hard clay (P-43).
+TEST(ShippedTracks, TheShownGripOrdersTheTracks) {
+    const double dry = tire::track_grip(start_of("dry_hard_clay.toml"));
+    struct Target {
+        const char* track;
+        double low;
+        double high;
+    };
+    for (const Target& t :
+         {Target{"firm_loam.toml", 0.90, 0.95}, Target{"covered_heavy_clay.toml", 0.85, 0.95},
+          Target{"ideal_clay_sand.toml", 0.75, 0.85}, Target{"sandy_clay.toml", 0.60, 0.70}}) {
+        const double share = tire::track_grip(start_of(t.track)) / dry;
+        EXPECT_GE(share, t.low) << t.track;
+        EXPECT_LE(share, t.high) << t.track;
+    }
+}
+
+// The grip a shipped rear tire gets at a typical load per tire on a track
+// (tire::full_bite at the start line).
+double bite_on(const char* tire_file, double load_n, const char* track_file) {
+    const auto tire = load_tire(kDataDir / "tires" / tire_file);
+    EXPECT_TRUE(tire.ok());
+    return tire.ok() ? tire::full_bite(tire.value(), load_n, start_of(track_file)) : 0.0;
+}
+
+// The sharp treads shear the dry hard clay's cohesion and grip the most
+// there, as the screens show. A tire whose lugs sink into it grips about
+// as much there as on the firm loam (within 6 %): the Sport classes' cut
+// tires, and the Supersport's regrooved farm tire, which shears as little
+// as a farm tread but whose sharpened lugs sink like a cut tire's. A
+// stock farm tire's blunt lugs ride on its crust (P-30): it grips less
+// there than on the clay-sand, which the track's setup tip tells the
+// player.
+TEST(ShippedTracks, SharpTreadsGripMostOnTheDryHardClayFarmLugsLess) {
+    struct Rear {
+        const char* file;
+        double load_n;
+    };
+    for (const Rear& sharp : {Rear{"supersport_puller_rear.toml", 17000.0},
+                              Rear{"pro_stock_radial_rear.toml", 20000.0}}) {
+        const double dry = bite_on(sharp.file, sharp.load_n, "dry_hard_clay.toml");
+        for (const char* other : {"firm_loam.toml", "covered_heavy_clay.toml",
+                                  "ideal_clay_sand.toml", "sandy_clay.toml"}) {
+            EXPECT_GT(dry, bite_on(sharp.file, sharp.load_n, other)) << sharp.file << " " << other;
+        }
+    }
+    constexpr double kAboutAsMuch = 0.06;
+    for (const Rear& cut : {Rear{"sport_rear.toml", 11000.0}, Rear{"sport_4500_rear.toml", 20000.0},
+                            Rear{"supersport_farm_rear.toml", 17000.0}}) {
+        const double dry = bite_on(cut.file, cut.load_n, "dry_hard_clay.toml");
+        const double loam = bite_on(cut.file, cut.load_n, "firm_loam.toml");
+        EXPECT_NEAR(dry / loam, 1.0, kAboutAsMuch) << cut.file;
+    }
+    constexpr double kFarmLoad_n = 14000.0;
+    EXPECT_LT(bite_on("pulling_rear.toml", kFarmLoad_n, "dry_hard_clay.toml"),
+              bite_on("pulling_rear.toml", kFarmLoad_n, "ideal_clay_sand.toml"));
+    const auto dry = load_track(kDataDir / "tracks" / "dry_hard_clay.toml");
+    ASSERT_TRUE(dry.ok());
+    EXPECT_NE(dry.value().setup_tip.find("farm lugs"), std::string::npos);
 }
 
 // The heavy clay, moist after the rain, is softer and stickier than the

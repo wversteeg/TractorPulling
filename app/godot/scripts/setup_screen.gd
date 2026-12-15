@@ -94,8 +94,8 @@ const MAP_STEP_PCT := 1.0
 const ENGINE_ROWS_FROM := 50.0
 const ENGINE_ROW_HEIGHT := 120.0
 const ENGINE_ROW_PITCH := 126.0
-# The track card's scales: grip (the surface's grip factor) and firmness
-# (the cone index, on a log scale) [kPa].
+# The track card's scales: grip (the track's own, with its clay's
+# cohesion) and firmness (the cone index, on a log scale) [kPa].
 const GRIP_LOW := 0.7
 const GRIP_HIGH := 1.5
 const FIRM_LOW_KPA := 500.0
@@ -826,8 +826,8 @@ func _show_track(track: Dictionary, track_name: String) -> void:
 	_grip_bar.size.x = 298.0 * clampf(inverse_lerp(GRIP_LOW, GRIP_HIGH, grip), 0.04, 1.0)
 	_firm_bar.size.x = 298.0 * clampf(
 			inverse_lerp(log(FIRM_LOW_KPA), log(FIRM_HIGH_KPA), log(maxf(kpa, 1.0))), 0.04, 1.0)
-	_grip.text = "low" if grip < 0.95 else ("fair" if grip < 1.15 else
-			("high" if grip < 1.35 else "very high"))
+	_grip.text = "low" if grip < 1.0 else ("fair" if grip < 1.2 else
+			("high" if grip < 1.33 else "very high"))
 	_firm.text = "soft" if kpa < 1000.0 else ("firm" if kpa < 3000.0 else "hard")
 	_track_tip = String(track.get("tip", ""))
 	_show_tip()

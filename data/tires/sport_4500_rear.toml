@@ -18,7 +18,7 @@ wheel_inertia_kg_m2 = 60.0         # wheel, rim and tire about the axle
 min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
 
 [tire.traction]
-limit = 1.4                        # μ on very strong ground at full bite: a hand cut farm tire on a prepared track
+limit = 1.07                        # μ on very strong ground at full bite: a hand cut farm tire on a prepared track
 mobility_rate = 0.1                # how fast grip reaches the limit with Bn
 slip_rate = 6.0                    # cut lugs: grip builds with more slip than an uncut farm tire's
 # Cut lower and sharper, the lugs no longer dig in and smear when spun

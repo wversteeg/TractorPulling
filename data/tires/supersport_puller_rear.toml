@@ -20,7 +20,7 @@ wheel_inertia_kg_m2 = 60.0         # wheel, rim and tire about the axle
 min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
 
 [tire.traction]
-limit = 1.25                       # μ on very strong ground at full bite, spun fast: a hand cut puller tire
+limit = 0.79                       # μ on very strong ground at full bite, spun fast: a hand cut puller tire
 mobility_rate = 0.10               # how fast grip reaches the limit with Bn
 slip_rate = 8.0                    # grip builds with slip: a puller tire bites spinning
 # Its many low, sharp bars bite harder the faster they sweep through the

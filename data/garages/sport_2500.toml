@@ -54,14 +54,14 @@ part = "rear_traction"
 name = "Cut farm tires"
 formerly = ["Puller tires"]   # a save from before keeps its level
 levels = [
-    { value = 1.29, cost_eur = 0, label = "Worn farm tires" },
-    { value = 1.32, cost_eur = 1200, label = "Farm tires, good tread" },
-    { value = 1.35, cost_eur = 1500, label = "New farm tires" },
-    { value = 1.38, cost_eur = 1900, label = "Wide farm tires" },
-    { value = 1.41, cost_eur = 2300, label = "Farm tires, cut" },
-    { value = 1.425, cost_eur = 2700, label = "Farm tires, cut deeper" },
-    { value = 1.44, cost_eur = 3100, label = "Wide farm tires, cut" },
-    { value = 1.455, cost_eur = 3600, label = "24.5\" farm tires, hand cut" },
+    { value = 0.89, cost_eur = 0, label = "Worn farm tires" },
+    { value = 0.92, cost_eur = 1200, label = "Farm tires, good tread" },
+    { value = 0.95, cost_eur = 1500, label = "New farm tires" },
+    { value = 0.98, cost_eur = 1900, label = "Wide farm tires" },
+    { value = 1.01, cost_eur = 2300, label = "Farm tires, cut" },
+    { value = 1.025, cost_eur = 2700, label = "Farm tires, cut deeper" },
+    { value = 1.04, cost_eur = 3100, label = "Wide farm tires, cut" },
+    { value = 1.055, cost_eur = 3600, label = "24.5\" farm tires, hand cut" },
 ]
 
 [[garage.upgrades]]

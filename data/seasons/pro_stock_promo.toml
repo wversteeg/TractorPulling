@@ -13,9 +13,9 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # turbo, the radials' grip, the pulling final drive, the intercooler, the
 # engine's settings and map, the free weight and the hitch). A
 # player who comes into the class with about € 25,000 and buys as they
-# earn finishes promo 2nd, then first; top first in each of its three
-# seasons (careers/tractor_path.toml, tp_pull career --class
-# "Pro Stock").
+# earn wins promo from its second event (12th, then first), then top
+# 2nd, 1st and 1st (careers/tractor_path.toml, tp_pull career --class
+# "Pro Stock"; the career simulation's player, to be made more human).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.

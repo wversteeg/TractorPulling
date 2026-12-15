@@ -452,9 +452,9 @@ TEST(Run, ReplayMatchesRegression) {
     Result again;
     EXPECT_EQ(run_hash(again), hash);
     EXPECT_EQ(again.distance_m, result.distance_m);
-    EXPECT_EQ(hash, 0x23d2cfe4b8b4f518ULL);
-    // 92.26182133272909 m, every bit pinned.
-    EXPECT_EQ(result.distance_m, 0x1.710c1ae435ddcp+6);
+    EXPECT_EQ(hash, 0xb8da0fc2f44b7186ULL);
+    // 92.06908140008221 m, every bit pinned.
+    EXPECT_EQ(result.distance_m, 0x1.7046bd464875cp+6);
     EXPECT_EQ(result.ending, Ending::kStalled);
 }
 

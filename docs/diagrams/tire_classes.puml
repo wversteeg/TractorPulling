@@ -10,6 +10,8 @@ package "tp::soil (see soil_classes)" {
     +grip_factor : double
     +spin_fall_off : double
     +spin_hold : double (how the track holds grip spun fast)
+    +cohesion_pa : double
+    +loose_density_kg_m3 : double
   }
 }
 
@@ -34,6 +36,7 @@ package "tp::tire" {
     +unsunk_lug_grip : double = 1
     +squirm : double (0 none)
     +squirm_speed_m_s : double
+    +shear_bite : double (the tread's: tread_shear_bite)
     --
     kMostSquirm: loss = min(2 squirm v / (v + v_sq), 0.9)
   }
@@ -66,6 +69,7 @@ package "tp::tire" {
     +carcass_resistance : double
     +digging : Digging
     +tread : Tread
+    +inflation_bar : double (0 the reference)
   }
   enum Tread {
     kFarm
@@ -109,7 +113,11 @@ package "tp::tire" {
     +towed_rolling_resistance(const Size&, load_n, const Surface&) : double
     +towed_rolling_resistance(const Size&, load_n, const Surface&, own_losses) : double
     +thrown_soil_m3_s(const Size&, load_n, slip_ratio, wheel_m_s, const Surface&) : double
-    +throw_force_n(thrown_soil_m3_s, slip_speed_m_s) : double
+    +throw_force_n(thrown_soil_m3_s, slip_speed_m_s, loose_density_kg_m3) : double
+    +footprint_m2(const Params&, load_n) : double
+    +tread_shear_bite(Tread) : double
+    +shear_n(const Params&, load_n, const Surface&) : double
+    +track_grip(const Surface&) : double (the track's own, for the screens)
     +full_bite(const Params&, load_n, const Surface&) : double
     +load_factor(const TractionCurve&, load_n) : double
     +lug_grip(const TractionCurve&, cone_index_pa) : double
@@ -117,7 +125,7 @@ package "tp::tire" {
     +dig_resistance(const Size&, depth_m) : double
     +footing(const Params&, load_n, const Surface&) : Footing
     +traction / driven_rolling_resistance / thrown_soil_m3_s / side_grip\n      on a Footing: the same results, worked out once per step
-    +side_grip(const Size&, const Cornering&, load_n, const Surface&) : SideGrip
+    +side_grip(const Size&, const Cornering&, load_n, const Surface&, shear_n = 0) : SideGrip
     +with_traction(SideGrip, traction_n, full_bite_n, slip_ratio) : SideGrip
     +with_traction(SideGrip, const Traction&, load_n) : SideGrip  (side grip × k(v))
     +side_force_n(const SideGrip&, deflection_m) : double
@@ -138,7 +146,8 @@ package "tp::tire" {
 }
 note bottom of TireFns
   Bn = CI b d / W · (1 + 5 δ/h) / (1 + 3 b/d)
-  μ(s) = g · limit h(CI) (1 - e^(-mobility_rate Bn)) (1 - e^(-slip_rate |s|)) (1 - f s²) k(v)
+  μ(s) = g · (limit h(CI) (1 - e^(-mobility_rate Bn)) + shear_bite c A / W) (1 - e^(-slip_rate |s|)) (1 - f s²) k(v)
+  A = width · 2√(2 r δ_ref) at the reference pressure, at most W / p_ref (Janosi–Hanamoto c A)
   h(CI) = unsunk + (1 - unsunk) min(1, lug_bearing / CI): lugs ride on ground too hard for them
   k(v) = slow + (fast - slow) (1 - e^(-|v| / spin_speed)), v the slip speed:
   a puller tire bites harder spinning fast (slow < 1), a farm tire smears (fast < 1);

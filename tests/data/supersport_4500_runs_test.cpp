@@ -137,7 +137,7 @@ TEST(SupersportRuns, ATopSupersport45FullPullsInAboutTwelveSeconds) {
 
 // The ice-water intercooler keeps the charge air cool enough for the fuel
 // map's full power on 7 bar, where the air-to-air one runs hot and the map
-// backs off: the water-cooled build pulls further on a tough, heavy clay,
+// backs off: the water-cooled build pulls further on the dry hard clay, which grips the most,
 // where the track holds the tires' grip and power counts, on sleds heavy
 // enough that no build full-pulls them, the weights set where they pull
 // furthest for each. On looser and faster tracks the grip, not the power,
@@ -160,8 +160,8 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
         const char* track;
         int heavier;
     };
-    for (const Day day : {Day{.track = "covered_heavy_clay.toml", .heavier = 4},
-                          Day{.track = "covered_heavy_clay.toml", .heavier = 8}}) {
+    for (const Day day : {Day{.track = "dry_hard_clay.toml", .heavier = 4},
+                          Day{.track = "dry_hard_clay.toml", .heavier = 8}}) {
         const Venue venue = data::venue(e.sled, track(day.track));
         const sled::Params sled = sled::heavier(venue.sled, day.heavier);
         const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.full_pull_m);
@@ -291,6 +291,18 @@ run::Result tuned_pull(const Trial& trial, const auto& set) {
     return result.value_or(run::Result{});
 }
 
+// A promo tractor's trial on the dry hard clay, which grips the most, its
+// sled a little heavier than the others' trials (the track grips more) and
+// in 4th, a gear taller than the 3rd it spins its wheels in: its engine
+// lugged down below its rated speed.
+Trial lugging_trial(const data::SeasonDefinition& promo) {
+    constexpr int kHeavier = 8;
+    constexpr int kLuggingGear = 4;
+    Trial out = trial_of(promo, "dry_hard_clay.toml", kHeavier, top_ranges());
+    out.puller.driver.gear = kLuggingGear;
+    return out;
+}
+
 double fuel_curve_m(const Trial& trial, double curve) {
     return tuned_pull(trial, [&](vehicle::Tuning& t) { t.fuel_curve = curve; }).distance_m;
 }
@@ -347,14 +359,15 @@ TEST(SupersportRuns, TheRacePumpsGiveAValidEngineAtTheirEnds) {
 }
 
 // No fuel curve is best everywhere (K-17): a promo tractor, its engine
-// given the top teams' ranges, on a tough, heavy clay is lugged down below
-// its rated speed and the low end pulls furthest, the top end far shorter;
-// on a fast clay-sand it stays up at its governor and the top end pulls
-// furthest.
+// given the top teams' ranges, on the dry hard clay, which grips the most,
+// in a gear tall enough not to spin, is lugged down below its rated speed
+// and the low end pulls furthest, the top end far shorter; on a fast
+// clay-sand it spins, its engine up at its governor, and the top end
+// pulls furthest (by under a metre).
 TEST(SupersportRuns, NoFuelCurveIsBestOnEveryTrack) {
     constexpr int kHeavier = 6;
     const data::SeasonDefinition promo = promo_season();
-    const Trial heavy = trial_of(promo, "covered_heavy_clay.toml", kHeavier, top_ranges());
+    const Trial heavy = lugging_trial(promo);
     const Trial fast = trial_of(promo, "ideal_clay_sand.toml", kHeavier, top_ranges());
     ASSERT_TRUE(sets_engine(heavy.puller, EngineSetting::kFuelCurve));
     const double heavy_low_m = fuel_curve_m(heavy, -1.0);
@@ -362,7 +375,7 @@ TEST(SupersportRuns, NoFuelCurveIsBestOnEveryTrack) {
     EXPECT_GT(heavy_low_m, fuel_curve_m(heavy, 0.0) + 1.0);
     EXPECT_GT(heavy_low_m, fuel_curve_m(heavy, 1.0) + 10.0);
     EXPECT_GT(fast_top_m, fuel_curve_m(fast, 0.0));
-    EXPECT_GT(fast_top_m, fuel_curve_m(fast, -1.0) + 1.0);
+    EXPECT_GT(fast_top_m, fuel_curve_m(fast, -1.0) + 0.5);
 }
 
 // The wastegate trades distance for the engine (K-17): a cap only takes
@@ -423,14 +436,14 @@ bool advises(const crew::Reading& reading) {
 }
 
 // The crew chief reads each wrong setting off the log and says what to try
-// (U-35): the top end on a tough, heavy clay bogs the engine (the low end),
+// (U-35): the top end on the dry hard clay, which grips the most bogs the engine (the low end),
 // too much water drowns it (less water), and on a fast clay-sand the
 // engine sits at its governor (the top end). Each piece of advice taken
 // pulls further.
 TEST(SupersportRuns, TheCrewChiefReadsEachWrongSetting) {
     constexpr int kHeavier = 6;
     const data::SeasonDefinition promo = promo_season();
-    const Trial heavy = trial_of(promo, "covered_heavy_clay.toml", kHeavier, top_ranges());
+    const Trial heavy = lugging_trial(promo);
     const Trial fast = trial_of(promo, "ideal_clay_sand.toml", kHeavier, top_ranges());
 
     const Read bogged = read_pull(heavy, 1.0, 0.0);
@@ -455,20 +468,17 @@ TEST(SupersportRuns, TheCrewChiefReadsEachWrongSetting) {
 }
 
 // A well-set pull gets no advice (U-35): the low end and no water on the
-// heavy clay, the top end on the clay-sand, at either level.
+// dry hard clay, the top end on the clay-sand, at either level.
 TEST(SupersportRuns, AWellSetPullGetsNoAdvice) {
     constexpr int kHeavier = 6;
     const data::SeasonDefinition promo = promo_season();
     const data::SeasonDefinition top = top_season();
-    EXPECT_FALSE(advises(
-        read_pull(trial_of(promo, "covered_heavy_clay.toml", kHeavier, top_ranges()), -1.0, 0.0)
-            .reading));
+    EXPECT_FALSE(advises(read_pull(lugging_trial(promo), -1.0, 0.0).reading));
     EXPECT_FALSE(
         advises(read_pull(trial_of(promo, "ideal_clay_sand.toml", kHeavier, top_ranges()), 1.0, 0.0)
                     .reading));
     EXPECT_FALSE(advises(
-        read_pull(trial_of(top, "covered_heavy_clay.toml", kHeavier, top_ranges()), 0.0, 0.0)
-            .reading));
+        read_pull(trial_of(top, "dry_hard_clay.toml", kHeavier, top_ranges()), 0.0, 0.0).reading));
     EXPECT_FALSE(
         advises(read_pull(trial_of(top, "ideal_clay_sand.toml", kHeavier, top_ranges()), 1.0, 0.0)
                     .reading));

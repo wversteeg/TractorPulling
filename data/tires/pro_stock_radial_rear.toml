@@ -24,7 +24,7 @@ wheel_inertia_kg_m2 = 50.0         # wheel, rim and tire about the axle: lighter
 min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
 
 [tire.traction]
-limit = 1.15                       # μ on very strong ground at full bite, spun fast: a hand cut radial, its bars lower than a puller tire's
+limit = 1.67                       # μ on very strong ground at full bite, spun fast: a hand cut radial, its bars lower than a puller tire's
 mobility_rate = 0.10               # how fast grip reaches the limit with Bn
 slip_rate = 10.0                   # the radial's flat footprint: grip builds with less slip
 # Its bars bite harder the faster they sweep through the soil, as a puller
@@ -32,10 +32,13 @@ slip_rate = 10.0                   # the radial's flat footprint: grip builds wi
 # so: turning slowly it has slow_spin_grip of its grip, the grip building
 # over a tread slip speed of about spin_speed_m_s and easing towards
 # fast_spin_grip over fall_speed_m_s on a loose or crumbling track. Its
-# sharp bars cut into any track (no lug bearing, tp::tire::lug_grip).
+# sharp bars cut into any track (no lug bearing, tp::tire::lug_grip). Its
+# long, soft footprint keeps pulling spun fast (Pro Stock wheels turn 80 to
+# 110 km/h over a 35 to 50 km/h tractor): it loses less of its grip, and
+# more slowly, than a stiff bias tire would.
 slow_spin_grip = 0.7
-fast_spin_grip = 0.45
-fall_speed_m_s = 45
+fast_spin_grip = 0.5
+fall_speed_m_s = 60
 spin_speed_m_s = 8
 # Pressed harder than its share of the tractor at rest (the chain pulling
 # down at the hitch, the weights back), the tire grips less per unit of

@@ -1,14 +1,16 @@
 # The pulling sled (pulling_sled.toml) set for the Pro Stock class at top:
-# as the Supersport 4.5 t's (supersport_4500.toml). Its tractors are a
-# thousand kilos lighter with half as much power again, held by their grip:
-# a top one pulls it about 100 m (tests/data/pro_stock_runs_test.cpp), and
-# the operator sets it for the field after the test pulls.
+# as the Supersport 4.5 t's (supersport_4500.toml), its box heavier and
+# with more knives: its tractors are a thousand kilos lighter with half as
+# much power again, and on a track that grips they put it down. The
+# operator starts here and sets it for the field after the test pulls: a
+# few steps heavier, a top one pulls it about 100 m
+# (tests/data/pro_stock_runs_test.cpp).
 [sled]
 base = "pulling_sled.toml"
 
 [sled.weight_box]
 travel_distance_m = 75.0             # first gear: the pan drops at 45 m, the push-down at 75 m
-mass_kg = 6000.0
+mass_kg = 9000.0
 start_ahead_of_wheels_m = -0.3
 
 # No push-down start: it comes on as the box reaches the end of its travel
@@ -23,6 +25,7 @@ count = 16
 depth_m = 0.10
 width_m = 0.05
 
-# Set as heavy as the operator would make it after the test pulls.
+# The operator's start: the steps after the test pulls add knives.
 [sled.knives]
-count = 12
+count = 16
+depth_m = 0.06

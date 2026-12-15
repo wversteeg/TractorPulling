@@ -60,11 +60,13 @@ soil::Surface softer(soil::Surface surface) {
 }
 
 // The reference tire without its response to how fast its tread spins
-// (TractionCurve): the slip-ratio curve alone, Brixius' with the fall-off.
+// (TractionCurve) and without shearing the soil's cohesion: the slip-ratio
+// curve alone, Brixius' with the fall-off.
 Params unspun() {
     Params p = reference_params();
     p.traction.slow_spin_grip = 1.0;
     p.traction.fast_spin_grip = 1.0;
+    p.traction.shear_bite = 0.0;
     return p;
 }
 
@@ -132,6 +134,7 @@ TEST(TireParams, RejectsNonsense) {
 // load (and with no sensitivity) the coefficient is as the curve says.
 TEST(Tire, PressedHarderItGripsLessPerUnitOfLoad) {
     Params params = reference_params();
+    params.traction.shear_bite = 0.0;  // the friction alone
     const soil::Surface surface = reference_surface();
     const double plain = full_bite(params, 2.0 * kLoad_n, surface);
     params.traction.load_sensitivity = 0.3;
@@ -187,15 +190,15 @@ TEST(Tire, FreeRollingTransmitsNoTraction) {
     EXPECT_EQ(t.slip_ratio, 0.0);
 }
 
-// On the reference track traction rises with slip to a peak near μ 0.91 at
-// a quarter slip, then falls: full wheelspin keeps about 80 % of it. (The
-// slip-ratio curve: braking at the same ratio sweeps the tread slower than
-// driving, so with the spin response neither mirrors exactly.)
+// On the reference track traction rises with slip to a peak near μ 0.77 (friction alone, its shear
+// left out) at a quarter slip, then falls: full wheelspin keeps about 80 % of it. (The slip-ratio
+// curve: braking at the same ratio sweeps the tread slower than driving, so with the spin response
+// neither mirrors exactly.)
 TEST(Tire, TractionPeaksThenFalls) {
     const Params params = unspun();
     const soil::Surface surface = reference_surface();
     const Peak peak = peak_of(params, surface);
-    EXPECT_NEAR(peak.mu, 0.91, 0.02);
+    EXPECT_NEAR(peak.mu, 0.77, 0.02);
     EXPECT_GE(peak.percent, 15);
     EXPECT_LE(peak.percent, 35);
 
@@ -562,18 +565,105 @@ TEST(TireSpin, ARisingAndFallingTreadBitesThenEases) {
     EXPECT_EQ(validate(bars), ParamError::kSpinGripOutOfRange);
 }
 
-// The soil's reaction as a tire throws it grows with the soil and with the
-// slip speed, and follows the slip's sign: a spinning tread is pushed on, a
-// skidding one back; with nothing thrown, or no slip, nothing.
+// The soil's reaction as a tire throws it grows with the soil, its density
+// and the slip speed, and follows the slip's sign: a spinning tread is
+// pushed on, a skidding one back; with nothing thrown, or no slip, nothing.
 TEST(ThrownSoil, ThrowingItCostsTheTire) {
     constexpr double kSoil_m3_s = 0.02;
     constexpr double kSlip_m_s = 10.0;
-    const double force_n = throw_force_n(kSoil_m3_s, kSlip_m_s);
-    EXPECT_DOUBLE_EQ(force_n, kThrownShare * soil::kLooseDensity_kg_m3 * kSoil_m3_s * kSlip_m_s);
-    EXPECT_DOUBLE_EQ(throw_force_n(2.0 * kSoil_m3_s, kSlip_m_s), 2.0 * force_n);
-    EXPECT_DOUBLE_EQ(throw_force_n(kSoil_m3_s, -2.0 * kSlip_m_s), -2.0 * force_n);
-    EXPECT_EQ(throw_force_n(0.0, kSlip_m_s), 0.0);
-    EXPECT_EQ(throw_force_n(kSoil_m3_s, 0.0), 0.0);
+    constexpr double kDensity = soil::kLooseDensity_kg_m3;
+    const double force_n = throw_force_n(kSoil_m3_s, kSlip_m_s, kDensity);
+    EXPECT_DOUBLE_EQ(force_n, kThrownShare * kDensity * kSoil_m3_s * kSlip_m_s);
+    EXPECT_DOUBLE_EQ(throw_force_n(2.0 * kSoil_m3_s, kSlip_m_s, kDensity), 2.0 * force_n);
+    EXPECT_DOUBLE_EQ(throw_force_n(kSoil_m3_s, kSlip_m_s, 2.0 * kDensity), 2.0 * force_n);
+    EXPECT_DOUBLE_EQ(throw_force_n(kSoil_m3_s, -2.0 * kSlip_m_s, kDensity), -2.0 * force_n);
+    EXPECT_EQ(throw_force_n(0.0, kSlip_m_s, kDensity), 0.0);
+    EXPECT_EQ(throw_force_n(kSoil_m3_s, 0.0, kDensity), 0.0);
+}
+
+// ---- Shearing the soil's cohesion
+
+// The bars shear a patch 2 sqrt(2 r δ) long at the reference pressure,
+// however soft or hard the tire is set (a softer one's lugs fold, a harder
+// one's cut as deep); its load spread at that pressure bounds it, so a tire
+// lifting off the track has none.
+TEST(SoilShear, TheShearedFootprintIsTheReferencePatchAndALightTireHasLess) {
+    const Params params = reference_params();
+    const Size& size = params.size;
+    const double patch_m2 =
+        size.section_width_m * 2.0 * std::sqrt(2.0 * size.radius_m * size.deflection_m);
+    constexpr double kHeavy_n = 1.0e6;
+    EXPECT_DOUBLE_EQ(footprint_m2(params, kHeavy_n), patch_m2);
+    for (const double bar : {params.pressure.min_bar, params.pressure.max_bar}) {
+        EXPECT_NEAR(footprint_m2(at_pressure(params, bar), kHeavy_n), patch_m2, 1e-12) << bar;
+    }
+    constexpr double kLight_n = 1000.0;
+    EXPECT_DOUBLE_EQ(footprint_m2(params, kLight_n),
+                     kLight_n / (params.pressure.reference_bar * 1.0e5));
+    EXPECT_EQ(footprint_m2(params, 0.0), 0.0);
+}
+
+// The bars shear the soil's cohesion over the footprint: a pull that does
+// not grow with load (c A, Janosi-Hanamoto), so it adds the most grip per
+// unit of load to a light tire, and none without cohesion or shear bite.
+TEST(SoilShear, CohesionAddsAPullThatDoesNotGrowWithLoad) {
+    Params params = reference_params();
+    params.traction.shear_bite = 0.5;
+    soil::Surface cohesive = reference_surface();
+    cohesive.cohesion_pa = 40.0e3;
+    soil::Surface loose = reference_surface();
+    loose.cohesion_pa = 0.0;
+    // Heavy enough to lay its whole patch down: the same pull either way.
+    constexpr double kWholePatch_n = 40.0e3;
+    for (const double load_n : {kWholePatch_n, 2.0 * kWholePatch_n}) {
+        const double added_n =
+            (full_bite(params, load_n, cohesive) - full_bite(params, load_n, loose)) * load_n;
+        EXPECT_NEAR(added_n, cohesive.grip_factor * 0.5 * 40.0e3 * footprint_m2(params, load_n),
+                    1e-6)
+            << load_n;
+    }
+    EXPECT_DOUBLE_EQ(footprint_m2(params, kWholePatch_n),
+                     footprint_m2(params, 2.0 * kWholePatch_n));
+    params.traction.shear_bite = 0.0;
+    EXPECT_DOUBLE_EQ(full_bite(params, 10.0e3, cohesive), full_bite(params, 10.0e3, loose));
+}
+
+TEST(SoilShear, RejectsAShearBiteOutsideZeroToOneOrWithoutAPressure) {
+    Params params = reference_params();
+    params.traction.shear_bite = -0.1;
+    EXPECT_EQ(validate(params), ParamError::kShearBiteOutOfRange);
+    params.traction.shear_bite = 1.1;
+    EXPECT_EQ(validate(params), ParamError::kShearBiteOutOfRange);
+    params.traction.shear_bite = 0.5;
+    params.pressure = {};
+    EXPECT_EQ(validate(params), ParamError::kShearBiteOutOfRange);
+}
+
+// Sharper bars shear more of the track: a farm tire's blunt lugs the
+// least, a hand cut tire's more, a puller tire's and a cut radial's the
+// most. A property of the tread, the same for every class and track.
+TEST(SoilShear, TheSharperTheTreadTheMoreItShears) {
+    const double farm = tread_shear_bite(Tread::kFarm);
+    const double cut = tread_shear_bite(Tread::kCut);
+    EXPECT_GT(farm, 0.0);
+    EXPECT_LT(farm, cut);
+    EXPECT_LT(cut, tread_shear_bite(Tread::kPuller));
+    EXPECT_LE(tread_shear_bite(Tread::kPuller), tread_shear_bite(Tread::kRadial));
+    EXPECT_LE(tread_shear_bite(Tread::kRadial), 1.0);
+}
+
+// A track's grip for the screens is the track's alone: its grip factor,
+// and more the more cohesive its soil, the same whatever tractor pulls on it.
+TEST(SoilShear, TheTracksGripCountsItsCohesion) {
+    soil::Surface sand = reference_surface();
+    sand.cohesion_pa = 0.0;
+    EXPECT_DOUBLE_EQ(track_grip(sand), sand.grip_factor);
+    soil::Surface clay = sand;
+    clay.cohesion_pa = 40.0e3;
+    EXPECT_GT(track_grip(clay), track_grip(sand));
+    soil::Surface slick = clay;
+    slick.grip_factor *= 0.5;
+    EXPECT_DOUBLE_EQ(track_grip(slick), 0.5 * track_grip(clay));
 }
 
 // ---- Side grip
@@ -599,6 +689,20 @@ TEST(SideGrip, GrowsWithLoadAndFirmGround) {
     // Never more than the limit coefficient times the load.
     EXPECT_LE(light.limit_n, params.cornering.limit * kLoad_n);
     EXPECT_EQ(side_grip(params.size, params.cornering, 0.0, firm).limit_n, 0.0);
+}
+
+// The cohesion the bars shear holds the patch sideways as it does along the
+// track: the limit and the stiffness grow by it, whatever the load.
+TEST(SideGrip, TheShearedCohesionHoldsThePatchSideways) {
+    const Params params = reference_params();
+    const soil::Surface firm = reference_surface();
+    constexpr double kShear_n = 2000.0;
+    const SideGrip plain = side_grip(params.size, params.cornering, kLoad_n, firm);
+    const SideGrip sheared = side_grip(params.size, params.cornering, kLoad_n, firm, kShear_n);
+    EXPECT_NEAR(sheared.limit_n - plain.limit_n,
+                params.cornering.limit * firm.grip_factor * kShear_n, 1e-9);
+    EXPECT_GT(sheared.stiffness_n_per_m, plain.stiffness_n_per_m);
+    EXPECT_EQ(side_grip(params.size, params.cornering, 0.0, firm, kShear_n).limit_n, 0.0);
 }
 
 // Rolling steadily at a small slip angle, the side force settles at C α.
@@ -863,7 +967,8 @@ TEST(Pressure, RejectsNonsense) {
         return validate(params);
     };
     EXPECT_EQ(with([](Pressure&) {}), std::nullopt);
-    EXPECT_EQ(with([](Pressure& p) { p = {}; }), std::nullopt) << "pressure not set";
+    EXPECT_EQ(with([](Pressure& p) { p = {}; }), ParamError::kShearBiteOutOfRange)
+        << "pressure not set, but its shear bite needs one";
     EXPECT_EQ(with([](Pressure& p) { p.min_bar = 1.2; }), ParamError::kPressureOutOfRange);
     EXPECT_EQ(with([](Pressure& p) { p.max_bar = 0.7; }), ParamError::kPressureOutOfRange);
     EXPECT_EQ(with([](Pressure& p) { p.lug_squirm = 1.0; }), ParamError::kPressureOutOfRange);
@@ -902,10 +1007,11 @@ TEST(LugGrip, LugsRideOnGroundTooHardForThem) {
     EXPECT_EQ(lug_grip(sharp, 1.0e8), 1.0) << "without a bearing the lugs always sink in";
 }
 
-// On ground too hard for the lugs, the tire's grip falls by its lug share,
-// at every slip.
+// On ground too hard for the lugs, the tire's friction falls by its lug
+// share, at every slip (the soil's cohesion, sheared, does not).
 TEST(LugGrip, ScalesTheTraction) {
-    const Params params = reference_params();
+    Params params = reference_params();
+    params.traction.shear_bite = 0.0;
     soil::Surface hard = reference_surface();
     hard.cone_index_pa = 4.0 * params.traction.lug_bearing_pa;
     Params sharp = params;

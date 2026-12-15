@@ -13,8 +13,9 @@ signal done_requested
 
 const STAGE := Vector2(1280.0, 720.0)
 const BACKGROUND := Color(0.06, 0.07, 0.09, 0.985)
-# The profile's scales: grip (the surface's grip factor) and firmness (the
-# cone index, on a log scale) [kPa], as the pit board's track card.
+# The profile's scales: grip (the track's own, with its clay's cohesion)
+# and firmness (the cone index, on a log scale) [kPa], as the pit board's
+# track card.
 const GRIP_LOW := 0.7
 const GRIP_HIGH := 1.5
 const FIRM_LOW_KPA := 500.0

@@ -7,6 +7,7 @@
 #include "tp/core/run/run.hpp"
 #include "tp/core/sled/sled.hpp"
 #include "tp/core/soil/soil.hpp"
+#include "tp/core/tire/tire.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/units/conversions.hpp"
 #include "tp/data/garage/career_names.hpp"
@@ -661,12 +662,13 @@ godot::String TractorPullEvent::start_event() {
 // A track as the pit board and its track screen show it: the ground as
 // prepared at the start line and along it to the full-pull line
 // (`full_pull_m`), not the hard and weak spots, which only the crew's report
-// tells.
+// tells. Its grip is the track's own (tire::track_grip: the grip factor and
+// the cohesion a tire's bars shear), the same whatever tractor pulls on it.
 godot::Dictionary track_info(const data::Track& track, double full_pull_m) {
     godot::Dictionary ground;
     if (const std::optional<track::Model> model = track::Model::create(track.ground)) {
         const soil::Surface start = model->surface_without_spots(0.0);
-        ground["grip"] = start.grip_factor;
+        ground["grip"] = tire::track_grip(start);
         ground["cone_index_kpa"] = units::pa_to_kpa(start.cone_index_pa);
         godot::Array profile;
         // Every step, and the full-pull line itself (a 110 m line, or one
@@ -682,7 +684,7 @@ godot::Dictionary track_info(const data::Track& track, double full_pull_m) {
             const soil::Surface here = model->surface_without_spots(at_m);
             godot::Dictionary point;
             point["at_m"] = at_m;
-            point["grip"] = here.grip_factor;
+            point["grip"] = tire::track_grip(here);
             point["cone_index_kpa"] = units::pa_to_kpa(here.cone_index_pa);
             point["moisture"] = track::composition_at(track.ground, at_m).moisture;
             profile.push_back(point);

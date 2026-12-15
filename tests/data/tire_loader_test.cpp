@@ -66,6 +66,7 @@ TEST(TireLoader, ShippedFileMatchesTestReference) {
     EXPECT_EQ(loaded.size.section_height_m, reference.size.section_height_m);
     EXPECT_EQ(loaded.size.deflection_m, reference.size.deflection_m);
     EXPECT_EQ(loaded.traction.limit, reference.traction.limit);
+    EXPECT_EQ(loaded.traction.shear_bite, reference.traction.shear_bite);
     EXPECT_EQ(loaded.traction.mobility_rate, reference.traction.mobility_rate);
     EXPECT_EQ(loaded.traction.slip_rate, reference.traction.slip_rate);
     EXPECT_EQ(loaded.wheel_inertia_kg_m2, reference.wheel_inertia_kg_m2);
@@ -137,7 +138,8 @@ TEST(TireLoader, ThePressureIsOptional) {
     EXPECT_EQ(result.value().pressure.reference_bar, 0.0);
 }
 
-// The tread is only for drawing: a farm tire's unless the file names it.
+// The tread is drawn, and sets how much of the track's cohesion the bars
+// shear: a farm tire's unless the file names it.
 TEST(TireLoader, TheTreadIsAFarmTiresUnlessNamed) {
     const auto plain = parse_tire(kValidTire, "test.toml");
     ASSERT_TRUE(plain.ok()) << plain.error().message;
@@ -167,6 +169,29 @@ TEST(TireLoader, ShippedTiresNameTheirTread) {
         ASSERT_TRUE(result.ok()) << result.error().message;
         EXPECT_EQ(result.value().tread, tread) << file;
     }
+}
+
+// The shear bite is the tread's, not a value a file tunes: every tire with
+// the same tread shears the track alike, whatever class it is for. A
+// tire without a reference pressure has no footprint to shear with.
+TEST(TireLoader, TheShearBiteComesFromTheTread) {
+    for (const char* file : {"pulling_rear.toml", "sport_rear.toml", "sport_4500_rear.toml",
+                             "supersport_farm_rear.toml", "supersport_puller_rear.toml",
+                             "pro_stock_radial_rear.toml"}) {
+        const auto result = load_tire(std::string{TP_DATA_DIR} + "/tires/" + file);
+        ASSERT_TRUE(result.ok()) << result.error().message;
+        EXPECT_EQ(result.value().traction.shear_bite, tire::tread_shear_bite(result.value().tread))
+            << file;
+    }
+    const auto tuned =
+        parse_tire(with("slip_rate = 12.0", "slip_rate = 12.0\nshear_bite = 0.9"), "test.toml");
+    ASSERT_TRUE(tuned.ok()) << tuned.error().message;
+    EXPECT_EQ(tuned.value().traction.shear_bite, tire::tread_shear_bite(tire::Tread::kFarm));
+    std::string unpressured{kValidTire};
+    unpressured.erase(unpressured.find("[tire.pressure]"));
+    const auto without = parse_tire(unpressured, "test.toml");
+    ASSERT_TRUE(without.ok()) << without.error().message;
+    EXPECT_EQ(without.value().traction.shear_bite, 0.0);
 }
 
 TEST(TireLoader, RejectsNonsenseValues) {

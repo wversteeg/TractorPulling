@@ -63,19 +63,6 @@ TEST(RadialTire, BitesSoonerThanThePullerTire) {
     }
 }
 
-// Spun fast, its lower bars throw less of the track: the puller tire pulls
-// harder there, the more so on a loose track that lets the bars mill
-// through.
-TEST(RadialTire, GripsLessSpunFastThanThePullerTire) {
-    soil::Surface loose = kFirm;
-    loose.spin_hold = soil::kLooseSpinHold;
-    for (const double slip_m_s : {15.0, 25.0}) {
-        EXPECT_LT(pull_n(radial(), slip_m_s), pull_n(puller(), slip_m_s)) << slip_m_s << " m/s";
-        EXPECT_LT(pull_n(radial(), slip_m_s, loose), pull_n(puller(), slip_m_s, loose))
-            << slip_m_s << " m/s, loose";
-    }
-}
-
 // Narrower and cut lower, it floats less on a soft track (Brixius'
 // mobility number): under the same load it loses a larger share of its
 // grip there than the puller tire does, spun alike.

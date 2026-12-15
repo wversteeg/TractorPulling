@@ -323,33 +323,30 @@ std::vector<std::string> rounds_on_their_own_tracks(const SportSetup& sport) {
 // Rules of thumb for the weights, on a sled heavy enough that the tractor
 // stops short of the line, where a setting shows. The grippier the track,
 // the further forward the weights: on the grippy tracks (the firm loam, the
-// moist heavy clay) the tires hold and the chain, low on the sled, pulls the
-// nose up; on the loose sandy clay the grip runs out before the front can
-// rise and the rear tires need every kilo. The clay-sand and the wet start
-// (wet only at the start) lie in between: enough weight back to get the
-// sled going, not so much that the grippy rest of the track lifts the nose.
-// The dry hard clay is hard, but too hard for the cut lugs to sink into
-// (tire::lug_grip): they ride on its crust, and it wants the weights back
-// like a loose track, behind the firm loam. And on every track the setup
-// matters: the worst place costs metres against the best.
+// dry hard clay, the moist heavy clay) the tires hold and the chain, low on
+// the sled, pulls the nose up; on the loose sandy clay the grip runs out
+// before the front can rise and the rear tires need every kilo. The
+// clay-sand and the wet start (wet only at the start) lie in between
+// (no further forward than the grippy tracks want them): enough weight back
+// to get the sled going, not so much that the grippy rest of the track
+// lifts the nose. And on every track the setup matters:
+// the worst place costs metres against the best.
 TEST(TrackSetup, TheGrippierTheTrackTheFurtherForwardTheWeights) {
     const SportSetup sport;
     const WeightsCurve loose{sport, "Sandy clay"};
-    const WeightsCurve grippiest{sport, "Firm loam"};
-    for (const char* track : {"Firm loam", "Rainy day, covered heavy clay"}) {
+    double grippiest_wants = 0.0;
+    for (const char* track :
+         {"Firm loam", "Summer, dry hard clay", "Rainy day, covered heavy clay"}) {
         const WeightsCurve grippy{sport, track};
         EXPECT_GE(grippy.wants_weights_at(), loose.wants_weights_at() + kQuarter)
             << track << ": " << grippy.text() << "\nSandy clay: " << loose.text();
+        grippiest_wants = std::max(grippiest_wants, grippy.wants_weights_at());
     }
-    const WeightsCurve crust{sport, "Summer, dry hard clay"};
-    EXPECT_LE(crust.wants_weights_at() + kQuarter, grippiest.wants_weights_at())
-        << "dry hard clay: " << crust.text() << "\nFirm loam: " << grippiest.text();
     for (const char* track : {"Clay-sand", "Spring opener, watered start"}) {
         const WeightsCurve between{sport, track};
         EXPECT_GT(between.wants_weights_at(), loose.wants_weights_at())
             << track << ": " << between.text() << "\nSandy clay: " << loose.text();
-        EXPECT_LT(between.wants_weights_at(), grippiest.wants_weights_at())
-            << track << ": " << between.text() << "\nFirm loam: " << grippiest.text();
+        EXPECT_LE(between.wants_weights_at(), grippiest_wants) << track << ": " << between.text();
     }
     for (const std::string& track : rounds_on_their_own_tracks(sport)) {
         const WeightsCurve curve{sport, track};
@@ -362,7 +359,7 @@ TEST(TrackSetup, TheGrippierTheTrackTheFurtherForwardTheWeights) {
 // tires that grip less (a lower traction limit) want them clearly further
 // back than the built puller tires.
 TEST(TrackSetup, LessGrippyTiresWantTheWeightsFurtherBack) {
-    constexpr double kLessGrip = 1.1;
+    constexpr double kLessGrip = 0.59;
     const char* firm = "Firm loam";
     const SportSetup grippy;
     const SportSetup less{"sport_4500_top.toml", kLessGrip};
@@ -421,8 +418,8 @@ TEST(TrackSetup, SoftTiresPayOnTheHeavyClay) {
 // The lowest hitch hole takes most of the sled's pull off the rear tires:
 // at every level of the class, with the weights well forward (as the chain,
 // low on the sled, pulls the nose up), the top hole pulls clearly further
-// on the clay-sand, the sandy clay, the wet start and the dry hard clay.
-// On the grippiest tracks, the firm loam and the moist heavy clay, the
+// on the clay-sand, the sandy clay and the wet start.
+// On the grippiest tracks, the dry hard clay, the firm loam and the moist heavy clay, the
 // tires have grip to spare and the chain lifts the nose: a hole or two
 // below the top may pull further, and the lowest may gain up to about
 // six metres (moist clay binds and keeps its grip spun fast), so the hitch matters little there
@@ -437,7 +434,7 @@ TEST(TrackSetup, TheLowestHitchHoleCostsButOnTheGrippiestTracks) {
     constexpr double kAtMostShorter_m = 6.0;
     // The grippiest tracks, by their ground: a renamed round is still one.
     std::vector<soil::Composition> grippiest;
-    for (const char* file : {"firm_loam.toml", "covered_heavy_clay.toml"}) {
+    for (const char* file : {"dry_hard_clay.toml", "firm_loam.toml", "covered_heavy_clay.toml"}) {
         const auto track = data::load_track(std::filesystem::path{TP_DATA_DIR} / "tracks" / file);
         ASSERT_TRUE(track.ok()) << track.error().message;
         grippiest.push_back(track.value().ground.soil);

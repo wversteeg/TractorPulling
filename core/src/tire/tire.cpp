@@ -20,6 +20,20 @@ constexpr double kDeflectionWeight = 5.0;
 constexpr double kAspectWeight = 3.0;
 constexpr double kSlipSinkage = 0.5;
 constexpr double kTireLosses = 0.04;
+constexpr double kPaPerBar = 1.0e5;
+
+// The share of the track's cohesion each tread's bars shear
+// (tread_shear_bite): the blunt farm lugs the least, the sharper the more;
+// the cut radial's bars on its long, flat footprint the most.
+constexpr double kFarmShearBite = 0.3;
+constexpr double kCutShearBite = 0.5;
+constexpr double kPullerShearBite = 0.55;
+constexpr double kRadialShearBite = 0.6;
+
+// The reference footprint for showing a track's grip (track_grip): a
+// pulling tire's patch for each newton of its load, about 0.25 m² under
+// 20 kN [m²/N]; on its cut tread.
+constexpr double kReferenceFootprint_m2_per_n = 1.25e-5;
 
 double reference_speed(const Params& params, double wheel_m_s, double ground_m_s) noexcept {
     return std::max({std::abs(wheel_m_s), std::abs(ground_m_s), params.min_reference_speed_m_s});
@@ -151,6 +165,10 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (curve.lug_bearing_pa < 0.0 || curve.unsunk_lug_grip <= 0.0 || curve.unsunk_lug_grip > 1.0) {
         return ParamError::kLugGripOutOfRange;
     }
+    if (!std::isfinite(curve.shear_bite) || curve.shear_bite < 0.0 || curve.shear_bite > 1.0 ||
+        (curve.shear_bite > 0.0 && !(params.pressure.reference_bar > 0.0))) {
+        return ParamError::kShearBiteOutOfRange;
+    }
     if (params.digging.rate < 0.0 || params.digging.escape_speed_m_s <= 0.0) {
         return ParamError::kDiggingOutOfRange;
     }
@@ -181,6 +199,7 @@ Params at_pressure(const Params& params, double pressure_bar) noexcept {
         return params;
     }
     Params out = params;
+    out.inflation_bar = bar;
     const double deflection_m = params.size.deflection_m * pressure.reference_bar / bar;
     out.size.deflection_m = deflection_m;
     // Only a softer carcass squirms: harder than the reference, the lugs
@@ -350,9 +369,9 @@ double thrown_soil_m3_s(const Size& size, const Footing& footing, double load_n,
     return size.section_width_m * sinkage_m * std::abs(wheel_surface_speed_m_s);
 }
 
-double throw_force_n(double thrown_soil_m3_s, double slip_speed_m_s) noexcept {
-    return kThrownShare * soil::kLooseDensity_kg_m3 * std::max(thrown_soil_m3_s, 0.0) *
-           slip_speed_m_s;
+double throw_force_n(double thrown_soil_m3_s, double slip_speed_m_s,
+                     double loose_density_kg_m3) noexcept {
+    return kThrownShare * loose_density_kg_m3 * std::max(thrown_soil_m3_s, 0.0) * slip_speed_m_s;
 }
 
 double towed_rolling_resistance(const Size& size, double load_n,
@@ -408,27 +427,74 @@ double dig_resistance(const Size& size, double depth_m) noexcept {
     return std::min(slope, kMaxDigSlope);
 }
 
+double footprint_m2(const Params& params, double load_n) noexcept {
+    const Size& size = params.size;
+    const double reference_bar = params.pressure.reference_bar;
+    // At its reference pressure: a carcass let down softer lays a longer
+    // patch, but its lugs fold and squirm in it rather than cut (at_pressure),
+    // and a harder one still cuts its bars in as deep.
+    const double deflection_m = params.inflation_bar > 0.0 && reference_bar > 0.0
+                                    ? size.deflection_m * params.inflation_bar / reference_bar
+                                    : size.deflection_m;
+    const double patch_m2 =
+        size.section_width_m * 2.0 * std::sqrt(2.0 * size.radius_m * deflection_m);
+    if (!(reference_bar > 0.0)) {
+        return patch_m2;
+    }
+    return std::min(patch_m2, std::max(load_n, 0.0) / (reference_bar * kPaPerBar));
+}
+
+double tread_shear_bite(Tread tread) noexcept {
+    switch (tread) {
+        case Tread::kFarm:
+            return kFarmShearBite;
+        case Tread::kCut:
+            return kCutShearBite;
+        case Tread::kPuller:
+            return kPullerShearBite;
+        case Tread::kRadial:
+            return kRadialShearBite;
+    }
+    return 0.0;
+}
+
+double shear_n(const Params& params, double load_n, const soil::Surface& surface) noexcept {
+    return params.traction.shear_bite * surface.cohesion_pa * footprint_m2(params, load_n);
+}
+
+double track_grip(const soil::Surface& surface) noexcept {
+    return surface.grip_factor *
+           (1.0 + kCutShearBite * surface.cohesion_pa * kReferenceFootprint_m2_per_n);
+}
+
 double full_bite(const Params& params, double load_n, const soil::Surface& surface) noexcept {
     const TractionCurve& curve = params.traction;
-    return surface.grip_factor * curve.limit * load_factor(curve, load_n) *
-           lug_grip(curve, surface.cone_index_pa) *
-           (1.0 - math::exp(-curve.mobility_rate * mobility_number(params.size, load_n, surface)));
+    const double friction =
+        curve.limit * load_factor(curve, load_n) * lug_grip(curve, surface.cone_index_pa) *
+        (1.0 - math::exp(-curve.mobility_rate * mobility_number(params.size, load_n, surface)));
+    // The bars shear the soil's cohesion over the footprint: a pull that
+    // does not grow with load, so per unit of load it is largest on a
+    // light tire with a long, soft footprint.
+    return surface.grip_factor * (friction + shear_n(params, load_n, surface) / load_n);
 }
 
 SideGrip side_grip(const Size& size, const Cornering& cornering, double load_n,
-                   const soil::Surface& surface) noexcept {
+                   const soil::Surface& surface, double shear_n) noexcept {
     return side_grip(cornering, Footing{.mobility_number = mobility_number(size, load_n, surface)},
-                     load_n, surface);
+                     load_n, surface, shear_n);
 }
 
 SideGrip side_grip(const Cornering& cornering, const Footing& footing, double load_n,
-                   const soil::Surface& surface) noexcept {
+                   const soil::Surface& surface, double shear_n) noexcept {
     if (load_n <= 0.0) {
         return {};
     }
-    const double grip_n = surface.grip_factor *
-                          (1.0 - math::exp(-cornering.mobility_rate * footing.mobility_number)) *
-                          load_n;
+    // The cohesion the bars shear holds the patch sideways too, without
+    // growing with the load.
+    const double grip_n =
+        surface.grip_factor *
+        ((1.0 - math::exp(-cornering.mobility_rate * footing.mobility_number)) * load_n +
+         std::max(shear_n, 0.0));
     return {
         .stiffness_n_per_m = cornering.stiffness_per_rad * grip_n / cornering.relaxation_length_m,
         .limit_n = cornering.limit * grip_n};
