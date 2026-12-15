@@ -60,8 +60,11 @@ for the big features; they are repeated at the end for completeness.
   than a rear tire: turning slowly on a cohesive track the tractor now
   steers about as much as its wheels point, or a little more (the rear
   holds better than the front), where it understeered a little before
-  (`VehicleSteering.TurnsAtTheGeometricRateWhenSlow`, within 5 %). A farm tire's blunt lugs ride on a hard, dry clay
-  (`lug_bearing_mpa`), so it gains less there than a cut or puller tire.
+  (`VehicleSteering.TurnsAtTheGeometricRateWhenSlow`, within 5 %). A farm
+  tire's blunt lugs ride on a hard, dry clay (`lug_bearing_mpa`), so the
+  stock farm tire grips less there than on the softer clays and the
+  clay-sand; a cut tire grips about as much there as on the firm loam, a
+  puller tire far more.
 - **No tractor-track coupling by design (next).** The tracks' grip is the
   track's own (`tire::track_grip`), but the tires' friction limits, the
   garages' `rear_traction` levels and the events' `traction_limit` ranges
