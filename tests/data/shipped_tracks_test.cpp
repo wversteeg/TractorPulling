@@ -158,11 +158,13 @@ double bite_on(const char* tire_file, double load_n, const char* track_file) {
 }
 
 // The sharp treads shear the dry hard clay's cohesion and grip the most
-// there, as the screens show; a hand cut tire (the Sport classes', the
-// Supersport's regrooved farm tire) about as much as on the firm
-// loam (within 6 %). A stock farm tire's blunt lugs ride on its
-// crust (P-30): it grips less there than on the clay-sand, which the
-// track's setup tip tells the player.
+// there, as the screens show. A tire whose lugs sink into it grips about
+// as much there as on the firm loam (within 6 %): the Sport classes' cut
+// tires, and the Supersport's regrooved farm tire, which shears as little
+// as a farm tread but whose sharpened lugs sink like a cut tire's. A
+// stock farm tire's blunt lugs ride on its crust (P-30): it grips less
+// there than on the clay-sand, which the track's setup tip tells the
+// player.
 TEST(ShippedTracks, SharpTreadsGripMostOnTheDryHardClayFarmLugsLess) {
     struct Rear {
         const char* file;
