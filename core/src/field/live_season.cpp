@@ -145,7 +145,7 @@ bool LiveSeason::start_with(const Venue& venue, const Field& competitors) noexce
         with_guests(competitors, guest_pool_,
                     std::span{chosen.data(), static_cast<std::size_t>(guests_.per_event)});
     const std::uint64_t seed = event_seed(seed_, started_);
-    const auto order = event::running_order(field.count, seed);
+    const auto order = event::running_order(field.count, seed, guests_.per_event);
     event_ = LiveEvent::create(rules_, venue, field, variation_, pull_to_pull_,
                                std::span{order.data(), static_cast<std::size_t>(field.count)},
                                kPlayer, seed + 1, guests_.per_event, wear_);

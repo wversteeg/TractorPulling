@@ -1040,7 +1040,7 @@ int run_season(const tp::data::SeasonDefinition& definition, std::uint64_t seed)
             tp::field::guests_at(seed, number, guests);
         const tp::field::Field today = tp::field::with_guests(
             *field, *pool, std::span{chosen.data(), static_cast<std::size_t>(guests.per_event)});
-        const auto order = tp::event::running_order(today.count, event_seed);
+        const auto order = tp::event::running_order(today.count, event_seed, guests.per_event);
         const tp::field::Venue venue = tp::data::venue(base.sled, round.track);
         const auto played = tp::field::play_event(
             base.rules, venue, today, base.variation, base.pull_to_pull,
