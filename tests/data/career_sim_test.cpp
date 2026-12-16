@@ -49,7 +49,10 @@ void expect_first_season_climbs(const char* file, std::int64_t money_eur) {
         garage::Career career = garage::new_career(d.garage.catalogue);
         career.money_eur = money_eur;
         const auto seasons = simulate_level(d, career, 1, seed);
-        ASSERT_TRUE(seasons.has_value());
+        if (!seasons || seasons->empty()) {
+            ADD_FAILURE() << file << ": the season was refused";
+            return;
+        }
         const SimSeason& s = seasons->front();
         ASSERT_GE(s.events, kOffTheBottomBy);
         int last = 0;
