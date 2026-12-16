@@ -199,7 +199,8 @@ bool LiveSeason::set_wear(std::span<const double> wear, std::span<const double> 
 }
 
 bool LiveSeason::score_event(std::span<const std::int64_t> prize_by_place,
-                             const garage::Catalogue& catalogue, garage::Career& career) noexcept {
+                             const garage::Catalogue& catalogue, garage::Career& career,
+                             std::span<const std::int64_t> season_prize_by_place) noexcept {
     const std::optional<event::Standing> standing = player_standing();
     const int breakages = player_breakages();
     if (!score_event()) {
@@ -207,6 +208,11 @@ bool LiveSeason::score_event(std::span<const std::int64_t> prize_by_place,
     }
     if (standing) {
         career.money_eur += garage::prize_eur(prize_by_place, *standing);
+    }
+    // Scoring the last event ends the season, once: it pays the championship.
+    if (over()) {
+        career.money_eur +=
+            garage::season_prize_eur(season_prize_by_place, player_championship_place());
     }
     garage::after_event(career, catalogue, wear_.at(static_cast<std::size_t>(kPlayer)), breakages);
     // The rivals' teams maintain their engines before the next event; the
@@ -221,6 +227,13 @@ bool LiveSeason::score_event(std::span<const std::int64_t> prize_by_place,
         }
     }
     return true;
+}
+
+int LiveSeason::player_championship_place() noexcept {
+    const auto standings = championship_.standings();
+    const auto line = std::ranges::find_if(
+        standings, [](const season::Standing& s) { return s.puller == kPlayer; });
+    return line != standings.end() && events_scored() > 0 ? line->place : 0;
 }
 
 int LiveSeason::player_breakages() const noexcept {

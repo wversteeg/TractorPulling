@@ -395,5 +395,14 @@ TEST(Garage, PaysByPlace) {
     EXPECT_EQ(prize_eur(prizes, {.puller = 0, .place = 0}), 0);
 }
 
+TEST(Garage, PaysTheSeasonByChampionshipPlace) {
+    const std::array<std::int64_t, 3> prizes = {2100, 1500, 350};
+    EXPECT_EQ(season_prize_eur(prizes, 1), 2100);
+    EXPECT_EQ(season_prize_eur(prizes, 3), 350);
+    EXPECT_EQ(season_prize_eur(prizes, 4), 0) << "past the list";
+    EXPECT_EQ(season_prize_eur(prizes, 0), 0) << "no place yet";
+    EXPECT_EQ(season_prize_eur({}, 1), 0) << "no season prize";
+}
+
 }  // namespace
 }  // namespace tp::garage

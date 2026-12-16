@@ -489,6 +489,11 @@ func _play() -> void:
 	_expect(two_rounds[2] == "96.00 m, pull-off 1: 120.00 m, pull-off 2: 98.50 m",
 			"both pull-offs in the standings: %s" % two_rounds[2])
 	_expect(two_rounds[3] == "20 points", "the place's points in the results: %s" % two_rounds[3])
+	_expect(EventTexts.season_prize(2250, 1).ends_with(" for the title.")
+			and EventTexts.season_prize(1060, 8).ends_with(" for your 8th place.")
+			and EventTexts.season_prize(0, 3) == "",
+			"the season prize's words: %s, %s" % [EventTexts.season_prize(2250, 1),
+			EventTexts.season_prize(1060, 8)])
 	_expect(EventTexts.ordinal(1) == "1st" and EventTexts.ordinal(2) == "2nd"
 			and EventTexts.ordinal(12) == "12th" and EventTexts.ordinal(23) == "23rd",
 			"places in words")
@@ -802,6 +807,8 @@ func _play() -> void:
 	_expect(board.first_button.text == "Next event", "on to the next event")
 	_expect(int(event.get_garage()["money_eur"]) == 100 + prize and event.get_garage()["can_buy"],
 			"the prize paid: %s" % event.get_garage())
+	_expect(event.get_season_prize() == 0 and not board.status().contains("season pays"),
+			"no season prize before the season is over: %d" % event.get_season_prize())
 	await _shot("6_season_top")
 
 	# Next: the start screen with the season's second event.

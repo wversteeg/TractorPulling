@@ -81,6 +81,7 @@ package "tp::godot_binding" {
     +score_event() : bool
     +get_season_standings() : Array
     +get_event_prize() : int
+    +get_season_prize() : int
     +get_garage() : Dictionary
     +get_upgrade_dyno(index) : Dictionary
     +get_choice_dynos(choice) : Array

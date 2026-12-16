@@ -35,8 +35,8 @@ constexpr double kLateAveragePlace = 11.0;
 // One season is noisy (a track read wrong), so the average is over a few.
 constexpr std::array<std::uint64_t, 3> kSeeds{0, 1, 2};
 // What the shipped career brings into each class (tp_pull career).
-constexpr std::int64_t kIntoSport25_eur = 830;
-constexpr std::int64_t kIntoSport45_eur = 15150;
+constexpr std::int64_t kIntoSport25_eur = 0;
+constexpr std::int64_t kIntoSport45_eur = 0;
 
 // A class's first season as the career simulation's player pulls it, from
 // a new tractor and the money a career brings up from the class below

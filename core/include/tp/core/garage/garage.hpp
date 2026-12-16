@@ -487,4 +487,9 @@ std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear
 [[nodiscard]] std::int64_t prize_eur(std::span<const std::int64_t> by_place,
                                      const event::Standing& standing) noexcept;
 
+/// What a season pays for finishing `place` in its championship (1 the
+/// champion): `by_place[place - 1]` [EUR], nothing past the list.
+[[nodiscard]] std::int64_t season_prize_eur(std::span<const std::int64_t> by_place,
+                                            int place) noexcept;
+
 }  // namespace tp::garage

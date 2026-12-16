@@ -12,7 +12,7 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # (garages/pro_stock.toml: about € 295,000 for the engine's build, the
 # turbo, the radials' grip, the pulling final drive, the intercooler, the
 # engine's settings and map, the free weight and the hitch). The dealer
-# takes most of what a career brings up from the Supersport 4.5 t
+# takes all of what a career brings up from the Supersport 4.5 t
 # (garages/pro_stock.toml).
 # The career simulation's results per season are in docs/career.md
 # (careers/tractor_path.toml, tp_pull career).
@@ -22,6 +22,11 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # The engine wears: each place pays € 600 more for its maintenance between
 # events, at least the oil and filters (garages/pro_stock.toml).
 prize_money_eur = [11230, 10740, 10250, 9800, 9340, 8890, 8400, 7910, 7460, 7000, 6550, 6090, 5620, 5120]
+# What the season pays at its end for each place in the championship
+# [EUR], every place, on top of the events' prizes: about one and a half
+# event wins for the champion down to a quarter of a win for 12th, the game's last
+# (the tools' bigger field: the same past it).
+season_prize_eur = [16840, 15570, 14290, 13020, 11740, 10460, 9190, 7910, 6640, 5360, 4080, 2810, 2810, 2810, 2810]
 garage = "../garages/pro_stock.toml"   # one tractor for the class's levels
 
 [[season.events]]

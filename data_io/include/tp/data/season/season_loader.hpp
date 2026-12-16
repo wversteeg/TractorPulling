@@ -45,6 +45,9 @@ struct SeasonDefinition {
     season::Points points;
     /// What each event pays by place, 1st first [EUR]; garage::prize_eur.
     std::vector<std::int64_t> prize_money_eur;
+    /// What the season pays at its end by championship place, 1st first
+    /// [EUR]; garage::season_prize_eur. Empty: no season prize.
+    std::vector<std::int64_t> season_prize_eur;
     /// Checked against the event's tractor and class (garage::validate).
     GarageDefinition garage;
     std::vector<SeasonRound> rounds;

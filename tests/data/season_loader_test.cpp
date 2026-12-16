@@ -68,6 +68,8 @@ TEST(SeasonLoader, LoadsTheShippedSeason) {
     EXPECT_EQ(season.rounds.front().name, "Spring opener, watered start");
     ASSERT_EQ(season.prize_money_eur.size(), 10U);
     EXPECT_EQ(season.prize_money_eur.front(), 1500);
+    ASSERT_EQ(season.season_prize_eur.size(), 15U);
+    EXPECT_EQ(season.season_prize_eur.front(), 2250);
     EXPECT_EQ(season.garage.catalogue.count, 6U);
     EXPECT_EQ(season.garage.texts.size(), 6U);
     EXPECT_EQ(season.garage.texts.front().name, "Injection pump");
@@ -135,6 +137,19 @@ TEST(SeasonLoader, ReadsEachEventsSizeAndTime) {
     EXPECT_EQ(name_of(TimeOfDay::kSunset), "sunset");
 }
 
+// A season without a season prize pays only its events.
+TEST(SeasonLoader, TheSeasonPrizeIsOptional) {
+    const auto result = parse_season(kTwoEvents, "season.toml", kSeasons);
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    EXPECT_TRUE(result.value().season_prize_eur.empty());
+    const auto with_prize = parse_season(
+        with("prize_money_eur = [700, 500, 400]\n",
+             "prize_money_eur = [700, 500, 400]\nseason_prize_eur = [2100, 1500, 350]\n"),
+        "season.toml", kSeasons);
+    ASSERT_TRUE(with_prize.ok()) << with_prize.error().message;
+    EXPECT_EQ(with_prize.value().season_prize_eur, (std::vector<std::int64_t>{2100, 1500, 350}));
+}
+
 TEST(SeasonLoader, RejectsNonsense) {
     EXPECT_NE(error_of(with("points = [20, 17", "points = [17, 20"))
                   .find("season.points: must be >= 0, never more for a lower place"),
@@ -152,6 +167,15 @@ TEST(SeasonLoader, RejectsNonsense) {
     for (const char* prizes : {"[700, 800, 400]", "[700, 500.5, 400]", "[700, 500, -1]"}) {
         EXPECT_NE(error_of(with("[700, 500, 400]", prizes)).find("season.prize_money_eur"),
                   std::string::npos)
+            << prizes;
+    }
+    for (const char* prizes : {"[700, 800]", "[700.5]", "[-1]", "\"many\""}) {
+        EXPECT_NE(
+            error_of(with("prize_money_eur = [700, 500, 400]\n",
+                          std::string{"prize_money_eur = [700, 500, 400]\nseason_prize_eur = "} +
+                              prizes + "\n"))
+                .find("season.season_prize_eur"),
+            std::string::npos)
             << prizes;
     }
     EXPECT_NE(error_of(with("garage = \"../garages/ntto_standard_3500.toml\"\n", ""))

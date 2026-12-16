@@ -142,6 +142,42 @@ TEST(LiveSeason, PlaysTheEventsInTurn) {
     EXPECT_EQ(season->standings().size(), static_cast<std::size_t>(kPullers));
 }
 
+// The season's last event, once scored, also pays the player's place in
+// the championship, once; the events before it pay only their own prizes.
+TEST(LiveSeason, PaysTheSeasonPrizeOnceTheLastEventIsScored) {
+    const data::SeasonDefinition d = club_season();
+    ASSERT_FALSE(d.season_prize_eur.empty());
+    const std::unique_ptr<LiveSeason> season = start(d);
+    garage::Career career{.money_eur = 0, .levels = {}};
+    std::int64_t events_paid_eur = 0;
+    EXPECT_EQ(season->player_championship_place(), 0) << "before the first event";
+    for (int i = 0; i < kEvents; ++i) {
+        const data::SeasonRound& round = d.rounds.at(static_cast<std::size_t>(i));
+        ASSERT_TRUE(season->start_event(data::venue(d.event.sled, round.track)));
+        LiveEvent* event = season->event();
+        ASSERT_NE(event, nullptr);
+        play_out(*event);
+        const std::optional<event::Standing> standing = season->player_standing();
+        ASSERT_TRUE(standing.has_value());
+        events_paid_eur +=
+            garage::prize_eur(d.prize_money_eur, standing.value_or(event::Standing{}));
+        ASSERT_TRUE(
+            season->score_event(d.prize_money_eur, d.garage.catalogue, career, d.season_prize_eur));
+        if (!season->over()) {
+            EXPECT_EQ(career.money_eur, events_paid_eur) << "no season prize before its end";
+        }
+    }
+    ASSERT_TRUE(season->over());
+    const int place = season->player_championship_place();
+    ASSERT_GE(place, 1);
+    const std::int64_t season_paid_eur = garage::season_prize_eur(d.season_prize_eur, place);
+    EXPECT_GT(season_paid_eur, 0) << "every place pays";
+    EXPECT_EQ(career.money_eur, events_paid_eur + season_paid_eur);
+    EXPECT_FALSE(
+        season->score_event(d.prize_money_eur, d.garage.catalogue, career, d.season_prize_eur));
+    EXPECT_EQ(career.money_eur, events_paid_eur + season_paid_eur) << "paid once";
+}
+
 // The prize for the player's place is paid as the event is scored, once;
 // the garage is open until the player's first pull of an event, and again
 // once it is over.

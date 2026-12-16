@@ -90,6 +90,15 @@ static func standing_row(line: Dictionary) -> PackedStringArray:
 
 
 # "1st", "2nd", "3rd", "11th", "22nd".
+# What the season paid for the championship `place` (1 the title): " The
+# season pays you € … for …", or "" when it paid nothing.
+static func season_prize(prize_eur: int, place: int) -> String:
+	if prize_eur <= 0:
+		return ""
+	return " The season pays you %s for %s." % [GarageScreen.euros(prize_eur),
+			"your %s place" % ordinal(place) if place > 1 else "the title"]
+
+
 static func ordinal(n: int) -> String:
 	var suffix := "th"
 	if n % 100 < 11 or n % 100 > 13:

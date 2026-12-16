@@ -100,6 +100,9 @@ Result<SeasonDefinition> read_season(const toml::table& root, std::string_view s
     const std::int64_t seed = reader.integer("season.seed");
     const std::vector<double> table = reader.numbers("season.points");
     const std::vector<double> prizes = reader.numbers("season.prize_money_eur");
+    const std::vector<double> season_prizes = reader.has("season.season_prize_eur")
+                                                  ? reader.numbers("season.season_prize_eur")
+                                                  : std::vector<double>{};
     const std::string garage_path = reader.text("season.garage");
     if (const std::optional<LoadError>& error = reader.error()) {
         return *error;
@@ -134,6 +137,11 @@ Result<SeasonDefinition> read_season(const toml::table& root, std::string_view s
         return detail::make_error(source, "season.prize_money_eur",
                                   "must be whole euros, >= 0, never more for a lower place");
     }
+    const std::optional<std::vector<std::int64_t>> season_prize_eur = whole_euros(season_prizes);
+    if (!season_prize_eur) {
+        return detail::make_error(source, "season.season_prize_eur",
+                                  "must be whole euros, >= 0, never more for a lower place");
+    }
 
     const toml::array* events = root.at_path("season.events").as_array();
     if (events == nullptr || events->empty() ||
@@ -165,6 +173,7 @@ Result<SeasonDefinition> read_season(const toml::table& root, std::string_view s
     SeasonDefinition definition{.event = event.value(),
                                 .points = points,
                                 .prize_money_eur = *prize_money_eur,
+                                .season_prize_eur = *season_prize_eur,
                                 .garage = std::move(garage).value(),
                                 .rounds = {},
                                 .seed = static_cast<std::uint64_t>(seed),

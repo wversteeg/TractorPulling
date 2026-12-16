@@ -180,14 +180,19 @@ public:
     void decide(bool keep);
 
     /// Scores the finished event in the championship and pays the player
-    /// their prize (get_event_prize()); false if it is not finished or
-    /// already scored. The last event of a season in the career's class
+    /// their prize (get_event_prize()), and after the season's last event
+    /// their place in the championship (get_season_prize()); false if it
+    /// is not finished or already scored. The last event of a season in the career's class
     /// counts the season (career::finish_season): a title opens the class
     /// above.
     bool score_event();
     /// What the event being pulled pays the player for their place so far
     /// [EUR] (garage::prize_eur); 0 before an event.
     [[nodiscard]] std::int64_t get_event_prize() const;
+    /// What the season paid the player for their place in the championship
+    /// once its last event is scored [EUR] (garage::season_prize_eur); 0
+    /// before the season is over.
+    [[nodiscard]] std::int64_t get_season_prize() const;
 
     /// The garage: {money_eur, can_buy, fully_upgraded, data_logger,
     /// power_hp, upgrades, choices} (`data_logger`: the class's tractors

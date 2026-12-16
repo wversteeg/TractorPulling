@@ -11,7 +11,12 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Every place pays, the last at least half the garage's cheapest upgrade.
 # The engine wears: each place pays € 600 more for its maintenance between
 # events, at least the oil and filters (garages/pro_stock.toml).
-prize_money_eur = [13200, 12300, 11580, 11090, 10590, 10100, 9620, 9130, 8630, 8140, 7660, 7170, 6670, 6180]
+prize_money_eur = [12280, 11440, 10770, 10310, 9850, 9390, 8950, 8490, 8030, 7570, 7120, 6670, 6200, 5750]
+# What the season pays at its end for each place in the championship
+# [EUR], every place, on top of the events' prizes: about one and a half
+# event wins for the champion down to a quarter of a win for 12th, the game's last
+# (the tools' bigger field: the same past it).
+season_prize_eur = [18420, 17020, 15630, 14230, 12840, 11440, 10050, 8650, 7260, 5860, 4470, 3070, 3070, 3070, 3070]
 garage = "../garages/pro_stock.toml"   # one tractor for the class's levels
 # At top the crew chief says only what they see, no advice on the
 # settings (docs/career.md): the player reads the pulls alone.

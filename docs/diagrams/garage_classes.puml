@@ -124,6 +124,7 @@ package "tp::garage" {
     +counts(const Catalogue&, const Career&, upgrade) : bool
     +advice(const Catalogue&, const Career&) : optional<Advice>
     +prize_eur(span<const int64> by_place, const event::Standing&) : int64
+    +season_prize_eur(span<const int64> by_place, int place) : int64
     +needs_tractor(const Catalogue&, const Career&) : bool
     +model_price_eur(const Catalogue&, model, money_eur) : int64
     +buy_model(Career&, const Catalogue&, model, paint) : optional<BuyError>

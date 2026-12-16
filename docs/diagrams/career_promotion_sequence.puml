@@ -15,7 +15,7 @@ Event -> Event : start_season(the rung's season)
 
 == the season's last event ==
 Game -> Event : score_event()
-Event -> Season : score_event(prizes, career)
+Event -> Season : score_event(prizes, career, season prizes)
 Season --> Event : scored, the season over
 Event -> Career : finish_season(progress, ladder,\nstandings, kPlayer)
 Career --> Event : the rung above opened (a title)

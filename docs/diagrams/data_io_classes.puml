@@ -82,6 +82,7 @@ package "tp::data" {
     +event : EventDefinition
     +points : season::Points
     +prize_money_eur : vector<int64>
+    +season_prize_eur : vector<int64>
     +garage : GarageDefinition
     +rounds : vector<SeasonRound{name, Track, size, time_of_day}>
     +seed : uint64
