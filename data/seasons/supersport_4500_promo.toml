@@ -23,7 +23,7 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # a disqualified pull earns nothing.
 # The engine wears: each place pays € 600 more for its maintenance between
 # events, at least the oil and filters (garages/supersport_4500.toml).
-prize_money_eur = [10980, 10500, 10020, 9600, 9150, 8720, 8250, 7780, 7350, 6900, 6480, 6020, 5580, 5100]
+prize_money_eur = [9830, 9410, 8980, 8600, 8200, 7820, 7390, 6970, 6590, 6180, 5800, 5400, 5000, 4570]
 garage = "../garages/supersport_4500.toml"   # one tractor for the class's levels
 
 [[season.events]]

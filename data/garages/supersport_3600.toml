@@ -49,7 +49,7 @@
 # seasons/supersport_3600_*.toml) share this garage.
 
 [garage]
-start_money_eur = 34000
+start_money_eur = 44000
 # Its tractors come with a data logger, as the Supersport 4.5 t's: the game
 # offers each pull's log after it.
 data_logger = true
@@ -214,31 +214,31 @@ paint_cost_eur = 900
 [[garage.dealer.models]]
 name = "Thunder Eighties"
 style = "ss_square"
-cost_eur = 10000
+cost_eur = 20000
 about = "An eighties tractor's square hood, a black roll cage, one big stack and a weight rack."
 
 [[garage.dealer.models]]
 name = "Thunder Oldtimer"
 style = "ss_round"
-cost_eur = 10000
+cost_eur = 20000
 about = "An older tractor's round hood in a chrome roll cage, a tall chrome stack and a weight box."
 
 [[garage.dealer.models]]
 name = "Thunder Low"
 style = "ss_low"
-cost_eur = 10000
+cost_eur = 20000
 about = "Built low: a low square hood, a low black cage, one big stack and a weight rack."
 
 [[garage.dealer.models]]
 name = "Thunder Modern"
 style = "ss_sloped"
-cost_eur = 10000
+cost_eur = 20000
 about = "A modern tractor's sloping hood and lamp strips, a cage in its colour and a weight box."
 
 [[garage.dealer.models]]
 name = "Thunder High"
 style = "ss_high"
-cost_eur = 10000
+cost_eur = 20000
 about = "A tall square hood in a tall chrome roll cage, wide fenders and a weight box."
 
 # The colours, the same at every dealer: the first comes with the tractor.

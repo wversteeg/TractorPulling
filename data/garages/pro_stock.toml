@@ -34,7 +34,7 @@
 # share this garage.
 
 [garage]
-start_money_eur = 25000   # about what a career brings out of the Supersport 4.5 t
+start_money_eur = 113000   # about what a career brings out of the Supersport 4.5 t
 # Its tractors come with a data logger, as the Supersport 4.5 t's: the
 # game offers each pull's log after it.
 data_logger = true
@@ -192,19 +192,19 @@ paint_cost_eur = 1400
 [[garage.dealer.models]]
 name = "Titan Eighties"
 style = "ps_square"
-cost_eur = 12000
+cost_eur = 100000
 about = "An eighties tractor's square hood, long and low, a black roll cage and one big stack."
 
 [[garage.dealer.models]]
 name = "Titan Low"
 style = "ps_low"
-cost_eur = 12000
+cost_eur = 100000
 about = "Built low: a low, wide square hood, a low chrome cage and one big stack far forward over the hood."
 
 [[garage.dealer.models]]
 name = "Titan Modern"
 style = "ps_curved"
-cost_eur = 12000
+cost_eur = 100000
 about = "A modern tractor's hood, long and low, rounding down to its grille and lamp strip, the stack well forward, a cage in its colour."
 
 # The colours, the same at every dealer: the first comes with the tractor.

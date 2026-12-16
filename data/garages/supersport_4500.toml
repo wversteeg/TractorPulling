@@ -48,7 +48,7 @@
 # seasons/supersport_4500_*.toml) share this garage.
 
 [garage]
-start_money_eur = 44000
+start_money_eur = 120000
 # The class's lesson is reading the pulls (docs/career.md, "Tuning the engine"):
 # its tractors come with a data logger, and the game offers each pull's
 # log after it.
@@ -288,31 +288,31 @@ paint_cost_eur = 1100
 [[garage.dealer.models]]
 name = "Goliath Eighties"
 style = "ss_square"
-cost_eur = 14000
+cost_eur = 90000
 about = "An eighties tractor's square hood, a black roll cage, one big stack and a weight rack."
 
 [[garage.dealer.models]]
 name = "Goliath Oldtimer"
 style = "ss_round"
-cost_eur = 14000
+cost_eur = 90000
 about = "An older tractor's round hood in a chrome roll cage, a tall chrome stack and a weight box."
 
 [[garage.dealer.models]]
 name = "Goliath Low"
 style = "ss_low"
-cost_eur = 14000
+cost_eur = 90000
 about = "Built low: a low square hood, a low black cage, one big stack and a weight rack."
 
 [[garage.dealer.models]]
 name = "Goliath Modern"
 style = "ss_sloped"
-cost_eur = 14000
+cost_eur = 90000
 about = "A modern tractor's sloping hood and lamp strips, a cage in its colour and a weight box."
 
 [[garage.dealer.models]]
 name = "Goliath High"
 style = "ss_high"
-cost_eur = 14000
+cost_eur = 90000
 about = "A tall square hood in a tall chrome roll cage, wide fenders and a weight box."
 
 # The colours, the same at every dealer: the first comes with the tractor.
