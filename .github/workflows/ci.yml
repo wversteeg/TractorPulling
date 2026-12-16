@@ -100,9 +100,12 @@ jobs:
       - name: Test
         run: |
           if [ -n "${{ matrix.balance_shard }}" ]; then
-            ctest --preset ${{ matrix.preset }} -j "$(nproc)" -LE balance
+            # Both, even if the first fails: no other job runs this shard.
+            status=0
+            ctest --preset ${{ matrix.preset }} -j "$(nproc)" -LE balance || status=1
             ctest --preset ${{ matrix.preset }} -j "$(nproc)" -L balance \
-              -I "${{ matrix.balance_shard }},,4"
+              -I "${{ matrix.balance_shard }},,4" || status=1
+            exit "${status}"
           else
             ctest --preset ${{ matrix.preset }} -j "$(nproc)"
           fi
@@ -243,7 +246,7 @@ jobs:
         run: |
           cmake --preset release -DTP_BUILD_TESTS=OFF -DTP_BUILD_BENCHMARKS=OFF
           cmake --build --preset release --target tp_pull
-          ./build/release/tools/tp_pull event data/events/club_pull.toml > build/host_event.txt
+          ./build/release/tools/tp_pull event data/events/club_pull.toml --hash > build/host_event.txt
 
       - name: Enable KVM for the emulator
         if: matrix.abi == 'x86_64'
