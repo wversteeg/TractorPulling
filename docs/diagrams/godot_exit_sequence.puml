@@ -13,9 +13,9 @@ Player -> Controls : exit button (top right)
 Controls -> Pull : exit_requested
 Pull -> Pull : the run stands still (no advance)
 alt an event's pull
-  Pull -> Event : get_withdrawal(run, hooked_on)
-  Event -> Event : leave() on a copy of the LiveEvent
-  Event --> Pull : "dns", "dnf", "dq" or "pull_off"
+  Pull -> Event : get_withdrawal(run, hooked_on, moved_back)
+  Event -> Live : leave_player() on a copy of the LiveEvent
+  Event --> Pull : "dns", "dnf", "dq", "pull_off" or "recorded"
 end
 Pull -> Exit : show_menu(withdrawal; "" in practice)
 alt Settings
@@ -34,12 +34,14 @@ else Exit
   alt practice
     Pull -> Pull : show_start()
   else an event's pull
-    Pull -> Event : withdraw(run, hooked_on)
-    alt the pull has ended
-      Event -> Live : record_player(result, gear)\n(it counts as it ended)
-      Event -> Live : withdraw_player(true)
-    else
-      Event -> Live : withdraw_player(hooked_on, session.so_far())\n(the engine wears as far as it ran)
+    Pull -> Event : withdraw(run, hooked_on, moved_back)
+    Event -> Live : leave_player({ended, gear, moved_back,\nhooked_on, so_far})
+    alt moved back from a pull stopped short
+      Live -> Live : defer_player(), then withdraw_player(true)
+    else the pull has ended
+      Live -> Live : record_player(result, gear)\n(it counts as it ended); withdraw_player(true)\nonly if pulls_ahead() > 0
+    else mid-pull
+      Live -> Live : withdraw_player(hooked_on, so_far)\n(the engine wears as far as it ran)
     end
     Live -> Core : withdraw(player, hooked_on)\n(their pulls dropped; last: DNF,\nor DNS never hooked on; in the\npull-off last in it)
     Live -> Live : logged; settle()

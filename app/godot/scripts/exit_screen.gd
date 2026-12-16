@@ -19,6 +19,7 @@ const WITHDRAWALS := {
 	"dns": "You haven't hooked on yet: a DNS, and no points for this event.",
 	"dnf": "You get a DNF: last place in this event, and the points for it.",
 	"dq": "Your pull went out of bounds and stands: last place, and no points.",
+	"recorded": "Your pull counts as it ended; you have no more pulls at this event.",
 	"pull_off": "You finish behind those still in the pull-off, with the points for that place.",
 }
 # Under the menu: the settings changed mid-pull that wait for the next one.

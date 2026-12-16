@@ -1067,7 +1067,7 @@ func _open_exit() -> void:
 	if autoplay or screen != Screen.PULLING or _choosing:
 		return
 	_paused = true
-	exit_screen.show_menu("" if practice else event.get_withdrawal(run, _hooked_on))
+	exit_screen.show_menu("" if practice else event.get_withdrawal(run, _hooked_on, _moved_back))
 	exit_screen.visible = true
 	controls.visible = false
 	controls.reset_fingers()
@@ -1081,15 +1081,16 @@ func _close_exit() -> void:
 
 
 # Exit: practice back to the start screen; an event's pull leaves the
-# event (a DNS, a DNF, or behind those still in the pull-off; a pull that
-# has ended counts first, out of bounds too), and the board shows the
-# rivals pulling it to its end.
+# event by TractorPullEvent.withdraw (a DNS, a DNF, or behind those still
+# in the pull-off; a pull that has ended counts first, unless the player
+# chose to move back from it), and the board shows the rivals pulling it to
+# its end.
 func _leave() -> void:
 	_close_exit()
 	if practice:
 		show_start()
 		return
-	event.withdraw(run, _hooked_on)
+	event.withdraw(run, _hooked_on, _moved_back)
 	_set_screen(Screen.EVENT)
 
 

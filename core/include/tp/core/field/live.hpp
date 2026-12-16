@@ -108,6 +108,37 @@ public:
     /// once withdrawn.
     bool withdraw_player(bool hooked_on,
                          const std::optional<run::Result>& so_far = std::nullopt) noexcept;
+    /// How the player's pull stood when they chose to leave the event.
+    struct Leaving {
+        /// The pull's result, once it has ended (session::Session::result).
+        std::optional<run::Result> ended;
+        /// The gear it was pulled in, for an ended pull's record.
+        int gear = 0;
+        /// It stopped short of the restart line and the player chose to
+        /// pull again later: the pull is annulled (defer_player()).
+        bool moved_back = false;
+        /// The chain has been on in it.
+        bool hooked_on = false;
+        /// The pull as far as it ran, if it has not ended
+        /// (session::Session::so_far): the engine's wear.
+        std::optional<run::Result> so_far;
+    };
+    enum class Left : std::uint8_t {
+        /// Nothing changed (no pull of the player's due, or already left).
+        kNothing,
+        /// The ended pull was recorded, and nothing was left to give up:
+        /// the player keeps the place it earns.
+        kRecorded,
+        /// The player withdrew (Event::withdraw).
+        kWithdrawn,
+    };
+    /// The player's Exit in their pull (turn() kPlayerPull), as the game
+    /// plays it. A pull annulled by a move back moves back first
+    /// (defer_player()); one that has ended counts as it ended
+    /// (record_player()), and the player withdraws only if pulls are left
+    /// to give up (pulls_ahead(): a re-pull, a decision, the pull-off); one
+    /// left mid-way withdraws, wearing the engine as far as it ran.
+    Left leave_player(const Leaving& leaving) noexcept;
     /// Whether the player has pulled at the event (Event::started): leaving
     /// it now, not hooked on, is no longer a DNS.
     [[nodiscard]] bool player_started() const noexcept { return event_.started(player_); }

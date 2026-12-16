@@ -522,6 +522,26 @@ bool LiveEvent::withdraw_player(bool hooked_on, const std::optional<run::Result>
     return true;
 }
 
+LiveEvent::Left LiveEvent::leave_player(const Leaving& leaving) noexcept {
+    if (turn() != Turn::kPlayerPull) {
+        return Left::kNothing;
+    }
+    if (leaving.moved_back && defer_player() > 0) {
+        // The pull is annulled; its puller had the chain on.
+        return withdraw_player(true) ? Left::kWithdrawn : Left::kNothing;
+    }
+    if (leaving.ended) {
+        record_player(*leaving.ended, leaving.gear);
+        if (pulls_ahead(player_) == 0 || !withdraw_player(true)) {
+            return Left::kRecorded;
+        }
+        return Left::kWithdrawn;
+    }
+    return withdraw_player(leaving.hooked_on, leaving.hooked_on ? leaving.so_far : std::nullopt)
+               ? Left::kWithdrawn
+               : Left::kNothing;
+}
+
 void LiveEvent::decide_player(bool keep) noexcept {
     if (turn() != Turn::kPlayerDecision) {
         return;
