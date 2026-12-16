@@ -748,14 +748,16 @@ are in the tool's output):
 | Class | Promo | Top |
 |---|---|---|
 | Standard 3.5 t (one level) | 9, 4, 1 | |
-| Sport 2.5 t | 10, 2 | 8, 1, 1 |
-| Sport 4.5 t | 10, 2 | 11, 4, 1 |
-| Supersport 3.6 t | 8, 3 | 7, 2, 1 |
-| Supersport 4.5 t | 6, 5 | 9, 2, 1 |
-| Pro Stock | 8, 1 | 9, 2, 2 |
+| Sport 2.5 t | 8, 1 | 9, 4, 1 |
+| Sport 4.5 t | 8, 3 | 11, 2, 1 |
+| Supersport 3.6 t | 8, 5 | 8, 2, 1 |
+| Supersport 4.5 t | 7, 6 | 11, 6, 1 |
+| Pro Stock | 10, 2 | 12, 2, 2 |
 
 Its first season in a class it is last at the first two or three events
-and about mid-field (6th to 10th) at the last ones. The Pro Stock's top
+and about mid-field (5th to 10th) at the last ones. Two misses remain: in
+both Supersport classes the second promo season ends 5th or 6th, not in
+the top two (the top level then goes as planned). The Pro Stock's top
 stays the hardest: fully built, the player wins about four events in ten
 and is second in the championship.
 
