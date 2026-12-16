@@ -581,7 +581,9 @@ each a season with its own field of rivals, on the class's one tractor:
 - The money is set so that the rule rarely has to hold anyone back: each
   part's stages dearer as they go, each level paying more than
   the one below (about 7 % in the Sport 2.5 t to 50 % in the Supersport
-  4.5 t). Every place pays, so a new tractor at the back still
+  4.5 t). At the season's end the championship pays too, every place
+  (`season_prize_eur`: about three event wins for the champion down to
+  half a win for 12th), on top of the events. Every place pays, so a new tractor at the back still
   climbs: in the standard class, the career's start, the last (14th) earns the
   garage's cheapest upgrade every event, in the Sport classes one every
   two events. Within a class each level pays every place at least about

@@ -802,6 +802,8 @@ func _play() -> void:
 	_expect(board.first_button.text == "Next event", "on to the next event")
 	_expect(int(event.get_garage()["money_eur"]) == 100 + prize and event.get_garage()["can_buy"],
 			"the prize paid: %s" % event.get_garage())
+	_expect(event.get_season_prize() == 0 and not board.status().contains("season pays"),
+			"no season prize before the season is over: %d" % event.get_season_prize())
 	await _shot("6_season_top")
 
 	# Next: the start screen with the season's second event.

@@ -89,7 +89,7 @@ end
 Player -> Screens : Results
 Pull -> Screens : the event's results, every puller and the points\ntheir place scores: get_standings(), the prize: get_event_prize()
 Player -> Screens : Season
-Pull -> Event : score_event() (pays the prize)
+Pull -> Event : score_event() (pays the prize; after the season's\nlast event its championship place too: get_season_prize())
 Pull -> Pull : save: get_save() (kept once the season is over,\nfor its career)
 Pull -> Screens : the season's standings, every puller: get_season_standings()
 alt more events
