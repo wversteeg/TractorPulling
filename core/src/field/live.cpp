@@ -492,15 +492,27 @@ int LiveEvent::defer_player() noexcept {
     return moved;
 }
 
-bool LiveEvent::withdraw_player(bool hooked_on) noexcept {
+bool LiveEvent::withdraw_player(bool hooked_on, const std::optional<run::Result>& so_far) noexcept {
+    if (failed_ || choosing_ || log_size_ >= log_.size()) {
+        return false;
+    }
     const std::optional<event::Pull> pull = pending_pull();
-    if (!pull.has_value() || log_size_ >= log_.size() || !event_.withdraw(player_, hooked_on)) {
+    if (!event_.withdraw(player_, hooked_on)) {
         return false;
     }
     LogEntry* entry = next_entry();
     if (entry != nullptr) {
-        entry->pull = *pull;
+        entry->pull = pull.value_or(event::Pull{.puller = player_});
         entry->withdrew = true;
+        if (pull && so_far) {
+            // The draws a recorded pull takes (record_player), so the
+            // rivals' draws stay play_event's; and the pull's wear.
+            const Puller& me = field_.pullers[static_cast<std::size_t>(player_)];
+            static_cast<void>(on_this_pull(me, event_.sled(), pull_to_pull_, pulls_));
+            static_cast<void>(breakdown_for(
+                me.tractor.engine, wear_.at(static_cast<std::size_t>(player_)), breakages_));
+            wear_engine(player_, *so_far, *entry);
+        }
         entry->full_pull_m = event_.full_pull_m();
         entry->knives = event_.sled().knives.count;
         entry->pushdown_start_m = event_.sled().pushdown_start_m;

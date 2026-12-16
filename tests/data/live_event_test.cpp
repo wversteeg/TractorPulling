@@ -1,3 +1,5 @@
+#include "tp/core/engine/engine.hpp"
+#include "tp/core/engine/wear.hpp"
 #include "tp/core/field/live.hpp"
 #include "tp/core/field/play.hpp"
 #include "tp/data/event/event_loader.hpp"
@@ -365,6 +367,62 @@ TEST(LiveEvent, ThePlayerMayLeaveTheEvent) {
     const event::Standing& last = live->standings().back();
     EXPECT_EQ(last.puller, player);
     EXPECT_TRUE(last.did_not_start);
+}
+
+// Leaving mid-pull hooked on wears the engine as far as the pull ran, a
+// breakage in it too, as a recorded pull would; leaving after the pull was
+// recorded keeps it.
+TEST(LiveEvent, LeavingMidPullWearsTheEngine) {
+    EventSetup s = shipped();
+    const int player = s.order[0];
+    // An engine that wears (the club's farm engines do not).
+    s.field.pullers.at(static_cast<std::size_t>(player)).tractor.engine.durability =
+        engine::Durability{.wear_per_full_load_s = 0.001,
+                           .rev_limit_rad_s = 1.0e3,
+                           .wear_per_rev_share_s = 0.0,
+                           .boost_limit_pa = 5.0e5,
+                           .wear_per_bar_s = 0.0,
+                           .heat_limit_k = 333.15,
+                           .wear_per_k_s = 0.0,
+                           .break_per_wear = 1.0};
+    const auto due = [&]() {
+        std::optional<LiveEvent> created =
+            LiveEvent::create(s.rules, s.venue, s.field, s.variation, s.pull_to_pull,
+                              s.running_order(), player, kSeed);
+        if (!created.has_value()) {
+            throw std::runtime_error("the live event refused the setup");
+        }
+        auto live = std::make_unique<LiveEvent>(*created);
+        while (live->turn() == LiveEvent::Turn::kRivals) {
+            live->advance(kSlice);
+        }
+        return live;
+    };
+    const auto broken = due();
+    ASSERT_TRUE(
+        broken->withdraw_player(true, run::Result{.breakage = engine::Breakage::kBearings}));
+    EXPECT_EQ(broken->log().back().breakage, engine::Breakage::kBearings);
+    EXPECT_EQ(broken->wear().at(static_cast<std::size_t>(player)), 0.0) << "to be rebuilt";
+    EXPECT_FALSE(broken->standings().back().did_not_start);
+
+    const auto worn = due();
+    const double before = worn->wear().at(static_cast<std::size_t>(player));
+    ASSERT_TRUE(worn->withdraw_player(true, run::Result{.stress = {.full_load_s = 10.0}}));
+    EXPECT_NEAR(worn->wear().at(static_cast<std::size_t>(player)), before + 0.01, 1e-12);
+
+    const auto recorded = due();
+    recorded->record_player({.ending = run::Ending::kOutOfBounds, .distance_m = 0.0}, 5);
+    EXPECT_TRUE(recorded->withdraw_player(true)) << "with no pull of theirs due";
+    EXPECT_FALSE(recorded->withdraw_player(true)) << "once";
+    while (recorded->turn() == LiveEvent::Turn::kRivals) {
+        recorded->advance(kSlice);
+    }
+    ASSERT_EQ(recorded->turn(), LiveEvent::Turn::kFinished);
+    for (const event::Standing& line : recorded->standings()) {
+        if (line.puller == player) {
+            EXPECT_TRUE(line.withdrawn);
+        }
+    }
 }
 
 TEST(LiveEvent, RefusesWhatPlayEventWould) {

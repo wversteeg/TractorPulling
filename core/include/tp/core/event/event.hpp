@@ -232,19 +232,22 @@ public:
     /// pull's puller hands the test to the pull that is now next. Once per
     /// puller, not in a pull-off; returns the places moved.
     int defer(int places) noexcept;
-    /// `puller` withdraws from the event (a player who leaves it): their
-    /// pulls still queued are dropped and they pull no more. `hooked_on`:
-    /// the chain was on in the pull they leave, so they started even if it
-    /// was their first. Before the pull-off they rank last in the event
-    /// (Standing::withdrawn), and with no pull and no hook-up at the event
-    /// it is a DNS (Standing::did_not_start); once they made the pull-off
+    /// `puller` withdraws from the event (a player who leaves it), at any
+    /// time before it is finished: their pulls still queued are dropped and
+    /// they pull no more. `hooked_on`: the chain was on in the pull they
+    /// leave, so they started even if it was their first. Before the
+    /// pull-off they rank last in the event (Standing::withdrawn), a
+    /// counting pull already recorded keeping its distance and its
+    /// disqualification (which scores nothing); with no pull and no hook-up
+    /// at the event (started()) it is a DNS (Standing::did_not_start); once they made the pull-off
     /// they keep a place in it, after those who pull it off, as a broken
     /// engine does. A test pull left goes to the next puller. False,
     /// changing nothing, outside the field, once withdrawn or once the
     /// event is finished.
     bool withdraw(int puller, bool hooked_on) noexcept;
-    /// Whether `puller` has pulled at the event: any pull recorded for
-    /// them, a disqualified test pull too, was pulled hooked on.
+    /// Whether `puller` has had the chain on at the event: any pull recorded
+    /// for them, a disqualified test pull too, and a pull stopped short that
+    /// they moved back from (defer()) was pulled hooked on.
     [[nodiscard]] bool started(int puller) const noexcept;
     /// Whether defer() would move the next pull at all.
     [[nodiscard]] bool may_defer() const noexcept;

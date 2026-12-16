@@ -410,9 +410,10 @@ bool Event::withdraw(int puller, bool hooked_on) noexcept {
     if (pending_decision_ == puller) {
         pending_decision_.reset();
     }
-    if (pull_off_round_ == 0) {
+    if (pull_off_round_ == 0 && !entry.pulled) {
         // In the standings at 0 m, behind every pull (ranks_ahead), and
-        // never in the pull-off (pull_off_field).
+        // never in the pull-off (pull_off_field). A counting pull already
+        // recorded keeps its distance and its disqualification.
         entry.pulled = true;
         entry.reached_m = 0.0;
         entry.disqualified = false;
@@ -429,7 +430,8 @@ bool Event::started(int puller) const noexcept {
         return false;
     }
     const Entry& entry = entries_[static_cast<std::size_t>(puller)];
-    return entry.pulled || entry.tested || entry.test_pull_number > 0 || entry.pull_off_rounds > 0;
+    return entry.pulled || entry.tested || entry.test_pull_number > 0 || entry.deferred ||
+           entry.pull_off_rounds > 0;
 }
 
 void Event::retest_next() noexcept {

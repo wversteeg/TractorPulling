@@ -306,6 +306,13 @@ Snapshot Session::snapshot() const noexcept {
             .pull_rules = turn::pull_rules_apply(turn_)};
 }
 
+run::Result Session::so_far() const noexcept {
+    if (turn_.run.result) {
+        return *turn_.run.result;
+    }
+    return {.stress = turn_.run.stress, .breakage = turn_.run.broke};
+}
+
 std::uint64_t Session::hash() const noexcept {
     hash::Fnv1a hash;
     turn::hash_append(hash, turn_);

@@ -97,11 +97,17 @@ public:
     /// defer); logged with the places moved. Only while turn() is
     /// kPlayerPull; returns the places moved (0 if none).
     int defer_player() noexcept;
-    /// The player leaves the event instead of their pull (Event::withdraw):
-    /// `hooked_on` if the chain was on in the pull they leave. Logged; the
-    /// rivals then pull the event to its end. Only while turn() is
-    /// kPlayerPull; false, changing nothing, otherwise.
-    bool withdraw_player(bool hooked_on) noexcept;
+    /// The player leaves the event (Event::withdraw): in their pull
+    /// (turn() kPlayerPull), `hooked_on` if the chain was on in it, and
+    /// `so_far` that pull as far as it ran (session::Session::so_far), which
+    /// wears their engine (a breakage in it counts, as in record_player()) and
+    /// takes the draws record_player() would; or, with no pull of theirs due
+    /// (after their pull was recorded), whenever the rivals' gears are chosen.
+    /// Logged; the rivals then pull the event to its end. False, changing
+    /// nothing, before the gears are chosen, once the event is finished or
+    /// once withdrawn.
+    bool withdraw_player(bool hooked_on,
+                         const std::optional<run::Result>& so_far = std::nullopt) noexcept;
     /// Whether the player has pulled at the event (Event::started): leaving
     /// it now, not hooked on, is no longer a DNS.
     [[nodiscard]] bool player_started() const noexcept { return event_.started(player_); }

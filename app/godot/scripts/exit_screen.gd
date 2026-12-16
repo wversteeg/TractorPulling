@@ -1,7 +1,8 @@
 # Over the pull, from the exit button: settings, exit or cancel. Exit at an
 # event asks first what leaving makes of the player (TractorPullEvent.
-# get_withdrawal()): a DNS, a DNF or last in the pull-off; in practice it
-# leaves at once. The run stands still while the screen is up.
+# get_withdrawal()): a DNS, a DNF, an out-of-bounds pull that stands, or
+# behind those still in the pull-off; in practice it leaves at once. The run
+# stands still while the screen is up.
 class_name ExitScreen
 extends MenuPanel
 
@@ -17,8 +18,12 @@ const CHOICE_BUTTON := Vector2(250.0, 90.0)
 const WITHDRAWALS := {
 	"dns": "You haven't hooked on yet: a DNS, and no points for this event.",
 	"dnf": "You get a DNF: last place in this event, and the points for it.",
-	"pull_off": "You finish last in the pull-off, and keep the points for that place.",
+	"dq": "Your pull went out of bounds and stands: last place, and no points.",
+	"pull_off": "You finish behind those still in the pull-off, with the points for that place.",
 }
+# Under the menu: the settings changed mid-pull that wait for the next one.
+const SETTINGS_NOTE := "A new layout or steering applies from the next pull."
+
 
 var settings_button: TouchButton
 var exit_button: TouchButton
@@ -88,5 +93,4 @@ func _show(confirm: bool) -> void:
 		_line.text = String(WITHDRAWALS.get(withdrawal, ""))
 	else:
 		_title.text = "Pull paused"
-		_line.text = ""
-	_line.visible = confirm
+		_line.text = SETTINGS_NOTE

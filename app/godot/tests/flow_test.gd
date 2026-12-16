@@ -498,7 +498,7 @@ func _play() -> void:
 			"full_pull": false, "distance_m": 0.0, "withdrawn": true, "points": 14})
 	var left_pull_off := EventTexts.standing_row({"place": 3, "name": "Jan",
 			"disqualified": false, "full_pull": true, "distance_m": 100.0, "withdrawn": true,
-			"points": 15})
+			"made_pull_off": true, "points": 15})
 	_expect(dns[2] == "DNS" and dns[3] == "0 points" and dnf[2] == "DNF"
 			and left_pull_off[2] == "full pull, pull-off DNF",
 			"leaving in the standings: %s, %s, %s" % [dns[2], dnf[2], left_pull_off[2]])

@@ -76,8 +76,8 @@ package "tp::godot_binding" {
     +get_log_size() : int
     +get_standings() : Array
     +record_pull(run : TractorPullRun) : Dictionary
-    +get_withdrawal(hooked_on) : String, "dns", "dnf", "pull_off"
-    +withdraw(hooked_on) : Dictionary
+    +get_withdrawal(run, hooked_on) : String, "dns", "dnf",\n  "dq", "pull_off" (on a copy)
+    +withdraw(run, hooked_on) : Dictionary
     +get_suggested_keep() : bool
     +decide(keep)
     +score_event() : bool

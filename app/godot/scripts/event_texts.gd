@@ -79,12 +79,11 @@ static func who_text(line: Dictionary) -> String:
 # round's result.
 static func standing_row(line: Dictionary) -> PackedStringArray:
 	var result: String
-	var left_pull_off: bool = line.get("withdrawn", false) \
-			and (line["full_pull"] or float(line["distance_m"]) > 0.0)
+	var left_pull_off: bool = line.get("withdrawn", false) and line.get("made_pull_off", false)
 	if line.get("did_not_start", false):
 		result = "DNS"
 	elif line.get("withdrawn", false) and not left_pull_off:
-		result = "DNF"
+		result = "out of bounds, DNF" if line["disqualified"] else "DNF"
 	elif line["disqualified"]:
 		result = "out of bounds"
 	elif line["full_pull"]:

@@ -958,6 +958,7 @@ godot::Array TractorPullEvent::get_standings() const {
         line["disqualified"] = s.disqualified;
         line["withdrawn"] = s.withdrawn;
         line["did_not_start"] = s.did_not_start;
+        line["made_pull_off"] = s.made_pull_off;
         line["pull_off_rounds"] = s.pull_off_rounds;
         line["pull_off_distance_m"] = s.pull_off_distance_m();
         godot::PackedFloat64Array rounds;
@@ -1161,28 +1162,56 @@ godot::Dictionary TractorPullEvent::move_back() {
     return entry(event.log().back(), line_m);
 }
 
-godot::String TractorPullEvent::get_withdrawal(bool hooked_on) const {
+bool TractorPullEvent::leave(field::LiveEvent& event, const TractorPullRun* run,
+                             bool hooked_on) const {
+    const session::Session* session = run != nullptr ? run->session() : nullptr;
+    const bool ours = session != nullptr && event.turn() == field::LiveEvent::Turn::kPlayerPull &&
+                      run->event_pull() == std::optional<PullKey>{pull_key()};
+    if (ours && session->result().has_value()) {
+        // The pull has ended: it counts as it ended (a disqualification
+        // too), and only the pulls to come are left.
+        event.record_player(*session->result(), session->current().gear);
+        static_cast<void>(event.withdraw_player(true));
+        return true;
+    }
+    return event.withdraw_player(hooked_on, ours && hooked_on
+                                                ? std::optional<run::Result>{session->so_far()}
+                                                : std::nullopt);
+}
+
+godot::String TractorPullEvent::get_withdrawal(const godot::Ref<TractorPullRun>& run,
+                                               bool hooked_on) const {
     if (!season_ || season_->event() == nullptr) {
         return "";
     }
-    const field::LiveEvent& event = *season_->event();
-    const std::optional<event::Pull> pull = event.pending_pull();
-    if (!pull) {
+    // On the heap: a LiveEvent is large.
+    const auto copy = std::make_unique<field::LiveEvent>(*season_->event());
+    if (!leave(*copy, run.ptr(), hooked_on)) {
         return "";
     }
-    if (pull->kind == event::PullKind::kPullOff) {
-        return "pull_off";
+    for (const event::Standing& s : copy->standings()) {
+        if (s.puller != copy->player()) {
+            continue;
+        }
+        if (s.did_not_start) {
+            return "dns";
+        }
+        if (s.made_pull_off) {
+            return "pull_off";
+        }
+        return s.disqualified ? "dq" : "dnf";
     }
-    return hooked_on || event.player_started() ? "dnf" : "dns";
+    return "";
 }
 
-godot::Dictionary TractorPullEvent::withdraw(bool hooked_on) {
+godot::Dictionary TractorPullEvent::withdraw(const godot::Ref<TractorPullRun>& run,
+                                             bool hooked_on) {
     if (!season_ || season_->event() == nullptr) {
         return {};
     }
     field::LiveEvent& event = *season_->event();
     const double line_m = event.full_pull_m();
-    if (!event.withdraw_player(hooked_on)) {
+    if (!leave(event, run.ptr(), hooked_on)) {
         return {};
     }
     return entry(event.log().back(), line_m);
@@ -1721,9 +1750,9 @@ void TractorPullEvent::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_standings"), &TractorPullEvent::get_standings);
     ClassDB::bind_method(D_METHOD("record_pull", "run"), &TractorPullEvent::record_pull);
     ClassDB::bind_method(D_METHOD("move_back"), &TractorPullEvent::move_back);
-    ClassDB::bind_method(D_METHOD("get_withdrawal", "hooked_on"),
+    ClassDB::bind_method(D_METHOD("get_withdrawal", "run", "hooked_on"),
                          &TractorPullEvent::get_withdrawal);
-    ClassDB::bind_method(D_METHOD("withdraw", "hooked_on"), &TractorPullEvent::withdraw);
+    ClassDB::bind_method(D_METHOD("withdraw", "run", "hooked_on"), &TractorPullEvent::withdraw);
     ClassDB::bind_method(D_METHOD("get_suggested_keep"), &TractorPullEvent::get_suggested_keep);
     ClassDB::bind_method(D_METHOD("decide", "keep"), &TractorPullEvent::decide);
     ClassDB::bind_method(D_METHOD("score_event"), &TractorPullEvent::score_event);
