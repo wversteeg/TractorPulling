@@ -65,7 +65,7 @@ package "tp::event" {
     -step_estimate_m_ : double, learnt from each change
     -queue_ : array<Pull>
     -entries_ : array<Entry, 32>
-    +{static} create(const Rules&, const sled::Params&, span<const int> order,\n      guests = 0) : optional<Event> (the last `guests` pullers)
+    +{static} create(const Rules&, const sled::Params&, span<const int> order,\n      guests = 0) : optional<Event> (the last `guests` pullers, last in the order)
     +guest(puller) : bool
     +next() : optional<Pull>
     +sled() : const sled::Params&
@@ -86,7 +86,7 @@ package "tp::event" {
   }
   class "event functions" as EventFns <<free functions>> {
     +validate(const Rules&) : optional<ParamError>
-    +running_order(count, seed) : array<int, 32>
+    +running_order(count, seed, guests = 0) : array<int, 32> (guests last)
     +practice_sled(const sled::Params&, const Rules&, steps) : sled::Params
     +practice_steps(const sled::Params&, const Rules&) : PracticeSteps
   }

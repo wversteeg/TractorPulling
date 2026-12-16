@@ -9,6 +9,7 @@
 #include <functional>
 #include <limits>
 #include <optional>
+#include <set>
 #include <span>
 #include <vector>
 
@@ -130,6 +131,34 @@ TEST(Event, RunningOrderIsADeterministicDraw) {
     }
     EXPECT_EQ(running_order(15, 42), order);
     EXPECT_NE(running_order(15, 43), order);
+}
+
+// Guests pull last in their class: the competitors are drawn among
+// themselves, then the guests after them, in a drawn order too.
+TEST(Event, GuestsPullLastInTheRunningOrder) {
+    constexpr int kCount = 14;
+    constexpr int kGuests = 2;
+    std::set<std::vector<int>> guest_orders;
+    for (std::uint64_t seed = 0; seed < 50; ++seed) {
+        const auto order = running_order(kCount, seed, kGuests);
+        for (int i = 0; i < kCount; ++i) {
+            EXPECT_EQ(order[static_cast<std::size_t>(i)] >= kCount - kGuests, i >= kCount - kGuests)
+                << "seed " << seed << ", place " << i;
+        }
+        guest_orders.insert({order[kCount - 2], order[kCount - 1]});
+        const std::span<const int> drawn{order.data(), static_cast<std::size_t>(kCount)};
+        EXPECT_TRUE(Event::create(kRules, sled::testing::reference_params(), drawn, kGuests));
+    }
+    EXPECT_EQ(guest_orders.size(), 2U) << "both guests' orders are drawn";
+    // Without guests, the draw is the whole field's, as it always was.
+    EXPECT_EQ(running_order(kCount, 42, 0), running_order(kCount, 42));
+}
+
+// A running order with a guest before a competitor is refused.
+TEST(Event, RejectsAGuestBeforeACompetitor) {
+    const sled::Params sled = sled::testing::reference_params();
+    EXPECT_FALSE(Event::create(kRules, sled, std::vector<int>{0, 2, 1}, 1).has_value());
+    EXPECT_TRUE(Event::create(kRules, sled, std::vector<int>{1, 0, 2}, 1).has_value());
 }
 
 // The first puller tests the sled. A test pull the operator is happy with

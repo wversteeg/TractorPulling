@@ -74,6 +74,13 @@ bool pulls_alike(const sled::Params& a, const sled::Params& b, double end_m) noe
            a.knives.depth_m == b.knives.depth_m && a_pushdown_m == b_pushdown_m;
 }
 
+// Guests (the field's last `guests` pullers) pull after every competitor.
+bool guests_last(std::span<const int> order, int guests) noexcept {
+    const auto competitors = static_cast<int>(order.size()) - guests;
+    return std::ranges::all_of(order.subspan(static_cast<std::size_t>(competitors)),
+                               [&](int puller) { return puller >= competitors; });
+}
+
 bool running_order_valid(std::span<const int> order) noexcept {
     if (order.empty() || order.size() > static_cast<std::size_t>(kMaxPullers)) {
         return false;
@@ -133,7 +140,8 @@ std::optional<ParamError> validate(const Rules& rules) noexcept {
 std::optional<Event> Event::create(const Rules& rules, const sled::Params& class_sled,
                                    std::span<const int> running_order, int guests) noexcept {
     if (validate(rules) || sled::validate(class_sled) || !running_order_valid(running_order) ||
-        guests < 0 || std::cmp_greater_equal(guests, running_order.size())) {
+        guests < 0 || std::cmp_greater_equal(guests, running_order.size()) ||
+        !guests_last(running_order, guests)) {
         return std::nullopt;
     }
     return Event{rules, class_sled, running_order, guests};
@@ -814,18 +822,25 @@ std::span<const Standing> Event::standings() noexcept {
     return list;
 }
 
-std::array<int, kMaxPullers> running_order(int count, std::uint64_t seed) noexcept {
+std::array<int, kMaxPullers> running_order(int count, std::uint64_t seed, int guests) noexcept {
     std::array<int, kMaxPullers> order{};
     const int n = std::clamp(count, 0, kMaxPullers);
+    const int competitors = n - std::clamp(guests, 0, n);
     for (int i = 0; i < n; ++i) {
         order[static_cast<std::size_t>(i)] = i;
     }
-    // Fisher-Yates.
+    // Fisher-Yates, the competitors among themselves, then the guests
+    // after them.
     math::SplitMix64 random{seed};
-    for (int i = n - 1; i > 0; --i) {
-        const auto j = static_cast<int>(random.below(static_cast<std::uint64_t>(i) + 1U));
-        std::swap(order[static_cast<std::size_t>(i)], order[static_cast<std::size_t>(j)]);
-    }
+    const auto shuffle = [&](int first, int last) {
+        for (int i = last - 1; i > first; --i) {
+            const auto j =
+                first + static_cast<int>(random.below(static_cast<std::uint64_t>(i - first) + 1U));
+            std::swap(order[static_cast<std::size_t>(i)], order[static_cast<std::size_t>(j)]);
+        }
+    };
+    shuffle(0, competitors);
+    shuffle(competitors, n);
     return order;
 }
 
