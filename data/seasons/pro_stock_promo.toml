@@ -23,10 +23,10 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # events, at least the oil and filters (garages/pro_stock.toml).
 prize_money_eur = [11230, 10740, 10250, 9800, 9340, 8890, 8400, 7910, 7460, 7000, 6550, 6090, 5620, 5120]
 # What the season pays at its end for each place in the championship
-# [EUR], every place, on top of the events' prizes: about three event
-# wins for the champion down to half a win for 12th, the game's last
+# [EUR], every place, on top of the events' prizes: about one and a half
+# event wins for the champion down to a quarter of a win for 12th, the game's last
 # (the tools' bigger field: the same past it).
-season_prize_eur = [33690, 31140, 28590, 26030, 23480, 20930, 18380, 15820, 13270, 10720, 8170, 5620, 5620, 5620, 5620]
+season_prize_eur = [16840, 15570, 14290, 13020, 11740, 10460, 9190, 7910, 6640, 5360, 4080, 2810, 2810, 2810, 2810]
 garage = "../garages/pro_stock.toml"   # one tractor for the class's levels
 
 [[season.events]]

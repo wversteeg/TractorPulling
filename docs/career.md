@@ -70,13 +70,14 @@ Supersport, wears a helmet. The rear tires are drawn as fitted: the
 modified farm tires' tall lugs or the puller tires' many low bars. The prices are a part of the money a class's player
 has: the Standard 3.5 t's models cost € 1,500, with € 2,500 to start,
 so they leave the € 1,000 the garage was balanced for; the Sport 2.5 t's
-€ 6,000, the Sport 4.5 t's € 13,000, the Supersport 3.6 t's € 20,000, the
-Supersport 4.5 t's € 90,000 (the same rebuilt farm tractors as the
-3.6 t's, the class's biggest) and Pro Stock's € 180,000 (three models of
+€ 40,000, the Sport 4.5 t's € 60,000, the Supersport 3.6 t's € 120,000,
+the Supersport 4.5 t's € 250,000 (the same rebuilt farm tractors as the
+3.6 t's, the class's biggest) and Pro Stock's € 400,000 (three models of
 its own: long, low hoods, the driver low between the rear wheels, one
-huge stack): about what a career carries up from the class below, so a
-fully built tractor's last season does not buy most of the next class's
-garage, and one who spent everything still gets the cheapest
+huge stack): about what such a tractor costs, more than a career brings
+up from the class below, so a player starts each new class broke and at
+the back (owner: not with ten upgrades bought at once), and the
+cheapest is always theirs
 (`garage::model_price_eur`: never dearer than the money there is). The
 garage's paint shop paints the tractor another colour between events
 (€ 300, 500 and 700). The rivals drive the dealer's other models.
@@ -580,14 +581,14 @@ each a season with its own field of rivals, on the class's one tractor:
   stay. No relegation (for now).
 - The money is set so that the rule rarely has to hold anyone back: each
   part's stages dearer as they go, each level paying more than
-  the one below (about 7 % in the Sport 2.5 t to 50 % in the Supersport
+  the one below (nothing more in the Sport 2.5 t, about 50 % in the Supersport
   4.5 t). At the season's end the championship pays too, every place
-  (`season_prize_eur`: about three event wins for the champion down to
-  half a win for 12th), on top of the events. Every place pays, so a new tractor at the back still
+  (`season_prize_eur`: about one and a half event wins for the champion
+  down to a quarter of a win for 12th), on top of the events. Every place pays, so a new tractor at the back still
   climbs: in the standard class, the career's start, the last (14th) earns the
   garage's cheapest upgrade every event, in the Sport classes one every
   two events. Within a class each level pays every place at least about
-  10 % more than the level below (the Sport 2.5 t's top about 7 %), so moving up never cuts a back-marker's
+  10 % more than the level below (the Sport 2.5 t's top the same), so moving up never cuts a back-marker's
   income. The standard class pays the most for its garage, so the first
   upgrades come quickly. A player who buys as they earn needs two
   seasons at promo (the first at the back, the second into the top two)
@@ -595,9 +596,9 @@ each a season with its own field of rivals, on the class's one tractor:
   and winning): the career simulation (`tp_pull career`) checks it (the
   results are under "How the career simulation buys"). A new class starts
   at the back, but within about half a season the player is off the bottom
-  and ends it about mid-field in the event results. Each dealer's price is
-  about what a career carries up from the class below, so a fully built
-  tractor's last season does not buy most of the next class's garage.
+  and ends it about mid-field in the event results. The dealer takes
+  all the money a career brings up (its tractors cost more than that), so
+  every class above the standard starts from nothing.
 - **The standard class has one level**, the career's warming-up for the
   controls: its few parts (pump, tires, weights, drawbar, powershift;
   the governor stays stock) are too few for three levels of good play.
@@ -743,18 +744,20 @@ are in the tool's output):
 | Class | Promo | Top |
 |---|---|---|
 | Standard 3.5 t (one level) | 9, 4, 1 | |
-| Sport 2.5 t | 8, 1 | 9, 4, 1 |
-| Sport 4.5 t | 8, 3 | 11, 2, 1 |
-| Supersport 3.6 t | 8, 5 | 8, 2, 1 |
-| Supersport 4.5 t | 7, 6 | 11, 6, 1 |
-| Pro Stock | 10, 2 | 12, 2, 2 |
+| Sport 2.5 t | 8, 1 | 5, 1, 1 |
+| Sport 4.5 t | 8, 2 | 7, 4, 1 |
+| Supersport 3.6 t | 8, 5 | 7, 2, 1 |
+| Supersport 4.5 t | 7, 5 | 9, 2, 1 |
+| Pro Stock | 10, 1 | 11, 2, 2 |
 
-Its first season in a class it is last at the first two or three events
-and about mid-field (5th to 10th) at the last ones. Two misses remain: in
-both Supersport classes the second promo season ends 5th or 6th, not in
-the top two (the top level then goes as planned). The Pro Stock's top
-stays the hardest: fully built, the player wins about four events in ten
-and is second in the championship.
+Every class above the standard starts from nothing (the dealer takes
+all the money), so these are each class's own. Its first season in a
+class the player is last at the first two or three events and about
+mid-field (5th to 10th) at the last ones. Misses: in both Supersport
+classes the second promo season ends 5th, not in the top two, and the
+Sport 2.5 t's top goes a season fast (5th, then champion). The Pro
+Stock's top stays the hardest: fully built, the player wins about four
+events in ten and is second in the championship.
 
 ## Real distances (ntto.nl)
 

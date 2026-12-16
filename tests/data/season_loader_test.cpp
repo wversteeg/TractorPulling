@@ -69,7 +69,7 @@ TEST(SeasonLoader, LoadsTheShippedSeason) {
     ASSERT_EQ(season.prize_money_eur.size(), 10U);
     EXPECT_EQ(season.prize_money_eur.front(), 1500);
     ASSERT_EQ(season.season_prize_eur.size(), 15U);
-    EXPECT_EQ(season.season_prize_eur.front(), 4500);
+    EXPECT_EQ(season.season_prize_eur.front(), 2250);
     EXPECT_EQ(season.garage.catalogue.count, 6U);
     EXPECT_EQ(season.garage.texts.size(), 6U);
     EXPECT_EQ(season.garage.texts.front().name, "Injection pump");
