@@ -210,7 +210,7 @@ int Event::pulls_ahead(int puller) const noexcept {
         ++ahead;
     }
     const Entry& entry = entries_[static_cast<std::size_t>(puller)];
-    if (entry.broken) {
+    if (entry.broken || entry.withdrawn) {
         return ahead;
     }
     if (pull_off_round_ > 0) {
@@ -384,6 +384,54 @@ int Event::defer(int places) noexcept {
     return static_cast<int>(to - head_);
 }
 
+bool Event::withdraw(int puller, bool hooked_on) noexcept {
+    if (puller < 0 || puller >= count_ || finished()) {
+        return false;
+    }
+    Entry& entry = entries_[static_cast<std::size_t>(puller)];
+    if (entry.withdrawn) {
+        return false;
+    }
+    const bool started_here = hooked_on || started(puller);
+    const bool test_left = head_ < queue_size_ && queue_[head_].puller == puller &&
+                           queue_[head_].kind == PullKind::kTest;
+    // Only pulls still to come go: the main round's queue index stays its
+    // pull number less one (schedule_repull), as the pulls done stay put.
+    std::size_t kept = head_;
+    for (std::size_t i = head_; i < queue_size_; ++i) {
+        if (queue_[i].puller != puller) {
+            queue_[kept++] = queue_[i];
+        }
+    }
+    queue_size_ = kept;
+    entry.withdrawn = true;
+    entry.did_not_start = !started_here;
+    entry.may_keep = false;
+    if (pending_decision_ == puller) {
+        pending_decision_.reset();
+    }
+    if (pull_off_round_ == 0) {
+        // In the standings at 0 m, behind every pull (ranks_ahead), and
+        // never in the pull-off (pull_off_field).
+        entry.pulled = true;
+        entry.reached_m = 0.0;
+        entry.disqualified = false;
+    }
+    if (test_left) {
+        retest_next();
+    }
+    advance();
+    return true;
+}
+
+bool Event::started(int puller) const noexcept {
+    if (puller < 0 || puller >= count_) {
+        return false;
+    }
+    const Entry& entry = entries_[static_cast<std::size_t>(puller)];
+    return entry.pulled || entry.tested || entry.test_pull_number > 0 || entry.pull_off_rounds > 0;
+}
+
 void Event::retest_next() noexcept {
     if (head_ < queue_size_ && queue_[head_].kind == PullKind::kCompetition) {
         queue_[head_].kind = PullKind::kTest;
@@ -531,6 +579,7 @@ std::optional<int> Event::best_short_of_the_line(
     for (int i = 0; i < count_ - guests_; ++i) {
         const Entry& e = entries_[static_cast<std::size_t>(i)];
         const bool qualifies = !in[static_cast<std::size_t>(i)] && e.pulled && !e.disqualified &&
+                               !e.withdrawn &&
                                e.reached_m >= line_m_ - rules_.qualifying_below_line_m;
         if (qualifies &&
             (!best || e.reached_m > entries_[static_cast<std::size_t>(*best)].reached_m)) {
@@ -591,7 +640,8 @@ int Event::pull_off_field(std::array<bool, kMaxPullers>& in, double& best_full_m
         // (start_pull_off leaves them out); after a pull-off round they are
         // out.
         const bool candidate =
-            pull_off_round_ == 0 ? e.pulled : e.pull_off_rounds == pull_off_round_ && !e.broken;
+            !e.withdrawn &&
+            (pull_off_round_ == 0 ? e.pulled : e.pull_off_rounds == pull_off_round_ && !e.broken);
         const double reached = pull_off_round_ == 0 ? e.reached_m : e.pull_off_reached_m;
         if (candidate && reached >= line_m) {
             in[static_cast<std::size_t>(i)] = true;
@@ -634,7 +684,7 @@ void Event::start_pull_off() noexcept {
         if (pull_off_round_ == 0) {
             e.made_pull_off = true;
         }
-        if (e.broken) {
+        if (e.broken || e.withdrawn) {
             in[static_cast<std::size_t>(i)] = false;
             --qualifiers;
         }
@@ -689,16 +739,24 @@ bool ranks_ahead(const Standing& a, const Standing& b) noexcept {
     if (a.pull_off_distance_m() != b.pull_off_distance_m()) {
         return a.pull_off_distance_m() > b.pull_off_distance_m();
     }
-    // Who made the pull-off but broke before pulling it off shares the
-    // place after the rest who made it, ahead of those who did not; else
-    // the distances decide, as without a breakage.
-    const bool a_lost = a.made_pull_off && a.engine_broke && a.pull_off_rounds == 0;
-    const bool b_lost = b.made_pull_off && b.engine_broke && b.pull_off_rounds == 0;
+    // Who made the pull-off but broke (or withdrew) before pulling it off
+    // shares the place after the rest who made it, ahead of those who did
+    // not; else the distances decide, as without a breakage.
+    const bool a_lost =
+        a.made_pull_off && (a.engine_broke || a.withdrawn) && a.pull_off_rounds == 0;
+    const bool b_lost =
+        b.made_pull_off && (b.engine_broke || b.withdrawn) && b.pull_off_rounds == 0;
     if (a_lost && b_lost) {
         return false;
     }
     if (a_lost != b_lost) {
         return a_lost ? !b.made_pull_off : a.made_pull_off;
+    }
+    // Who withdrew before the pull-off is last, behind a disqualified pull.
+    const bool a_out = a.withdrawn && !a.made_pull_off;
+    const bool b_out = b.withdrawn && !b.made_pull_off;
+    if (a_out != b_out) {
+        return b_out;
     }
     if (a.disqualified != b.disqualified) {
         return b.disqualified;
@@ -727,6 +785,8 @@ std::span<const Standing> Event::standings() noexcept {
                     .disqualified = e.disqualified,
                     .guest = guest(i),
                     .engine_broke = e.broken,
+                    .withdrawn = e.withdrawn,
+                    .did_not_start = e.did_not_start,
                     .made_pull_off = e.made_pull_off,
                     .pull_off_rounds = e.pull_off_rounds,
                     .pull_off_distances_m = {}};

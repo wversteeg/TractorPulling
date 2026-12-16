@@ -85,6 +85,9 @@ std::optional<event::Standing> read_standing(const toml::node& node) {
     const std::optional<bool> disqualified = line->at_path("disqualified").value<bool>();
     // Optional: a save from before the guests has none.
     const bool guest = line->at_path("guest").value<bool>().value_or(false);
+    // Optional: only a withdrawal from the event writes them.
+    const bool withdrawn = line->at_path("withdrawn").value<bool>().value_or(false);
+    const bool did_not_start = line->at_path("did_not_start").value<bool>().value_or(false);
     if (!puller || !place || !disqualified || *puller < 0 || *place < 1 ||
         *puller >= event::kMaxPullers || *place > event::kMaxPullers) {
         return std::nullopt;
@@ -92,7 +95,9 @@ std::optional<event::Standing> read_standing(const toml::node& node) {
     return event::Standing{.puller = static_cast<int>(*puller),
                            .place = static_cast<int>(*place),
                            .disqualified = *disqualified,
-                           .guest = guest};
+                           .guest = guest,
+                           .withdrawn = withdrawn || did_not_start,
+                           .did_not_start = did_not_start};
 }
 
 constexpr std::int64_t kBeforeTheGarage = 1;
@@ -570,7 +575,8 @@ std::string write_season_save(const SeasonSave& save) {
             out += "    { puller = " + std::to_string(s.puller) +
                    ", place = " + std::to_string(s.place) +
                    ", disqualified = " + (s.disqualified ? "true" : "false") +
-                   (s.guest ? ", guest = true" : "") + " },\n";
+                   (s.guest ? ", guest = true" : "") + (s.withdrawn ? ", withdrawn = true" : "") +
+                   (s.did_not_start ? ", did_not_start = true" : "") + " },\n";
         }
         out += "]\n";
     }

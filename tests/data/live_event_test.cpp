@@ -331,6 +331,42 @@ TEST(LiveEvent, ThePlayerMayMoveBack) {
     EXPECT_EQ(pulls_since, places);
 }
 
+// The player leaves the event before hooking on: the leaving is logged,
+// the rivals pull the event to its end without them, and they stand last,
+// a DNS.
+TEST(LiveEvent, ThePlayerMayLeaveTheEvent) {
+    const EventSetup s = shipped();
+    const int player = s.order[0];
+    std::optional<LiveEvent> created = LiveEvent::create(
+        s.rules, s.venue, s.field, s.variation, s.pull_to_pull, s.running_order(), player, kSeed);
+    if (!created.has_value()) {
+        FAIL() << "the live event refused the setup";
+    }
+    auto live = std::make_unique<LiveEvent>(*created);
+    EXPECT_FALSE(live->withdraw_player(false)) << "the rivals are choosing their gears";
+    while (live->turn() == LiveEvent::Turn::kRivals) {
+        live->advance(kSlice);
+    }
+    ASSERT_EQ(live->turn(), LiveEvent::Turn::kPlayerPull);
+    EXPECT_FALSE(live->player_started());
+    const std::size_t logged = live->log().size();
+    EXPECT_TRUE(live->withdraw_player(false));
+    ASSERT_EQ(live->log().size(), logged + 1);
+    EXPECT_TRUE(live->log().back().withdrew);
+    EXPECT_EQ(live->log().back().pull.puller, player);
+    for (int guard = 0; guard < 100'000 && live->turn() == LiveEvent::Turn::kRivals; ++guard) {
+        live->advance(kSlice);
+    }
+    ASSERT_EQ(live->turn(), LiveEvent::Turn::kFinished);
+    for (std::size_t i = logged + 1; i < live->log().size(); ++i) {
+        const LogEntry& entry = live->log()[i];
+        EXPECT_TRUE(entry.deciding >= 0 || entry.pull.puller != player) << "no more pulls";
+    }
+    const event::Standing& last = live->standings().back();
+    EXPECT_EQ(last.puller, player);
+    EXPECT_TRUE(last.did_not_start);
+}
+
 TEST(LiveEvent, RefusesWhatPlayEventWould) {
     const EventSetup s = shipped();
     EXPECT_FALSE(LiveEvent::create(s.rules, s.venue, s.field, s.variation, s.pull_to_pull,

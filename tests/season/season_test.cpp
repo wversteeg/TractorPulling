@@ -69,6 +69,21 @@ TEST(SeasonPoints, AStandingScoresItsPlaceUnlessDisqualified) {
     }
 }
 
+// Leaving an event after hooking on (a DNF) scores the last place's
+// points; leaving before (a DNS) scores none, and wins no prize.
+TEST(SeasonPoints, ADnfScoresItsPlaceADnsNothing) {
+    const Points points = club_points();
+    event::Standing standing{.puller = 4, .place = 5, .withdrawn = true};
+    EXPECT_EQ(points_scored(points, standing), points_for(points, 5));
+    standing.did_not_start = true;
+    EXPECT_EQ(points_scored(points, standing), 0);
+    std::vector<event::Standing> standings = result({{0, 1}, {1, 2}, {2, 3}, {3, 4}});
+    standings.push_back(standing);
+    EXPECT_EQ(event_points(points, standings)[4], 0);
+    standings.back().did_not_start = false;
+    EXPECT_EQ(event_points(points, standings)[4], points_for(points, 5));
+}
+
 TEST(SeasonPoints, RejectsNonsense) {
     Points points = club_points();
     points.by_place[3] = 16;  // 4th more than 3rd

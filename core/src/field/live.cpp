@@ -492,6 +492,24 @@ int LiveEvent::defer_player() noexcept {
     return moved;
 }
 
+bool LiveEvent::withdraw_player(bool hooked_on) noexcept {
+    const std::optional<event::Pull> pull = pending_pull();
+    if (!pull.has_value() || log_size_ >= log_.size() || !event_.withdraw(player_, hooked_on)) {
+        return false;
+    }
+    LogEntry* entry = next_entry();
+    if (entry != nullptr) {
+        entry->pull = *pull;
+        entry->withdrew = true;
+        entry->full_pull_m = event_.full_pull_m();
+        entry->knives = event_.sled().knives.count;
+        entry->pushdown_start_m = event_.sled().pushdown_start_m;
+        entry->box_mass_kg = event_.sled().box_mass_kg;
+    }
+    settle();
+    return true;
+}
+
 void LiveEvent::decide_player(bool keep) noexcept {
     if (turn() != Turn::kPlayerDecision) {
         return;

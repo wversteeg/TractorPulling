@@ -392,6 +392,10 @@ TEST(Garage, PaysByPlace) {
     EXPECT_EQ(prize_eur(prizes, {.puller = 0, .place = 3}), 400);
     EXPECT_EQ(prize_eur(prizes, {.puller = 0, .place = 4}), 0);
     EXPECT_EQ(prize_eur(prizes, {.puller = 0, .place = 1, .disqualified = true}), 0);
+    EXPECT_EQ(prize_eur(prizes, {.puller = 0, .place = 3, .withdrawn = true}), 400) << "a DNF";
+    EXPECT_EQ(
+        prize_eur(prizes, {.puller = 0, .place = 3, .withdrawn = true, .did_not_start = true}), 0)
+        << "a DNS";
     EXPECT_EQ(prize_eur(prizes, {.puller = 0, .place = 0}), 0);
 }
 

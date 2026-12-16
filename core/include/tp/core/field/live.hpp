@@ -97,6 +97,14 @@ public:
     /// defer); logged with the places moved. Only while turn() is
     /// kPlayerPull; returns the places moved (0 if none).
     int defer_player() noexcept;
+    /// The player leaves the event instead of their pull (Event::withdraw):
+    /// `hooked_on` if the chain was on in the pull they leave. Logged; the
+    /// rivals then pull the event to its end. Only while turn() is
+    /// kPlayerPull; false, changing nothing, otherwise.
+    bool withdraw_player(bool hooked_on) noexcept;
+    /// Whether the player has pulled at the event (Event::started): leaving
+    /// it now, not hooked on, is no longer a DNS.
+    [[nodiscard]] bool player_started() const noexcept { return event_.started(player_); }
     /// Whether defer_player() would move the player (Event::may_defer).
     [[nodiscard]] bool may_defer_player() const noexcept {
         return pending_pull().has_value() && event_.may_defer();
