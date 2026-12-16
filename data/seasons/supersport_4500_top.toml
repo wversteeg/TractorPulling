@@ -14,7 +14,7 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # across), so the whole garage is paid here (garages/supersport_4500.toml:
 # € 316,000 for both engines and their builds, both tires and their grip,
 # both final drives, the turbo, the intercooler, the engine's settings,
-# the free weight and the hitch). The dealer takes most of what a career
+# the free weight and the hitch). The dealer takes all of what a career
 # brings up from the 3.6 t (garages/supersport_4500.toml).
 # The career simulation's results per season are in docs/career.md
 # (careers/tractor_path.toml, tp_pull career).

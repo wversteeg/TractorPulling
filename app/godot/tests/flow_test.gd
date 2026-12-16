@@ -489,6 +489,11 @@ func _play() -> void:
 	_expect(two_rounds[2] == "96.00 m, pull-off 1: 120.00 m, pull-off 2: 98.50 m",
 			"both pull-offs in the standings: %s" % two_rounds[2])
 	_expect(two_rounds[3] == "20 points", "the place's points in the results: %s" % two_rounds[3])
+	_expect(EventTexts.season_prize(2250, 1).ends_with(" for the title.")
+			and EventTexts.season_prize(1060, 8).ends_with(" for your 8th place.")
+			and EventTexts.season_prize(0, 3) == "",
+			"the season prize's words: %s, %s" % [EventTexts.season_prize(2250, 1),
+			EventTexts.season_prize(1060, 8)])
 	_expect(EventTexts.ordinal(1) == "1st" and EventTexts.ordinal(2) == "2nd"
 			and EventTexts.ordinal(12) == "12th" and EventTexts.ordinal(23) == "23rd",
 			"places in words")

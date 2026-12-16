@@ -581,14 +581,15 @@ each a season with its own field of rivals, on the class's one tractor:
   stay. No relegation (for now).
 - The money is set so that the rule rarely has to hold anyone back: each
   part's stages dearer as they go, each level paying more than
-  the one below (nothing more in the Sport 2.5 t, about 50 % in the Supersport
-  4.5 t). At the season's end the championship pays too, every place
+  the one below (nothing more in the Sport 2.5 t, up to about 30 % in the
+  Supersport 3.6 t). At the season's end the championship pays too, every place
   (`season_prize_eur`: about one and a half event wins for the champion
   down to a quarter of a win for 12th), on top of the events. Every place pays, so a new tractor at the back still
   climbs: in the standard class, the career's start, the last (14th) earns the
   garage's cheapest upgrade every event, in the Sport classes one every
   two events. Within a class each level pays every place at least about
-  10 % more than the level below (the Sport 2.5 t's top the same), so moving up never cuts a back-marker's
+  10 % more than the level below (the Sport 2.5 t's top the same, the
+  Pro Stock's about 5 to 9 % more), so moving up never cuts a back-marker's
   income. The standard class pays the most for its garage, so the first
   upgrades come quickly. A player who buys as they earn needs two
   seasons at promo (the first at the back, the second into the top two)
