@@ -1167,10 +1167,11 @@ bool TractorPullEvent::leave(field::LiveEvent& event, const TractorPullRun* run,
     const session::Session* session = run != nullptr ? run->session() : nullptr;
     const bool ours = session != nullptr && event.turn() == field::LiveEvent::Turn::kPlayerPull &&
                       run->event_pull() == std::optional<PullKey>{pull_key()};
-    if (ours && session->result().has_value()) {
+    const std::optional<run::Result> ended = ours ? session->result() : std::nullopt;
+    if (ended.has_value()) {
         // The pull has ended: it counts as it ended (a disqualification
         // too), and only the pulls to come are left.
-        event.record_player(*session->result(), session->current().gear);
+        event.record_player(*ended, session->current().gear);
         static_cast<void>(event.withdraw_player(true));
         return true;
     }
