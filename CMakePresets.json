@@ -153,17 +153,17 @@
       "execution": { "noTestsAction": "error" }
     },
     {
-      "name": "unoptimized",
+      "name": "no-balance",
       "hidden": true,
       "inherits": "base",
       "filter": { "exclude": { "label": "balance" } }
     },
-    { "name": "debug", "inherits": "unoptimized", "configurePreset": "debug" },
+    { "name": "debug", "inherits": "no-balance", "configurePreset": "debug" },
     { "name": "release", "inherits": "base", "configurePreset": "release" },
-    { "name": "web", "inherits": "base", "configurePreset": "web" },
+    { "name": "web", "inherits": "no-balance", "configurePreset": "web" },
     {
       "name": "asan-ubsan",
-      "inherits": "unoptimized",
+      "inherits": "no-balance",
       "configurePreset": "asan-ubsan",
       "environment": {
         "ASAN_OPTIONS": "detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1",
