@@ -153,13 +153,16 @@ public:
     /// for a test puller's keep-or-re-pull. A pull also has the puller's
     /// engine wear after it (`wear_after`, 0 to 1) and what broke in it
     /// (`breakage`: "" for nothing, "bearings", "connecting rod", "head
-    /// gasket", "piston"; the engine is rebuilt before its next pull).
+    /// gasket", "piston"; the engine is rebuilt before its next pull). A
+    /// player's move back has `moved_back` (the places), their leaving the
+    /// event `withdrew` (true).
     [[nodiscard]] godot::Array get_log(std::int64_t from) const;
     [[nodiscard]] std::int64_t get_log_size() const;
     /// The event's standings so far, best first: {place, puller, name,
-    /// distance_m, full_pull, disqualified, pull_off_rounds,
-    /// pull_off_distance_m, pull_off_distances_m (each round's, the first
-    /// first)}.
+    /// distance_m, full_pull, disqualified, withdrawn, did_not_start,
+    /// pull_off_rounds, pull_off_distance_m, pull_off_distances_m (each
+    /// round's, the first first)}: `withdrawn` for a DNF (or a DNS, with
+    /// `did_not_start`).
     [[nodiscard]] godot::Array get_standings() const;
 
     /// Records the player's pull `run` has finished (it must be the pull
@@ -174,6 +177,15 @@ public:
     /// player is not due or could not move back (the last to pull, a
     /// pull-off).
     godot::Dictionary move_back();
+    /// What leaving the event in the player's pending pull makes of them
+    /// (`hooked_on`: the chain was on in this pull): "dns" (not hooked on at
+    /// the event yet: no points), "dnf" (last in the event) or "pull_off"
+    /// (last in the pull-off); "" if no pull of the player's is due.
+    [[nodiscard]] godot::String get_withdrawal(bool hooked_on) const;
+    /// The player leaves the event in their pending pull (field::
+    /// LiveEvent::withdraw_player); the rivals pull it to its end. The log
+    /// entry for it, or {} if no pull of the player's is due.
+    godot::Dictionary withdraw(bool hooked_on);
     /// What a sensible test puller would do, while the player decides.
     [[nodiscard]] bool get_suggested_keep() const;
     /// The player's keep (true) or re-pull (false), while it is due.

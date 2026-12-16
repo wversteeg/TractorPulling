@@ -1,0 +1,44 @@
+@startuml godot_exit_sequence
+title Leaving a pull: the exit menu, and leaving the event (DNF or DNS)
+autonumber
+actor Player
+participant "DriveControls" as Controls
+participant "pull.gd" as Pull
+participant "ExitScreen" as Exit
+participant "TractorPullEvent" as Event
+participant "field::LiveEvent" as Live
+participant "event::Event" as Core
+
+Player -> Controls : exit button (top right)
+Controls -> Pull : exit_requested
+Pull -> Pull : the run stands still (no advance)
+alt an event's pull
+  Pull -> Event : get_withdrawal(hooked_on)
+  Event -> Live : pending_pull(), player_started()
+  Event --> Pull : "dns", "dnf" or "pull_off"
+end
+Pull -> Exit : show_menu(withdrawal; "" in practice)
+alt Settings
+  Player -> Exit : Settings
+  Pull -> Pull : the settings screen; its Done\nback to the exit menu
+else Cancel (or Stay)
+  Player -> Exit : Cancel
+  Pull -> Pull : the run goes on
+else Exit
+  Player -> Exit : Exit
+  opt an event's pull
+    Exit -> Player : "Leave the event?" and what it means
+    Player -> Exit : Leave
+  end
+  Exit -> Pull : leave_requested
+  alt practice
+    Pull -> Pull : show_start()
+  else an event's pull
+    Pull -> Event : withdraw(hooked_on)
+    Event -> Live : withdraw_player(hooked_on)
+    Live -> Core : withdraw(player, hooked_on)\n(their pulls dropped; last: DNF,\nor DNS never hooked on; in the\npull-off last in it)
+    Live -> Live : logged; settle()
+    Pull -> Pull : the event's board: the rivals\npull the event to its end
+  end
+end
+@enduml

@@ -52,6 +52,7 @@ package "GDScript (app/godot/scripts)" {
     -_process(delta)
     -_advance_rivals()
     -_show_result()
+    -_open_exit(), _close_exit(), _leave()
     +has_data_logger() : bool, the class's garage\n  has one, or the debug line is on
     -_show_log(), the last pull's and the one before
     +save_pull() : String, where RunSave wrote it
@@ -221,7 +222,15 @@ package "GDScript (app/godot/scripts)" {
     +reset_fingers()
     ..signals..
     camera_requested, restart_requested,
-    menu_requested
+    exit_requested
+  }
+  class ExitScreen {
+    +confirming : bool
+    +withdrawal : String
+    +show_menu(what_leaving_means)
+    ..signals..
+    settings_requested, leave_requested,
+    cancel_requested
   }
   class Haptics {
     +enabled : Dictionary (Kind: bool)
@@ -633,7 +642,13 @@ Pull *-- ChainView
 Pull *-- CameraRig
 Pull *-- DriveControls : the easy or pro layout's controls
 DriveControls *-- "5" TouchSlider : steering (slider steering), hand throttle;\npro: clutch (its slipping range marked),\ntwo brakes
-DriveControls *-- "6" TouchButton : gear +/- (R below N), N,\ncamera, again, menu
+DriveControls *-- "4" TouchButton : gear +/- (R below N), N, again
+DriveControls *-- CameraButton : a video camera on a tripod
+DriveControls *-- ExitButton : an open door, top right
+TouchButton <|-- CameraButton
+TouchButton <|-- ExitButton
+Pull *-- ExitScreen : over the pull, from the exit button:\nsettings, exit (DNF / DNS asked), cancel
+MenuPanel <|-- ExitScreen
 Pull *-- Hud
 Pull *-- EngineSound : the engine heard on the track,\nmade from the snapshot
 AudioStreamPlayer <|-- EngineSound

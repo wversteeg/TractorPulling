@@ -15,10 +15,11 @@
 # pedals. The clutch slider marks where the clutch slips (set_clutch_range),
 # with a line where it bites. With tilt steering (TiltSteering) the
 # steering slider goes: tilting the phone steers, straight ahead as it is
-# held when the pull begins. Camera, restart (the same pull again) and menu
-# (back to the start screen) buttons sit in the top corner. The gear
-# buttons are drawn as a shifter's keys (ShiftButton) and the camera button
-# as a camera. All of them are multi-touch, so both thumbs drive at once.
+# held when the pull begins. Exit (the exit menu, ExitScreen), camera and
+# restart (the same pull again) buttons sit in the top corner, exit in the
+# corner. The gear buttons are drawn as a shifter's keys (ShiftButton), the
+# camera button as a video camera on a tripod and the exit button as an open
+# door with an arrow leaving it. All of them are multi-touch, so both thumbs drive at once.
 #
 # "-" steps down to neutral and, where the gearbox has it, reverse (R),
 # standing; under way it stops at the lowest gear the gearbox may go to
@@ -31,7 +32,7 @@
 # For development the keyboard (W throttle, A and D steer, the digits for a
 # gear, held to the gearbox, minus reverse from
 # neutral, Space presses the clutch, Q and
-# E brake left and right, C camera, R restart, M menu) and a gamepad (right
+# E brake left and right, C camera, R restart, M or Esc exit) and a gamepad (right
 # trigger throttle, left trigger clutch, left stick steer, shoulder buttons
 # gear, X neutral, Y camera, Back restart) drive the same controls. The run turns
 # them into the tractor's input: the steering's dead zone and rate are the
@@ -41,7 +42,7 @@ extends Control
 
 signal camera_requested
 signal restart_requested
-signal menu_requested
+signal exit_requested
 
 # Sizes and margins in the 1280×720 base layout; the window stretches it.
 const MARGIN := 48.0
@@ -86,7 +87,8 @@ var gear_down := ShiftButton.new()
 var gear_readout := TouchButton.new()
 var camera_button := CameraButton.new()
 var restart_button := TouchButton.new()
-var menu_button := TouchButton.new()
+# Top right: the exit menu (ExitScreen).
+var exit_button := ExitButton.new()
 
 
 func _ready() -> void:
@@ -142,20 +144,19 @@ func _ready() -> void:
 	for button: TouchButton in [gear_down, gear_up, gear_readout]:
 		add_child(button)
 
-	_place(camera_button, Vector2(1.0, 0.0), _top_row(0))
+	exit_button.fires_on_release = true
+	_place(exit_button, Vector2(1.0, 0.0), _top_row(0))
+	_place(camera_button, Vector2(1.0, 0.0), _top_row(1))
 	restart_button.text = "again"
 	restart_button.fires_on_release = true
-	_place(restart_button, Vector2(1.0, 0.0), _top_row(1))
-	menu_button.text = "menu"
-	menu_button.fires_on_release = true
-	_place(menu_button, Vector2(1.0, 0.0), _top_row(2))
+	_place(restart_button, Vector2(1.0, 0.0), _top_row(2))
 
 
 	gear_up.tapped.connect(func() -> void: set_gear(gear + 1))
 	gear_down.tapped.connect(func() -> void: set_gear(gear - 1))
 	camera_button.tapped.connect(func() -> void: camera_requested.emit())
 	restart_button.tapped.connect(func() -> void: restart_requested.emit())
-	menu_button.tapped.connect(func() -> void: menu_requested.emit())
+	exit_button.tapped.connect(func() -> void: exit_requested.emit())
 	set_layout(pro)
 
 
@@ -248,7 +249,7 @@ func reset_fingers() -> void:
 			brake_left_slider, brake_right_slider]:
 		slider.release()
 	for button: TouchButton in [gear_up, gear_down, gear_readout, camera_button, restart_button,
-			menu_button]:
+			exit_button]:
 		button.release()
 
 
@@ -324,8 +325,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera_requested.emit()
 		elif key.keycode == KEY_R:
 			restart_requested.emit()
-		elif key.keycode == KEY_M:
-			menu_requested.emit()
+		elif key.keycode == KEY_M or key.keycode == KEY_ESCAPE:
+			exit_requested.emit()
 		elif key.keycode >= KEY_0 and key.keycode <= KEY_9:
 			set_gear(key.keycode - KEY_0)
 		elif key.keycode == KEY_MINUS and gear == 0:
