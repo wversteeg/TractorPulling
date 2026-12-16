@@ -146,8 +146,8 @@ struct Durability {
     /// ... this much per second and per kelvin above.
     double wear_per_k_s = 0.0;
     /// A pull breaks it with this chance per unit of the pull's wear, times
-    /// the engine's wear after the pull squared: a fresh engine rarely
-    /// breaks, a worn one driven hard often.
+    /// the engine's wear after the pull cubed: a fresh or well-kept engine
+    /// hardly ever breaks, a worn one driven hard often.
     double break_per_wear = 0.0;
     /// A sharper map (Params::map) wears it faster: a pull's wear times
     /// 1 + this × the map ...

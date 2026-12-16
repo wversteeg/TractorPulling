@@ -68,7 +68,11 @@ double break_chance(const Durability& durability, double wear_before, double pul
     if (after >= 1.0) {
         return 1.0;
     }
-    const double worn = std::clamp(durability.break_per_wear * pull_wear * after * after, 0.0, 1.0);
+    // The cube of the wear after the pull: a fresh or well-kept engine
+    // hardly ever breaks, a neglected one soon does. Multiplied out, as
+    // std::pow is not bound to round alike on every platform.
+    const double worn =
+        std::clamp(durability.break_per_wear * pull_wear * after * after * after, 0.0, 1.0);
     // On the soft map exactly the wear's chance.
     if (!(map > 0.0)) {
         return worn;
