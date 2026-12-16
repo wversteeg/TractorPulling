@@ -1172,8 +1172,8 @@ bool TractorPullEvent::score_event() {
     if (!season_ || !definition_ || !career_) {
         return false;
     }
-    if (!season_->score_event(definition_->prize_money_eur, definition_->garage.catalogue,
-                              *career_)) {
+    if (!season_->score_event(definition_->prize_money_eur, definition_->garage.catalogue, *career_,
+                              definition_->season_prize_eur)) {
         return false;
     }
     // A season in the career's class counts, once: its last event is
@@ -1191,6 +1191,14 @@ std::int64_t TractorPullEvent::get_event_prize() const {
     }
     const std::optional<event::Standing> standing = season_->player_standing();
     return standing ? garage::prize_eur(definition_->prize_money_eur, *standing) : 0;
+}
+
+std::int64_t TractorPullEvent::get_season_prize() const {
+    if (!season_ || !definition_ || !season_->over()) {
+        return 0;
+    }
+    return garage::season_prize_eur(definition_->season_prize_eur,
+                                    season_->player_championship_place());
 }
 
 vehicle::Params TractorPullEvent::player_tractor() const {
@@ -1688,6 +1696,7 @@ void TractorPullEvent::_bind_methods() {
     ClassDB::bind_method(D_METHOD("score_event"), &TractorPullEvent::score_event);
     ClassDB::bind_method(D_METHOD("get_season_standings"), &TractorPullEvent::get_season_standings);
     ClassDB::bind_method(D_METHOD("get_event_prize"), &TractorPullEvent::get_event_prize);
+    ClassDB::bind_method(D_METHOD("get_season_prize"), &TractorPullEvent::get_season_prize);
     ClassDB::bind_method(D_METHOD("get_garage"), &TractorPullEvent::get_garage);
     ClassDB::bind_method(D_METHOD("buy_upgrade", "index"), &TractorPullEvent::buy_upgrade);
     ClassDB::bind_method(D_METHOD("maintain", "stage"), &TractorPullEvent::maintain);

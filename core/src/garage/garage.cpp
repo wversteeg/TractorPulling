@@ -844,4 +844,11 @@ std::int64_t prize_eur(std::span<const std::int64_t> by_place,
     return by_place[static_cast<std::size_t>(standing.place) - 1];
 }
 
+std::int64_t season_prize_eur(std::span<const std::int64_t> by_place, int place) noexcept {
+    if (place < 1 || static_cast<std::size_t>(place) > by_place.size()) {
+        return 0;
+    }
+    return by_place[static_cast<std::size_t>(place) - 1];
+}
+
 }  // namespace tp::garage

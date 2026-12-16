@@ -1128,6 +1128,10 @@ func _show_season() -> void:
 		# The places that move up (the career's promotion_place) are more
 		# than the champion's: say the player made one.
 		var place := _player_place(standings)
+		var season_prize := event.get_season_prize()
+		if season_prize > 0:
+			status += " The season pays you %s for %s place." % [GarageScreen.euros(season_prize),
+					"your " + EventTexts.ordinal(place) if place > 1 else "the title"]
 		if place > 1 and place <= int(career.get("promotion_place", 1)):
 			status += " You finished %s: a place that moves you up." % EventTexts.ordinal(place)
 	var next: String = career.get("next_class", "") if career.get("next_is_new_class", false) \

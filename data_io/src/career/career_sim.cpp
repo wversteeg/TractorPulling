@@ -317,7 +317,8 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
                 break;
             case field::LiveEvent::Turn::kFinished: {
                 const int place = player_place(event);
-                if (!season.score_event(d.prize_money_eur, d.garage.catalogue, career)) {
+                if (!season.score_event(d.prize_money_eur, d.garage.catalogue, career,
+                                        d.season_prize_eur)) {
                     return std::nullopt;
                 }
                 return place;

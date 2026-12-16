@@ -23,6 +23,11 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # The engine wears: each place pays € 600 more for its maintenance between
 # events, at least the oil and filters (garages/supersport_4500.toml).
 prize_money_eur = [9830, 9410, 8980, 8600, 8200, 7820, 7390, 6970, 6590, 6180, 5800, 5400, 5000, 4570]
+# What the season pays at its end for each place in the championship
+# [EUR], every place, on top of the events' prizes: about three event
+# wins for the champion down to half a win for 12th, the game's last
+# (the tools' bigger field: the same past it).
+season_prize_eur = [29490, 27260, 25020, 22790, 20550, 18320, 16090, 13850, 11620, 9380, 7150, 4920, 4920, 4920, 4920]
 garage = "../garages/supersport_4500.toml"   # one tractor for the class's levels
 
 [[season.events]]

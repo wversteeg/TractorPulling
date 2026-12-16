@@ -12,6 +12,11 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # enough for a first part every event or two; a career is fully upgraded
 # in two to three seasons. A disqualified pull earns nothing.
 prize_money_eur = [1500, 1100, 900, 750, 650, 550, 480, 420, 370, 320]
+# What the season pays at its end for each place in the championship
+# [EUR], every place, on top of the events' prizes: about three event
+# wins for the champion down to half a win for 12th, the game's last
+# (the tools' bigger field: the same past it).
+season_prize_eur = [4500, 4160, 3820, 3480, 3140, 2800, 2450, 2110, 1770, 1430, 1090, 750, 750, 750, 750]
 garage = "../garages/ntto_standard_3500.toml"   # what the player can upgrade
 
 [[season.events]]

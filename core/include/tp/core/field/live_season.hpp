@@ -108,9 +108,15 @@ public:
     /// the wear the event left it, paying a rebuild for each breakage
     /// (garage::after_event, by `catalogue`); the rivals' teams maintain
     /// their engines, or fit new ones, for the next event (garage::
-    /// rival_upkeep).
+    /// rival_upkeep). The season's last event also pays the player's place
+    /// in the championship (garage::season_prize_eur by
+    /// `season_prize_by_place`), once.
     bool score_event(std::span<const std::int64_t> prize_by_place,
-                     const garage::Catalogue& catalogue, garage::Career& career) noexcept;
+                     const garage::Catalogue& catalogue, garage::Career& career,
+                     std::span<const std::int64_t> season_prize_by_place = {}) noexcept;
+    /// The player's place in the championship so far (1 the champion); 0
+    /// before the first event is scored.
+    [[nodiscard]] int player_championship_place() noexcept;
     /// The player's engine breakages in the event being pulled.
     [[nodiscard]] int player_breakages() const noexcept;
     /// The player's line in the event's standings so far; nothing before an

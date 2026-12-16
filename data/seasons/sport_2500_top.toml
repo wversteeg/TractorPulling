@@ -13,6 +13,11 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # events), so a tractor at the back can still be built up; a disqualified
 # pull earns nothing.
 prize_money_eur = [2430, 2320, 2220, 2110, 2010, 1900, 1790, 1690, 1590, 1470, 1370, 1270, 1160, 1040]
+# What the season pays at its end for each place in the championship
+# [EUR], every place, on top of the events' prizes: about three event
+# wins for the champion down to half a win for 12th, the game's last
+# (the tools' bigger field: the same past it).
+season_prize_eur = [7290, 6740, 6190, 5630, 5080, 4530, 3980, 3420, 2870, 2320, 1770, 1220, 1220, 1220, 1220]
 garage = "../garages/sport_2500.toml"   # one tractor for the class's levels
 
 [[season.events]]
