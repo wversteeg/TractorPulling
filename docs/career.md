@@ -591,11 +591,12 @@ each a season with its own field of rivals, on the class's one tractor:
   upgrades come quickly. A player who buys as they earn needs two
   seasons at promo (the first at the back, the second into the top two)
   and three at top (at the back, into the top places, then fully built
-  and winning): the career simulation (`tp_pull career`) checks it. Two
-  exceptions for now, to be fixed with a more human career player: the
-  simulated player wins the Pro Stock's promo from its second event and
-  every top season, and in both Supersport classes it is 12th in the
-  first two top seasons, then champion (no season into the top places).
+  and winning): the career simulation (`tp_pull career`) checks it (the
+  results are under "How the career simulation buys"). A new class starts
+  at the back, but within about half a season the player is off the bottom
+  and ends it about mid-field in the event results. Each dealer's price is
+  about what a career carries up from the class below, so a fully built
+  tractor's last season does not buy most of the next class's garage.
 - **The standard class has one level**, the career's warming-up for the
   controls: its few parts (pump, tires, weights, drawbar, powershift;
   the governor stays stock) are too few for three levels of good play.
@@ -735,6 +736,28 @@ yet gains twice as much per euro (puller tires, say), it saves for it.
 From a class's second level on it plans ahead before every buy: an
 engine that pulls further fully built is switched to, though weaker at
 first, and no more money goes into the other one.
+
+The simulated player is an ordinary club driver, not a perfect one: it
+reads the track (sets its gear and weights for the day) less often than
+the rivals' teams, and about three times in ten it buys the cheapest next
+part it can afford instead of the best one (its own seeded stream). Its
+championship places in the shipped career (`tp_pull career
+data/careers/tractor_path.toml`, seed 0; the event places per season
+are in the tool's output):
+
+| Class | Promo | Top |
+|---|---|---|
+| Standard 3.5 t (one level) | 9, 4, 1 | |
+| Sport 2.5 t | 10, 2 | 8, 1, 1 |
+| Sport 4.5 t | 10, 2 | 11, 4, 1 |
+| Supersport 3.6 t | 8, 3 | 7, 2, 1 |
+| Supersport 4.5 t | 6, 5 | 9, 2, 1 |
+| Pro Stock | 8, 1 | 9, 2, 2 |
+
+Its first season in a class it is last at the first two or three events
+and about mid-field (6th to 10th) at the last ones. The Pro Stock's top
+stays the hardest: fully built, the player wins about four events in ten
+and is second in the championship.
 
 ## Real distances (ntto.nl)
 
