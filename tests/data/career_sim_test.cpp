@@ -22,7 +22,7 @@ data::SeasonDefinition season_named(const char* file) {
     return season.value();
 }
 
-// A season's field: twelve rivals, two guests and the player.
+// A season's field: eleven rivals, two guests and the player.
 constexpr int kLastPlace = 14;
 // From this event on (counted from 1) a new tractor is no longer last,
 // but for one event where the player reads the track wrong.

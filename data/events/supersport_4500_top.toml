@@ -35,10 +35,11 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 # on a loose one; the top turbo is then worth 5 to 12 m).
 spin_ease_slip = 0.75
 
-# The field: well-built Supersport 4.5 t tractors, from most of the class's
-# garage (garages/supersport_4500.toml) to nearly all of it, driven by pullers
-# who read a track well. Promo's winning tractor starts near the back; a
-# fully built one wins.
+# The field: Supersport 4.5 t tractors from about half the class's garage
+# (garages/supersport_4500.toml) to nearly all of it. The draws reach as
+# low as promo's on torque (so a new top tractor is not last all season),
+# but the top rivals' tires and turbos stay better, so promo's winning
+# tractor starts at the back and climbs; a fully built one wins.
 # Each driver picks a gear between `gears` for the day's track, the best
 # one as often as their track_reading says (tests/data/
 # rival_difficulty_test.cpp checks where the player's tractor finishes).
@@ -49,7 +50,7 @@ torque_scale = [0.55, 1.0]
 mass_kg = [4440.0, 4498.0]
 tire_grades = [6, 9]
 hitch_height_m = [0.48, 0.5]
-boost_bar = [3.0, 7.0]                 # the top tractors' bigger turbos (engines/supersport_4500_8l_iced.toml)
+boost_bar = [3.0, 7.0]                 # the bigger turbos of the field's best (engines/supersport_4500_8l_iced.toml)
 gears = [4, 5]                         # geared for wheel speed on the tall drive, a gear lower for the heavy pull-off sled
 clutch_slip_in_s = [2.0, 4.0]
 track_reading = [0.9, 1.0]
@@ -104,9 +105,9 @@ rival_names = ["Henk", "Ineke", "Wim", "Marieke", "Dirk", "Anouk", "Piet", "Joke
 guests = 2
 guest_names = ["Evert", "Hilde", "Martijn", "Truus", "Sjaak", "Wendy"]
 
-# The guests are drawn as the field is, but for their strength: from the
-# field's weakest up to a fully built tractor, so a guest may win the event
-# or finish last.
+# The guests are drawn as the field is, but for their strength: strong
+# visiting teams, from among the field's best to a fully built tractor, so
+# a guest often finishes near the front.
 [event.guests]
 torque_scale = [0.88, 1.0]
 tire_grades = [6, 9]

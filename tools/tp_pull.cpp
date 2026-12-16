@@ -1535,6 +1535,10 @@ constexpr int kSeasonsAtTheTop = 3;
 // levels in turn, the money carried on and each class its own tractor; a
 // line per season.
 int career_command(const Options& options) {
+    if (options.money_eur && !options.class_name) {
+        std::cerr << "--money needs --class: a whole career starts with the garage's money\n";
+        return EXIT_FAILURE;
+    }
     const auto career = load_or_report(tp::data::load_career(options.positional[0]));
     if (!career) {
         return EXIT_FAILURE;

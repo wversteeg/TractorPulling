@@ -205,7 +205,7 @@ void shop(const garage::Catalogue& catalogue, garage::Career& career) {
 // Spends the money as the crew chief advises for `round` (field::good_buy):
 // each good buy while it can be afforded, saving when the advice is to save;
 // when nothing gains on that track any more, the cheapest next purchase.
-// Each time, one in kFollowsAdvice the player goes their own way instead:
+// Each time, with chance 1 - kFollowsAdvice, the player goes their own way:
 // the cheapest next purchase, if they can pay for it.
 void shop_for(const SeasonDefinition& d, garage::Career& career, const SeasonRound& round,
               bool plan_ahead, math::SplitMix64& whims) {
