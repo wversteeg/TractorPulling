@@ -39,7 +39,7 @@ spin_ease_slip = 0.6                # the throttle played against wheelspin past
 # Supersport pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/supersport_3600_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.50, 0.80]
+torque_scale = [0.50, 0.72]
 boost_bar = [3.0, 3.5]                 # some on a bigger turbo already
 mass_kg = [3400.0, 3600.0]
 tire_grades = [1, 4]
@@ -105,5 +105,5 @@ guest_names = ["Evert", "Hilde", "Martijn", "Truus", "Sjaak", "Wendy"]
 # field's weakest to a little above its best, so a guest may win the event
 # or finish last.
 [event.guests]
-torque_scale = [0.6, 0.9]
-tire_grades = [5, 6]
+torque_scale = [0.5, 0.8]
+tire_grades = [3, 6]

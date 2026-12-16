@@ -18,7 +18,7 @@
 //                          [--map M]
 //   tp_pull event <event.toml> [--seed N] [--hash]
 //   tp_pull season <season.toml> [--seed N]
-//   tp_pull career <career.toml> [--seed N] [--class NAME]
+//   tp_pull career <career.toml> [--seed N] [--class NAME [--money EUR]]
 //   tp_pull check <tractor.toml> <class.toml>
 //
 // engine-dyno runs the engine alone on a virtual dynamometer: idle, rev up,
@@ -1134,6 +1134,10 @@ struct Options {
     std::optional<std::uint64_t> seed;
     /// career --class: only that class's levels, from a new career.
     std::optional<std::string_view> class_name;
+    /// career --money: the wallet a career started at --class brings, as
+    /// a career arriving from the class below does, in place of the
+    /// garage's start money [EUR].
+    std::optional<std::int64_t> money_eur;
     std::optional<std::string_view> easy_path;
     std::optional<std::string_view> pro_path;
     /// run --log: where the pulls' data logs go.
@@ -1318,6 +1322,10 @@ Parsed parse_valued_option(std::string_view arg, std::string_view value, Options
         options.class_name = value;
         return Parsed::kOk;
     }
+    if (arg == "--money") {
+        options.money_eur = parse_number<std::int64_t>(value);
+        return options.money_eur && *options.money_eur >= 0 ? Parsed::kOk : Parsed::kInvalid;
+    }
     options.stick_given = options.stick_given || arg == "--stick";
     options.steer_deg_given = options.steer_deg_given || arg == "--steer-deg";
     if (const Parsed tuning = parse_tuning_option(arg, value, options.pull);
@@ -1378,7 +1386,8 @@ int usage() {
                  "                              [--map M]\n"
                  "       tp_pull event <event.toml> [--seed N] [--hash]\n"
                  "       tp_pull season <season.toml> [--seed N]\n"
-                 "       tp_pull career <career.toml> [--seed N] [--class NAME]\n"
+                 "       tp_pull career <career.toml> [--seed N] [--class NAME [--money "
+                 "EUR]]\n"
                  "       tp_pull check <tractor.toml> <class.toml>\n";
     return EXIT_FAILURE;
 }
@@ -1526,6 +1535,10 @@ constexpr int kSeasonsAtTheTop = 3;
 // levels in turn, the money carried on and each class its own tractor; a
 // line per season.
 int career_command(const Options& options) {
+    if (options.money_eur && !options.class_name) {
+        std::cerr << "--money needs --class: a whole career starts with the garage's money\n";
+        return EXIT_FAILURE;
+    }
     const auto career = load_or_report(tp::data::load_career(options.positional[0]));
     if (!career) {
         return EXIT_FAILURE;
@@ -1535,8 +1548,9 @@ int career_command(const Options& options) {
     std::optional<tp::data::GarageDefinition> garage;
     std::string class_name;
     std::vector<tp::data::SavedTractor> parked;
-    std::cout << "class            level    season  first events        champ  wins  garage  "
-                 "money     breaks  new  upkeep\n";
+    std::cout
+        << "class            level    season  events                         champ  wins  garage  "
+           "money     breaks  new  upkeep\n";
     for (std::size_t r = 0; r < career->rungs.size(); ++r) {
         const tp::data::CareerRung& rung = career->rungs[r];
         if (options.class_name && rung.class_name != *options.class_name) {
@@ -1552,6 +1566,7 @@ int career_command(const Options& options) {
         const bool plan_ahead = player && rung.class_name == class_name;
         if (!player) {
             player = tp::garage::new_career(season->garage.catalogue);
+            player->money_eur = options.money_eur.value_or(player->money_eur);
         } else if (rung.class_name != class_name) {
             tp::data::ClassTractors moved =
                 tp::data::switch_class(player.value(), garage.value_or(season->garage), class_name,
@@ -1575,11 +1590,11 @@ int career_command(const Options& options) {
         for (std::size_t s = 0; s < played.size(); ++s) {
             const tp::data::SimSeason& got = played[s];
             std::ostringstream first;
-            for (int e = 0; e < std::min(got.events, 4); ++e) {
+            for (int e = 0; e < got.events; ++e) {
                 first << got.places.at(static_cast<std::size_t>(e)) << ' ';
             }
             std::cout << std::left << std::setw(17) << rung.class_name << std::setw(9)
-                      << rung.level_name << std::setw(8) << (s + 1) << std::setw(20) << first.str()
+                      << rung.level_name << std::setw(8) << (s + 1) << std::setw(31) << first.str()
                       << std::setw(7) << got.championship_place << std::setw(6) << got.wins
                       << std::setw(8) << std::fixed << std::setprecision(2) << got.garage_share
                       << std::setw(10) << got.money_eur << std::setw(8) << got.breakages

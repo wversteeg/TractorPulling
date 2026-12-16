@@ -1,0 +1,79 @@
+#include "tp/data/career/career_sim.hpp"
+
+#include "tp/core/garage/garage.hpp"
+#include "tp/data/season/season_loader.hpp"
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <stdexcept>
+
+namespace tp::data {
+namespace {
+
+data::SeasonDefinition season_named(const char* file) {
+    auto season = data::load_season(std::filesystem::path{TP_DATA_DIR} / "seasons" / file);
+    if (!season) {
+        throw std::runtime_error(season.error().message);
+    }
+    return season.value();
+}
+
+// A season's field: eleven rivals, two guests and the player.
+constexpr int kLastPlace = 14;
+// From this event on (counted from 1) a new tractor is no longer last,
+// but for one event where the player reads the track wrong.
+constexpr int kOffTheBottomBy = 6;
+constexpr int kLastPlacesAllowed = 1;
+// Its average place over the season's last events: out of the bottom
+// three, about mid-field.
+constexpr std::size_t kLateEvents = 3;
+constexpr double kLateAveragePlace = 11.0;
+// One season is noisy (a track read wrong), so the average is over a few.
+constexpr std::array<std::uint64_t, 3> kSeeds{0, 1, 2};
+// What the shipped career brings into each class (tp_pull career).
+constexpr std::int64_t kIntoSport25_eur = 830;
+constexpr std::int64_t kIntoSport45_eur = 15150;
+
+// A class's first season as the career simulation's player pulls it, from
+// a new tractor and the money a career brings up from the class below
+// (tp_pull career): at the back at first, then off the bottom within about
+// half a season and about mid-field in the event results by its end.
+void expect_first_season_climbs(const char* file, std::int64_t money_eur) {
+    const SeasonDefinition d = season_named(file);
+    double late = 0.0;
+    for (const std::uint64_t seed : kSeeds) {
+        garage::Career career = garage::new_career(d.garage.catalogue);
+        career.money_eur = money_eur;
+        const auto seasons = simulate_level(d, career, 1, seed);
+        if (!seasons || seasons->empty()) {
+            ADD_FAILURE() << file << ": the season was refused";
+            return;
+        }
+        const SimSeason& s = seasons->front();
+        ASSERT_GE(s.events, kOffTheBottomBy);
+        int last = 0;
+        for (int e = kOffTheBottomBy - 1; e < s.events; ++e) {
+            last += s.places.at(static_cast<std::size_t>(e)) >= kLastPlace ? 1 : 0;
+        }
+        EXPECT_LE(last, kLastPlacesAllowed) << file << ", seed " << seed;
+        for (std::size_t i = 0; i < kLateEvents; ++i) {
+            late += s.places.at(static_cast<std::size_t>(s.events) - 1 - i);
+        }
+    }
+    EXPECT_LE(late / static_cast<double>(kLateEvents * kSeeds.size()), kLateAveragePlace) << file;
+}
+
+TEST(CareerSim, ASport25TractorGetsOffTheBottomOfItsFirstPromoSeason) {
+    expect_first_season_climbs("sport_2500_promo.toml", kIntoSport25_eur);
+}
+
+TEST(CareerSim, ASport45TractorGetsOffTheBottomOfItsFirstPromoSeason) {
+    expect_first_season_climbs("sport_4500_promo.toml", kIntoSport45_eur);
+}
+
+}  // namespace
+}  // namespace tp::data

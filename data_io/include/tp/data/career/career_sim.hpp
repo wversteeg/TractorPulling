@@ -39,8 +39,11 @@ struct SimSeason {
 /// if they have no tractor yet. Before each event they fit, of the
 /// alternatives they own, those that take the tractor furthest on the day's
 /// sled and track, and choose their gear and hand throttle there, as the
-/// rivals do, for every pull of the event; after it they buy by
-/// field::good_buy for the next event's track, saving where it says so;
+/// rivals do, reading the track right less often than the field's best
+/// (an ordinary club driver), for every pull of the event; after it they
+/// buy by field::good_buy for the next event's track, saving where it says
+/// so, but now and then go their own way and buy the cheapest next part
+/// they can pay for (from a stream of their own, seeded as the season);
 /// with `plan_ahead`, planning ahead before every buy. Season `s` draws its field from `seed` +
 /// `s`. Nothing if a season, an event or the tractor is refused. Runs whole seasons of pulls: for
 /// tools and tests, not a frame.

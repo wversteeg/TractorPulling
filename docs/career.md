@@ -68,17 +68,15 @@ single turbo (one turbo, one stage) and a weight rack or a big painted
 weight box ahead of the grille. A driver on a pulling frame, Sport or
 Supersport, wears a helmet. The rear tires are drawn as fitted: the
 modified farm tires' tall lugs or the puller tires' many low bars. The prices are a part of the money a class's player
-has: the Standard 3.5 t's models cost € 1,500 to 2,500, with € 2,500 to
-start, so the cheapest leaves the € 1,000 the garage was balanced for (a
-dearer one, less: the first upgrades come a little later); the Sport
-2.5 t's € 4,000 to 6,500, the Sport 4.5 t's € 6,500 to 9,800, the
-Supersport 3.6 t's € 8,500 to 12,300, the Supersport 4.5 t's € 14,000
-(its five models alike; the same rebuilt farm tractors as the 3.6 t's,
-the class's biggest) and Pro Stock's € 12,000 (three models of its own:
-long, low hoods, the driver low between the rear wheels, one huge stack), a fifth
-to a third of what a winning season at the level below pays, so a player
-who moves up with a fully built tractor and some money left buys one
-outright, and one who spent everything still gets the cheapest
+has: the Standard 3.5 t's models cost € 1,500, with € 2,500 to start,
+so they leave the € 1,000 the garage was balanced for; the Sport 2.5 t's
+€ 6,000, the Sport 4.5 t's € 13,000, the Supersport 3.6 t's € 20,000, the
+Supersport 4.5 t's € 90,000 (the same rebuilt farm tractors as the
+3.6 t's, the class's biggest) and Pro Stock's € 180,000 (three models of
+its own: long, low hoods, the driver low between the rear wheels, one
+huge stack): about what a career carries up from the class below, so a
+fully built tractor's last season does not buy most of the next class's
+garage, and one who spent everything still gets the cheapest
 (`garage::model_price_eur`: never dearer than the money there is). The
 garage's paint shop paints the tractor another colour between events
 (€ 300, 500 and 700). The rivals drive the dealer's other models.
@@ -581,21 +579,23 @@ each a season with its own field of rivals, on the class's one tractor:
   still ask more seasons on a rung). The player is asked whether to move up or
   stay. No relegation (for now).
 - The money is set so that the rule rarely has to hold anyone back: each
-  part's stages dearer as they go, each level paying about 30 % more than
-  the one below. Every place pays, so a new tractor at the back still
+  part's stages dearer as they go, each level paying more than
+  the one below (about 7 % in the Sport 2.5 t to 50 % in the Supersport
+  4.5 t). Every place pays, so a new tractor at the back still
   climbs: in the standard class, the career's start, the last (14th) earns the
   garage's cheapest upgrade every event, in the Sport classes one every
   two events. Within a class each level pays every place at least about
-  10 % more than the level below, so moving up never cuts a back-marker's
+  10 % more than the level below (the Sport 2.5 t's top about 7 %), so moving up never cuts a back-marker's
   income. The standard class pays the most for its garage, so the first
   upgrades come quickly. A player who buys as they earn needs two
   seasons at promo (the first at the back, the second into the top two)
   and three at top (at the back, into the top places, then fully built
-  and winning): the career simulation (`tp_pull career`) checks it. Two
-  exceptions for now, to be fixed with a more human career player: the
-  simulated player wins the Pro Stock's promo from its second event and
-  every top season, and in both Supersport classes it is 12th in the
-  first two top seasons, then champion (no season into the top places).
+  and winning): the career simulation (`tp_pull career`) checks it (the
+  results are under "How the career simulation buys"). A new class starts
+  at the back, but within about half a season the player is off the bottom
+  and ends it about mid-field in the event results. Each dealer's price is
+  about what a career carries up from the class below, so a fully built
+  tractor's last season does not buy most of the next class's garage.
 - **The standard class has one level**, the career's warming-up for the
   controls: its few parts (pump, tires, weights, drawbar, powershift;
   the governor stays stock) are too few for three levels of good play.
@@ -632,12 +632,9 @@ each a season with its own field of rivals, on the class's one tractor:
   neither the 7.0 l's build nor the farm tires (`garage::build_share`
   measures the tractor as fitted). Its garage costs about € 128,800
   for both engines, both tires, the three final drives and the turbo, so
-  its prize money pays € 4,700 for a promo win and € 6,570 at top (top
-  pays about 30 % more since the class lost its belofte level's
-  income); Sport 4.5 t's € 2,800 and € 3,740, for the same reason. Both
-  were raised (by 15 % and a fifth) when no part carried across classes
-  any more: the free weight and Sport's powershift had come along by
-  name.
+  its prize money pays € 6,350 for a promo win and € 8,870 at top (top
+  pays about 40 % more since the class lost its belofte level's
+  income); Sport 4.5 t's € 3,080 and € 4,110, for the same reason.
 - Supersport 4.5 t: as the 3.6 t, on farm tires as it comes, puller tires a choice (the 3.6 t's stages, two grip stages more): a new tractor is
   at the back of promo, half its garage mid-field and about 70 % in the
   top three there, still on the 9.0 l; at top 60 % is at the back, about
@@ -649,9 +646,9 @@ each a season with its own field of rivals, on the class's one tractor:
   9.0 l less three stages) and their builds, both tires and their grip,
   both final drives, its own turbo, the intercooler, the engine's
   settings, the free weight and the hitch; so its prize money pays
-  € 8,180 for a promo win, about a quarter over the 3.6 t's top, and at
-  top € 12,600 for a win down to € 5,580 for the last (a player at the
-  back saves for the 8.36 l in about five events). Fully built on the stock turbo it full-pulls its top
+  € 9,830 for a promo win, about a tenth over the 3.6 t's top, and at
+  top € 14,780 for a win down to € 6,920 for the last (a player at the
+  back saves for the 8.36 l in about four events). Fully built on the stock turbo it full-pulls its top
   sled in about 12 s from the sled moving (a top tractor's video: about
   12 to 13 s), the front tires nearly unloaded all the way. Its drivers
   let the tires spin to 75 % slip before easing the throttle (the
@@ -660,9 +657,8 @@ each a season with its own field of rivals, on the class's one tractor:
   about 5 m on the 9.0 l and 8 to 12 m on the 8.36 l on a heavy sled,
   the wheels spinning at 50 to 73 km/h through the middle of the track.
   The puller tires' grip is still worth the most (45 to 55 m from used
-  to hand cut). A player coming up through the career finishes 6th, then
-  2nd at promo, and at top 12th, 12th and, fully built, first with seven
-  wins in the third season; a pull wears the engine about 5 %, so the
+  to hand cut). The career simulation's results are under "How the
+  career simulation buys"; a pull wears the engine about 5 %, so the
   upkeep costs up to € 24,000 a season. The best front weight is
   where the front just floats (under 1° on average, a few degrees at
   most): 30 kg either side costs 0.2 to 1 m.
@@ -676,13 +672,11 @@ each a season with its own field of rivals, on the class's one tractor:
   € 63,000 for the seven, the first ones within reach early (owner:
   cheaper), the last a pair with taller bars cut deep (€ 17,500, grip
   1.73, friction alone). Its garage costs about € 295,000 (no governor to buy); its
-  promo pays 30 % over the Supersport 4.5 t's (€ 10,630 for a win), its
-  top as the Supersport 4.5 t's. The promo field reaches from barely
-  ahead of a new tractor (owner: not last the whole first season) to a
-  little over half the garage. A player coming in with about € 25,000
-  wins promo from its second event (12th, then first; the career
-  simulation's player, to be made more human), then
-  top champion all three seasons. A top pull wears the engine
+  promo pays about 15 % over the Supersport 4.5 t's (€ 11,230 for a
+  win), its top a little under the Supersport 4.5 t's. The promo field
+  reaches from barely ahead of a new tractor (owner: not last the whole
+  first season) to about two thirds of the garage; the career
+  simulation's results are under "How the career simulation buys". A top pull wears the engine
   about a tenth (its top turbo's boost, and its revs past what it is
   built for), and a worn one breaks readily (about one pull in five at
   half worn), so the teams overhaul it once it is a fifth worn; the
@@ -735,6 +729,30 @@ yet gains twice as much per euro (puller tires, say), it saves for it.
 From a class's second level on it plans ahead before every buy: an
 engine that pulls further fully built is switched to, though weaker at
 first, and no more money goes into the other one.
+
+The simulated player is an ordinary club driver, not a perfect one: it
+reads the track (sets its gear and weights for the day) less often than
+the rivals' teams, and about three times in ten it buys the cheapest next
+part it can afford instead of the best one (its own seeded stream). Its
+championship places in the shipped career (`tp_pull career
+data/careers/tractor_path.toml`, seed 0; the event places per season
+are in the tool's output):
+
+| Class | Promo | Top |
+|---|---|---|
+| Standard 3.5 t (one level) | 9, 4, 1 | |
+| Sport 2.5 t | 8, 1 | 9, 4, 1 |
+| Sport 4.5 t | 8, 3 | 11, 2, 1 |
+| Supersport 3.6 t | 8, 5 | 8, 2, 1 |
+| Supersport 4.5 t | 7, 6 | 11, 6, 1 |
+| Pro Stock | 10, 2 | 12, 2, 2 |
+
+Its first season in a class it is last at the first two or three events
+and about mid-field (5th to 10th) at the last ones. Two misses remain: in
+both Supersport classes the second promo season ends 5th or 6th, not in
+the top two (the top level then goes as planned). The Pro Stock's top
+stays the hardest: fully built, the player wins about four events in ten
+and is second in the championship.
 
 ## Real distances (ntto.nl)
 

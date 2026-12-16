@@ -9,16 +9,16 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Prize money per place at every event [EUR]; the class's garage costs
 # € 77,000 (garages/sport_4500.toml). Two levels pay for it (the class
 # has no belofte): a player who buys as they earn promotes after two
-# seasons at promo with about half the garage and wins the top in its
-# third season, fully built (careers/tractor_path.toml, tp_pull career).
-# Nothing carries from the Sport 2.5 t (its free weight and powershift
-# came along by name until no part moved across): these prizes are a
-# fifth over what they were, so the tractor still ends its third top
-# season nearly built (96 %) and second, with two wins.
+# seasons at promo with about two fifths of the garage and wins the top
+# in its third season, fully built. Nothing carries from the Sport 2.5 t
+# (its free weight and powershift came along by name until no part moved
+# across).
+# The career simulation's results per season are in docs/career.md
+# (careers/tractor_path.toml, tp_pull career).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
-prize_money_eur = [3740, 3590, 3410, 3260, 3110, 2930, 2750, 2590, 2410, 2410, 2410, 2410, 2410, 2300]
+prize_money_eur = [4110, 3950, 3750, 3590, 3420, 3220, 3030, 2850, 2650, 2650, 2650, 2650, 2650, 2530]
 garage = "../garages/sport_4500.toml"   # one tractor for the class's levels
 
 [[season.events]]

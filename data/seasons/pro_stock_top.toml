@@ -6,8 +6,8 @@
 event = "../events/pro_stock_top.toml"   # the class and this level's field
 seed = 4703                           # the field and every event's draws
 points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
-# Prize money per place at every event [EUR]: as the Supersport 4.5 t's
-# top, more than promo at every place (seasons/pro_stock_promo.toml).
+# Prize money per place at every event [EUR]: a little under the
+# Supersport 4.5 t's top, more than promo at every place (seasons/pro_stock_promo.toml).
 # Every place pays, the last at least half the garage's cheapest upgrade.
 # The engine wears: each place pays € 600 more for its maintenance between
 # events, at least the oil and filters (garages/pro_stock.toml).

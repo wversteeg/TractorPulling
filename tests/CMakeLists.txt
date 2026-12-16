@@ -104,6 +104,7 @@ if(TP_BUILD_DATA_IO)
     # minutes each without optimisation. Labelled `balance`, the debug and
     # sanitizer test presets leave them out; the release builds run them.
     add_executable(tp_balance_tests
+        data/career_sim_test.cpp
         data/field_spread_test.cpp
         data/rival_difficulty_test.cpp
         data/track_setup_test.cpp)

@@ -6,24 +6,23 @@
 event = "../events/supersport_4500_promo.toml"   # the class and this level's field
 seed = 4502                           # the field and every event's draws
 points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
-# Prize money per place at every event [EUR]: about a quarter over the
-# Supersport 3.6 t's top level, as each level pays about 30 % more than
-# the one below.
+# Prize money per place at every event [EUR]: about a tenth over the
+# Supersport 3.6 t's top level.
 # The tractor comes as its dealer sells it: nothing carries from the 3.6 t
 # (its tires, free weight and hitch came along by name until no part moved
 # across), so the whole garage is paid here (garages/supersport_4500.toml:
 # € 316,000 for both engines and their builds, both tires and their grip,
 # both final drives, the turbo, the intercooler, the engine's settings,
-# the free weight and the hitch). A player who comes up through the
-# career and buys as they earn finishes promo 8th then 3rd, and top 12th,
-# 12th and, fully built, 4th with three wins (careers/tractor_path.toml,
-# tp_pull career).
+# the free weight and the hitch). The dealer takes most of what a career
+# brings up from the 3.6 t (garages/supersport_4500.toml).
+# The career simulation's results per season are in docs/career.md
+# (careers/tractor_path.toml, tp_pull career).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
 # The engine wears: each place pays € 600 more for its maintenance between
 # events, at least the oil and filters (garages/supersport_4500.toml).
-prize_money_eur = [8780, 8400, 8020, 7680, 7320, 6980, 6600, 6220, 5880, 5520, 5180, 4820, 4460, 4080]
+prize_money_eur = [9830, 9410, 8980, 8600, 8200, 7820, 7390, 6970, 6590, 6180, 5800, 5400, 5000, 4570]
 garage = "../garages/supersport_4500.toml"   # one tractor for the class's levels
 
 [[season.events]]

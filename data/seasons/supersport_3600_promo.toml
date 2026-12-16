@@ -10,15 +10,15 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # € 98,200 for both engines and both tires (garages/supersport_3600.toml).
 # Two levels pay for it (the class has no belofte): a player who buys as
 # they earn promotes after two seasons at promo, still on the 7.0 l, and
-# wins the top in its third season on the 6.06 l (careers/tractor_path.toml,
-# tp_pull career). Nothing carries from the Sport 4.5 t (its free weight
-# came along by name until no part moved across): these prizes are 15 %
-# over what they were, so the tractor still wins its third top season
-# (88 % built, champion with six wins).
+# is fully built and winning in its second or third top season. Nothing
+# carries from the Sport 4.5 t (its free weight came along by name until
+# no part moved across).
+# The career simulation's results per season are in docs/career.md
+# (careers/tractor_path.toml, tp_pull career).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
 # a disqualified pull earns nothing.
-prize_money_eur = [4700, 4480, 4270, 4070, 3860, 3670, 3450, 3230, 3040, 2830, 2630, 2430, 2220, 2000]
+prize_money_eur = [6350, 6050, 5770, 5500, 5210, 4960, 4650, 4360, 4100, 3820, 3550, 3280, 3000, 2700]
 garage = "../garages/supersport_3600.toml"   # one tractor for the class's levels
 
 [[season.events]]

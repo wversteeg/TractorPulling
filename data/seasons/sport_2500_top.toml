@@ -7,12 +7,12 @@ event = "../events/sport_2500_top.toml"   # the class and this level's field
 seed = 3202                           # the field and every event's draws
 points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # Prize money per place at every event [EUR]; the class's garage costs
-# € 51,050 (garages/sport_2500.toml). Promo pays a fifth more than the
-# standard class's top, top 30 % more than promo. Every place pays, the
+# € 51,050 (garages/sport_2500.toml). Promo pays about half again the
+# standard class's top, top about 7 % more than promo. Every place pays, the
 # last at least half the garage's cheapest upgrade (one every two
 # events), so a tractor at the back can still be built up; a disqualified
 # pull earns nothing.
-prize_money_eur = [1870, 1790, 1710, 1630, 1550, 1460, 1380, 1300, 1220, 1130, 1050, 970, 890, 800]
+prize_money_eur = [2430, 2320, 2220, 2110, 2010, 1900, 1790, 1690, 1590, 1470, 1370, 1270, 1160, 1040]
 garage = "../garages/sport_2500.toml"   # one tractor for the class's levels
 
 [[season.events]]

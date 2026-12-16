@@ -31,19 +31,20 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 # launch, and its pullers let them.
 spin_ease_slip = 0.75
 
-# The field: well-built Pro Stock tractors, from most of the class's
-# garage (garages/pro_stock.toml) to nearly all of it, driven by pullers
-# who read a track well. Promo's winning tractor starts near the back; a
-# fully built one wins.
+# The field: Pro Stock tractors from about half the class's garage
+# (garages/pro_stock.toml) to nearly all of it. The draws overlap promo's
+# on torque (so a new top tractor is not last all season), but the top
+# rivals' tires are better and their turbos at least as big, so promo's
+# winning tractor starts at the back and climbs; a fully built one wins.
 # Each driver picks a gear between `gears` for the day's track, the best
 # one as often as their track_reading says (tests/data/
 # rival_difficulty_test.cpp checks where the player's tractor finishes).
 # Pro Stock pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/pro_stock_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.88, 0.96]
+torque_scale = [0.72, 0.93]
 mass_kg = [3440.0, 3498.0]
-tire_grades = [5, 6]
+tire_grades = [5, 7]
 hitch_height_m = [0.48, 0.5]
 boost_bar = [5.5, 6.0]                 # the top tractors' bigger turbos (engines/pro_stock_8l_iced.toml)
 gears = [3, 6]                         # each picks the gear for the day
@@ -54,7 +55,7 @@ track_reading = [0.9, 1.0]
 # tractors start from the iced one, on its own governor.
 alternate_tractor = "../tractors/pro_stock_iced.toml"
 alternate_share = 1.0
-alternate_tire_grades = [5, 6]   # as the rest
+alternate_tire_grades = [5, 7]   # as the rest
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
@@ -100,9 +101,9 @@ rival_names = ["Bert", "Gerda", "Klaas", "Mirjam", "Harm", "Femke", "Arjen", "Ti
 guests = 2
 guest_names = ["Jeroen", "Annemiek", "Kees", "Lieke", "Hendrik", "Marloes"]
 
-# The guests are drawn as the field is, but for their strength: from the
-# field's weakest up to about the field's best, so a guest may win the
-# event or finish last.
+# The guests are drawn as the field is, but for their strength: strong
+# visiting teams, from among the field's best to a fully built tractor, so
+# a guest often finishes near the front.
 [event.guests]
 torque_scale = [0.88, 1.0]
-tire_grades = [5, 6]
+tire_grades = [5, 7]

@@ -235,13 +235,21 @@ TEST(SupersportRuns, MoreBoostWearsTheEngineMore) {
 namespace tp::field {
 namespace {
 
+// The promo season, its field's engines as they were drawn when the trials
+// below were set (the field's range moves as the career is balanced; these
+// tests are about the engine's settings and the crew reading a log, so
+// their tractor stays put).
+constexpr field::Range kTrialTorqueScale{.low = 0.78, .high = 0.92};
+
 data::SeasonDefinition promo_season() {
     auto loaded = data::load_season(std::filesystem::path{TP_DATA_DIR} / "seasons" /
                                     "supersport_4500_promo.toml");
     if (!loaded.ok()) {
         throw std::runtime_error(loaded.error().message);
     }
-    return std::move(loaded).value();
+    data::SeasonDefinition d = std::move(loaded).value();
+    d.event.variation.torque_scale = kTrialTorqueScale;
+    return d;
 }
 
 // The field's first rival of `d`, and its sled `steps` pull-off steps

@@ -36,7 +36,7 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 # The Sport classes pull in tall, close gears (3rd to 8th, drivelines/
 # sport_*.toml) and still have a powershift (Supersport and up do not).
 [event.field]
-torque_scale = [0.40, 0.80]
+torque_scale = [0.22, 0.77]
 mass_kg = [4150.0, 4420.0]
 tire_grades = [1, 7]
 hitch_height_m = [0.41, 0.48]

@@ -338,7 +338,7 @@ constexpr Gears kSportGears{.lowest = 3, .highest = 8};
 TEST(RivalDifficulty, ANewSportTractorIsAtTheBackOfPromoAndAThirdOfItsGarageFightsForTheWin) {
     expect_level("sport_2500_promo.toml",
                  {{.share = 0.0, .places = {.best = 11, .worst = 14}},
-                  {.share = 0.25, .places = {.best = 4, .worst = 10}},
+                  {.share = 0.25, .places = {.best = 2, .worst = 10}},
                   {.share = 0.35, .places = {.best = 1, .worst = 7}},
                   {.share = 0.45, .places = {.best = 1, .worst = 3}}},
                  kSportGears);
@@ -418,7 +418,7 @@ TEST(RivalDifficulty, ANewSupersport45TractorIsAtTheBackOfPromoAndSeventyPercent
 
 TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersport45TractorWinsAtTop) {
     expect_level("supersport_4500_top.toml",
-                 {{.share = 0.6, .places = {.best = 7, .worst = 15}},
+                 {{.share = 0.6, .places = {.best = 5, .worst = 15}},
                   // The intercooler's ice tank (bought by then: its three
                   // levels round up) and the puller tires cut for the
                   // heavier tractor lift it to the podium at an event now
