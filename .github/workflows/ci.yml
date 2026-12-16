@@ -42,14 +42,27 @@ jobs:
           - compiler: clang
             preset: asan-ubsan
             arch: x86-64
+          # The release jobs share the balance tests out between them, a
+          # quarter each (balance_shard of 4): the simulation is the same on
+          # every platform, so each needs to run only once.
+          - compiler: gcc
+            preset: release
+            arch: x86-64
+            balance_shard: 1
+          - compiler: clang
+            preset: release
+            arch: x86-64
+            balance_shard: 2
           # The regression hashes in the tests are fixed values: passing them
           # on ARM shows the simulation is bit-identical across platforms.
           - compiler: gcc
             preset: release
             arch: arm64
+            balance_shard: 3
           - compiler: clang
             preset: release
             arch: arm64
+            balance_shard: 4
     steps:
       - uses: actions/checkout@v4
 
@@ -83,9 +96,16 @@ jobs:
       # parallel on all the runner's cores: the debug and sanitizer runs are
       # the slowest jobs otherwise. Their presets leave out the balance tests
       # (label `balance`, whole events and seasons), as do the web and Android
-      # runs: the release jobs run them.
+      # runs: the release jobs run them, each its own shard (every 4th test).
       - name: Test
-        run: ctest --preset ${{ matrix.preset }} -j "$(nproc)"
+        run: |
+          if [ -n "${{ matrix.balance_shard }}" ]; then
+            ctest --preset ${{ matrix.preset }} -j "$(nproc)" -LE balance
+            ctest --preset ${{ matrix.preset }} -j "$(nproc)" -L balance \
+              -I "${{ matrix.balance_shard }},,4"
+          else
+            ctest --preset ${{ matrix.preset }} -j "$(nproc)"
+          fi
 
       # The speed budget (docs/performance.md): on the ARM runner, the
       # benchmarks it is set on must stay within bench/speed_budget.toml.
