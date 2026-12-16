@@ -32,10 +32,10 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 spin_ease_slip = 0.75
 
 # The field: Pro Stock tractors from about half the class's garage
-# (garages/pro_stock.toml) to nearly all of it. The draws reach as low as
-# promo's on torque (so a new top tractor is not last all season), but the
-# top rivals' tires and turbos stay better, so promo's winning tractor
-# starts at the back and climbs; a fully built one wins.
+# (garages/pro_stock.toml) to nearly all of it. The draws overlap promo's
+# on torque (so a new top tractor is not last all season), but the top
+# rivals' tires are better and their turbos at least as big, so promo's
+# winning tractor starts at the back and climbs; a fully built one wins.
 # Each driver picks a gear between `gears` for the day's track, the best
 # one as often as their track_reading says (tests/data/
 # rival_difficulty_test.cpp checks where the player's tractor finishes).
