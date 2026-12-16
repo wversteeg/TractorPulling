@@ -86,6 +86,18 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
+# Out of a practice pull: the exit button, then Exit, which in practice
+# goes back to the start screen without asking.
+func _exit_practice(controls: DriveControls) -> void:
+	var exit: ExitScreen = _pull.get("exit_screen")
+	_tap(controls.exit_button)
+	await _frames(1)
+	_expect(exit.visible and not exit.confirming and not controls.visible,
+			"the exit menu over the pull")
+	_tap(exit.exit_button)
+	await _frames(2)
+
+
 func _play() -> void:
 	await _frames(2)
 	var controls: DriveControls = _pull.get("controls")
@@ -114,8 +126,7 @@ func _play() -> void:
 	var dimensions: Dictionary = run.get_dimensions()
 	_expect(String(_pull.get("_title")).ends_with(_pull.track_name_of(tracks[0]))
 			and not dimensions.is_empty(), "practice on it: %s" % _pull.get("_title"))
-	_tap(controls.menu_button)
-	await _frames(2)
+	await _exit_practice(controls)
 	_tap(start.practice_button)
 	await _frames(2)
 	_tap(setup.track_back)
@@ -131,7 +142,7 @@ func _play() -> void:
 	_expect_on_screen([controls.steering_slider, controls.throttle_slider, controls.gear_up,
 			controls.gear_down, controls.gear_readout, controls.camera_button,
 			controls.restart_button,
-			controls.menu_button])
+			controls.exit_button])
 	_expect(run.get_layout() == "easy" and not controls.clutch_slider.visible
 			and not controls.brake_left_slider.visible, "the easy layout, without clutch or brakes")
 	# No brake hold: on a pulling tractor the clutch is too heavy to hold
@@ -385,6 +396,39 @@ func _check_haptics() -> void:
 	_expect(step.call({"clutch_pedal": 0.2}) == 0, "easy layout: no bite tick")
 
 
+# The exit button in the top right corner, the camera button beside it;
+# the exit menu stands the run still, Cancel goes on with it, and the
+# settings' Done comes back to the menu.
+func _check_exit_menu(controls: DriveControls, run: TractorPullRun) -> void:
+	var exit: ExitScreen = _pull.get("exit_screen")
+	var settings: SettingsScreen = _pull.get("settings_screen")
+	var corner := root.get_visible_rect().end
+	var door := controls.exit_button.get_global_rect()
+	var camera := controls.camera_button.get_global_rect()
+	_expect(door.end.x > corner.x * 0.9 and door.position.y < corner.y * 0.15,
+			"the exit button in the top right: %s" % door)
+	_expect(camera.end.x <= door.position.x and absf(camera.position.y - door.position.y) < 1.0
+			and door.position.x - camera.end.x < door.size.x,
+			"the camera button just left of it: %s" % camera)
+	_tap(controls.exit_button)
+	await _frames(1)
+	_expect(exit.visible and exit.settings_button.visible and exit.cancel_button.visible
+			and not exit.leave_button.is_visible_in_tree(), "settings, exit and cancel")
+	var time := float(run.get_snapshot().get("time_s", 0.0))
+	await _frames(5)
+	_expect(float(run.get_snapshot().get("time_s", 0.0)) == time, "the run stands still")
+	_tap(exit.settings_button)
+	await _frames(2)
+	_expect(settings.visible and not exit.visible, "the settings from the exit menu")
+	_tap(settings.done_button)
+	await _frames(2)
+	_expect(exit.visible and not settings.visible, "Done: back to the exit menu")
+	_tap(exit.cancel_button)
+	await _frames(5)
+	_expect(not exit.visible and controls.visible
+			and float(run.get_snapshot().get("time_s", 0.0)) > time, "Cancel: the run goes on")
+
+
 func _expect_on_screen(list: Array) -> void:
 	var screen := root.get_visible_rect()
 	for i in list.size():
@@ -414,9 +458,9 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	var start: StartScreen = _pull.get("start_screen")
 	var setup: SetupScreen = _pull.get("setup_screen")
 	var settings: SettingsScreen = _pull.get("settings_screen")
-	_tap(controls.menu_button)
-	await _frames(2)
-	_expect(start.visible and not controls.visible, "menu: back to the start screen")
+	await _check_exit_menu(controls, run)
+	await _exit_practice(controls)
+	_expect(start.visible and not controls.visible, "exit: back to the start screen")
 	# The gear in the top right corner opens the settings.
 	var corner := root.get_visible_rect().end
 	var gear := start.settings_button.get_global_rect()
@@ -504,7 +548,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			controls.brake_left_slider, controls.brake_right_slider, controls.gear_up,
 			controls.gear_down, controls.gear_readout, controls.camera_button,
 			controls.restart_button,
-			controls.menu_button])
+			controls.exit_button])
 	_expect(controls.clutch() == 1.0, "the clutch starts pressed")
 	# The clutch slider marks where the clutch slips, its line at the bite,
 	# where the thumb's middle is for those pedals.
@@ -577,8 +621,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			"latched: both off when let go")
 
 	# Back to easy.
-	_tap(controls.menu_button)
-	await _frames(2)
+	await _exit_practice(controls)
 	_tap(start.settings_button)
 	await _frames(2)
 	_tap(settings.easy_button)
@@ -607,8 +650,7 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	var settings: SettingsScreen = _pull.get("settings_screen")
 	controls.tilt_steering.gravity = func() -> Vector3: return _gravity
 	_gravity = _tilted(20.0)
-	_tap(controls.menu_button)
-	await _frames(2)
+	await _exit_practice(controls)
 	_tap(start.settings_button)
 	await _frames(2)
 	_tap(settings.tilt_button)
@@ -663,8 +705,7 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 			"then 10° more steers left: %s" % controls.steering())
 
 	# Back to the slider.
-	_tap(controls.menu_button)
-	await _frames(2)
+	await _exit_practice(controls)
 	_tap(start.settings_button)
 	await _frames(2)
 	_tap(settings.slider_button)

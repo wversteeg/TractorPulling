@@ -39,6 +39,9 @@ struct LogEntry {
     /// this many places later instead of a pull (LiveEvent::defer_player);
     /// 0 for a pull or a decision.
     int moved_back = 0;
+    /// The puller of `pull` withdrew from the event instead of a pull
+    /// (LiveEvent::withdraw_player).
+    bool withdrew = false;
     /// The puller's engine wear after the pull (0 to 1; 0 for an engine
     /// without a durability), and what broke in it, if anything: a broken
     /// engine is rebuilt after the event, its wear back to 0, and its

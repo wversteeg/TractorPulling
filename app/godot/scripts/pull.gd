@@ -174,6 +174,8 @@ var _previous_pull_log := {}
 # none are kept beyond it (logs_dir "").
 var _logs_by_track := {}
 var restart_screen := RestartScreen.new()
+# The exit button's menu over the pull: settings, exit or cancel.
+var exit_screen := ExitScreen.new()
 var flagman := Flagman.new()
 var end_flagman := Flagman.new()
 var parked: Array[TractorView] = []
@@ -232,6 +234,12 @@ var _driving_back := false
 var _choosing := false
 var _choice_made := false
 var _moved_back := false
+# The exit menu is up (the run stands still), and the settings were opened
+# from it (their Done goes back to it).
+var _paused := false
+var _settings_from_pull := false
+# The chain has been on in this pull: leaving the event now is no DNS.
+var _hooked_on := false
 
 
 func _ready() -> void:
@@ -248,7 +256,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
-			log_screen, restart_screen, replay_overlay]:
+			log_screen, restart_screen, exit_screen, replay_overlay]:
 		layer.add_child(node)
 	add_child(layer)
 	add_child(_replay_camera)
@@ -267,15 +275,14 @@ func _ready() -> void:
 			_start_autoplay()
 		elif practice:
 			_show_setup(true))
-	controls.menu_requested.connect(func() -> void:
-		if practice and not autoplay:
-			show_start())
+	controls.exit_requested.connect(_open_exit)
+	exit_screen.cancel_requested.connect(_close_exit)
+	exit_screen.leave_requested.connect(_leave)
+	exit_screen.settings_requested.connect(func() -> void:
+		_settings_from_pull = true
+		_show_settings())
 	start_screen.practice_requested.connect(func() -> void: _show_setup(true))
-	start_screen.settings_requested.connect(func() -> void:
-		settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
-				hud.guidance, event.get_career().get("rungs", PackedStringArray()),
-				engine_sound.enabled, hud.debug)
-		_set_screen(Screen.SETTINGS))
+	start_screen.settings_requested.connect(_show_settings)
 	settings_screen.changed.connect(_change_settings)
 	settings_screen.sound_changed.connect(func(on: bool) -> void:
 		engine_sound.enabled = on
@@ -290,7 +297,15 @@ func _ready() -> void:
 		haptics.set_enabled_by_key(by_key)
 		_keep_settings())
 	haptics_screen.done.connect(func() -> void: _set_screen(Screen.SETTINGS))
-	settings_screen.done.connect(show_start)
+	# Done: back to the exit menu over the pull it was opened from, else to
+	# the start screen.
+	settings_screen.done.connect(func() -> void:
+		if _settings_from_pull:
+			_settings_from_pull = false
+			_set_screen(Screen.PULLING)
+			_open_exit()
+		else:
+			show_start())
 	settings_screen.money_requested.connect(func(amount_eur: int) -> void:
 		if event.add_money(amount_eur):
 			_save_season()
@@ -571,6 +586,7 @@ func _save_season() -> void:
 # The start screen, with the season's next event started behind it; first
 # the dealer, while the class's tractor is not bought.
 func show_start(error: String = "") -> void:
+	_settings_from_pull = false
 	if error.is_empty() and event.get_dealer().get("needs_tractor", false):
 		_show_dealer(false)
 		return
@@ -779,6 +795,7 @@ func _build(error: String) -> bool:
 	_choosing = false
 	_choice_made = false
 	_moved_back = false
+	_hooked_on = false
 	restart_screen.visible = false
 	_show(0.0)
 	_framing = Vector3.ZERO
@@ -859,11 +876,14 @@ func _set_screen(next: Screen) -> void:
 	replay_overlay.visible = screen == Screen.REPLAY
 	restart_screen.visible = false
 	_choosing = false
+	exit_screen.visible = false
+	_paused = false
 	controls.visible = screen == Screen.PULLING
 	hud.visible = screen in [Screen.PULLING, Screen.RESULT]
-	# Again and menu only for practice: an event's pull counts.
+	# Again only for practice: an event's pull counts. Exit for every pull
+	# the player drives.
 	controls.restart_button.visible = practice
-	controls.menu_button.visible = practice and not autoplay
+	controls.exit_button.visible = not autoplay
 	start_screen.release_buttons()
 	settings_screen.release_buttons()
 	haptics_screen.release_buttons()
@@ -876,6 +896,7 @@ func _set_screen(next: Screen) -> void:
 	result_screen.release_buttons()
 	log_screen.release_buttons()
 	restart_screen.release_buttons()
+	exit_screen.release_buttons()
 	replay_overlay.release_buttons()
 	controls.reset_fingers()
 	_ended_s = 0.0
@@ -891,7 +912,7 @@ func _set_screen(next: Screen) -> void:
 
 
 func _process(delta: float) -> void:
-	if screen == Screen.PULLING and not _choosing:
+	if screen == Screen.PULLING and not _stands_still():
 		_time_s += delta
 		_read_controls()
 		# The run alone turns the frame's time into its 1 ms steps.
@@ -911,7 +932,7 @@ func _process(delta: float) -> void:
 		if screen == Screen.EVENT:
 			_show_event()
 	_show(delta)
-	if screen == Screen.PULLING and not _choosing:
+	if screen == Screen.PULLING and not _stands_still():
 		replay.record(_snapshot, delta)
 	# The engine is heard on the track during the turn and the replay, not
 	# behind the result or the menus: it fades out as the result comes up.
@@ -920,8 +941,9 @@ func _process(delta: float) -> void:
 		_show_replay_shot()
 		return
 	# The phone vibrates in the pull only (the driver's hands on it).
-	# Not while the restart choice is up: the run stands still then.
-	if screen == Screen.PULLING and not autoplay and not _choosing:
+	# Not while the restart choice or the exit menu is up: the run stands
+	# still then.
+	if screen == Screen.PULLING and not autoplay and not _stands_still():
 		haptics.pro = controls.pro
 		haptics.update(_snapshot, controls.gear, delta)
 		# The result once the pull is over (the stage past the pull).
@@ -1027,6 +1049,51 @@ func _offer_restart() -> void:
 	controls.reset_fingers()
 
 
+# The run stands still: the restart choice or the exit menu is up.
+func _stands_still() -> bool:
+	return _choosing or _paused
+
+
+func _show_settings() -> void:
+	settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
+			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
+			engine_sound.enabled, hud.debug)
+	_set_screen(Screen.SETTINGS)
+
+
+# The exit menu over the pull; the run stands still. At an event Exit asks
+# first, saying what leaving makes of the player (ExitScreen).
+func _open_exit() -> void:
+	if autoplay or screen != Screen.PULLING or _choosing:
+		return
+	_paused = true
+	exit_screen.show_menu("" if practice else event.get_withdrawal(run, _hooked_on, _moved_back))
+	exit_screen.visible = true
+	controls.visible = false
+	controls.reset_fingers()
+
+
+func _close_exit() -> void:
+	_paused = false
+	exit_screen.visible = false
+	exit_screen.release_buttons()
+	controls.visible = screen == Screen.PULLING
+
+
+# Exit: practice back to the start screen; an event's pull leaves the
+# event by TractorPullEvent.withdraw (a DNS, a DNF, or behind those still
+# in the pull-off; a pull that has ended counts first, unless the player
+# chose to move back from it), and the board shows the rivals pulling it to
+# its end.
+func _leave() -> void:
+	_close_exit()
+	if practice:
+		show_start()
+		return
+	event.withdraw(run, _hooked_on, _moved_back)
+	_set_screen(Screen.EVENT)
+
+
 func _end_choice() -> void:
 	_choosing = false
 	restart_screen.visible = false
@@ -1104,8 +1171,13 @@ func _show_event_end() -> void:
 	var place := _player_place(standings)
 	board.set_rows(EventTexts.standing_rows(standings), EventTexts.player_rows(standings), false)
 	var prize := event.get_event_prize()
-	board.set_status("You placed %d of %d%s." % [place, info.get("pullers", 0),
-			" and won %s" % GarageScreen.euros(prize) if prize > 0 else ""])
+	var line := _player_line(standings)
+	if line.get("did_not_start", false):
+		board.set_status("You left before hooking on: a DNS, and no points.")
+	else:
+		board.set_status("You placed %d of %d%s%s." % [place, info.get("pullers", 0),
+				" (DNF)" if line.get("withdrawn", false) else "",
+				" and won %s" % GarageScreen.euros(prize) if prize > 0 else ""])
 	board.set_buttons("Season")
 
 
@@ -1154,10 +1226,15 @@ func _show_season() -> void:
 
 # The player's place in standings (event or season), 0 if not in them.
 static func _player_place(standings: Array) -> int:
+	return int(_player_line(standings).get("place", 0))
+
+
+# The player's line in standings (event or season), {} if not in them.
+static func _player_line(standings: Array) -> Dictionary:
 	for line: Dictionary in standings:
 		if int(line["puller"]) == 0:
-			return int(line["place"])
-	return 0
+			return line
+	return {}
 
 
 func _on_board_first() -> void:
@@ -1221,6 +1298,8 @@ func _show(delta: float) -> void:
 	_snapshot = s
 	if s.is_empty():
 		return
+	if not replaying and s.get("chain_hooked", true):
+		_hooked_on = true
 	tractor_view.show_snapshot(s, delta)
 	sled_view.show_snapshot(s, delta)
 	# After the pull its distance stays on the boards while the sled drives

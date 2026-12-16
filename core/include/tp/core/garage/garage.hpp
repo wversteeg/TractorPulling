@@ -483,7 +483,7 @@ std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear
                          int breakages) noexcept;
 
 /// What an event pays for `standing`: `by_place[place - 1]` [EUR], nothing
-/// past the list or when disqualified.
+/// past the list, when disqualified or for a did-not-start.
 [[nodiscard]] std::int64_t prize_eur(std::span<const std::int64_t> by_place,
                                      const event::Standing& standing) noexcept;
 

@@ -30,7 +30,8 @@ enum class ParamError : std::uint8_t {
 [[nodiscard]] int points_for(const Points& points, int place) noexcept;
 
 /// The points a line of an event's standings scores: its place's, nothing
-/// for a disqualified pull, whatever place it ends in, or a guest. In an
+/// for a disqualified pull, whatever place it ends in, a guest or a
+/// withdrawal before hooking on (event::Standing::did_not_start). In an
 /// event with guests a competitor scores by their place among the
 /// competitors: event_points().
 [[nodiscard]] int points_scored(const Points& points, const event::Standing& standing) noexcept;
@@ -43,7 +44,8 @@ enum class ParamError : std::uint8_t {
 
 /// What each line of an event's standings scores, in the same order: a
 /// competitor by their competition_place(), nothing for a disqualified
-/// pull or a guest.
+/// pull, a guest or a did-not-start; a withdrawal after hooking on (DNF)
+/// scores its place, the last.
 [[nodiscard]] std::array<int, event::kMaxPullers> event_points(
     const Points& points, std::span<const event::Standing> event_standings) noexcept;
 
@@ -58,8 +60,8 @@ struct Standing {
 };
 
 /// A season's championship: each event's standings score points by place
-/// among the competitors (event_points), a disqualified pull none and a
-/// guest none, outside the championship; the most points win, and more
+/// among the competitors (event_points), a disqualified pull, a
+/// did-not-start and a guest none, outside the championship; the most points win, and more
 /// event wins (first among the competitors) break a tie.
 class Championship {
 public:

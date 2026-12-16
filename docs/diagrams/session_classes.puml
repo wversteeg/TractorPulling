@@ -107,6 +107,7 @@ package "tp::session" {
     +previous() / current() : const Snapshot&
     +alpha() : double
     +result() : const optional<run::Result>&
+    +so_far() : run::Result, the stress and breakage so far
     +may_restart() : bool
     +restart() / decline_restart()
     +over() : bool

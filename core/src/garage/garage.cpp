@@ -837,7 +837,7 @@ std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear
 
 std::int64_t prize_eur(std::span<const std::int64_t> by_place,
                        const event::Standing& standing) noexcept {
-    if (standing.disqualified || standing.place < 1 ||
+    if (standing.disqualified || standing.did_not_start || standing.place < 1 ||
         static_cast<std::size_t>(standing.place) > by_place.size()) {
         return 0;
     }

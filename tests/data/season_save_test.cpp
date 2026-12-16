@@ -167,6 +167,23 @@ TEST(SeasonSave, ANewSeasonHasNoEvents) {
     EXPECT_TRUE(read.value().events.empty());
 }
 
+// A puller who left an event keeps their DNF or DNS: a DNS scores nothing
+// once the season is picked up again.
+TEST(SeasonSave, KeepsALeavingFromTheEvent) {
+    SeasonSave save = example();
+    save.events = {{{.puller = 1, .place = 1},
+                    {.puller = 2, .place = 2, .withdrawn = true},
+                    {.puller = 0, .place = 3, .withdrawn = true, .did_not_start = true}}};
+    const Result<SeasonSave> read = parse_season_save(write_season_save(save), "season.toml");
+    ASSERT_TRUE(read) << read.error().message;
+    const std::vector<event::Standing>& standings = read.value().events.at(0);
+    EXPECT_FALSE(standings[0].withdrawn);
+    EXPECT_TRUE(standings[1].withdrawn);
+    EXPECT_FALSE(standings[1].did_not_start);
+    EXPECT_TRUE(standings[2].withdrawn);
+    EXPECT_TRUE(standings[2].did_not_start);
+}
+
 std::string error_of(const std::string& text) {
     const Result<SeasonSave> read = parse_season_save(text, "season.toml");
     return read ? std::string{} : read.error().message;

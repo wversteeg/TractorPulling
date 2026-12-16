@@ -51,6 +51,8 @@ package "tp::event" {
     +disqualified : bool
     +guest : bool, not in the competition
     +engine_broke : bool, pulls no more
+    +withdrawn : bool, left the event (DNF)
+    +did_not_start : bool, left before hooking on (DNS)
     +made_pull_off : bool
     +pull_off_rounds : int
     +pull_off_distances_m : array<double, 5>, each round's
@@ -72,6 +74,8 @@ package "tp::event" {
     +step_estimate_m() : double
     +record(reached_m, engine_broke = false) : Outcome
     +record_disqualified(engine_broke = false) : Outcome
+    +withdraw(puller, hooked_on) : bool
+    +started(puller) : bool
     +decision_due() : optional<int>
     +suggested_keep() : bool
     +decide(keep : bool)

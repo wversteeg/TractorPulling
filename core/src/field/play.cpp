@@ -48,6 +48,10 @@ std::uint64_t log_hash(std::span<const LogEntry> log) noexcept {
         if (entry.moved_back != 0) {
             add_int(hash, entry.moved_back);
         }
+        // Only the player withdraws, as only they move back.
+        if (entry.withdrew) {
+            hash.add(entry.withdrew);
+        }
         // Only an engine with a durability wears or breaks: an event of
         // engines without one hashes as it always has.
         if (entry.wear_after != 0.0 || entry.breakage != engine::Breakage::kNone) {

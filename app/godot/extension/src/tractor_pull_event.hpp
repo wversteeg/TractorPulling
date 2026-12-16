@@ -153,13 +153,16 @@ public:
     /// for a test puller's keep-or-re-pull. A pull also has the puller's
     /// engine wear after it (`wear_after`, 0 to 1) and what broke in it
     /// (`breakage`: "" for nothing, "bearings", "connecting rod", "head
-    /// gasket", "piston"; the engine is rebuilt before its next pull).
+    /// gasket", "piston"; the engine is rebuilt before its next pull). A
+    /// player's move back has `moved_back` (the places), their leaving the
+    /// event `withdrew` (true).
     [[nodiscard]] godot::Array get_log(std::int64_t from) const;
     [[nodiscard]] std::int64_t get_log_size() const;
     /// The event's standings so far, best first: {place, puller, name,
-    /// distance_m, full_pull, disqualified, pull_off_rounds,
-    /// pull_off_distance_m, pull_off_distances_m (each round's, the first
-    /// first)}.
+    /// distance_m, full_pull, disqualified, withdrawn, did_not_start,
+    /// made_pull_off, pull_off_rounds, pull_off_distance_m, pull_off_distances_m (each
+    /// round's, the first first)}: `withdrawn` for a DNF (or a DNS, with
+    /// `did_not_start`).
     [[nodiscard]] godot::Array get_standings() const;
 
     /// Records the player's pull `run` has finished (it must be the pull
@@ -174,6 +177,22 @@ public:
     /// player is not due or could not move back (the last to pull, a
     /// pull-off).
     godot::Dictionary move_back();
+    /// What withdraw(run, hooked_on, moved_back) would make of the player,
+    /// worked out on a copy of the event: "dns" (never hooked on at the
+    /// event: no points), "dq" (their recorded pull was out of bounds: last,
+    /// no points), "dnf" (last in the event), "pull_off" (behind those
+    /// still in the pull-off) or "recorded" (the ended pull counts and
+    /// nothing was left to give up); "" if leaving changes nothing.
+    [[nodiscard]] godot::String get_withdrawal(const godot::Ref<TractorPullRun>& run,
+                                               bool hooked_on, bool moved_back) const;
+    /// The player leaves the event in `run`, the pull setup_event_pull()
+    /// set up (`hooked_on`: the chain has been on in it; `moved_back`: it
+    /// stopped short and they chose to pull again later), by field::
+    /// LiveEvent::leave_player. The rivals pull the event to its end. The
+    /// log entry of the leaving (or of the recorded pull), or {} if nothing
+    /// changed.
+    godot::Dictionary withdraw(const godot::Ref<TractorPullRun>& run, bool hooked_on,
+                               bool moved_back);
     /// What a sensible test puller would do, while the player decides.
     [[nodiscard]] bool get_suggested_keep() const;
     /// The player's keep (true) or re-pull (false), while it is due.
@@ -368,6 +387,9 @@ public:
         const data::Track* track) const;
     /// The player's pull due now, for setup_event_pull() to remember.
     [[nodiscard]] PullKey pull_key() const;
+    /// withdraw()'s work on `event` (the season's, or a copy of it).
+    [[nodiscard]] field::LiveEvent::Left leave(field::LiveEvent& event, const TractorPullRun* run,
+                                               bool hooked_on, bool moved_back) const;
 
 protected:
     static void _bind_methods();

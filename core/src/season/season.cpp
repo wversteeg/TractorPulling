@@ -28,7 +28,9 @@ int points_for(const Points& points, int place) noexcept {
 }
 
 int points_scored(const Points& points, const event::Standing& standing) noexcept {
-    return standing.disqualified || standing.guest ? 0 : points_for(points, standing.place);
+    return standing.disqualified || standing.guest || standing.did_not_start
+               ? 0
+               : points_for(points, standing.place);
 }
 
 int competition_place(std::span<const event::Standing> event_standings,
@@ -47,7 +49,7 @@ std::array<int, event::kMaxPullers> event_points(
     std::array<int, event::kMaxPullers> out{};
     for (std::size_t i = 0; i < event_standings.size() && i < out.size(); ++i) {
         const event::Standing& s = event_standings[i];
-        out[i] = s.disqualified || s.guest
+        out[i] = s.disqualified || s.guest || s.did_not_start
                      ? 0
                      : points_for(points, competition_place(event_standings, s));
     }

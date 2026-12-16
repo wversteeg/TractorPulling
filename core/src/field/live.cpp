@@ -492,6 +492,56 @@ int LiveEvent::defer_player() noexcept {
     return moved;
 }
 
+bool LiveEvent::withdraw_player(bool hooked_on, const std::optional<run::Result>& so_far) noexcept {
+    if (failed_ || choosing_ || log_size_ >= log_.size()) {
+        return false;
+    }
+    const std::optional<event::Pull> pull = pending_pull();
+    if (!event_.withdraw(player_, hooked_on)) {
+        return false;
+    }
+    LogEntry* entry = next_entry();
+    if (entry != nullptr) {
+        entry->pull = pull.value_or(event::Pull{.puller = player_});
+        entry->withdrew = true;
+        if (pull && so_far) {
+            // The draws a recorded pull takes (record_player), so the
+            // rivals' draws stay play_event's; and the pull's wear.
+            const Puller& me = field_.pullers[static_cast<std::size_t>(player_)];
+            static_cast<void>(on_this_pull(me, event_.sled(), pull_to_pull_, pulls_));
+            static_cast<void>(breakdown_for(
+                me.tractor.engine, wear_.at(static_cast<std::size_t>(player_)), breakages_));
+            wear_engine(player_, *so_far, *entry);
+        }
+        entry->full_pull_m = event_.full_pull_m();
+        entry->knives = event_.sled().knives.count;
+        entry->pushdown_start_m = event_.sled().pushdown_start_m;
+        entry->box_mass_kg = event_.sled().box_mass_kg;
+    }
+    settle();
+    return true;
+}
+
+LiveEvent::Left LiveEvent::leave_player(const Leaving& leaving) noexcept {
+    if (turn() != Turn::kPlayerPull) {
+        return Left::kNothing;
+    }
+    if (leaving.moved_back && defer_player() > 0) {
+        // The pull is annulled; its puller had the chain on.
+        return withdraw_player(true) ? Left::kWithdrawn : Left::kNothing;
+    }
+    if (leaving.ended) {
+        record_player(*leaving.ended, leaving.gear);
+        if (pulls_ahead(player_) == 0 || !withdraw_player(true)) {
+            return Left::kRecorded;
+        }
+        return Left::kWithdrawn;
+    }
+    return withdraw_player(leaving.hooked_on, leaving.hooked_on ? leaving.so_far : std::nullopt)
+               ? Left::kWithdrawn
+               : Left::kNothing;
+}
+
 void LiveEvent::decide_player(bool keep) noexcept {
     if (turn() != Turn::kPlayerDecision) {
         return;

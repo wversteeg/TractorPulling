@@ -415,3 +415,12 @@ the rivals' pulls, the player's pulls and decisions when they are due, the
 event's results, the season's standings, and on to the next event and its track.
 
 ![Game flow](diagrams/svg/godot_run_flow_sequence.svg)
+
+### Leaving a pull
+
+The exit button opens a menu over the pull, which stands still: the
+settings, cancel, or exit. At an event exit first says what leaving makes
+of the player (a DNS before they ever hooked on, else a DNF, or last in the
+pull-off); leaving drops their pulls, and the rivals pull the event to its end.
+
+![Leaving a pull](diagrams/svg/godot_exit_sequence.svg)

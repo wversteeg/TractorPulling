@@ -1,3 +1,5 @@
+#include "tp/core/engine/engine.hpp"
+#include "tp/core/engine/wear.hpp"
 #include "tp/core/field/live.hpp"
 #include "tp/core/field/play.hpp"
 #include "tp/data/event/event_loader.hpp"
@@ -329,6 +331,165 @@ TEST(LiveEvent, ThePlayerMayMoveBack) {
         pulls_since += live->log()[i].deciding < 0 ? 1 : 0;
     }
     EXPECT_EQ(pulls_since, places);
+}
+
+// The player leaves the event before hooking on: the leaving is logged,
+// the rivals pull the event to its end without them, and they stand last,
+// a DNS.
+TEST(LiveEvent, ThePlayerMayLeaveTheEvent) {
+    const EventSetup s = shipped();
+    const int player = s.order[0];
+    std::optional<LiveEvent> created = LiveEvent::create(
+        s.rules, s.venue, s.field, s.variation, s.pull_to_pull, s.running_order(), player, kSeed);
+    if (!created.has_value()) {
+        FAIL() << "the live event refused the setup";
+    }
+    auto live = std::make_unique<LiveEvent>(*created);
+    EXPECT_FALSE(live->withdraw_player(false)) << "the rivals are choosing their gears";
+    while (live->turn() == LiveEvent::Turn::kRivals) {
+        live->advance(kSlice);
+    }
+    ASSERT_EQ(live->turn(), LiveEvent::Turn::kPlayerPull);
+    EXPECT_FALSE(live->player_started());
+    const std::size_t logged = live->log().size();
+    EXPECT_TRUE(live->withdraw_player(false));
+    ASSERT_EQ(live->log().size(), logged + 1);
+    EXPECT_TRUE(live->log().back().withdrew);
+    EXPECT_EQ(live->log().back().pull.puller, player);
+    for (int guard = 0; guard < 100'000 && live->turn() == LiveEvent::Turn::kRivals; ++guard) {
+        live->advance(kSlice);
+    }
+    ASSERT_EQ(live->turn(), LiveEvent::Turn::kFinished);
+    for (std::size_t i = logged + 1; i < live->log().size(); ++i) {
+        const LogEntry& entry = live->log()[i];
+        EXPECT_TRUE(entry.deciding >= 0 || entry.pull.puller != player) << "no more pulls";
+    }
+    const event::Standing& last = live->standings().back();
+    EXPECT_EQ(last.puller, player);
+    EXPECT_TRUE(last.did_not_start);
+}
+
+// Leaving mid-pull hooked on wears the engine as far as the pull ran, a
+// breakage in it too, as a recorded pull would; leaving after the pull was
+// recorded keeps it.
+TEST(LiveEvent, LeavingMidPullWearsTheEngine) {
+    EventSetup s = shipped();
+    const int player = s.order[0];
+    // An engine that wears (the club's farm engines do not).
+    s.field.pullers.at(static_cast<std::size_t>(player)).tractor.engine.durability =
+        engine::Durability{.wear_per_full_load_s = 0.001,
+                           .rev_limit_rad_s = 1.0e3,
+                           .wear_per_rev_share_s = 0.0,
+                           .boost_limit_pa = 5.0e5,
+                           .wear_per_bar_s = 0.0,
+                           .heat_limit_k = 333.15,
+                           .wear_per_k_s = 0.0,
+                           .break_per_wear = 1.0};
+    const auto due = [&]() {
+        std::optional<LiveEvent> created =
+            LiveEvent::create(s.rules, s.venue, s.field, s.variation, s.pull_to_pull,
+                              s.running_order(), player, kSeed);
+        if (!created.has_value()) {
+            throw std::runtime_error("the live event refused the setup");
+        }
+        auto live = std::make_unique<LiveEvent>(*created);
+        while (live->turn() == LiveEvent::Turn::kRivals) {
+            live->advance(kSlice);
+        }
+        return live;
+    };
+    const auto broken = due();
+    ASSERT_TRUE(
+        broken->withdraw_player(true, run::Result{.breakage = engine::Breakage::kBearings}));
+    EXPECT_EQ(broken->log().back().breakage, engine::Breakage::kBearings);
+    EXPECT_EQ(broken->wear().at(static_cast<std::size_t>(player)), 0.0) << "to be rebuilt";
+    EXPECT_FALSE(broken->standings().back().did_not_start);
+
+    const auto worn = due();
+    const double before = worn->wear().at(static_cast<std::size_t>(player));
+    ASSERT_TRUE(worn->withdraw_player(true, run::Result{.stress = {.full_load_s = 10.0}}));
+    EXPECT_NEAR(worn->wear().at(static_cast<std::size_t>(player)), before + 0.01, 1e-12);
+}
+
+// The player's Exit after their pull has ended (LiveEvent::leave_player):
+// with nothing left to give up the pull counts and they keep its place; a
+// test pull whose decision is still to come is given up, last; and a pull
+// annulled by a move back stays annulled.
+TEST(LiveEvent, LeavingAfterAnEndedPull) {
+    const EventSetup s = shipped();
+    const auto due = [&](int player) {
+        std::optional<LiveEvent> created =
+            LiveEvent::create(s.rules, s.venue, s.field, s.variation, s.pull_to_pull,
+                              s.running_order(), player, kSeed);
+        if (!created.has_value()) {
+            throw std::runtime_error("the live event refused the setup");
+        }
+        auto live = std::make_unique<LiveEvent>(*created);
+        while (live->turn() == LiveEvent::Turn::kRivals) {
+            live->advance(kSlice);
+        }
+        return live;
+    };
+    const auto line_of = [](LiveEvent& live, int puller) {
+        for (const event::Standing& line : live.standings()) {
+            if (line.puller == puller) {
+                return line;
+            }
+        }
+        throw std::runtime_error("not in the standings");
+    };
+    const auto finish = [](LiveEvent& live) {
+        for (int guard = 0; guard < 100'000 && live.turn() == LiveEvent::Turn::kRivals; ++guard) {
+            live.advance(kSlice);
+        }
+    };
+
+    // The last in the order pulls a competition pull, far short of the
+    // pull-off: nothing left to give up.
+    const int last = s.order[kPullers - 1];
+    const auto short_pull = due(last);
+    ASSERT_EQ(short_pull->pending_pull().value_or(event::Pull{}).kind,
+              event::PullKind::kCompetition);
+    EXPECT_EQ(short_pull->leave_player(
+                  {.ended = run::Result{.ending = run::Ending::kStalled, .distance_m = 20.0},
+                   .gear = 5,
+                   .hooked_on = true,
+                   .so_far = std::nullopt}),
+              LiveEvent::Left::kRecorded);
+    finish(*short_pull);
+    ASSERT_EQ(short_pull->turn(), LiveEvent::Turn::kFinished);
+    EXPECT_FALSE(line_of(*short_pull, last).withdrawn) << "the pull's place stands";
+    EXPECT_EQ(line_of(*short_pull, last).distance_m, 20.0);
+
+    // The first in the order tests the sled: their keep-or-re-pull is still
+    // to come, so they give it up.
+    const int first = s.order[0];
+    const auto test_pull = due(first);
+    EXPECT_EQ(test_pull->leave_player(
+                  {.ended = run::Result{.ending = run::Ending::kStalled, .distance_m = 95.0},
+                   .gear = 5,
+                   .hooked_on = true,
+                   .so_far = std::nullopt}),
+              LiveEvent::Left::kWithdrawn);
+    finish(*test_pull);
+    EXPECT_TRUE(line_of(*test_pull, first).withdrawn);
+    EXPECT_EQ(line_of(*test_pull, first).place, kPullers);
+
+    // Out of bounds before the restart line, moved back: annulled, so a DNF
+    // (the last place's points), not a disqualification.
+    const auto moved = due(first);
+    EXPECT_EQ(moved->leave_player({.ended = run::Result{.ending = run::Ending::kOutOfBounds},
+                                   .gear = 5,
+                                   .moved_back = true,
+                                   .hooked_on = true,
+                                   .so_far = std::nullopt}),
+              LiveEvent::Left::kWithdrawn);
+    finish(*moved);
+    const event::Standing left = line_of(*moved, first);
+    EXPECT_TRUE(left.withdrawn);
+    EXPECT_FALSE(left.disqualified);
+    EXPECT_FALSE(left.did_not_start);
+    EXPECT_EQ(moved->leave_player(LiveEvent::Leaving{}), LiveEvent::Left::kNothing) << "once";
 }
 
 TEST(LiveEvent, RefusesWhatPlayEventWould) {

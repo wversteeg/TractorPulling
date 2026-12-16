@@ -235,6 +235,11 @@ public:
     [[nodiscard]] const std::optional<run::Result>& result() const noexcept {
         return turn_.run.result;
     }
+    /// The pull as far as it has run: its result once it has ended, else
+    /// what it has asked of the engine so far (stress) and what broke in
+    /// it, if anything, the rest left as they start: for an engine's wear in
+    /// a pull its driver leaves mid-way (field::LiveEvent::withdraw_player).
+    [[nodiscard]] run::Result so_far() const noexcept;
     /// The pull stopped short of turn::kRestartBefore_m: restart() may pull
     /// it again from the start.
     [[nodiscard]] bool may_restart() const noexcept { return turn::may_restart(turn_); }

@@ -1,6 +1,7 @@
 #include "tp/core/session/session.hpp"
 
 #include "tp/core/chassis/chassis.hpp"
+#include "tp/core/engine/engine.hpp"
 #include "tp/core/hash/fnv1a.hpp"
 #include "tp/core/math/random.hpp"
 #include "tp/core/session/inspect.hpp"
@@ -195,6 +196,38 @@ TEST(Session, PassesTheBreakdownToTheRun) {
     ASSERT_TRUE(breakdown.has_value());
     EXPECT_EQ(breakdown.value_or(run::Breakdown{}).wear_before, 0.4);
     EXPECT_EQ(breakdown.value_or(run::Breakdown{}).draw, 0.125);
+}
+
+// The pull so far: before it ends, the stress it has put on the engine
+// (growing at full fuel); once it has ended, its result.
+TEST(Session, SoFarIsThePullUntilItEnds) {
+    session::Setup setup = reference_setup(Layout::kPro);
+    // Stress counts only past an engine's limits: a low full-load limit.
+    setup.tractor.engine.durability = engine::Durability{.wear_per_full_load_s = 0.001,
+                                                         .rev_limit_rad_s = 1.0e3,
+                                                         .wear_per_rev_share_s = 0.0,
+                                                         .boost_limit_pa = 5.0e5,
+                                                         .wear_per_bar_s = 0.0,
+                                                         .heat_limit_k = 333.15,
+                                                         .wear_per_k_s = 0.0,
+                                                         .break_per_wear = 0.0};
+    Session session = make(setup);
+    constexpr int kMidPullSteps = 10'000;
+    for (int i = 0; i < kMidPullSteps && !session.result(); ++i) {
+        session.advance(pro_script(i * kDt_s), kStep_ns);
+    }
+    ASSERT_FALSE(session.result().has_value()) << "still pulling";
+    const run::Result mid = session.so_far();
+    EXPECT_EQ(mid.stress.full_load_s, Inspector::run_state(session).stress.full_load_s);
+    EXPECT_GT(mid.stress.full_load_s, 0.0);
+    EXPECT_EQ(mid.breakage, engine::Breakage::kNone);
+    for (int i = kMidPullSteps; !session.result() && i < 200'000; ++i) {
+        session.advance(pro_script(i * kDt_s), kStep_ns);
+    }
+    const std::optional<run::Result>& end = session.result();
+    ASSERT_TRUE(end.has_value());
+    EXPECT_EQ(session.so_far().distance_m, end.value_or(run::Result{}).distance_m);
+    EXPECT_GE(session.so_far().stress.full_load_s, mid.stress.full_load_s);
 }
 
 TEST(Session, IsTheRunSteppedByHand) {

@@ -626,6 +626,188 @@ TEST(Event, ABrokenEngineLeavesItsPullOffPlaceEmpty) {
     EXPECT_EQ(place_of(three, 5), 2);
 }
 
+const Standing& line_of(Event& event, int puller) {
+    for (const Standing& s : event.standings()) {
+        if (s.puller == puller) {
+            return s;
+        }
+    }
+    std::abort();
+}
+
+// Leaving the event before ever hooking on is a DNS: the puller's pulls go,
+// the next puller tests the sled, and they rank last, behind a
+// disqualified pull too.
+TEST(Event, LeavingBeforeHookingOnIsADnsAndLast) {
+    Event event = make(6);
+    ASSERT_EQ(next_of(event).puller, 0);
+    EXPECT_FALSE(event.started(0));
+    EXPECT_TRUE(event.withdraw(0, false));
+    EXPECT_FALSE(event.withdraw(0, false)) << "once";
+    EXPECT_FALSE(event.withdraw(6, false)) << "outside the field";
+    EXPECT_EQ(next_of(event).puller, 1);
+    EXPECT_EQ(next_of(event).kind, PullKind::kTest) << "the next puller tests";
+    EXPECT_EQ(event.pulls_ahead(0), 0);
+    std::vector<Pull> pulls;
+    while (!event.finished()) {
+        if (event.decision_due()) {
+            event.decide(event.suggested_keep());
+            continue;
+        }
+        const Pull pull = next_of(event);
+        pulls.push_back(pull);
+        if (pull.puller == 2 && pull.kind != PullKind::kPullOff) {
+            event.record_disqualified();
+        } else {
+            event.record(95.0);
+        }
+    }
+    EXPECT_TRUE(std::ranges::none_of(pulls, [](const Pull& p) { return p.puller == 0; }));
+    const std::span<const Standing> standings = event.standings();
+    ASSERT_EQ(standings.size(), 6U);
+    EXPECT_EQ(standings.back().puller, 0);
+    EXPECT_EQ(standings.back().place, 6);
+    EXPECT_TRUE(standings.back().withdrawn);
+    EXPECT_TRUE(standings.back().did_not_start);
+    EXPECT_EQ(standings.back().distance_m, 0.0);
+    EXPECT_TRUE(standings[4].disqualified);
+    EXPECT_FALSE(event.withdraw(1, false)) << "the event is over";
+}
+
+// Once hooked on, in the pull left or in an earlier one at the event (a
+// disqualified test pull too), leaving is a DNF: last, but started.
+TEST(Event, LeavingAfterHookingOnIsADnf) {
+    Event hooked = make(4);
+    EXPECT_TRUE(hooked.withdraw(0, true));
+    run(hooked, [](const Pull&) { return 95.0; });
+    EXPECT_TRUE(line_of(hooked, 0).withdrawn);
+    EXPECT_FALSE(line_of(hooked, 0).did_not_start);
+    EXPECT_EQ(line_of(hooked, 0).place, 4);
+
+    Event pulled = make(8);
+    pulled.record_disqualified();
+    EXPECT_TRUE(pulled.started(0));
+    while (pulled.decision_due() || next_of(pulled).puller != 0) {
+        if (pulled.decision_due()) {
+            pulled.decide(true);
+        } else {
+            pulled.record(95.0);
+        }
+    }
+    ASSERT_EQ(next_of(pulled).kind, PullKind::kRepull);
+    EXPECT_TRUE(pulled.withdraw(0, false));
+    run(pulled, [](const Pull&) { return 95.0; });
+    EXPECT_FALSE(line_of(pulled, 0).did_not_start);
+    EXPECT_EQ(line_of(pulled, 0).place, 8);
+}
+
+// Leaving the pull-off keeps a place in it, after those who pull it off
+// and ahead of those who did not make it, as a broken engine does; no one
+// is filled in.
+TEST(Event, LeavingThePullOffIsLastInIt) {
+    // Puller 0 tests at 95 m and keeps it; the pull-off is 0, 1, 3 and 5.
+    constexpr std::array<double, 7> kReach = {95.0, 100.0, 89.0, 93.0, 91.0, 100.0, 70.0};
+    Event event = make(7);
+    std::vector<int> pull_off;
+    while (!event.finished()) {
+        if (event.decision_due()) {
+            event.decide(event.suggested_keep());
+            continue;
+        }
+        const Pull pull = next_of(event);
+        if (pull.kind != PullKind::kPullOff) {
+            event.record(kReach[static_cast<std::size_t>(pull.puller)]);
+        } else if (pull.puller == 3) {
+            EXPECT_TRUE(event.withdraw(3, false));
+        } else {
+            pull_off.push_back(pull.puller);
+            event.record(80.0);
+        }
+    }
+    EXPECT_EQ(pull_off, (std::vector<int>{0, 1, 5}));
+    const Standing& left = line_of(event, 3);
+    EXPECT_TRUE(left.withdrawn);
+    EXPECT_FALSE(left.did_not_start);
+    EXPECT_EQ(left.place, 4);
+    EXPECT_EQ(left.distance_m, 93.0) << "the main round's pull stays";
+    EXPECT_EQ(place_of(event, 4), 5);
+}
+
+// A puller who stopped short and moved back had the chain on: leaving
+// their next pull before hooking on is a DNF, not a DNS.
+TEST(Event, AMoveBackCountsAsStarted) {
+    Event event = make(8);
+    ASSERT_GT(event.defer(kDeferPlaces), 0);
+    EXPECT_TRUE(event.started(0));
+    while (event.decision_due() || next_of(event).puller != 0) {
+        if (event.decision_due()) {
+            event.decide(true);
+        } else {
+            event.record(95.0);
+        }
+    }
+    EXPECT_TRUE(event.withdraw(0, false));
+    run(event, [](const Pull&) { return 95.0; });
+    EXPECT_TRUE(line_of(event, 0).withdrawn);
+    EXPECT_FALSE(line_of(event, 0).did_not_start);
+}
+
+// Leaving with a counting pull already recorded (a pull that ended before
+// its puller left): the pull's disqualification stands, so it scores
+// nothing, and the puller is still last.
+TEST(Event, ARecordedPullStandsOnLeaving) {
+    Event event = make(6);
+    event.record(95.0);  // puller 0's test pull, kept below
+    while (!event.decision_due()) {
+        event.record(95.0);
+    }
+    event.decide(false);  // a re-pull for puller 0
+    while (next_of(event).puller != 0) {
+        if (event.decision_due()) {
+            event.decide(true);
+        } else {
+            event.record(95.0);
+        }
+    }
+    event.record_disqualified();  // the re-pull: out of bounds
+    EXPECT_TRUE(event.withdraw(0, false));
+    run(event, [](const Pull&) { return 95.0; });
+    const Standing& left = line_of(event, 0);
+    EXPECT_TRUE(left.withdrawn);
+    EXPECT_TRUE(left.disqualified) << "the out-of-bounds pull stands";
+    EXPECT_EQ(left.place, 6);
+}
+
+// Leaving in a second pull-off round: behind those who pull that round,
+// ahead of those out in the first.
+TEST(Event, LeavingASecondPullOffRound) {
+    Event event = make(5);
+    std::vector<int> second_round;
+    while (!event.finished()) {
+        if (event.decision_due()) {
+            event.decide(true);
+            continue;
+        }
+        const Pull pull = next_of(event);
+        if (pull.kind != PullKind::kPullOff) {
+            event.record(100.0);  // everyone full: all in the pull-off
+        } else if (pull.pull_off_round == 1) {
+            // Pullers 0 and 1 reach the pull-off line, the rest do not.
+            event.record(pull.puller <= 1 ? 120.0 : 110.0 - pull.puller);
+        } else if (pull.puller == 0) {
+            EXPECT_TRUE(event.withdraw(0, false));
+        } else {
+            second_round.push_back(pull.puller);
+            event.record(115.0);
+        }
+    }
+    EXPECT_EQ(second_round, (std::vector<int>{1}));
+    EXPECT_EQ(place_of(event, 1), 1);
+    EXPECT_EQ(place_of(event, 0), 2) << "behind the second round, ahead of the first";
+    EXPECT_FALSE(line_of(event, 0).did_not_start);
+    EXPECT_EQ(place_of(event, 2), 3);
+}
+
 // A test pull in which the engine broke counts as it is: no keep-or-
 // re-pull, and the next puller tests the sled.
 TEST(Event, ABrokenTestPullCountsAndTheNextPullerTests) {

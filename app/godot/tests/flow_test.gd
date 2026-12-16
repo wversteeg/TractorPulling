@@ -489,6 +489,22 @@ func _play() -> void:
 	_expect(two_rounds[2] == "96.00 m, pull-off 1: 120.00 m, pull-off 2: 98.50 m",
 			"both pull-offs in the standings: %s" % two_rounds[2])
 	_expect(two_rounds[3] == "20 points", "the place's points in the results: %s" % two_rounds[3])
+	# Who left the event: DNS before hooking on, DNF after; in the pull-off
+	# after the main round's result.
+	var dns := EventTexts.standing_row({"place": 4, "name": "Jan", "disqualified": false,
+			"full_pull": false, "distance_m": 0.0, "withdrawn": true, "did_not_start": true,
+			"points": 0})
+	var dnf := EventTexts.standing_row({"place": 4, "name": "Jan", "disqualified": false,
+			"full_pull": false, "distance_m": 0.0, "withdrawn": true, "points": 14})
+	var left_pull_off := EventTexts.standing_row({"place": 3, "name": "Jan",
+			"disqualified": false, "full_pull": true, "distance_m": 100.0, "withdrawn": true,
+			"made_pull_off": true, "points": 15})
+	_expect(dns[2] == "DNS" and dns[3] == "0 points" and dnf[2] == "DNF"
+			and left_pull_off[2] == "full pull, pull-off DNF",
+			"leaving in the standings: %s, %s, %s" % [dns[2], dnf[2], left_pull_off[2]])
+	_expect(EventTexts.log_row({"puller": 0, "name": "You", "kind": "competition",
+			"pull_off_round": 0, "reached_m": 0.0, "disqualified": false, "full_pull": false,
+			"withdrew": true})[2] == "left the event", "leaving on the board")
 	_expect(EventTexts.season_prize(2250, 1).ends_with(" for the title.")
 			and EventTexts.season_prize(1060, 8).ends_with(" for your 8th place.")
 			and EventTexts.season_prize(0, 3) == "",
@@ -707,9 +723,13 @@ func _play() -> void:
 	setup.show_sled(event.get_practice_sled())
 	_tap(setup.pull_button)
 	await _frames(2)
-	_expect(controls.visible and controls.restart_button.visible and controls.menu_button.visible,
-			"practice, with again and menu")
-	_tap(controls.menu_button)
+	_expect(controls.visible and controls.restart_button.visible and controls.exit_button.visible,
+			"practice, with again and exit")
+	_tap(controls.exit_button)
+	await _frames(1)
+	var exit: ExitScreen = _pull.get("exit_screen")
+	_expect(exit.visible and exit.withdrawal.is_empty(), "practice: Exit asks nothing")
+	_tap(exit.exit_button)
 	await _frames(2)
 	_expect(start.visible and event.get_event().get("index", -1) == 0,
 			"back to the start, the same event")
@@ -741,7 +761,7 @@ func _play() -> void:
 			_tap(setup.pull_button)
 			await _frames(2)
 			_expect(controls.visible and not controls.restart_button.visible
-					and not controls.menu_button.visible, "an event's pull: no again or menu")
+					and controls.exit_button.visible, "an event's pull: exit, no again")
 			_expect(await _drive_to_result(controls, result), "the pull ends in a result")
 			_expect(result.continue_button.visible and not result.again_button.visible,
 					"after an event's pull: continue")
@@ -824,6 +844,7 @@ func _play() -> void:
 
 	await _relaunch(event.get_season_standings(), event.get_tuning(), event.get_garage())
 	await _check_move_up()
+	await _check_leaving()
 
 	print("flow test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -1295,6 +1316,65 @@ func _check_move_up() -> void:
 			"a new career a class up: %s" % career)
 	await _check_keep_money(pull)
 	await _check_class_round_trip(pull)
+
+
+# Leaving an event in the player's pull: the exit button's menu, Exit asks
+# first (hooked on from the start line: a DNF), Stay goes on with the
+# pull, Leave goes to the board, where the rivals pull the event to its
+# end; the player is last, with the last place's points, and the results
+# say DNF.
+func _check_leaving() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	var pull := await _launch()
+	var event: TractorPullEvent = pull.get("event")
+	var start: StartScreen = pull.get("start_screen")
+	var board: BoardScreen = pull.get("board")
+	var setup: SetupScreen = pull.get("setup_screen")
+	var controls: DriveControls = pull.get("controls")
+	var exit: ExitScreen = pull.get("exit_screen")
+	_tap(start.event_button)
+	await _frames(2)
+	var frames := 0
+	while event.get_event()["turn"] != "player_pull" and frames < MAX_EVENT_FRAMES:
+		await process_frame
+		frames += 1
+	_tap(board.first_button)
+	await _frames(2)
+	_tap(setup.pull_button)
+	await _frames(2)
+	_expect(controls.visible and controls.exit_button.visible
+			and not controls.restart_button.visible, "an event's pull: exit, no again")
+	_tap(controls.exit_button)
+	await _frames(1)
+	_tap(exit.exit_button)
+	await _frames(1)
+	_expect(exit.visible and exit.confirming and exit.withdrawal == "dnf"
+			and exit.leave_button.is_visible_in_tree(), "Exit asks first: %s" % exit.withdrawal)
+	await _shot("10_leave_event")
+	_tap(exit.stay_button)
+	await _frames(2)
+	_expect(not exit.visible and controls.visible, "Stay: back to the pull")
+	_tap(controls.exit_button)
+	await _frames(1)
+	_tap(exit.exit_button)
+	await _frames(1)
+	_tap(exit.leave_button)
+	await _frames(2)
+	_expect(board.visible and not controls.visible, "Leave: the event's board")
+	frames = 0
+	while event.get_event()["turn"] != "finished" and frames < MAX_EVENT_FRAMES:
+		_expect(event.get_event()["turn"] != "player_pull", "no more pulls for the player")
+		await process_frame
+		frames += 1
+	var standings := event.get_standings()
+	var mine: Dictionary = standings.back()
+	_expect(int(mine["puller"]) == 0 and mine["withdrawn"] and not mine["did_not_start"]
+			and int(mine["place"]) == PULLERS and int(mine["points"]) > 0,
+			"last, a DNF with the last place's points: %s" % mine)
+	await _frames(2)
+	_tap(board.first_button)
+	await _frames(2)
+	_expect(board.status().contains("(DNF)"), "the results say so: %s" % board.status())
 
 
 # For testing, a new career may keep the money there is: € 1000 added in

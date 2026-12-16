@@ -61,6 +61,8 @@ static func log_row(entry: Dictionary) -> PackedStringArray:
 	var what := pull_name(kind, entry["pull_off_round"]).to_lower()
 	if int(entry.get("moved_back", 0)) > 0:
 		return PackedStringArray([who, what, "stopped short", verdict(entry)])
+	if entry.get("withdrew", false):
+		return PackedStringArray([who, what, "left the event", ""])
 	return PackedStringArray([who, what, reach(entry), verdict(entry)])
 
 
@@ -72,10 +74,17 @@ static func who_text(line: Dictionary) -> String:
 
 # A row of the event's standings: place, who, the result that counts (the
 # main round's, then each pull-off's) and the points the place scores in
-# the championship ("guest" for a guest, outside it).
+# the championship ("guest" for a guest, outside it). Who left the event
+# reads DNS (before hooking on) or DNF; in the pull-off, after their main
+# round's result.
 static func standing_row(line: Dictionary) -> PackedStringArray:
 	var result: String
-	if line["disqualified"]:
+	var left_pull_off: bool = line.get("withdrawn", false) and line.get("made_pull_off", false)
+	if line.get("did_not_start", false):
+		result = "DNS"
+	elif line.get("withdrawn", false) and not left_pull_off:
+		result = "out of bounds, DNF" if line["disqualified"] else "DNF"
+	elif line["disqualified"]:
 		result = "out of bounds"
 	elif line["full_pull"]:
 		result = "full pull"
@@ -85,6 +94,8 @@ static func standing_row(line: Dictionary) -> PackedStringArray:
 	for i in rounds.size():
 		result += ", pull-off %s%.2f m" % ["" if rounds.size() == 1 else "%d: " % (i + 1),
 				rounds[i]]
+	if left_pull_off:
+		result += ", pull-off DNF"
 	return PackedStringArray(["%d." % int(line["place"]), who_text(line), result,
 			"guest" if line.get("guest", false) else points_text(int(line.get("points", 0)))])
 
@@ -129,7 +140,8 @@ static func leading_rows(log: Array, places: int) -> PackedInt32Array:
 	var best_pull_off := -1
 	for i in log.size():
 		var entry: Dictionary = log[i]
-		if entry.has("deciding") or int(entry.get("moved_back", 0)) > 0:
+		if entry.has("deciding") or int(entry.get("moved_back", 0)) > 0 \
+				or entry.get("withdrew", false):
 			continue
 		if entry["kind"] == "pull_off":
 			var round: int = entry["pull_off_round"]
