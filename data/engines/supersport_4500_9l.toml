@@ -97,8 +97,8 @@ torque_nm = [1810, 2190, 2690, 3250, 3690, 3940, 4000, 3900, 3730, 3480, 3200, 2
 # (4 to 7 %), a promo pull about 3 % (an air-to-air intercooler's hot
 # charge air): a season driven hard wears it out unless it is maintained. A worn
 # engine driven hard breaks, with the cube of its wear: a top pull about
-# 1 % of the time at a fifth worn, about 13 % at half worn; a top season
-# sees a few breakages, a promo one about as many.
+# 0.5 % of the time at a fifth worn, about 6 % at half worn; a top season
+# sees a few breakages at most.
 # Revs wear it above 2700 rpm, the class's limit for 9 l.
 [engine.durability]
 wear_per_full_load_s = 0.001
@@ -108,4 +108,4 @@ boost_limit_bar = 5.0
 wear_per_bar_s = 0.0014
 heat_limit_c = 60.0
 wear_per_k_s = 0.0001
-break_per_wear = 16.0
+break_per_wear = 7.0

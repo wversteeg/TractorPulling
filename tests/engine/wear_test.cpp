@@ -111,6 +111,19 @@ TEST(EngineWear, AWornEngineBreaksMoreOftenAndAWornOutOneAlways) {
     EXPECT_EQ(breaks(d, 0.5, hard, chance), Breakage::kNone);
 }
 
+// The wear's chance grows with the cube of the wear after the pull:
+// twice the wear after, eight times the chance, so a well-kept engine
+// seldom breaks and a neglected one soon does (owner: a steeper curve).
+TEST(EngineWear, TheChanceGrowsWithTheCubeOfTheWear) {
+    const Durability d = durability();
+    constexpr double kPull = 0.02;
+    constexpr double kWearAfter = 0.3;
+    const double kept = break_chance(d, kWearAfter - kPull, kPull);
+    const double neglected = break_chance(d, (2.0 * kWearAfter) - kPull, kPull);
+    EXPECT_DOUBLE_EQ(kept, d.break_per_wear * kPull * kWearAfter * kWearAfter * kWearAfter);
+    EXPECT_NEAR(neglected / kept, 8.0, 1e-9);
+}
+
 TEST(EngineWear, NonsenseDurabilityIsRefused) {
     // reference_params has no charge air model, so no heat wear.
     Durability cool = durability();
