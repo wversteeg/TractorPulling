@@ -189,6 +189,32 @@ field::Variation guests_variation(detail::Reader& reader, const field::Variation
 }
 
 // The guests at each event against their names and the game's pullers.
+// The lines past the full-pull line the operator may move it to, into
+// `rules` (at most event::kMaxExtendedLines of them); returns how many the
+// file gives.
+std::size_t read_extended_lines(detail::Reader& reader, event::Rules& rules) {
+    const std::vector<double> lines = reader.numbers("event.rules.extended_full_pull_lines_m");
+    const std::size_t kept =
+        std::min(lines.size(), static_cast<std::size_t>(event::kMaxExtendedLines));
+    rules.extended_line_count = static_cast<int>(kept);
+    std::copy_n(lines.begin(), kept, rules.extended_lines_m.begin());
+    return lines.size();
+}
+
+// The rules refused, with `lines_given` extended lines in the file.
+std::optional<LoadError> rules_error(std::string_view source, std::size_t lines_given,
+                                     const event::Rules& rules) {
+    if (lines_given > static_cast<std::size_t>(event::kMaxExtendedLines)) {
+        return detail::make_error(source, "event.rules.extended_full_pull_lines_m",
+                                  "at most 4 lines");
+    }
+    if (const auto error = event::validate(rules)) {
+        const FieldError field_error = describe(*error);
+        return detail::make_error(source, field_error.field, field_error.reason);
+    }
+    return std::nullopt;
+}
+
 std::optional<LoadError> game_guests_error(std::string_view source, std::int64_t guests,
                                            const std::vector<std::string>& names,
                                            const field::Guests& season_guests,
@@ -301,15 +327,8 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
     const std::int64_t game_pullers = reader.integer("event.game.pullers");
     std::vector<std::string> rival_names = reader.texts("event.game.rival_names");
     auto [guests, guest_names] = read_game_guests(reader);
-    const std::vector<double> extended_lines =
-        reader.numbers("event.rules.extended_full_pull_lines_m");
-    if (extended_lines.size() > static_cast<std::size_t>(event::kMaxExtendedLines)) {
-        return detail::make_error(source, "event.rules.extended_full_pull_lines_m",
-                                  "at most 4 lines");
-    }
     event::Rules rules{
         .full_pull_m = reader.number("event.rules.full_pull_m"),
-        .extended_line_count = static_cast<int>(extended_lines.size()),
         .max_distance_m = reader.number("event.rules.max_distance_m"),
         .pull_off_full_pull_m = reader.number("event.rules.pull_off_full_pull_m"),
         .pull_off_places = static_cast<int>(reader.integer("event.rules.pull_off_places")),
@@ -323,7 +342,7 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
         .strong_full_pull_from = reader.optional_number("event.rules.strong_full_pull_from"),
         .trouble_share = reader.optional_number("event.rules.trouble_share"),
     };
-    std::ranges::copy(extended_lines, rules.extended_lines_m.begin());
+    const std::size_t extended_lines = read_extended_lines(reader, rules);
     const driver::Plan driver{
         .gear = static_cast<int>(gear),
         .select_gear_s = reader.number("event.driver.select_gear_s"),
@@ -436,9 +455,8 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
     if (!class_rules || !tractor || !sled || !track) {
         return detail::make_error(source, "event", "invalid component");
     }
-    if (const auto rules_error = event::validate(rules)) {
-        const FieldError field_error = describe(*rules_error);
-        return detail::make_error(source, field_error.field, field_error.reason);
+    if (std::optional<LoadError> refused = rules_error(source, extended_lines, rules)) {
+        return *refused;
     }
     const field::Puller reference{.tractor = *tractor, .driver = driver};
     const int count = static_cast<int>(pullers);
