@@ -510,7 +510,9 @@ package "GDScript (app/godot/scripts)" {
     +{static} plain(value) : Variant, packed arrays as Arrays
     +{static} to_json(save) : String
     +{static} file_name() : String
-    +{static} write(text, name) : String, the browser's download,\n  Downloads/TractorPulling or user://runs
+    +{static} write(text, name) : String, the browser's download,\n  Downloads/TractorPulling or user://runs (not on Android:\n  there the storage permission asked for)
+    +{static} folders(downloads, android) : PackedStringArray, where tried
+    +{static} storage_granted() : bool, Android lets it write Downloads
     +{static} describe(where) : String, what the player is told
   class LogChart {
     +page : int
