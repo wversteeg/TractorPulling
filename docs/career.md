@@ -684,7 +684,7 @@ each a season with its own field of rivals, on the class's one tractor:
   about a tenth (its top turbo's boost, and its revs past what it is
   built for), and a worn one breaks readily (about one pull in ten at
   half worn, rarely below a fifth worn), so the teams overhaul it once it is a fifth worn; the
-  upkeep, € 10,000 to 52,000 a season, slows the garage, and the engine
+  upkeep, € 6,000 to 36,000 a season, slows the garage, and the engine
   never broke in five seasons. Custom map tuning (€ 8,000) lets the
   player set the map sharper, for up to 10 % more torque, at a great
   risk to the engine: the pit board shows the chance of breaking it this
@@ -744,21 +744,24 @@ are in the tool's output):
 
 | Class | Promo | Top |
 |---|---|---|
-| Standard 3.5 t (one level) | 9, 4, 1 | |
-| Sport 2.5 t | 8, 1 | 5, 1, 1 |
-| Sport 4.5 t | 8, 2 | 7, 4, 1 |
-| Supersport 3.6 t | 8, 5 | 7, 2, 1 |
-| Supersport 4.5 t | 7, 5 | 9, 2, 1 |
-| Pro Stock | 10, 1 | 11, 2, 2 |
+| Standard 3.5 t (one level) | 9, 4, 3 | |
+| Sport 2.5 t | 11, 2 | 8, 3, 1 |
+| Sport 4.5 t | 8, 1 | 6, 1, 1 |
+| Supersport 3.6 t | 9, 5 | 8, 1, 1 |
+| Supersport 4.5 t | 8, 6 | 11, 5, 1 |
+| Pro Stock | 5, 1 | 8, 3, 5 |
 
 Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones. Misses: in both Supersport
-classes the second promo season ends 5th, not in the top two, and the
-Sport 2.5 t's top goes a season fast (5th, then champion). The Pro
-Stock's top stays the hardest: fully built, the player wins about four
-events in ten and is second in the championship.
+classes the second promo season ends 5th or 6th, not in the top two;
+the Sport 4.5 t's and Supersport 3.6 t's top go a season fast (champion
+in the second season). The Pro Stock's top stays the hardest: fully
+built and with the track read right (gear and weights) the player wins
+every event, but it misreads about a third of them, each misread
+costing it several places, so it wins two to four events in ten and
+ends 3rd to 5th.
 
 ## Real distances (ntto.nl)
 
