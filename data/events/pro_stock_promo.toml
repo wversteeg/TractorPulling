@@ -41,10 +41,10 @@ spin_ease_slip = 0.75
 # Pro Stock pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/pro_stock_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.55, 0.96]
+torque_scale = [0.55, 0.88]
 boost_bar = [4.0, 6.0]                 # some on a bigger turbo already
 mass_kg = [3380.0, 3500.0]
-tire_grades = [3, 7]
+tire_grades = [3, 6]
 hitch_height_m = [0.44, 0.50]
 gears = [3, 6]
 clutch_slip_in_s = [2.0, 4.0]

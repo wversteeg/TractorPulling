@@ -651,7 +651,9 @@ each a season with its own field of rivals, on the class's one tractor:
   9.0 l less three stages) and their builds, both tires and their grip,
   both final drives, its own turbo, the intercooler, the engine's
   settings, the free weight and the hitch; so its prize money pays
-  € 9,830 for a promo win, about a tenth over the 3.6 t's top, and at
+  € 8,800 for a promo win down to € 3,300 for the last (two promo
+  seasons pay for about half the garage: owner, promoted about half
+  built, the rest bought at top), and at
   top € 14,780 for a win down to € 6,920 for the last (a player at the
   back saves for the 8.36 l in about four events). Fully built on the stock turbo it full-pulls its top
   sled in about 12 s from the sled moving (a top tractor's video: about
@@ -677,10 +679,11 @@ each a season with its own field of rivals, on the class's one tractor:
   € 63,000 for the seven, the first ones within reach early (owner:
   cheaper), the last a pair with taller bars cut deep (€ 17,500, grip
   1.73, friction alone). Its garage costs about € 295,000 (no governor to buy); its
-  promo pays about 15 % over the Supersport 4.5 t's (€ 11,230 for a
-  win), its top a little under the Supersport 4.5 t's. The promo field
+  promo pays € 9,500 for a win down to € 2,800 for the last (two promo
+  seasons pay for about half the garage: owner, promoted about half
+  built), its top a little under the Supersport 4.5 t's. The promo field
   reaches from barely ahead of a new tractor (owner: not last the whole
-  first season) to about two thirds of the garage; the career
+  first season) to a little under half the garage; the career
   simulation's results are under "How the career simulation buys". A top pull wears the engine
   about 7 %, twice a Supersport 4.5 t's (its top turbo's boost, and its
   revs past what it is built for), and a worn one breaks readily (about
@@ -750,18 +753,19 @@ are in the tool's output):
 | Sport 2.5 t | 10, 3 | 11, 6, 1 |
 | Sport 4.5 t | 8, 1 | 4, 1, 1 |
 | Supersport 3.6 t | 9, 5 | 8, 1, 1 |
-| Supersport 4.5 t | 9, 3 | 11, 3, 1 |
-| Pro Stock | 8, 1 | 2, 1, 1 |
+| Supersport 4.5 t | 8, 6 | 11, 8, 1 |
+| Pro Stock | 9, 2 | 10, 1, 1 |
 
 Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones. Misses: the second promo season
 of the Sport 2.5 t, the Supersport 3.6 t and the Supersport 4.5 t ends
-3rd to 5th, not in the top two; the Sport 4.5 t's and the Supersport
-3.6 t's top go a season fast (champion in the second season), and the
-Pro Stock's top fast (2nd in its first season, fully built on the cheaper
-upkeep; at seed 1 it goes 7th, champion, champion). Fully built and with the track read
+3rd to 6th, not in the top two (the Supersport 4.5 t's player stays
+about 7th all promo, though promoted about half built, 51 to 52 %); the
+Sport 4.5 t's, the Supersport 3.6 t's and the Pro Stock's top go a
+season fast (champion in the second season; the Pro Stock promoted 48 %
+built and at the back of its first top season). Fully built and with the track read
 right (gear and weights) the Pro Stock player wins nearly every event; a
 weight back or a gear too tall costs it several places.
 
