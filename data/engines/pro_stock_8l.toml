@@ -88,9 +88,9 @@ torque_nm = [1067, 1333, 1600, 1933, 2333, 2733, 3100, 3400, 3633, 3800, 3867, 3
 # A top pull wears it about 7 % on average over a season's field, twice
 # the Supersport 4.5 t's field average; a promo pull less. A worn engine
 # driven hard breaks, the more the heavier and the more worn, with the
-# cube of its wear after the pull: a 7 % top pull about 3 % of the time
-# from 20 % worn, about a quarter from half worn and nearly always from
-# 80 % (the pit board's typical pull, about 5 %: 1.5, 16 and 61 %). A
+# cube of its wear after the pull: a 7 % top pull about 2 % of the time
+# from 20 % worn, about one in six from half worn and about 60 % from
+# 80 % (the pit board's typical pull, about 5 %: 1, 10 and 40 %). A
 # custom map
 # (garages/pro_stock.toml; settings.map_torque_gain) wears it faster, at
 # the sharpest twice as fast, and may break it on its own, with a chance
@@ -104,7 +104,7 @@ boost_limit_bar = 3.5
 wear_per_bar_s = 0.00265
 heat_limit_c = 60.0
 wear_per_k_s = 0.0000053
-break_per_wear = 20.0
+break_per_wear = 13.0
 map_wear_gain = 1.0
 map_break_per_wear = 5.0
 # Only for the risk shown before a pull, never in the simulation: a

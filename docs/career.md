@@ -684,7 +684,7 @@ each a season with its own field of rivals, on the class's one tractor:
   simulation's results are under "How the career simulation buys". A top pull wears the engine
   about 7 %, twice a Supersport 4.5 t's (its top turbo's boost, and its
   revs past what it is built for), and a worn one breaks readily (about
-  one pull in four from half worn, rarely below a fifth worn), so the teams overhaul it once it is a fifth worn; the
+  one pull in six from half worn, rarely below a fifth worn), so the teams overhaul it once it is a fifth worn; the
   upkeep, € 6,000 to 33,000 a season, slows the garage, and the engine
   never broke in five seasons. Custom map tuning (€ 8,000) lets the
   player set the map sharper, for up to 10 % more torque, at a great
@@ -761,7 +761,7 @@ of the Sport 2.5 t, the Supersport 3.6 t and the Supersport 4.5 t ends
 3rd to 5th, not in the top two; the Sport 4.5 t's and the Supersport
 3.6 t's top go a season fast (champion in the second season), and the
 Pro Stock's top fast (2nd in its first season, fully built on the cheaper
-upkeep; at seed 1 it goes 4th, champion, champion). Fully built and with the track read
+upkeep; at seed 1 it goes 7th, champion, champion). Fully built and with the track read
 right (gear and weights) the Pro Stock player wins nearly every event; a
 weight back or a gear too tall costs it several places.
 
