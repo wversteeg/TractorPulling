@@ -41,11 +41,6 @@ struct DayTrial {
 // operator soon sets for a strong field.
 constexpr int kTieBreakSteps = 4;
 
-// How often the simulated player reads the track right (field::Puller::
-// track_reading), as an ordinary club driver rather than the field's best:
-// otherwise their weights or gear are one step off. A perfect player would
-// be measured against a field set for a good one.
-constexpr double kPlayerTrackReading = 0.65;
 // How often the player buys what the crew chief advises (field::good_buy);
 // otherwise, as players do, the cheapest next part they can afford, or
 // they save on.
@@ -253,7 +248,7 @@ int player_place(field::LiveEvent& event) {
 // Plays the event to its end, the player pulling as fitted for the day.
 std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
                               field::LiveSeason& season, const SeasonRound& round,
-                              math::SplitMix64& guesses) {
+                              math::SplitMix64& guesses, double track_reading) {
     const EventDefinition& e = d.event;
     const field::Venue venue = data::venue(e.sled, round.track);
     field::Puller player = season.player();
@@ -273,7 +268,7 @@ std::optional<int> play_event(const SeasonDefinition& d, garage::Career& career,
         return std::nullopt;
     }
     player.tractor = *tractor;
-    player.track_reading = kPlayerTrackReading;
+    player.track_reading = track_reading;
     if (field::sets_weights(player)) {
         player =
             field::with_weights(player, field::guess_weights(player, fitting->weights, guesses));
@@ -381,7 +376,8 @@ bool buy_tractor(const garage::Catalogue& catalogue, garage::Career& career) {
 
 std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
                                                      garage::Career& career, int seasons,
-                                                     std::uint64_t seed, bool plan_ahead) {
+                                                     std::uint64_t seed, bool plan_ahead,
+                                                     double track_reading) {
     const EventDefinition& e = d.event;
     const garage::Catalogue& catalogue = d.garage.catalogue;
     if (!buy_tractor(catalogue, career)) {
@@ -405,7 +401,7 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
         math::SplitMix64 whims{~(seed + static_cast<std::uint64_t>(s))};
         for (std::size_t r = 0; r < d.rounds.size(); ++r) {
             const SeasonRound& round = d.rounds[r];
-            const auto place = play_event(d, career, *season, round, guesses);
+            const auto place = play_event(d, career, *season, round, guesses, track_reading);
             if (!place || result.events >= season::kMaxEvents) {
                 return std::nullopt;
             }

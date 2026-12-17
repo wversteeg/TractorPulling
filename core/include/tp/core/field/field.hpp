@@ -42,6 +42,23 @@ struct GradeRange {
     int highest = -1;
 };
 
+/// A group of a field's pullers with draws of their own (Variation::
+/// tiers): the front runners, a subtop behind them, the rest of the field
+/// below. Where power is more than grip, the tires and how well a team
+/// reads the track part the field more than the torque does. Each range
+/// left unset is the field's; one set is checked as the field's own.
+struct Tier {
+    int count = 0;
+    std::optional<Range> torque_scale;
+    /// The rear tires' grades, of whichever tractor the puller starts from
+    /// (the reference's or the alternate's).
+    std::optional<GradeRange> tire_grades;
+    std::optional<Range> track_reading;
+};
+
+/// The most tiers a field is set in.
+inline constexpr std::size_t kMaxTiers = 4;
+
 /// How much the pullers in a class differ from the reference tractor and
 /// driver. Each puller draws every value uniformly from its range.
 struct Variation {
@@ -95,6 +112,15 @@ struct Variation {
     /// spin_fuel): a farm tire smears spun, so its drivers back right off
     /// the fuel; the reference driver's when not set.
     std::optional<double> alternate_spin_fuel;
+    /// A field in tiers, as a class's top level is: a few front runners, a
+    /// subtop behind them, the rest further back. The field's last
+    /// tiers[0].count pullers draw from the first tier's ranges, the ones
+    /// before them from the next tier's, and so on; every other puller
+    /// from the field's. The last pullers, as puller 0 is the player's
+    /// place in a season (LiveSeason::kPlayer). The same draws either way,
+    /// so a field without tiers (count 0) draws as before.
+    std::array<Tier, kMaxTiers> tiers{};
+    std::size_t tier_count = 0;
 };
 
 /// How one pull differs from the next for the same puller: the spot on the
@@ -134,6 +160,10 @@ enum class ParamError : std::uint8_t {
     /// fuel within [0, 1]; or a tractor, governor or turbo the field's
     /// ranges and the class rules do not take, as the reference.
     kAlternate,
+    /// The tiers (Variation::tiers): more than kMaxTiers, a tier without a
+    /// puller or with a range the field's checks refuse, or more pullers
+    /// in them than the field has.
+    kTiers,
 };
 
 /// The first `count` pullers are the field; the rest are unused copies of

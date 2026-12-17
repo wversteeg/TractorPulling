@@ -295,12 +295,73 @@ std::optional<ParamError> alternate_error(const Puller& reference, const Variati
 
 }  // namespace
 
+namespace {
+
+// `variation` as tier `tier` draws: the tier's ranges where it sets them.
+Variation with_tier(const Variation& variation, const Tier& tier) noexcept {
+    Variation out = variation;
+    out.tier_count = 0;
+    if (tier.torque_scale) {
+        out.torque_scale = *tier.torque_scale;
+    }
+    if (tier.tire_grades) {
+        out.tire_grades = *tier.tire_grades;
+        out.alternate_tire_grades = *tier.tire_grades;
+    }
+    if (tier.track_reading) {
+        out.track_reading = *tier.track_reading;
+    }
+    return out;
+}
+
+// The tiers (Variation::tiers): each with a puller or more and ranges the
+// field's checks take, no more pullers in them than the field.
+std::optional<ParamError> tiers_error(const Puller& reference, const Variation& variation,
+                                      const rules::ClassRules& class_rules, int count) noexcept {
+    if (variation.tier_count > kMaxTiers) {
+        return ParamError::kTiers;
+    }
+    int in_tiers = 0;
+    for (std::size_t t = 0; t < variation.tier_count; ++t) {
+        const Tier& tier = variation.tiers.at(t);
+        if (tier.count < 1 || tier.count > event::kMaxPullers) {
+            return ParamError::kTiers;
+        }
+        const Variation tiered = with_tier(variation, tier);
+        if (validate_kind(reference, tiered, class_rules, count) ||
+            alternate_error(reference, tiered, class_rules, count)) {
+            return ParamError::kTiers;
+        }
+        in_tiers += tier.count;
+    }
+    return in_tiers > count ? std::optional<ParamError>{ParamError::kTiers} : std::nullopt;
+}
+
+// The tier puller `index` of a field of `count` draws from, counted from
+// the field's last puller; none: the field's.
+const Tier* tier_of(const Variation& variation, int index, int count) noexcept {
+    int from_last = count - 1 - index;
+    for (std::size_t t = 0; t < variation.tier_count; ++t) {
+        const Tier& tier = variation.tiers.at(t);
+        if (from_last < tier.count) {
+            return &tier;
+        }
+        from_last -= tier.count;
+    }
+    return nullptr;
+}
+
+}  // namespace
+
 std::optional<ParamError> validate(const Puller& reference, const Variation& variation,
                                    const rules::ClassRules& class_rules, int count) noexcept {
     if (const auto error = validate_kind(reference, variation, class_rules, count)) {
         return error;
     }
-    return alternate_error(reference, variation, class_rules, count);
+    if (const auto error = alternate_error(reference, variation, class_rules, count)) {
+        return error;
+    }
+    return tiers_error(reference, variation, class_rules, count);
 }
 
 std::optional<Field> generate(const Puller& reference, const Variation& variation,
@@ -313,7 +374,10 @@ std::optional<Field> generate(const Puller& reference, const Variation& variatio
                 .count = 0};
     math::SplitMix64 random{seed};
     for (int i = 0; i < count; ++i) {
-        const std::optional<Puller> puller = draw(reference, variation, class_rules, random);
+        const Tier* tier = tier_of(variation, i, count);
+        const std::optional<Puller> puller =
+            tier != nullptr ? draw(reference, with_tier(variation, *tier), class_rules, random)
+                            : draw(reference, variation, class_rules, random);
         if (!puller) {
             return std::nullopt;
         }

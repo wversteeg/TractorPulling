@@ -63,10 +63,10 @@ time = "evening"
 track = "../tracks/dry_hard_clay.toml"
 
 [[season.events]]
-name = "Clay-sand"
+name = "Sandy clay"
 size = "small"
 time = "sunset"
-track = "../tracks/ideal_clay_sand.toml"
+track = "../tracks/sandy_clay.toml"
 
 [[season.events]]
 name = "Dry hard clay again"
