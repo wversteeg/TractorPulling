@@ -129,7 +129,8 @@ TEST(FieldParams, RejectsNonsense) {
 TEST(PullRules, OnlyTestPullsAndPullOffsRunPastTheLine) {
     event::Rules rules;
     rules.full_pull_m = 100.0;
-    rules.extended_full_pull_m = 110.0;
+    rules.extended_lines_m = {110.0};
+    rules.extended_line_count = 1;
     rules.max_distance_m = 130.0;
     Venue venue;
     venue.max_duration_s = 120.0;

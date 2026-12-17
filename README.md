@@ -318,8 +318,9 @@ An event file names the class, the sled and the track, and how a field of
 pullers varies around the reference tractor and driver. The first puller
 tests the sled; the sled operator makes it lighter or heavier (knives and
 push-down), and the next puller tests it again. Where the field's average,
-as the operator reads a test pull, would get near or past 100 m but not
-past 110 m, the full-pull line moves to 110 m instead. A test puller may keep
+as the operator reads a test pull, would get well past the target, the
+full-pull line moves out instead (110, 115 or 120 m, as the class lists),
+to where the best few reach it. A test puller may keep
 their pull unless the sled got heavier, deciding after the 3rd pull and
 re-pulling after the 6th. Every full pull, filled up to four with the best
 runs from 90 m, goes to the pull-off on a heavier sled. Each driver picks a

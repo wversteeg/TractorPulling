@@ -12,7 +12,8 @@ package "other components" {
 package "tp::event" {
   class Rules <<struct>> {
     +full_pull_m : double, 100
-    +extended_full_pull_m : double, 110
+    +extended_lines_m : array<double, 4>, e.g. 110, 115, 120
+    +extended_line_count : int
     +max_distance_m : double, 130
     +pull_off_full_pull_m : double, 120
     +pull_off_places : int, 4
@@ -105,9 +106,10 @@ Event ..> Sled : operator changes,\npull-off steps
 EventFns ..> Random
 note bottom of Event
   test pull: first pull, and the first after every sled change;
-  100 m <= test < 110 m: line to 110 m, sled stays;
   judged by the field's average: the test plus how much further the average gets (expect());
-  test past the line: heavier until the average stops at the target, at most max steps; the test puller re-pulls;
+  the line moves to the line (100 m or an extended one) the average stops as far short of as the target is of 100 m, sled stays;
+  the average past the furthest line's mark by half that gap: heavier until it stops that far short of it, at most max steps; the test puller re-pulls;
+  the pull-off line: never short of the main round's;
   the operator learns what a step is worth from each change and the next test pull;
   the average short of the target: lighter (knives out, push-down later; with neither left,
   a tenth of the box out a step);
