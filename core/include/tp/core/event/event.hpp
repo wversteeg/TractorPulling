@@ -22,8 +22,9 @@ inline constexpr int kDeferPlaces = 6;
 struct Rules {
     /// The full-pull line.
     double full_pull_m = 0.0;
-    /// The line moves here when a test pull stops between the two; the sled
-    /// then stays as it is.
+    /// The line moves here when the field's average, as the operator reads
+    /// a test pull, would get near or past the full-pull line but not past
+    /// this one; the sled then stays as it is.
     double extended_full_pull_m = 0.0;
     /// A pull past the line stops here at the latest.
     double max_distance_m = 0.0;
@@ -45,7 +46,9 @@ struct Rules {
     /// test pull by what the average would reach on the sled (the test pull
     /// plus how much further the average is expected to get than its
     /// puller, Event::expect): lighter when that is short of this, heavier
-    /// after a full pull (unless by one of the strongest) until it is.
+    /// until it is after a full pull (unless by one of the strongest, or
+    /// the extended line serves) or where the average would get past the
+    /// extended line.
     double sled_target_m = 0.0;
     /// The operator's rule of thumb at the start of the day: what one sled
     /// step is worth [m]. They learn better from each change they make.
@@ -100,8 +103,9 @@ struct Pull {
 /// What the sled operator made of a test pull.
 enum class SledChange : std::uint8_t {
     kNone,
-    /// The test pull stopped between the full-pull line and the extended
-    /// line: the line moves, the sled stays.
+    /// The field's average, as the test pull says, would get near or past
+    /// the full-pull line but not past the extended one: the line moves,
+    /// the sled stays.
     kLineExtended,
     kLighter,
     kHeavier,
