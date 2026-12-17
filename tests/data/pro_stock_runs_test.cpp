@@ -354,15 +354,15 @@ TEST(ProStockRuns, TheEngineRunsWithoutAGovernorAt4500To5500Rpm) {
     }
 }
 
-// A Pro Stock wears its engine fast (owner: about 10 % a pull, checked
-// after every event), and a top team's the fastest, as it asks the most
-// of it: on its top turbo a pull wears it about a tenth on average over
-// the tracks, more than a promo team's on its stock engine and middle
+// A Pro Stock wears its engine fast (owner: about twice the Supersport
+// 4.5 t's, checked after every event), and a top team's the fastest, as it
+// asks the most of it: on its top turbo a pull wears it about 7 % on
+// average over the tracks, more than a promo team's on its stock engine and middle
 // turbo, though that one's charge air runs hot. Most of a top pull's
 // wear is the boost (cylinder pressure) over 3.5 bar. The risk shown before
 // a pull estimates a typical pull's wear at the turbo fitted
 // (engine::typical_pull_wear): in the same bands.
-TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
+TEST(ProStockRuns, ATopPullWearsTheEngineAboutSevenPercentAndMoreThanAPromoOne) {
     constexpr double kPromoTurbo_pa = 4.5e5;  // events/pro_stock_promo.toml: 4 to 5 bar
     const std::array<const char*, 3> tracks{"ideal_clay_sand.toml", "firm_loam.toml",
                                             "sandy_clay.toml"};
@@ -399,18 +399,18 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
     };
     const Wear top = wear_over_tracks("pro_stock_top.toml", kProStockTopTurbo_pa, true);
     const Wear promo = wear_over_tracks("pro_stock_promo.toml", kPromoTurbo_pa, false);
-    constexpr double kLeast = 0.07;
-    constexpr double kMost = 0.13;
+    constexpr double kLeast = 0.04;
+    constexpr double kMost = 0.09;
     EXPECT_GT(top.mean, kLeast);
     EXPECT_LT(top.mean, kMost);
     // No single track far out of the band.
-    constexpr double kTrackLeast = 0.04;
-    constexpr double kTrackMost = 0.16;
+    constexpr double kTrackLeast = 0.02;
+    constexpr double kTrackMost = 0.12;
     EXPECT_GT(top.least, kTrackLeast);
     EXPECT_LT(top.most, kTrackMost);
-    // A promo pull about 7 %.
-    constexpr double kPromoLeast = 0.04;
-    constexpr double kPromoMost = 0.10;
+    // A promo pull about 3 %.
+    constexpr double kPromoLeast = 0.02;
+    constexpr double kPromoMost = 0.05;
     EXPECT_GT(promo.mean, kPromoLeast);
     EXPECT_LT(promo.mean, kPromoMost);
     EXPECT_GT(top.mean, promo.mean);
@@ -427,7 +427,7 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
 // tractor's long, lugging pull on the covered heavy clay with its sled a
 // few steps heavier, at full boost most of it, wears it far more than an
 // easy full pull of a light sled on the ideal clay-sand, so it breaks it more often (owner: a heavy
-// pull before a light, easy full pull). Half worn, the easy one about one in fourteen: the chance
+// pull before a light, easy full pull). Half worn, the easy one about one in eight: the chance
 // grows with the cube of the wear, so a well-kept engine seldom breaks (owner: a steeper curve).
 TEST(ProStockRuns, AHeavyPullIsLikelierToBreakTheEngineThanAnEasyOne) {
     const data::SeasonDefinition d = season("pro_stock_top.toml");
@@ -446,8 +446,8 @@ TEST(ProStockRuns, AHeavyPullIsLikelierToBreakTheEngineThanAnEasyOne) {
     constexpr double kHalfWorn = 0.5;
     const double easy_chance = engine::break_chance(wears, kHalfWorn, easy_wear);
     EXPECT_GT(engine::break_chance(wears, kHalfWorn, heavy_wear), 1.3 * easy_chance);
-    EXPECT_GT(easy_chance, 0.04);
-    EXPECT_LT(easy_chance, 0.12);
+    EXPECT_GT(easy_chance, 0.08);
+    EXPECT_LT(easy_chance, 0.20);
 }
 
 // The garage's custom map tuning: the sharpest map adds 10 % torque, but a

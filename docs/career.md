@@ -682,10 +682,10 @@ each a season with its own field of rivals, on the class's one tractor:
   reaches from barely ahead of a new tractor (owner: not last the whole
   first season) to about two thirds of the garage; the career
   simulation's results are under "How the career simulation buys". A top pull wears the engine
-  about a tenth (its top turbo's boost, and its revs past what it is
-  built for), and a worn one breaks readily (about one pull in ten at
-  half worn, rarely below a fifth worn), so the teams overhaul it once it is a fifth worn; the
-  upkeep, € 6,000 to 47,000 a season, slows the garage, and the engine
+  about 7 %, twice a Supersport 4.5 t's (its top turbo's boost, and its
+  revs past what it is built for), and a worn one breaks readily (about
+  one pull in six at half worn, rarely below a fifth worn), so the teams overhaul it once it is a fifth worn; the
+  upkeep, € 6,000 to 33,000 a season, slows the garage, and the engine
   never broke in five seasons. Custom map tuning (€ 8,000) lets the
   player set the map sharper, for up to 10 % more torque, at a great
   risk to the engine: the pit board shows the chance of breaking it this
@@ -751,17 +751,17 @@ are in the tool's output):
 | Sport 4.5 t | 8, 1 | 4, 1, 1 |
 | Supersport 3.6 t | 9, 5 | 8, 1, 1 |
 | Supersport 4.5 t | 9, 3 | 11, 3, 1 |
-| Pro Stock | 8, 3 | 6, 1, 1 |
+| Pro Stock | 8, 1 | 2, 1, 1 |
 
 Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones. Misses: the second promo season
-of the Sport 2.5 t, the Supersport 3.6 t, the Supersport 4.5 t and the
-Pro Stock ends 3rd to 5th, not in the top two; the Sport 4.5 t's and the Supersport
+of the Sport 2.5 t, the Supersport 3.6 t and the Supersport 4.5 t ends
+3rd to 5th, not in the top two; the Sport 4.5 t's and the Supersport
 3.6 t's top go a season fast (champion in the second season), and the
-Pro Stock's top a little fast (champion in its second season; at seed 1
-it goes 11th, champion, champion). Fully built and with the track read
+Pro Stock's top fast (2nd in its first season, fully built on the cheaper
+upkeep; at seed 1 it goes 4th, champion, champion). Fully built and with the track read
 right (gear and weights) the Pro Stock player wins nearly every event; a
 weight back or a gear too tall costs it several places.
 
