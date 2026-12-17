@@ -684,7 +684,7 @@ each a season with its own field of rivals, on the class's one tractor:
   simulation's results are under "How the career simulation buys". A top pull wears the engine
   about 7 %, twice a Supersport 4.5 t's (its top turbo's boost, and its
   revs past what it is built for), and a worn one breaks readily (about
-  one pull in six at half worn, rarely below a fifth worn), so the teams overhaul it once it is a fifth worn; the
+  one pull in four from half worn, rarely below a fifth worn), so the teams overhaul it once it is a fifth worn; the
   upkeep, € 6,000 to 33,000 a season, slows the garage, and the engine
   never broke in five seasons. Custom map tuning (€ 8,000) lets the
   player set the map sharper, for up to 10 % more torque, at a great
