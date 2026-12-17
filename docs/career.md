@@ -751,7 +751,7 @@ are in the tool's output):
 | Sport 4.5 t | 8, 1 | 4, 1, 1 |
 | Supersport 3.6 t | 9, 5 | 8, 1, 1 |
 | Supersport 4.5 t | 9, 3 | 11, 3, 1 |
-| Pro Stock | 8, 1 | 5, 1, 1 |
+| Pro Stock | 8, 2 | 5, 1, 1 |
 
 Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
@@ -761,7 +761,7 @@ of the Sport 2.5 t, the Supersport 3.6 t and the Supersport 4.5 t ends
 3rd to 5th, not in the top two; the Sport 4.5 t's and the Supersport
 3.6 t's top go a season fast (champion in the second season), and the
 Pro Stock's top a little fast (champion in its second season; at seed 1
-it goes 9th, champion, champion). Fully built and with the track read
+it goes 8th, champion, champion). Fully built and with the track read
 right (gear and weights) the Pro Stock player wins nearly every event; a
 weight back or a gear too tall costs it several places.
 

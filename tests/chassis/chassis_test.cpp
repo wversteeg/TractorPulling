@@ -692,9 +692,15 @@ TEST(Chassis, ATankTakesThePlaceOfTheFrontWeightFirst) {
     EXPECT_EQ(tank.ballast.mass_kg, p.ballast.mass_kg);
     EXPECT_EQ(tank.cg_ahead_of_rear_axle_m, p.cg_ahead_of_rear_axle_m);
     EXPECT_EQ(tank.pitch_inertia_kg_m2, p.pitch_inertia_kg_m2);
+    EXPECT_EQ(tank.yaw_inertia_kg_m2, p.yaw_inertia_kg_m2);
     const Params bigger = with_tank(p, 80.0, kAt_m);
     EXPECT_EQ(bigger.front_weight_kg, 0.0);
     EXPECT_DOUBLE_EQ(bigger.ballast.mass_kg, p.ballast.mass_kg - 20.0);
+    // Only the 20 kg past the front weight move: from the free weights
+    // (halfway, 1.0 m) to the tank.
+    const double weights_at_m = -0.5 + (0.5 * 3.0);
+    EXPECT_NEAR(bigger.cg_ahead_of_rear_axle_m - p.cg_ahead_of_rear_axle_m,
+                20.0 * (kAt_m - weights_at_m) / p.mass_kg, 1e-12);
 }
 
 }  // namespace tp::chassis
