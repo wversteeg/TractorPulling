@@ -27,7 +27,7 @@ import bpy  # first: bmesh comes with it
 import bmesh
 from mathutils import Vector
 
-from bonnets import material
+from parts import material
 
 REF_RADIUS_M = 0.8
 REF_WIDTH_M = 0.75

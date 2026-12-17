@@ -24,7 +24,7 @@ import os
 import bpy  # first: bmesh comes with it
 from mathutils import Vector
 
-from bonnets import material
+from parts import material
 
 # The wheelie bar's points: the uprights' tops at the axle housing, their
 # feet, the tip (the wheels' axle), and how far apart its two sides stand.
