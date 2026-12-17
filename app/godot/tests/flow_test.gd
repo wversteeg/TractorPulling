@@ -432,6 +432,15 @@ func _check_save(screen: Control, button: TouchButton) -> void:
 	_expect(not saved.is_empty() and FileAccess.file_exists(saved), "the pull saved: %s" % saved)
 	if saved.is_empty():
 		return
+	# On Android the game's own folder is out of the player's reach: only
+	# Downloads, and without it the storage permission is asked for.
+	_expect(RunSave.folders("/sdcard/Download", true) == PackedStringArray(
+			["/sdcard/Download/TractorPulling"]), "Android saves only to Downloads")
+	_expect(RunSave.folders("/home/me/Downloads", false) == PackedStringArray(
+			["/home/me/Downloads/TractorPulling", RunSave.FALLBACK_DIR]),
+			"elsewhere the game's own folder if Downloads fails")
+	_expect(RunSave.describe(RunSave.PERMISSION_ASKED).begins_with("Not saved: allow"),
+			"the player is asked to allow file access and save again")
 	var json := JSON.new()
 	_expect(json.parse(FileAccess.get_file_as_string(saved)) == OK, "the save is JSON")
 	var data: Dictionary = json.data
