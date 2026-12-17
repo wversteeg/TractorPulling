@@ -110,8 +110,10 @@ levels = [
 ]
 
 # The intercooler, as the Supersport 4.5 t's: air to air as it comes; then
-# cooled by a 60 l tank of water fixed at the front, in place of 60 kg of
-# the free weights (listed after the free weight, which it takes from);
+# cooled by a 60 l tank of water fixed at the front, in place of the 60 kg
+# fixed front weight (tractors/pro_stock.toml), so all the free weights
+# stay free (listed after the free weight, which it would take from past
+# the front weight);
 # then ice in it. The value is the water's temperature at a pull's start
 # [°C]; the air-to-air cooler has none.
 [[garage.upgrades]]

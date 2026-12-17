@@ -96,6 +96,10 @@ FieldError describe(chassis::ParamError error) {
                     "need mass_kg in [0, the tractor's mass), rear before front, position and "
                     "fixed_position in [0, 1], and the centre of gravity between the axles at "
                     "either end"};
+        case ParamError::kFrontWeightOutOfRange:
+            return {"tractor.chassis.front_weight_kg",
+                    "must be >= 0, less than the tractor's mass with the free weights, and "
+                    "needs coolant_tank_ahead_of_rear_axle_m > 0"};
     }
     return {"tractor.chassis", "invalid"};
 }
@@ -209,6 +213,7 @@ Result<vehicle::Params> read_tractor(const toml::table& root, std::string_view s
         .coolant_tank_ahead_of_rear_axle_m =
             reader.optional_number("tractor.chassis.coolant_tank_ahead_of_rear_axle_m")
                 .value_or(0.0),
+        .front_weight_kg = reader.optional_number("tractor.chassis.front_weight_kg").value_or(0.0),
     };
     // A farm cab unless the tractor says otherwise.
     if (reader.has("tractor.chassis.protection")) {

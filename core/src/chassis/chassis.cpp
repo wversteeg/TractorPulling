@@ -137,6 +137,25 @@ bool ballast_valid(const Params& params) noexcept {
            params.yaw_inertia_kg_m2 > own_kg_m2;
 }
 
+// The fixed front weight: none, or at the tank's place, and with the free
+// weights less than the whole tractor.
+bool front_weight_valid(const Params& params) noexcept {
+    const double kg = params.front_weight_kg;
+    return kg >= 0.0 && kg + params.ballast.mass_kg < params.mass_kg &&
+           (kg == 0.0 || params.coolant_tank_ahead_of_rear_axle_m > 0.0);
+}
+
+// The free weights and the fixed front weight.
+std::optional<ParamError> weights_error(const Params& params) noexcept {
+    if (!ballast_valid(params)) {
+        return ParamError::kBallastOutOfRange;
+    }
+    if (!front_weight_valid(params)) {
+        return ParamError::kFrontWeightOutOfRange;
+    }
+    return std::nullopt;
+}
+
 }  // namespace
 
 std::optional<ParamError> validate(const Params& params) noexcept {
@@ -163,7 +182,9 @@ std::optional<ParamError> validate(const Params& params) noexcept {
                                 params.ballast.rear_ahead_of_rear_axle_m,
                                 params.ballast.front_ahead_of_rear_axle_m,
                                 params.ballast.position,
-                                params.ballast.fixed_position};
+                                params.ballast.fixed_position,
+                                params.coolant_tank_ahead_of_rear_axle_m,
+                                params.front_weight_kg};
     if (!std::ranges::all_of(scalars, [](double v) { return std::isfinite(v); })) {
         return ParamError::kNotFinite;
     }
@@ -229,10 +250,7 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (bar.rolling_resistance_coefficient < 0.0 || bar.rolling_resistance_coefficient >= 1.0) {
         return ParamError::kWheelieBarRollingResistanceOutOfRange;
     }
-    if (!ballast_valid(params)) {
-        return ParamError::kBallastOutOfRange;
-    }
-    return std::nullopt;
+    return weights_error(params);
 }
 
 Params with_ballast_at(const Params& params, double position) noexcept {
@@ -303,27 +321,41 @@ Params with_mass_moved(const Params& params, double mass_kg, double ahead_of_rea
     return out;
 }
 
-Params with_tank(const Params& params, double mass_kg, double ahead_of_rear_axle_m) noexcept {
-    const Ballast& ballast = params.ballast;
-    const double from_weights_kg = std::clamp(mass_kg, 0.0, ballast.mass_kg);
-    Params out = params;
-    if (from_weights_kg > 0.0) {
-        // As with_free_weight: about the old centre of gravity only the
-        // moved weights' term changes, then the parallel axis theorem.
-        const double from_m = ballast_x_m(ballast, ballast.position);
-        const double cg_m = params.cg_ahead_of_rear_axle_m;
-        const double new_cg_m =
-            cg_m + (from_weights_kg * (ahead_of_rear_axle_m - from_m) / params.mass_kg);
-        const double about_old_cg =
-            from_weights_kg * (((ahead_of_rear_axle_m - cg_m) * (ahead_of_rear_axle_m - cg_m)) -
-                               ((from_m - cg_m) * (from_m - cg_m)));
-        const double shift = params.mass_kg * (new_cg_m - cg_m) * (new_cg_m - cg_m);
-        out.cg_ahead_of_rear_axle_m = new_cg_m;
-        out.pitch_inertia_kg_m2 = params.pitch_inertia_kg_m2 + about_old_cg - shift;
-        out.yaw_inertia_kg_m2 = params.yaw_inertia_kg_m2 + about_old_cg - shift;
-        out.ballast.mass_kg = ballast.mass_kg - from_weights_kg;
+namespace {
+
+// `params` with `moved_kg` of its mass moved from `from_m` to `to_m` ahead
+// of the rear axle: about the old centre of gravity only the moved mass's
+// term changes, then the parallel axis theorem.
+Params with_mass_from(const Params& params, double moved_kg, double from_m, double to_m) noexcept {
+    if (moved_kg <= 0.0) {
+        return params;
     }
-    return with_mass_moved(out, mass_kg - from_weights_kg, ahead_of_rear_axle_m);
+    const double cg_m = params.cg_ahead_of_rear_axle_m;
+    const double new_cg_m = cg_m + (moved_kg * (to_m - from_m) / params.mass_kg);
+    const double about_old_cg =
+        moved_kg * (((to_m - cg_m) * (to_m - cg_m)) - ((from_m - cg_m) * (from_m - cg_m)));
+    const double shift = params.mass_kg * (new_cg_m - cg_m) * (new_cg_m - cg_m);
+    Params out = params;
+    out.cg_ahead_of_rear_axle_m = new_cg_m;
+    out.pitch_inertia_kg_m2 = params.pitch_inertia_kg_m2 + about_old_cg - shift;
+    out.yaw_inertia_kg_m2 = params.yaw_inertia_kg_m2 + about_old_cg - shift;
+    return out;
+}
+
+}  // namespace
+
+Params with_tank(const Params& params, double mass_kg, double ahead_of_rear_axle_m) noexcept {
+    // The fixed front weights first: at the tank's own place nothing moves.
+    const double from_front_kg = std::clamp(mass_kg, 0.0, params.front_weight_kg);
+    Params out = with_mass_from(params, from_front_kg, params.coolant_tank_ahead_of_rear_axle_m,
+                                ahead_of_rear_axle_m);
+    out.front_weight_kg = params.front_weight_kg - from_front_kg;
+    const Ballast& ballast = params.ballast;
+    const double from_weights_kg = std::clamp(mass_kg - from_front_kg, 0.0, ballast.mass_kg);
+    out = with_mass_from(out, from_weights_kg, ballast_x_m(ballast, ballast.position),
+                         ahead_of_rear_axle_m);
+    out.ballast.mass_kg = ballast.mass_kg - from_weights_kg;
+    return with_mass_moved(out, mass_kg - from_front_kg - from_weights_kg, ahead_of_rear_axle_m);
 }
 
 AxleLoads axle_loads_at_rest(const Params& params) noexcept {

@@ -65,9 +65,9 @@ enum class Part : std::uint8_t {
     /// (engine::ChargeAir::coolant_start_k), colder with ice; 0 the
     /// air-to-air intercooler as it comes. The tank (ChargeAir::
     /// tank_water_kg) sits fixed at the front
-    /// (chassis::Params::coolant_tank_ahead_of_rear_axle_m), in place of as
-    /// much of its free weights (chassis::with_tank): list it after the
-    /// free weight (kBallastMass).
+    /// (chassis::Params::coolant_tank_ahead_of_rear_axle_m), in place of
+    /// the fixed front weight there, then of as much of its free weights
+    /// (chassis::with_tank): list it after the free weight (kBallastMass).
     kCoolant,
     /// The adjustable fuel pump (engine::SettingRanges::fuel_curve_tilt): how
     /// far the puller may tilt the fuel curve, a share of the torque; 0

@@ -130,6 +130,10 @@ struct Params {
     /// Where a water-cooled intercooler's tank sits, ahead of the rear axle
     /// (garage::Part::kCoolant): at the front, by the front weights [m].
     double coolant_tank_ahead_of_rear_axle_m = 0.0;
+    /// Weights fixed at the tank's place (coolant_tank_ahead_of_rear_axle_m),
+    /// part of mass_kg and of the centre of gravity as given: the tank takes
+    /// their place first (with_tank), so it leaves the free weights alone [kg].
+    double front_weight_kg = 0.0;
 };
 
 /// The wheelie bar must touch down before the tractor pitches this far
@@ -163,6 +167,9 @@ enum class ParamError : std::uint8_t {
     /// rear to front, its position outside [0, 1], or the centre of gravity
     /// leaving the wheelbase as the weights move.
     kBallastOutOfRange,
+    /// Negative, with the free weights not less than the tractor's mass, or
+    /// with no tank place (coolant_tank_ahead_of_rear_axle_m not > 0).
+    kFrontWeightOutOfRange,
 };
 
 [[nodiscard]] std::optional<ParamError> validate(const Params& params) noexcept;
@@ -193,10 +200,11 @@ enum class ParamError : std::uint8_t {
                                      double ahead_of_rear_axle_m) noexcept;
 
 /// The tractor with a tank of `mass_kg` fixed at `ahead_of_rear_axle_m`, in
-/// place of as much of its free weights (Ballast, from where they sit as
-/// built; with_free_weight first), and of its own mass at its centre of
-/// gravity for what they do not cover: the whole mass the same, the free
-/// weights that much less.
+/// place of as much of its fixed front weights (Params::front_weight_kg,
+/// from the tank's place), then of its free weights (Ballast, from where
+/// they sit as built; with_free_weight first), and of its own mass at its
+/// centre of gravity for what neither covers: the whole mass the same, the
+/// weights it replaces that much less.
 [[nodiscard]] Params with_tank(const Params& params, double mass_kg,
                                double ahead_of_rear_axle_m) noexcept;
 

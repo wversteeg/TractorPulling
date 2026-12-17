@@ -1,9 +1,9 @@
 # The Pro Stock tractor as top teams run it: an ice-water intercooler,
-# its 60 kg tank fixed at 3.6 m in place of 60 kg of its weights (the
-# garage's coolant_c at its top level, here as data): the engine with ice
-# in the tank (engines/pro_stock_8l_iced.toml), the weights 740 kg, the
-# centre of gravity and the inertias as chassis::with_tank gives them (the
-# weights halfway as built). For the top level's rivals
+# its 60 kg tank fixed at 3.6 m in place of the 60 kg fixed front weight
+# (the garage's coolant_c at its top level, here as data): the engine with
+# ice in the tank (engines/pro_stock_8l_iced.toml), all 800 kg of weights
+# still free, the centre of gravity and the inertias as without the tank
+# (chassis::with_tank). For the top level's rivals
 # (events/pro_stock_top.toml, alternate_tractor). Otherwise as
 # tractors/pro_stock.toml, which this copies:
 #
@@ -63,10 +63,10 @@ coupling_limit_nm = 4300.0
 [tractor.chassis]
 mass_kg = 3500.0                  # with the driver and all 800 kg of weights
 wheelbase_m = 2.9                 # the class's limit
-cg_ahead_of_rear_axle_m = 0.9343  # 60 kg of the weights (halfway, 1.6 m) in the tank at 3.6 m
+cg_ahead_of_rear_axle_m = 0.90    # as tractors/pro_stock.toml: the tank where its front weight was
 cg_height_m = 1.02                # 6 cm under the Supersport 4.5 t's: the driver and engine set low
-pitch_inertia_kg_m2 = 4264.0      # with the tank, as chassis::with_tank
-yaw_inertia_kg_m2 = 8664.0        # with the tank, as chassis::with_tank
+pitch_inertia_kg_m2 = 3860.0      # as tractors/pro_stock.toml
+yaw_inertia_kg_m2 = 8260.0        # as tractors/pro_stock.toml
 rear_track_m = 1.70              # 2.35 m over the tires: a real Pro Stock's tires close by its cage
 front_track_m = 1.55
 hitch_height_m = 0.5              # the class's limit, not above the rear axle
@@ -81,7 +81,7 @@ coolant_tank_ahead_of_rear_axle_m = 3.6
 # rear axle to the nose of the long frame, at the class's 4.0 m ahead of
 # the rear axle.
 [tractor.chassis.ballast]
-mass_kg = 740.0                    # 60 kg of the 800 in the tank
+mass_kg = 800.0
 rear_ahead_of_rear_axle_m = -0.80  # behind the hitch, within the rear tires' 0.845 m unloaded radius (none beyond the rear tires)
 front_ahead_of_rear_axle_m = 4.0
 position = 0.5
