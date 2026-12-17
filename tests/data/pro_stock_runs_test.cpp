@@ -427,8 +427,8 @@ TEST(ProStockRuns, ATopPullWearsTheEngineAboutATenthAndMoreThanAPromoOne) {
 // tractor's long, lugging pull on the covered heavy clay with its sled a
 // few steps heavier, at full boost most of it, wears it far more than an
 // easy full pull of a light sled on the ideal clay-sand, so it breaks it more often (owner: a heavy
-// pull before a light, easy full pull). Half worn, the easy one about one in five (owner: "50 % is
-// 20 % ish").
+// pull before a light, easy full pull). Half worn, the easy one about one in fourteen: the chance
+// grows with the cube of the wear, so a well-kept engine seldom breaks (owner: a steeper curve).
 TEST(ProStockRuns, AHeavyPullIsLikelierToBreakTheEngineThanAnEasyOne) {
     const data::SeasonDefinition d = season("pro_stock_top.toml");
     const engine::Durability wears = d.event.variation.alternate.value_or(d.event.reference.tractor)
@@ -446,8 +446,8 @@ TEST(ProStockRuns, AHeavyPullIsLikelierToBreakTheEngineThanAnEasyOne) {
     constexpr double kHalfWorn = 0.5;
     const double easy_chance = engine::break_chance(wears, kHalfWorn, easy_wear);
     EXPECT_GT(engine::break_chance(wears, kHalfWorn, heavy_wear), 1.3 * easy_chance);
-    EXPECT_GT(easy_chance, 0.15);
-    EXPECT_LT(easy_chance, 0.30);
+    EXPECT_GT(easy_chance, 0.04);
+    EXPECT_LT(easy_chance, 0.12);
 }
 
 // The garage's custom map tuning: the sharpest map adds 10 % torque, but a

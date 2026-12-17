@@ -42,7 +42,7 @@ spin_ease_slip = 0.75
 # Pro Stock pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/pro_stock_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.72, 0.93]
+torque_scale = [0.72, 0.91]
 mass_kg = [3440.0, 3498.0]
 tire_grades = [5, 7]
 hitch_height_m = [0.48, 0.5]
