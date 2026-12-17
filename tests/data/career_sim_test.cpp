@@ -76,7 +76,10 @@ TEST(CareerSim, ASport45TractorGetsOffTheBottomOfItsFirstPromoSeason) {
 }
 
 // What the shipped career brings into the Supersport 4.5 t and the Pro
-// Stock (tp_pull career, seed 0).
+// Stock (tp_pull career, seed 0). Copied, not derived: deriving them would
+// play the whole career below first. They may drift as the classes below
+// change; a few thousand euros move the built share little next to the
+// test's loose band.
 constexpr std::int64_t kIntoSupersport45_eur = 122100;
 constexpr std::int64_t kIntoProStock_eur = 197470;
 // Their promo level is two seasons, and a player is promoted about half
