@@ -290,6 +290,9 @@ func _ready() -> void:
 	settings_screen.debug_changed.connect(func(on: bool) -> void:
 		hud.debug = on
 		_keep_settings())
+	settings_screen.graphics_changed.connect(func(high: bool) -> void:
+		_set_graphics(high)
+		_keep_settings())
 	settings_screen.haptics_requested.connect(func() -> void:
 		haptics_screen.show_haptics(haptics.enabled_by_key())
 		_set_screen(Screen.HAPTICS))
@@ -427,6 +430,7 @@ func _ready() -> void:
 		tilt = settings.tilt
 		hud.guidance = settings.guidance
 		hud.debug = settings.debug
+		_set_graphics(settings.high_graphics)
 		engine_sound.enabled = settings.sound
 		haptics.set_enabled_by_key(settings.haptics)
 		var error := event.load_career(career_path)
@@ -463,6 +467,7 @@ func _keep_settings() -> void:
 	settings.guidance = hud.guidance
 	settings.sound = engine_sound.enabled
 	settings.debug = hud.debug
+	settings.high_graphics = Art.high_quality
 	settings.haptics = haptics.enabled_by_key()
 	var error := settings.write(settings_path)
 	if error != OK:
@@ -1049,6 +1054,13 @@ func _offer_restart() -> void:
 	controls.reset_fingers()
 
 
+# The graphics quality: the materials' (Art.set_high_quality) and the
+# scene's anti-aliasing, 4x on high, none on low.
+func _set_graphics(high: bool) -> void:
+	Art.set_high_quality(high)
+	get_viewport().msaa_3d = Viewport.MSAA_4X if high else Viewport.MSAA_DISABLED
+
+
 # The run stands still: the restart choice or the exit menu is up.
 func _stands_still() -> bool:
 	return _choosing or _paused
@@ -1057,7 +1069,7 @@ func _stands_still() -> bool:
 func _show_settings() -> void:
 	settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
 			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
-			engine_sound.enabled, hud.debug)
+			engine_sound.enabled, hud.debug, Art.high_quality)
 	_set_screen(Screen.SETTINGS)
 
 

@@ -251,6 +251,16 @@ func _build_preview() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.75, 0.78, 0.85)
 	environment.ambient_light_energy = 0.4
+	# A showroom's sky for the chrome and the paint to reflect, the
+	# background left plain.
+	var showroom_sky := ProceduralSkyMaterial.new()
+	showroom_sky.sky_top_color = Color(0.55, 0.6, 0.68)
+	showroom_sky.sky_horizon_color = Color(0.85, 0.87, 0.9)
+	showroom_sky.ground_horizon_color = Color(0.4, 0.4, 0.42)
+	showroom_sky.ground_bottom_color = Color(0.12, 0.12, 0.13)
+	environment.sky = Sky.new()
+	environment.sky.sky_material = showroom_sky
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	_viewport.add_child(world)

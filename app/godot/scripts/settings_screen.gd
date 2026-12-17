@@ -2,7 +2,9 @@
 # (easy, with the clutch assist, or pro, every pedal on its own) and the
 # steering (the on-screen slider, or tilting the phone) and the guidance
 # (the HUD's line on what to do next in a turn, on or off) and the sound
-# (the engine heard, or not); "haptics" opens the Haptics menu
+# (the engine heard, or not) and the graphics (high: the paint's clear
+# coat, the steel's grain and smoothed edges; low for a slower phone);
+# "haptics" opens the Haptics menu
 # (HapticsScreen); "debug" (for testing) shows a line on the HUD with the
 # rear wheels' speed against the ground's and their slip. Each tap applies
 # at once; the game keeps them on the device (GameSettings). "New career"
@@ -20,6 +22,7 @@ extends MenuPanel
 signal changed(pro: bool, tilt: bool, guidance: bool)
 signal sound_changed(on: bool)
 signal debug_changed(on: bool)
+signal graphics_changed(high: bool)
 signal haptics_requested
 signal done
 signal new_career_requested(rung: int, keep_money: bool)
@@ -29,7 +32,7 @@ signal money_requested(amount_eur: int)
 # driving settings and one of sound and feel, each a row with its name, a
 # short note and a pair of buttons, the hint under them and the career's
 # strip at the bottom [px].
-const SETTINGS_SIZE := Vector2(1180.0, 664.0)
+const SETTINGS_SIZE := Vector2(1180.0, 690.0)
 const TITLE_SIZE := 34
 const NAME_SIZE := 24
 const NOTE_SIZE := 15
@@ -37,13 +40,13 @@ const HINT_SIZE := 18
 const BUILD_SIZE := 15
 const SETTING_FONT_SIZE := 24
 const DONE_RECT := Rect2(928.0, 4.0, 180.0, 64.0)
-const DRIVING_RECT := Rect2(0.0, 88.0, 640.0, 318.0)
-const FEEL_RECT := Rect2(660.0, 88.0, 448.0, 318.0)
-const HINT_RECT := Rect2(0.0, 414.0, 1108.0, 52.0)
-const CAREER_RECT := Rect2(0.0, 476.0, 1108.0, 112.0)
+const DRIVING_RECT := Rect2(0.0, 88.0, 640.0, 344.0)
+const FEEL_RECT := Rect2(660.0, 88.0, 448.0, 344.0)
+const HINT_RECT := Rect2(0.0, 440.0, 1108.0, 52.0)
+const CAREER_RECT := Rect2(0.0, 502.0, 1108.0, 112.0)
 const CARD_PADDING := 24.0
 const CARD_HEADING_M := 46.0
-const ROW_HEIGHT := 88.0
+const ROW_HEIGHT := 72.0
 const PAIR_BUTTON := Vector2(120.0, 58.0)
 const PAIR_GAP := 8.0
 const CAREER_GAP := 16.0
@@ -63,6 +66,8 @@ var sound_off_button: TouchButton
 var haptics_button: TouchButton
 var debug_on_button: TouchButton
 var debug_off_button: TouchButton
+var graphics_high_button: TouchButton
+var graphics_low_button: TouchButton
 var new_career_button: TouchButton
 var start_button: TouchButton
 var money_button: TouchButton
@@ -76,6 +81,7 @@ var _tilt := false
 var _guidance := true
 var _sound := true
 var _debug := false
+var _high_graphics := true
 var _tilt_available := true
 # The first tap on "New career" made: the next one starts it.
 var _career_asked := false
@@ -119,7 +125,7 @@ func _ready() -> void:
 	pair = _row(driving, 2, "Guidance", "What to do next, on screen", "On", "Off")
 	guidance_on_button = pair[0]
 	guidance_off_button = pair[1]
-	var feel := _card(layout, FEEL_RECT, "Sound and feel")
+	var feel := _card(layout, FEEL_RECT, "Sound, look and feel")
 	pair = _row(feel, 0, "Engine", "Heard on the track", "On", "Off")
 	sound_on_button = pair[0]
 	sound_off_button = pair[1]
@@ -128,7 +134,10 @@ func _ready() -> void:
 	haptics_button = _button(feel, "Choose  ›", Rect2(
 			Vector2(CARD_PADDING + inner - 2.0 * PAIR_BUTTON.x - PAIR_GAP, _row_y(1)),
 			Vector2(2.0 * PAIR_BUTTON.x + PAIR_GAP, PAIR_BUTTON.y)))
-	pair = _row(feel, 2, "Debug", "Wheel speed and slip on screen", "On", "Off")
+	pair = _row(feel, 2, "Graphics", "Low for a slower phone", "High", "Low")
+	graphics_high_button = pair[0]
+	graphics_low_button = pair[1]
+	pair = _row(feel, 3, "Debug", "Wheel speed and slip on screen", "On", "Off")
 	debug_on_button = pair[0]
 	debug_off_button = pair[1]
 	_hint = _text(layout, "", HINT_RECT, HINT_SIZE, GarageArt.DIM)
@@ -160,6 +169,8 @@ func _ready() -> void:
 	haptics_button.tapped.connect(func() -> void: haptics_requested.emit())
 	debug_on_button.tapped.connect(func() -> void: _pick_debug(true))
 	debug_off_button.tapped.connect(func() -> void: _pick_debug(false))
+	graphics_high_button.tapped.connect(func() -> void: _pick_graphics(true))
+	graphics_low_button.tapped.connect(func() -> void: _pick_graphics(false))
 	done_button.tapped.connect(func() -> void: done.emit())
 	new_career_button.tapped.connect(_ask_new_career)
 	start_button.tapped.connect(_next_start)
@@ -183,7 +194,8 @@ func _ready() -> void:
 func release_buttons() -> void:
 	for button: TouchButton in [easy_button, pro_button, slider_button, tilt_button,
 			guidance_on_button, guidance_off_button, sound_on_button, sound_off_button,
-			haptics_button, debug_on_button, debug_off_button, new_career_button, start_button,
+			haptics_button, debug_on_button, debug_off_button, graphics_high_button,
+			graphics_low_button, new_career_button, start_button,
 			money_button, keep_money_button, done_button]:
 		button.release()
 
@@ -260,8 +272,10 @@ func _button(parent: Control, text: String, rect: Rect2, icon: String = "") -> T
 # Shows the settings as they are; `tilt_available` whether the device can
 # steer by tilting; `rungs` the career's rungs, lowest first.
 func show_settings(pro: bool, tilt: bool, tilt_available: bool, guidance: bool = true,
-		rungs := PackedStringArray(), sound: bool = true, debug: bool = false) -> void:
+		rungs := PackedStringArray(), sound: bool = true, debug: bool = false,
+		high_graphics: bool = true) -> void:
 	_sound = sound
+	_high_graphics = high_graphics
 	_debug = debug
 	_pro = pro
 	_tilt = tilt
@@ -346,6 +360,16 @@ func _pick_debug(on: bool) -> void:
 	debug_changed.emit(on)
 
 
+func _pick_graphics(high: bool) -> void:
+	_high_graphics = high
+	_career_asked = false
+	_start_shown = false
+	_money_shown_eur = -1
+	_keep_shown = false
+	_show()
+	graphics_changed.emit(high)
+
+
 func _show() -> void:
 	easy_button.selected = not _pro
 	pro_button.selected = _pro
@@ -357,6 +381,8 @@ func _show() -> void:
 	sound_off_button.selected = not _sound
 	debug_on_button.selected = _debug
 	debug_off_button.selected = not _debug
+	graphics_high_button.selected = _high_graphics
+	graphics_low_button.selected = not _high_graphics
 	new_career_button.text = "Sure? Tap again" if _career_asked else "New career"
 	start_button.text = "Start: %d" % (_start_rung + 1)
 	keep_money_button.text = "Money: keep" if _keep_money else "Money: start"

@@ -659,13 +659,13 @@ func _add_hood(wheelbase_m: float) -> void:
 	var block_height_m := depth_m if shape != "round" else depth_m * 0.55
 	var body_m := length_m
 	var block := Art.box(Vector3(HOOD_WIDTH_M, block_height_m, body_m), look.paint, 0.35)
-	block.material_override = Art.paint(look.paint)
+	block.material_override = Art.metal_paint(look.paint)
 	# Its bottom where the usual hood's is, over the engine.
 	block.position = TrackSpace.point(body_m / 2.0, 0.0,
 			HOOD_TOP_M - HOOD_DEPTH_M + block_height_m / 2.0)
 	hood.add_child(block)
 	var top := Art.instance(Art.cylinder_mesh(HOOD_WIDTH_M / 2.0, HOOD_WIDTH_M / 2.0, body_m, 18),
-			Art.paint(look.paint))
+			Art.metal_paint(look.paint))
 	top.rotation.x = PI / 2.0
 	# Square: a gently rounded top; round: a full half round down the sides.
 	top.scale = Vector3(1.0, 1.0, HOOD_TOP_ROUND if shape != "round" else 1.25)
@@ -693,6 +693,8 @@ func _add_hood(wheelbase_m: float) -> void:
 	var bar_colour := CHROME if _style["chrome"] or not modern else IRON
 	for i in bars:
 		var bar := Art.box(Vector3(HOOD_WIDTH_M - 0.1, 0.025, 0.03), bar_colour, 0.25, 0.8)
+		if bar_colour == CHROME:
+			bar.material_override = Art.chrome()
 		bar.position = TrackSpace.point(length_m + 0.03, 0.0, grille_top_m - 0.03 - i * 0.1)
 		hood.add_child(bar)
 	if _style["grille_lamps"] and shape == "sloped":
@@ -768,7 +770,7 @@ func _model_material(slot: String) -> Material:
 		"grille":
 			return Art.material(FRAME, 0.6)
 		"chrome":
-			return Art.material(CHROME, 0.25, 0.8)
+			return Art.chrome()
 		"lamp":
 			return _lamp(LAMP, 1.5)
 		"rubber":
@@ -778,9 +780,9 @@ func _model_material(slot: String) -> Material:
 		"tail_lamp":
 			return _lamp(TAIL_LAMP, 1.2)
 		"shield":
-			return Art.paint(look.paint) if _style.get("shield", "black") == "paint" \
+			return Art.metal_paint(look.paint) if _style.get("shield", "black") == "paint" \
 					else Art.material(FRAME, 0.45, 0.3)
-	return Art.paint(look.paint)
+	return Art.metal_paint(look.paint)
 
 
 # The hood's top [m, above the rear axle], `x_m` ahead of the rear axle:
@@ -810,7 +812,7 @@ func _add_bonnet(wheelbase_m: float) -> void:
 	_body.add_child(bonnet)
 	var middle_m := length_m / 2.0
 	var body := Art.instance(Art.rounded_box(Vector3(width_m, height_m, length_m),
-			round_m, Vector3.AXIS_Z), Art.paint(look.paint))
+			round_m, Vector3.AXIS_Z), Art.metal_paint(look.paint))
 	body.position = TrackSpace.point(middle_m, 0.0, -height_m / 2.0)
 	bonnet.add_child(body)
 	var lower := Art.instance(Art.rounded_box(Vector3(width_m + 0.02, 0.22, length_m - 0.1),
@@ -818,7 +820,7 @@ func _add_bonnet(wheelbase_m: float) -> void:
 	lower.position = TrackSpace.point(middle_m, 0.0, -height_m + 0.1)
 	bonnet.add_child(lower)
 	var top := Art.instance(Art.rounded_box(Vector3(width_m - 0.08, 0.1, length_m * 0.92),
-			0.05, Vector3.AXIS_Z), Art.paint(look.trim))
+			0.05, Vector3.AXIS_Z), Art.metal_paint(look.trim))
 	top.position = TrackSpace.point(middle_m + length_m * 0.03, 0.0, -0.02)
 	bonnet.add_child(top)
 	# The side vents, dark, and the number on each side.
@@ -891,7 +893,7 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 			bumper = _fitted_model(WEIGHT_BLOCK, BOX_DEPTH_M, size.x, size.y)
 		else:
 			bumper = Art.instance(Art.rounded_box(size, 0.04, Vector3.AXIS_Z),
-					Art.paint(look.trim))
+					Art.metal_paint(look.trim))
 		bumper.position = TrackSpace.point(to_m, 0.0, z_m + BOX_HEIGHT_M * _body_scale * BOX_RISE)
 		for row in (0 if block else 2):
 			var slot := Art.box(Vector3(BONNET_WIDTH_M * _body_scale * 0.7, 0.04, 0.02),
@@ -949,7 +951,7 @@ func _add_frame_posts(half_width_m: float, canopy: bool) -> void:
 	_cockpit.add_child(beam)
 	if canopy:
 		var roof := Art.instance(Art.rounded_box(Vector3(2.0 * half_width_m + 0.1, 0.06, 1.2), 0.03,
-				Vector3.AXIS_Z), Art.paint(look.trim))
+				Vector3.AXIS_Z), Art.metal_paint(look.trim))
 		roof.name = "CabRoof"
 		roof.position = TrackSpace.point(x_m + 0.5, 0.0, _cab_roof_m + 0.05)
 		_cockpit.add_child(roof)
@@ -966,8 +968,8 @@ func _add_cell() -> void:
 	var top_m := CAB_FLOOR_M + (CELL_TOP_M - CAB_FLOOR_M) * float(_style["cab_height"])
 	var spring_m := top_m - half_width_m
 	var finish: String = _style.get("cell", "black")
-	var tube := Art.paint(CHROME, 0.3) if finish == "chrome" \
-			else (Art.paint(look.paint) if finish == "paint" else Art.material(FRAME, 0.4, 0.4))
+	var tube := Art.chrome() if finish == "chrome" \
+			else (Art.metal_paint(look.paint) if finish == "paint" else Art.material(FRAME, 0.4, 0.4))
 	var cell := Node3D.new()
 	cell.name = "Cell"
 	_cockpit.add_child(cell)
@@ -1020,7 +1022,7 @@ func _add_cage(half_width_m: float, roof: bool) -> void:
 	var back_m := 0.15 - CAB_HALF_DEPTH_M
 	var front_m := 0.15 + CAB_HALF_DEPTH_M
 	var height_m := _cab_roof_m - CAB_FLOOR_M
-	var cage := Art.paint(CHROME, 0.3) if _style["chrome"] else Art.material(FRAME, 0.4, 0.4)
+	var cage := Art.chrome() if _style["chrome"] else Art.material(FRAME, 0.4, 0.4)
 	for x_m: float in [back_m, front_m]:
 		for side: float in [-1.0, 1.0]:
 			var post := Art.cylinder(ROLL_BAR_TUBE_M, height_m, CHROME, 10)
@@ -1068,14 +1070,14 @@ func _add_roof(half_width_m: float, middle_m: float) -> void:
 			2.0 * (CAB_HALF_DEPTH_M + CAB_ROOF_OVERHANG_M))
 	var rounded: bool = _style["roof"] == "rounded"
 	var roof := Art.instance(Art.rounded_box(size, 0.05 if not rounded else 0.1,
-			Vector3.AXIS_Z), Art.paint(look.trim))
+			Vector3.AXIS_Z), Art.metal_paint(look.trim))
 	roof.name = "CabRoof"
 	roof.position = TrackSpace.point(middle_m, 0.0, _cab_roof_m + CAB_ROOF_THICK_M / 2.0)
 	_cockpit.add_child(roof)
 	if rounded:
 		# A domed top over the flat one.
 		var dome := Art.instance(Art.rounded_box(Vector3(size.x - 0.12, 0.1, size.z - 0.16), 0.05,
-				Vector3.AXIS_Z), Art.paint(look.trim))
+				Vector3.AXIS_Z), Art.metal_paint(look.trim))
 		dome.position = TrackSpace.point(middle_m, 0.0, _cab_roof_m + CAB_ROOF_THICK_M + 0.03)
 		_cockpit.add_child(dome)
 	_add_roof_extras(middle_m, half_width_m, _cab_roof_m + CAB_ROOF_THICK_M
@@ -1108,21 +1110,21 @@ func _add_roll_bar(half_width_m: float) -> void:
 	var height_m := top_m - 0.35
 	for side: float in [-1.0, 1.0]:
 		var post := Art.cylinder(ROLL_BAR_TUBE_M, height_m, CHROME, 10)
-		post.material_override = Art.paint(CHROME, 0.3)
+		post.material_override = Art.chrome()
 		post.position = TrackSpace.point(x_m, side * bar_half_width_m, 0.35 + height_m / 2.0)
 		_cockpit.add_child(post)
 		# The brace: from two thirds up the post back down to the frame.
 		var from := Vector3(x_m, side * bar_half_width_m, 0.35 + height_m * 0.66)
 		var to := Vector3(-ROLL_BAR_BRACE_BEHIND_M, side * bar_half_width_m, 0.38)
 		var brace := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, (to - from).length(), CHROME, 8)
-		brace.material_override = Art.paint(CHROME, 0.3)
+		brace.material_override = Art.chrome()
 		brace.position = TrackSpace.point((from.x + to.x) / 2.0, from.y, (from.z + to.z) / 2.0)
 		# Tilted in the tractor's x-z plane, about TrackSpace's sideways axis.
 		brace.rotation.x = atan2(to.x - from.x, from.z - to.z)
 		_cockpit.add_child(brace)
 	var top := Art.cylinder(ROLL_BAR_TUBE_M, 2.0 * bar_half_width_m + 2.0 * ROLL_BAR_TUBE_M,
 			CHROME, 10)
-	top.material_override = Art.paint(CHROME, 0.3)
+	top.material_override = Art.chrome()
 	top.rotation.z = PI / 2.0
 	top.position = TrackSpace.point(x_m, 0.0, top_m)
 	_cockpit.add_child(top)
@@ -1283,7 +1285,8 @@ func _add_dashboard() -> void:
 	for gauge: Array in [[-0.1, _rev_needle, red_from], [0.1, _boost_needle, 2.0]]:
 		var x_m: float = gauge[0]
 		var red_share: float = gauge[2]
-		var bezel := Art.cylinder(GAUGE_RADIUS_M + 0.012, 0.012, CHROME, 24, 0.25, 0.8)
+		var bezel := Art.cylinder(GAUGE_RADIUS_M + 0.012, 0.012, CHROME, 24)
+		bezel.material_override = Art.chrome()
 		bezel.rotation.x = PI / 2.0
 		bezel.position = Vector3(x_m, 0.0, DASH_SIZE.z / 2.0)
 		panel.add_child(bezel)
@@ -1371,7 +1374,7 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 			var top_m := flat_m * FLAT_FENDER_LENGTH
 			var middle_m := flat_m * FLAT_FENDER_MIDDLE
 			var top := Art.box(Vector3(width_m, FLAT_FENDER_THICKNESS_M, top_m), look.paint, 0.35)
-			top.material_override = Art.paint(look.paint)
+			top.material_override = Art.metal_paint(look.paint)
 			top.position = TrackSpace.point(middle_m, y_m, flat_m)
 			_body.add_child(top)
 			var slope_m := flat_m * FLAT_FENDER_SLOPE
@@ -1379,7 +1382,7 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 				var fall_rad := _flat_slope_rad(flat_m, middle_m + end * top_m / 2.0, end)
 				var slope := Art.box(Vector3(width_m, FLAT_FENDER_THICKNESS_M, slope_m),
 						look.paint, 0.35)
-				slope.material_override = Art.paint(look.paint)
+				slope.material_override = Art.metal_paint(look.paint)
 				slope.position = TrackSpace.point(
 						middle_m + end * (top_m + slope_m * cos(fall_rad)) / 2.0,
 						y_m, flat_m - slope_m * sin(fall_rad) / 2.0)
@@ -1391,7 +1394,7 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 			# the seat its top would float).
 			var wall_m := flat_m * (1.0 - FLAT_FENDER_WALL_FROM)
 			var wall := Art.box(Vector3(0.03, wall_m, top_m), look.paint, 0.35)
-			wall.material_override = Art.paint(look.paint)
+			wall.material_override = Art.metal_paint(look.paint)
 			wall.position = TrackSpace.point(middle_m, y_m - side * width_m / 2.0,
 					flat_m - wall_m / 2.0)
 			_body.add_child(wall)
@@ -1405,7 +1408,7 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 			var panel := Art.box(Vector3(width_m, 0.03, radius_m * PI / panels * 0.75
 					* (to_rad - from_rad) / (ARC_FENDER_TO_RAD - ARC_FENDER_FROM_RAD)),
 					look.paint, 0.35)
-			panel.material_override = Art.paint(look.paint)
+			panel.material_override = Art.metal_paint(look.paint)
 			panel.position = TrackSpace.point(radius_m * cos(angle), y_m, radius_m * sin(angle))
 			# Tangent to the arc: turned about the axle's line.
 			panel.rotation.x = angle - PI / 2.0
@@ -1435,7 +1438,7 @@ func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
 		fender.scale = Vector3(radius, radius, -side * across)
 		fender.position = TrackSpace.point(0.0, side * rear_track_m / 2.0, 0.0)
 		for mesh: Node in fender.find_children("*", "MeshInstance3D", true, false):
-			(mesh as MeshInstance3D).material_override = Art.paint(look.paint)
+			(mesh as MeshInstance3D).material_override = Art.metal_paint(look.paint)
 		_body.add_child(fender)
 
 
@@ -1724,7 +1727,8 @@ func _add_smoke(wheelbase_m: float) -> void:
 			* (HUGE_STACK_RADIUS if kind == "huge" else 1.0)
 	var finish := CHROME
 	for place: Vector3 in places:
-		var stack := Art.cylinder(radius_m, length_m, finish, 12, 0.2, 0.9)
+		var stack := Art.cylinder(radius_m, length_m, finish, 16)
+		stack.material_override = Art.chrome()
 		stack.position = TrackSpace.point(place.x, place.y, place.z)
 		_body.add_child(stack)
 		# A rain cap's black rim on top; a Pro Stock's big pipe ends bare.
