@@ -68,12 +68,11 @@ pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan p
 count = 4                               # the front runners
 torque_scale = [0.87, 0.91]
 tire_grades = [7, 7]
-track_reading = [0.95, 1.0]
+track_reading = [0.85, 0.95]
 [[event.field.tiers]]
 count = 3                               # the subtop
 torque_scale = [0.80, 0.85]
 tire_grades = [6, 7]
-track_reading = [0.9, 1.0]
 
 # The NTTO's competition rules and the sled operator's rule of thumb.
 [event.rules]

@@ -1578,9 +1578,10 @@ int career_command(const Options& options) {
         class_name = rung.class_name;
         const bool top =
             r + 1 == career->rungs.size() || career->rungs[r + 1].class_name != rung.class_name;
-        const auto seasons = tp::data::simulate_level(*season, player.value(),
-                                                      top ? kSeasonsAtTheTop : kSeasonsPerLevel,
-                                                      seed + (100 * r), plan_ahead);
+        const auto seasons = tp::data::simulate_level(
+            *season, player.value(), top ? kSeasonsAtTheTop : kSeasonsPerLevel, seed + (100 * r),
+            plan_ahead,
+            plan_ahead ? tp::data::kExperiencedTrackReading : tp::data::kClubTrackReading);
         if (!seasons) {
             std::cerr << rung.class_name << " " << rung.level_name << ": refused\n";
             return EXIT_FAILURE;

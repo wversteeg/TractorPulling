@@ -221,6 +221,15 @@ Tier tier(int count, Range torque_scale, GradeRange tire_grades = {}, Range trac
 // the ones before them from the subtop's, the rest from the field's; a
 // range a tier leaves unset is the field's. The same draws either way, so
 // the values no tier sets are as without tiers.
+// The lowest torque scale the test's field of twelve draws puller `i` at:
+// the last four are the front runners, the three before them the subtop.
+double tier_floor(int i) {
+    if (i >= 8) {
+        return 0.90;
+    }
+    return i >= 5 ? 0.80 : 0.70;
+}
+
 TEST(Field, AFieldInTiersDrawsEachTiersRanges) {
     Variation v = kVariation;
     v.torque_scale = {.low = 0.70, .high = 0.72};
@@ -238,7 +247,7 @@ TEST(Field, AFieldInTiersDrawsEachTiersRanges) {
     for (int i = 0; i < kCount; ++i) {
         const Puller& p = tiered.pullers[static_cast<std::size_t>(i)];
         const double scale = p.tractor.engine.full_load_torque_nm.max_y() / reference_nm;
-        const double low = i >= 8 ? 0.90 : i >= 5 ? 0.80 : 0.70;
+        const double low = tier_floor(i);
         EXPECT_GE(scale, low - 1e-9) << i;
         EXPECT_LE(scale, low + 0.02 + 1e-9) << i;
         const Puller& same = untiered.pullers[static_cast<std::size_t>(i)];

@@ -376,8 +376,8 @@ std::optional<Field> generate(const Puller& reference, const Variation& variatio
     for (int i = 0; i < count; ++i) {
         const Tier* tier = tier_of(variation, i, count);
         const std::optional<Puller> puller =
-            tier ? draw(reference, with_tier(variation, *tier), class_rules, random)
-                 : draw(reference, variation, class_rules, random);
+            tier != nullptr ? draw(reference, with_tier(variation, *tier), class_rules, random)
+                            : draw(reference, variation, class_rules, random);
         if (!puller) {
             return std::nullopt;
         }

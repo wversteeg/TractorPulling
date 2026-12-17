@@ -33,14 +33,23 @@ struct SimSeason {
     std::int64_t upkeep_eur = 0;
 };
 
+/// How often the simulated player reads the track right (field::Puller::
+/// track_reading): as an ordinary club driver, rather than the field's best,
+/// in a class new to them; otherwise their weights or gear are one step off.
+/// A perfect player would be measured against a field set for a good one.
+inline constexpr double kClubTrackReading = 0.65;
+/// The same from a class's second level on: they know the tractor by then,
+/// and a top field's front runners read the track better than a club's.
+inline constexpr double kExperiencedTrackReading = 0.85;
+
 /// `seasons` seasons at the level of `definition` as a sensible player
 /// pulls them, from `career` (which they change: the money and the garage
 /// carry on to the next level). The player buys the class's cheapest model
 /// if they have no tractor yet. Before each event they fit, of the
 /// alternatives they own, those that take the tractor furthest on the day's
 /// sled and track, and choose their gear and hand throttle there, as the
-/// rivals do, reading the track right less often than the field's best
-/// (an ordinary club driver), for every pull of the event; after it they
+/// rivals do, reading the track right `track_reading` of the time, for
+/// every pull of the event; after it they
 /// buy by field::good_buy for the next event's track, saving where it says
 /// so, but now and then go their own way and buy the cheapest next part
 /// they can pay for (from a stream of their own, seeded as the season);
@@ -49,6 +58,6 @@ struct SimSeason {
 /// tools and tests, not a frame.
 [[nodiscard]] std::optional<std::vector<SimSeason>> simulate_level(
     const SeasonDefinition& definition, garage::Career& career, int seasons, std::uint64_t seed,
-    bool plan_ahead = false);
+    bool plan_ahead = false, double track_reading = kClubTrackReading);
 
 }  // namespace tp::data

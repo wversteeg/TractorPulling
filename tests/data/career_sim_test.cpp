@@ -75,5 +75,27 @@ TEST(CareerSim, ASport45TractorGetsOffTheBottomOfItsFirstPromoSeason) {
     expect_first_season_climbs("sport_4500_promo.toml", kIntoSport45_eur);
 }
 
+// The player's places over a season at each seed, all summed.
+int places_over_the_seeds(const SeasonDefinition& d, double track_reading) {
+    int sum = 0;
+    for (const std::uint64_t seed : kSeeds) {
+        garage::Career career = garage::new_career(d.garage.catalogue);
+        const auto seasons = simulate_level(d, career, 1, seed, false, track_reading);
+        if (!seasons || seasons->empty()) {
+            ADD_FAILURE() << "the season was refused";
+            return 0;
+        }
+        for (int e = 0; e < seasons->front().events; ++e) {
+            sum += seasons->front().places.at(static_cast<std::size_t>(e));
+        }
+    }
+    return sum;
+}
+
+TEST(CareerSim, APlayerWhoReadsTheTrackRightPlacesHigher) {
+    const SeasonDefinition d = season_named("sport_2500_promo.toml");
+    EXPECT_LT(places_over_the_seeds(d, 1.0), places_over_the_seeds(d, 0.0));
+}
+
 }  // namespace
 }  // namespace tp::data

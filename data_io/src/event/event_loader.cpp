@@ -250,6 +250,16 @@ void read_field_options(detail::Reader& reader, field::Variation& variation) {
 // torque_scale, tire_grades and track_reading; the front runners first);
 // none without them. More than the field takes are left for
 // field::validate to refuse.
+// The pullers in the field's tiers, all counted: the field's last, never
+// the player's place.
+int pullers_in_tiers(const field::Variation& variation) {
+    int in_tiers = 0;
+    for (std::size_t t = 0; t < variation.tier_count; ++t) {
+        in_tiers += variation.tiers.at(t).count;
+    }
+    return in_tiers;
+}
+
 void read_tiers(detail::Reader& reader, field::Variation& variation) {
     for (std::size_t t = 0;; ++t) {
         const std::string tier = "event.field.tiers[" + std::to_string(t) + "]";
@@ -428,12 +438,7 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
         const FieldError described = describe(*field_error);
         return detail::make_error(source, described.field, described.reason);
     }
-    // The tiers' pullers are the field's last, never the player's place.
-    int in_tiers = 0;
-    for (std::size_t t = 0; t < variation.tier_count; ++t) {
-        in_tiers += variation.tiers.at(t).count;
-    }
-    if (in_tiers > game_pullers - 1) {
+    if (pullers_in_tiers(variation) > game_pullers - 1) {
         return detail::make_error(source, "event.field.tiers",
                                   "more pullers in the tiers than the game has rivals");
     }

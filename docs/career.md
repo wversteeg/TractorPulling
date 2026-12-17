@@ -735,8 +735,9 @@ engine that pulls further fully built is switched to, though weaker at
 first, and no more money goes into the other one.
 
 The simulated player is an ordinary club driver, not a perfect one: it
-reads the track (sets its gear and weights for the day) less often than
-the rivals' teams, and about three times in ten it buys the cheapest next
+reads the track (sets its gear and weights for the day) right 65 % of the
+time in a class new to it, and 85 % from the class's second level on,
+when it knows the tractor (as a top field's front runners do), and about three times in ten it buys the cheapest next
 part it can afford instead of the best one (its own seeded stream). Its
 championship places in the shipped career (`tp_pull career
 data/careers/tractor_path.toml`, seed 0; the event places per season
@@ -745,25 +746,23 @@ are in the tool's output):
 | Class | Promo | Top |
 |---|---|---|
 | Standard 3.5 t (one level) | 6, 6, 2 | |
-| Sport 2.5 t | 10, 3 | 12, 6, 1 |
-| Sport 4.5 t | 8, 1 | 5, 1, 1 |
-| Supersport 3.6 t | 9, 5 | 8, 2, 1 |
-| Supersport 4.5 t | 9, 3 | 11, 4, 1 |
-| Pro Stock | 5, 1 | 5, 1, 3 |
+| Sport 2.5 t | 10, 3 | 11, 6, 1 |
+| Sport 4.5 t | 8, 1 | 4, 1, 1 |
+| Supersport 3.6 t | 9, 5 | 8, 1, 1 |
+| Supersport 4.5 t | 9, 3 | 11, 3, 1 |
+| Pro Stock | 8, 1 | 2, 1, 1 |
 
 Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones. Misses: the second promo season
 of the Sport 2.5 t, the Supersport 3.6 t and the Supersport 4.5 t ends
-3rd to 5th, not in the top two; the Sport 4.5 t's top goes a season
-fast (champion in the second season). The Pro Stock's top is the most
-up and down: fully built and with the track read right (gear and
-weights) the player wins every event, but it reads each of the two
-right only 65 % of the time, so it has both right in only about half
-the events, and a weight back or a gear too tall costs it several
-places: it is champion one season (five wins) and 3rd the next
-(three).
+3rd to 5th, not in the top two; the Sport 4.5 t's and the Supersport
+3.6 t's top go a season fast (champion in the second season), and the
+Pro Stock's top a little fast (2nd in its first season; at seed 1 it
+goes 11th, champion, champion). Fully built and with the track read
+right (gear and weights) the Pro Stock player wins nearly every event; a
+weight back or a gear too tall costs it several places.
 
 ## Real distances (ntto.nl)
 
