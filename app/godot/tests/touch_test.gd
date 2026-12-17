@@ -40,6 +40,11 @@ var _gravity := Vector3.ZERO
 
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
+	# Low graphics, as on a phone: the software renderer CI plays on is
+	# too slow for 4x anti-aliasing within the test's time.
+	var low := GameSettings.new()
+	low.high_graphics = false
+	low.write(SETTINGS_PATH)
 	var scene: PackedScene = load("res://scenes/pull.tscn")
 	_pull = scene.instantiate()
 	_pull.set("settings_path", SETTINGS_PATH)
@@ -509,24 +514,26 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	_expect(settings.debug_on_button.selected and hud.debug
 			and GameSettings.read(SETTINGS_PATH).debug
 			and GameSettings.read(SETTINGS_PATH).guidance, "debug on, kept in the settings file")
-	# Graphics: high by default on a computer, low switching the materials'
-	# finish (no clear coat) and the anti-aliasing off, kept in the file; a
-	# file without it reads the default; high again.
-	_expect(settings.graphics_high_button.selected and Art.high_quality
-			and GameSettings.read("user://touch_test_old_settings.cfg").high_graphics,
-			"graphics high at first and in a file without it")
-	_expect(root.get_visible_rect().encloses(settings.graphics_low_button.get_global_rect()),
+	# Graphics: as the file has them (low, set up for the test), a file
+	# without them high on a computer; high turning the materials' clear
+	# coat and the anti-aliasing on, kept in the file; low again.
+	_expect(settings.graphics_low_button.selected and not Art.high_quality
+			and root.msaa_3d == Viewport.MSAA_DISABLED
+			and GameSettings.read("user://touch_test_old_settings.cfg").high_graphics
+					== not OS.has_feature("mobile"),
+			"graphics low as kept, a file without them high on a computer")
+	_expect(root.get_visible_rect().encloses(settings.graphics_high_button.get_global_rect()),
 			"the graphics row on the panel")
 	var coat := Art.metal_paint(Color.RED)
-	_tap(settings.graphics_low_button)
-	_expect(settings.graphics_low_button.selected and not Art.high_quality
-			and not coat.clearcoat_enabled
-			and root.msaa_3d == Viewport.MSAA_DISABLED
-			and not GameSettings.read(SETTINGS_PATH).high_graphics,
-			"graphics low: no clear coat, no anti-aliasing, kept in the settings file")
 	_tap(settings.graphics_high_button)
-	_expect(Art.high_quality and coat.clearcoat_enabled and root.msaa_3d == Viewport.MSAA_4X
-			and GameSettings.read(SETTINGS_PATH).high_graphics, "graphics high again")
+	_expect(settings.graphics_high_button.selected and Art.high_quality
+			and coat.clearcoat_enabled and root.msaa_3d == Viewport.MSAA_4X
+			and GameSettings.read(SETTINGS_PATH).high_graphics,
+			"graphics high: the clear coat and anti-aliasing on, kept in the settings file")
+	_tap(settings.graphics_low_button)
+	_expect(not Art.high_quality and not coat.clearcoat_enabled
+			and root.msaa_3d == Viewport.MSAA_DISABLED
+			and not GameSettings.read(SETTINGS_PATH).high_graphics, "graphics low again")
 	# The practice pull's tractor, both sides' wheels at 10 m/s on the
 	# surface, the tractor at 7.5 m/s.
 	var dimensions := (_pull.get("run") as TractorPullRun).get_dimensions()
