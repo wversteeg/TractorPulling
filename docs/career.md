@@ -759,9 +759,11 @@ of the Sport 2.5 t, the Supersport 3.6 t and the Supersport 4.5 t ends
 3rd to 5th, not in the top two; the Sport 4.5 t's top goes a season
 fast (champion in the second season). The Pro Stock's top is the most
 up and down: fully built and with the track read right (gear and
-weights) the player wins every event, but it misreads about a third of
-them, each misread costing it several places, so it is champion one
-season (five wins) and 3rd the next (three).
+weights) the player wins every event, but it reads each of the two
+right only 65 % of the time, so it has both right in only about half
+the events, and a weight back or a gear too tall costs it several
+places: it is champion one season (five wins) and 3rd the next
+(three).
 
 ## Real distances (ntto.nl)
 
