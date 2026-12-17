@@ -31,7 +31,7 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 # launch, and its pullers let them.
 spin_ease_slip = 0.75
 
-# The field: Pro Stock tractors from about a new one to about two thirds
+# The field: Pro Stock tractors from about a new one to a little under half
 # of the class's garage (garages/pro_stock.toml), all on the cut radials.
 # The weakest are barely ahead of a new tractor (owner: not last the
 # whole first season).

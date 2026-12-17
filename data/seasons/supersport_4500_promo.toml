@@ -30,7 +30,7 @@ prize_money_eur = [8800, 8380, 7950, 7530, 7110, 6680, 6260, 5840, 5420, 4990, 4
 # [EUR], every place, on top of the events' prizes: about one and a half
 # event wins for the champion down to a quarter of a win for 12th, the game's last
 # (the tools' bigger field: the same past it).
-season_prize_eur = [12530, 11590, 10630, 9680, 8740, 7790, 6830, 5890, 4940, 3990, 3030, 2090, 2090, 2090, 2090]
+season_prize_eur = [13200, 11590, 10630, 9680, 8740, 7790, 6830, 5890, 4940, 3990, 3030, 2090, 2090, 2090, 2090]
 garage = "../garages/supersport_4500.toml"   # one tractor for the class's levels
 
 [[season.events]]
