@@ -56,7 +56,10 @@ struct Rules {
     /// plus how much further the average is expected to get than its
     /// puller, Event::expect): lighter when that is short of this; past it,
     /// the line moves out (extended_lines_m), and the sled goes heavier
-    /// only where the average would get too far even for the furthest line.
+    /// only where the average would get too far even for the furthest line
+    /// (past where it should stop for it by half the gap from this to the
+    /// full-pull line). A full pull with the average on a line's mark is
+    /// the best few pulling it the whole way, as meant: the sled stays.
     double sled_target_m = 0.0;
     /// The operator's rule of thumb at the start of the day: what one sled
     /// step is worth [m]. They learn better from each change they make.
@@ -64,11 +67,6 @@ struct Rules {
     /// Most steps the operator changes the sled by at once, after a test
     /// pull or for a pull-off.
     int max_steps_per_change = 0;
-    /// A full pull by a puller this strong (a share of the field, 0 the
-    /// weakest, 1 the strongest) leaves the sled as it is: the strongest
-    /// are meant to pull it the whole way. None: every full pull test
-    /// makes the sled heavier.
-    std::optional<double> strong_full_pull_from;
     /// A test pull short of this share of what its puller was expected to
     /// reach says the tractor had trouble, not that the sled is too heavy:
     /// the sled stays, and the next puller tests it. None: off.
@@ -335,6 +333,8 @@ private:
     /// average would reach `average_m`: the full-pull line or one of the
     /// extended lines; nothing if even the furthest is too near.
     [[nodiscard]] std::optional<double> line_for(double average_m) const noexcept;
+    /// The furthest line the full-pull line may move to.
+    [[nodiscard]] double furthest_line_m() const noexcept;
     /// The pull-off's full-pull line: never short of the main round's.
     [[nodiscard]] double pull_off_line_m() const noexcept {
         return line_m_ > rules_.pull_off_full_pull_m ? line_m_ : rules_.pull_off_full_pull_m;
@@ -355,9 +355,6 @@ private:
     [[nodiscard]] double official(double reached_m) const noexcept;
     /// A pull-off's distance, capped at the pull-off line.
     [[nodiscard]] double official_pull_off(double reached_m) const noexcept;
-    /// Where `puller` stands in the field by expected distance: 0 the
-    /// weakest, 1 the strongest, 0.5 when unknown.
-    [[nodiscard]] double strength(int puller) const noexcept;
     /// How much further the field's average (of the pullers expected) is
     /// expected to pull than `puller` [m], negative for a puller above it;
     /// 0 when unknown.

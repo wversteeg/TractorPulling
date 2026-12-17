@@ -79,13 +79,10 @@ max_steps_per_change = 4         # at most this many steps at once
 # field's average would stop short of sled_target_m (the test pull plus how
 # much further the average gets), so a weak tractor's 80 m may be fine. The
 # average, not the strongest: a tractor far stronger than the rest (the
-# player's, built up) leaves the sled as the class needs it. A full
-# pull by one of the strongest fifth leaves the sled, unless the average
-# would full-pull it too; a pull short of 60 %
-# of what the tractor should do is trouble with the tractor, and the next
+# player's, built up) leaves the sled as the class needs it. A pull short of
+# 60 % of what the tractor should do is trouble with the tractor, and the next
 # puller tests. After a change, the next test changes the sled only if it
 # misses by more than a step.
-strong_full_pull_from = 0.8
 trouble_share = 0.6
 
 # The event in the game: the player and eleven scripted rivals, drawn from

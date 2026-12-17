@@ -1,6 +1,6 @@
 # The lines on the track, from the run's dimensions: the lane's chalk
 # lines, the start line and the full-pull line (which a test pull can move
-# to 110 m, so it is drawn again for every pull). The ground, the boards
+# out, to 110, 115 or 120 m, so it is drawn again for every pull). The ground, the boards
 # every 10 m and all around it are VenueView's.
 class_name TrackView
 extends Node3D

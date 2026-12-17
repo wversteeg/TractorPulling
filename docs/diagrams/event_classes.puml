@@ -108,7 +108,7 @@ note bottom of Event
   test pull: first pull, and the first after every sled change;
   judged by the field's average: the test plus how much further the average gets (expect());
   the line moves to the line (100 m or an extended one) the average stops as far short of as the target is of 100 m, sled stays;
-  the average at the furthest line: heavier until it stops that far short of it, at most max steps; the test puller re-pulls;
+  the average past the furthest line's mark by half that gap: heavier until it stops that far short of it, at most max steps; the test puller re-pulls;
   the pull-off line: never short of the main round's;
   the operator learns what a step is worth from each change and the next test pull;
   the average short of the target: lighter (knives out, push-down later; with neither left,

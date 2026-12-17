@@ -20,8 +20,8 @@ static func pull_name(kind: String, pull_off_round: int) -> String:
 
 
 # Where a pull got: past the line in force before it, a full pull (the
-# event judges it). A test pull that moves the line to 110 m is not one:
-# it counts its distance.
+# event judges it). A test pull that moves the line out (110, 115 or
+# 120 m) is not one: it counts its distance.
 static func reach(entry: Dictionary) -> String:
 	if entry["disqualified"]:
 		return "out of bounds"

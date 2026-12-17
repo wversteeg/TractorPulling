@@ -31,7 +31,6 @@ constexpr Rules kRules{.full_pull_m = 100.0,
                        .sled_target_m = 90.0,
                        .step_m = 5.0,
                        .max_steps_per_change = 4,
-                       .strong_full_pull_from = std::nullopt,
                        .trouble_share = std::nullopt};
 
 std::vector<int> in_order(int count) {
@@ -118,8 +117,6 @@ TEST(EventRules, RejectsNonsense) {
     EXPECT_EQ(with([](Rules& r) { r.repull_after_pulls = 2; }), ParamError::kTurnsOutOfOrder);
     EXPECT_EQ(with([](Rules& r) { r.step_m = 0.0; }), ParamError::kStepNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.max_steps_per_change = 0; }), ParamError::kMaxStepsNotPositive);
-    EXPECT_EQ(with([](Rules& r) { r.strong_full_pull_from = 1.2; }),
-              ParamError::kOperatorJudgementOutOfRange);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = 1.0; }),
               ParamError::kOperatorJudgementOutOfRange);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = std::nan(""); }),
@@ -320,11 +317,12 @@ TEST(Event, ChangesAreCapped) {
     EXPECT_EQ(outcome.steps, kRules.max_steps_per_change);
 }
 
-// A test pull between 100 and 110 m moves the line to 110 m; the sled stays.
+// 104 m by an average tractor, the 90 m target 10 m short of 100 m: the
+// line to 110 m, the class's only further line; the sled stays.
 TEST(Event, TestPullJustPastTheLineExtendsIt) {
     Event event = make(6);
     const sled::Params before = event.sled();
-    const Outcome outcome = event.record(108.0);
+    const Outcome outcome = event.record(104.0);
     EXPECT_EQ(outcome.change, SledChange::kLineExtended);
     EXPECT_EQ(event.full_pull_m(), 110.0);
     EXPECT_EQ(event.sled().knives.count, before.knives.count);
@@ -392,8 +390,8 @@ TEST(Event, AMovedLineLeavesTheSled) {
     EXPECT_EQ(next_of(event).kind, PullKind::kCompetition);
 }
 
-// Where the average would get to the furthest line, every line would be
-// full-pulled: heavier, by the steps from the average to 7 m short of the
+// Where the average would get near the furthest line, far more than the
+// best few would full-pull every line: heavier, by the steps from the average to 7 m short of the
 // furthest line, and the test puller pulls again on it.
 TEST(Event, PastTheFurthestLineTheSledGoesHeavier) {
     Event event = six_expected(with_three_lines(), 80.0, 110.0);
@@ -402,6 +400,19 @@ TEST(Event, PastTheFurthestLineTheSledGoesHeavier) {
     EXPECT_EQ(heavier.steps, 2) << "7 m over 113 m, a step 5 m";
     EXPECT_EQ(event.full_pull_m(), 100.0);
     EXPECT_EQ(next_of(event).kind, PullKind::kTest);
+    // From half the 7 m gap past 113 m, far more than the best few would
+    // full-pull 120 m: 116 m keeps it, 117 m one step heavier.
+    Event near = six_expected(with_three_lines(), 106.0, 106.0);
+    EXPECT_EQ(near.record(116.0).change, SledChange::kLineExtended);
+    EXPECT_EQ(near.full_pull_m(), 120.0);
+    Event too_near = six_expected(with_three_lines(), 106.0, 106.0);
+    const Outcome one = too_near.record(117.0);
+    EXPECT_EQ(one.change, SledChange::kHeavier);
+    EXPECT_EQ(one.steps, 1);
+    // A class with 110 m only: 106 m is past 105 m, half its 10 m gap past
+    // 100 m.
+    Event only_110 = make(6);
+    EXPECT_EQ(only_110.record(106.0).change, SledChange::kHeavier);
 }
 
 // The pull-off is never on a line short of the main round's: after a main
@@ -529,12 +540,12 @@ TEST(Event, TwoTroublesInARowAreTheSled) {
 }
 
 // The operator weighs a test pull by who pulled it: a weak tractor's short
-// pull leaves the sled when the field's average would still reach the target; a
-// full pull by one of the strongest leaves the sled; far short of what a
-// tractor should do is trouble with the tractor, and the next one tests.
+// pull leaves the sled when the field's average would still reach the
+// target; a full pull by the strongest with the average well short of the
+// line leaves the sled; far short of what a tractor should do is trouble
+// with the tractor, and the next one tests.
 TEST(Event, TheOperatorWeighsATestPullByItsTractor) {
     Rules rules = kRules;
-    rules.strong_full_pull_from = 0.8;
     rules.trouble_share = 0.6;
     const std::vector<int> order = in_order(6);
     // Puller 0 the weakest, 5 the strongest: 20 m apart.

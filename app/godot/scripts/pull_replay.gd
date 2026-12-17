@@ -32,7 +32,7 @@ const ALONGSIDE_UP_M := 2.2
 const HEAD_ON_BEFORE_LINE_M := 30.0
 # Head-on: this far past the full-pull line, a little left of the middle,
 # at eye height; always at least this far ahead of the tractor (a pull may
-# go on past the line, which a test pull moves to 110 m).
+# go on past the line, which a test pull may move out to 120 m).
 const HEAD_ON_PAST_LINE_M := 12.0
 const HEAD_ON_AHEAD_M := 10.0
 const HEAD_ON_LEFT_M := 1.5
