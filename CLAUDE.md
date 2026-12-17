@@ -258,6 +258,9 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/rear_plate.py
 .venv-models/bin/python tools/models/tires.py
 .venv-models/bin/python tools/models/rear_end.py
+.venv-models/bin/python tools/models/frame.py
+.venv-models/bin/python tools/models/roll_cage.py
+.venv-models/bin/python tools/models/rims.py
 # The game exported (after the godot, godot-android-*, godot-windows and
 # godot-web builds; needs Godot's export templates, ANDROID_HOME and
 # JAVA_HOME): a debug APK, the Windows game and the web game in

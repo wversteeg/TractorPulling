@@ -52,6 +52,11 @@ func _initialize() -> void:
 	_pull.set("career_path", CAREER)
 	_pull.set("season_seed", SEED)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
+	# Low graphics, as on a phone: the software renderer CI plays on is
+	# too slow for 4x anti-aliasing within the test's time.
+	var low := GameSettings.new()
+	low.high_graphics = false
+	low.write(SETTINGS_PATH)
 	_pull.set("settings_path", SETTINGS_PATH)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	_pull.set("save_path", SAVE_PATH)

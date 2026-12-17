@@ -57,6 +57,9 @@ extends RefCounted
 const FARM := "farm"
 const PULLING := "pulling"
 const REBUILT := "rebuilt"
+# How far a Pro Stock's bonnet reaches past the front axle [m]: its weight
+# box ahead of it then ends at the class's 4.0 m from the rear axle.
+const PRO_STOCK_REACH_M := 0.6
 
 # Every style, by its id.
 const STYLES := {
@@ -121,31 +124,38 @@ const STYLES := {
 			"cell": "chrome", "cab_height": 1.04, "roof": "flat", "stack": "single",
 			"fenders": "short", "nose": "box", "beacon": false, "roof_lamps": false,
 			"grille_lamps": false, "chrome": true},
-	# Tractors built for pulling: Pro Stock. Each keeps its maker's hood
-	# and grille where the maker put them (the rules keep the stock look),
-	# the hood longer and wider but no higher, reaching well past the front
-	# axle; the driver low between the rear wheels in a roll cage standing
-	# above the fenders; one huge stack out of the hood well ahead of the
-	# cage, each model's where it has it; a weight block with a lamp at the
-	# nose. The modern one's hood rounds down in a big curve to its grille.
-	"ps_square": {"body": REBUILT, "bonnet_model": "classic", "hood": "square", "hood_height": 0.84, "hood_reach": 0.8,
-			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "black",
-			"cab_height": 1.0, "roof": "flat", "stack": "huge",
-			"stack_ahead": 1.4, "fenders": "molded", "rear_end": "model", "shield": "black",
-			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
-			"chrome": true},
-	"ps_low": {"body": REBUILT, "bonnet_model": "modern", "hood": "square", "hood_height": 0.74, "hood_reach": 0.85,
-			"hood_width": 1.3, "seat": "low", "cab": "cell", "cell": "chrome",
-			"cab_height": 0.96, "roof": "flat", "stack": "huge",
-			"stack_ahead": 2.1, "fenders": "molded", "rear_end": "model", "shield": "paint",
-			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": false,
-			"chrome": true},
-	"ps_curved": {"body": REBUILT, "bonnet_model": "curved", "hood": "square", "hood_height": 0.86, "hood_reach": 0.8,
-			"hood_width": 1.25, "seat": "low", "cab": "cell", "cell": "paint",
-			"cab_height": 1.0, "roof": "flat", "stack": "huge",
-			"stack_ahead": 1.6, "fenders": "molded", "rear_end": "model", "shield": "paint",
-			"nose": "block", "beacon": false, "roof_lamps": false, "grille_lamps": true,
-			"chrome": false},
+	# Tractors built for pulling: Pro Stock, after the owner's photos
+	# ("layout" "pro_stock", TractorView): a tall bonnet made in Blender
+	# (bonnet_top_m its top above the ground, bonnet_width_m) on a low
+	# frame in the paint, the cockpit open between the bonnet's back and
+	# the fenders, the driver in a tall cage standing above them, a long
+	# stainless weight box low at the nose, polished rims and one big chrome
+	# stack (stack_ahead of the rear axle, its top stack_top_m above the
+	# ground). The eighties one: a flat sheet over the open V8, chrome bands
+	# in its grille, a chrome cage; the square one: tall and square, its
+	# grille and lamps upright; the modern one: tall, rounding down in a big
+	# curve to its nose.
+	"ps_square": {"body": REBUILT, "layout": "pro_stock", "bonnet_model": "classic",
+			"bonnet_top_m": 1.88, "bonnet_width_m": 0.8, "hood": "square", "hood_height": 1.0,
+			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "chrome",
+			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 2.35,
+			"stack_top_m": 2.45, "fenders": "molded", "rear_end": "model", "shield": "black",
+			"nose": "block", "rims": "polished", "beacon": false, "roof_lamps": false,
+			"grille_lamps": false, "chrome": true},
+	"ps_low": {"body": REBUILT, "layout": "pro_stock", "bonnet_model": "modern",
+			"bonnet_top_m": 1.82, "bonnet_width_m": 0.88, "hood": "square", "hood_height": 1.0,
+			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "paint",
+			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 1.75,
+			"stack_top_m": 2.4, "fenders": "molded", "rear_end": "model", "shield": "paint",
+			"nose": "block", "rims": "polished", "beacon": false, "roof_lamps": false,
+			"grille_lamps": true, "chrome": true},
+	"ps_curved": {"body": REBUILT, "layout": "pro_stock", "bonnet_model": "curved",
+			"bonnet_top_m": 1.95, "bonnet_width_m": 0.96, "hood": "square", "hood_height": 1.0,
+			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "paint",
+			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 2.0,
+			"stack_top_m": 2.55, "fenders": "molded", "rear_end": "model", "shield": "paint",
+			"nose": "block", "rims": "polished", "beacon": false, "roof_lamps": false,
+			"grille_lamps": true, "chrome": false},
 }
 
 

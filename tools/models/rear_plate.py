@@ -19,7 +19,7 @@ import bpy  # first: bmesh comes with it
 import bmesh
 from mathutils import Vector
 
-from bonnets import material
+from parts import material
 
 WIDTH_M = 1.2
 HEIGHT_M = 1.0

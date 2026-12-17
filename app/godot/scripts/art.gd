@@ -228,6 +228,92 @@ static func paint(colour: Color, roughness: float = 0.4) -> StandardMaterial3D:
 	return m
 
 
+# The graphics quality (GameSettings.high_graphics): high gives the
+# tractor's paint its clear coat and brushed steel its grain; low leaves
+# them out, for a phone's frame. Materials already made follow a change.
+static var high_quality := true
+static var _by_quality: Array[StandardMaterial3D] = []
+
+# Metal finishes: chrome is a near-perfect mirror, polished aluminium a
+# slightly softer one, brushed stainless a blurred one with a grain along
+# the brushing; their colours are each metal's reflectance.
+const CHROME_COLOUR := Color(0.96, 0.96, 0.97)
+const CHROME_ROUGHNESS := 0.05
+const ALUMINIUM_COLOUR := Color(0.91, 0.92, 0.93)
+const ALUMINIUM_ROUGHNESS := 0.14
+const STAINLESS_COLOUR := Color(0.72, 0.72, 0.73)
+const STAINLESS_ROUGHNESS := 0.32
+# The brushing's grain: noise stretched along it, as fine as a phone shows.
+const BRUSHED_GRAIN_SCALE := Vector3(0.5, 40.0, 1.0)
+const BRUSHED_GRAIN_STRENGTH := 0.25
+# Metallic paint: colour over metal flakes (its metalness and the blur of
+# the flakes' reflection), under a clear coat with a sharp reflection; on
+# low quality, no coat and a sharper base keeps it glossy.
+const METAL_PAINT_METALLIC := 0.55
+const METAL_PAINT_ROUGHNESS := 0.38
+const METAL_PAINT_ROUGHNESS_LOW := 0.26
+const CLEARCOAT := 1.0
+const CLEARCOAT_ROUGHNESS := 0.04
+
+
+# Sets the graphics quality, the materials made so far changed to match.
+static func set_high_quality(on: bool) -> void:
+	high_quality = on
+	for m: StandardMaterial3D in _by_quality:
+		_apply_quality(m)
+
+
+static func _apply_quality(m: StandardMaterial3D) -> void:
+	match String(m.get_meta("finish", "")):
+		"metal_paint":
+			m.clearcoat_enabled = high_quality
+			m.roughness = METAL_PAINT_ROUGHNESS if high_quality else METAL_PAINT_ROUGHNESS_LOW
+		"brushed":
+			m.normal_enabled = high_quality
+
+
+static func chrome() -> StandardMaterial3D:
+	return material(CHROME_COLOUR, CHROME_ROUGHNESS, 1.0)
+
+
+static func aluminium() -> StandardMaterial3D:
+	return material(ALUMINIUM_COLOUR, ALUMINIUM_ROUGHNESS, 1.0)
+
+
+# Brushed stainless steel; its grain runs along the mesh's UV v, so in a
+# box's sides along its length.
+static func stainless() -> StandardMaterial3D:
+	var key := "stainless"
+	if _materials.has(key):
+		return _materials[key]
+	var m := material(STAINLESS_COLOUR, STAINLESS_ROUGHNESS, 1.0).duplicate() as StandardMaterial3D
+	m.normal_texture = ground_normal(0.5, 3, BRUSHED_GRAIN_STRENGTH * 10.0)
+	m.normal_scale = BRUSHED_GRAIN_STRENGTH
+	m.uv1_scale = BRUSHED_GRAIN_SCALE
+	m.set_meta("finish", "brushed")
+	_apply_quality(m)
+	_by_quality.append(m)
+	_materials[key] = m
+	return m
+
+
+# A tractor's metallic paint in `colour` (paint() is the plain gloss).
+static func metal_paint(colour: Color) -> StandardMaterial3D:
+	var key := "metal_paint/%s" % colour.to_html()
+	if _materials.has(key):
+		return _materials[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = colour
+	m.metallic = METAL_PAINT_METALLIC
+	m.clearcoat = CLEARCOAT
+	m.clearcoat_roughness = CLEARCOAT_ROUGHNESS
+	m.set_meta("finish", "metal_paint")
+	_apply_quality(m)
+	_by_quality.append(m)
+	_materials[key] = m
+	return m
+
+
 # A soft round puff that always faces the camera, for smoke, dust and
 # thrown dirt: a radial fade on a quad, tinted by each particle's colour.
 # Far cheaper than a lit sphere, and soft at its edge.
