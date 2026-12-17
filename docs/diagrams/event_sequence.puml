@@ -27,7 +27,7 @@ loop until finished()
         Event -> Event : pulls no more: a test pull counts as it is (the next puller tests);\nits pull-off place stays empty, shared place after those who pull off
       end
       opt test pull
-        Event -> Event : operator: line to 110 m, lighter or heavier\nfor the field's average; after a change the next puller tests
+        Event -> Event : operator: line out (110, 115, 120 m), lighter or heavier\nfor the field's average; after a change the next puller tests
       end
     end
     opt round over

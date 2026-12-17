@@ -264,7 +264,8 @@ TEST(NoAllocation, AnEventWithAPlayer) {
     const std::optional<field::Field> field =
         field::generate(reference, variation, rules::testing::ntto_standard_3500(), kPullers, 1);
     const event::Rules rules{.full_pull_m = 100.0,
-                             .extended_full_pull_m = 110.0,
+                             .extended_lines_m = {110.0},
+                             .extended_line_count = 1,
                              .max_distance_m = 130.0,
                              .pull_off_full_pull_m = 120.0,
                              .pull_off_places = 2,

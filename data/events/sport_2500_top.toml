@@ -53,7 +53,7 @@ pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan p
 # The NTTO's competition rules and the sled operator's rule of thumb.
 [event.rules]
 full_pull_m = 100.0
-extended_full_pull_m = 110.0     # when a test pull stops between the two
+extended_full_pull_lines_m = [110.0, 115.0, 120.0]  # the lines the operator may move it to (event::Rules)
 max_distance_m = 130.0           # a pull past the line stops here at the latest
 pull_off_full_pull_m = 120.0     # the full-pull line in a pull-off
 pull_off_places = 4              # full pulls, filled up with the best...

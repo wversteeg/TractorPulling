@@ -34,8 +34,9 @@ FieldError describe(event::ParamError error) {
             return {"event.rules", "all values must be finite"};
         case ParamError::kDistancesOutOfOrder:
             return {"event.rules",
-                    "need 0 < sled_target_m <= full_pull_m <= extended_full_pull_m <= "
-                    "pull_off_full_pull_m <= max_distance_m and "
+                    "need 0 < sled_target_m <= full_pull_m <= pull_off_full_pull_m <= "
+                    "max_distance_m, full_pull_m < each of extended_full_pull_lines_m <= "
+                    "max_distance_m in ascending order (at most 4), and "
                     "0 < qualifying_below_line_m < full_pull_m"};
         case ParamError::kPlacesOutOfRange:
             return {"event.rules.pull_off_places", "must be 1 to 32"};
@@ -300,9 +301,15 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
     const std::int64_t game_pullers = reader.integer("event.game.pullers");
     std::vector<std::string> rival_names = reader.texts("event.game.rival_names");
     auto [guests, guest_names] = read_game_guests(reader);
-    const event::Rules rules{
+    const std::vector<double> extended_lines =
+        reader.numbers("event.rules.extended_full_pull_lines_m");
+    if (extended_lines.size() > static_cast<std::size_t>(event::kMaxExtendedLines)) {
+        return detail::make_error(source, "event.rules.extended_full_pull_lines_m",
+                                  "at most 4 lines");
+    }
+    event::Rules rules{
         .full_pull_m = reader.number("event.rules.full_pull_m"),
-        .extended_full_pull_m = reader.number("event.rules.extended_full_pull_m"),
+        .extended_line_count = static_cast<int>(extended_lines.size()),
         .max_distance_m = reader.number("event.rules.max_distance_m"),
         .pull_off_full_pull_m = reader.number("event.rules.pull_off_full_pull_m"),
         .pull_off_places = static_cast<int>(reader.integer("event.rules.pull_off_places")),
@@ -316,6 +323,7 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
         .strong_full_pull_from = reader.optional_number("event.rules.strong_full_pull_from"),
         .trouble_share = reader.optional_number("event.rules.trouble_share"),
     };
+    std::ranges::copy(extended_lines, rules.extended_lines_m.begin());
     const driver::Plan driver{
         .gear = static_cast<int>(gear),
         .select_gear_s = reader.number("event.driver.select_gear_s"),

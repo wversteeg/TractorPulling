@@ -103,7 +103,8 @@ TEST(EventLoader, LoadsTheShippedEvent) {
     EXPECT_EQ(definition.pullers, 15);
     EXPECT_EQ(definition.seed, 2026U);
     EXPECT_EQ(definition.rules.full_pull_m, 100.0);
-    EXPECT_EQ(definition.rules.extended_full_pull_m, 110.0);
+    ASSERT_EQ(definition.rules.extended_line_count, 1);
+    EXPECT_EQ(definition.rules.extended_lines_m[0], 110.0);
     EXPECT_EQ(definition.rules.pull_off_places, 4);
     EXPECT_EQ(definition.rules.pull_off_full_pull_m, 120.0);
     EXPECT_EQ(definition.rules.qualifying_below_line_m, 20.0);
@@ -152,8 +153,13 @@ TEST(EventLoader, RejectsNonsense) {
     EXPECT_NE(error_of(with("mass_kg = [3200.0, 3550.0]", "mass_kg = [3200.0]"))
                   .find("event.field.mass_kg: must be [low, high]"),
               std::string::npos);
-    EXPECT_NE(error_of(with("extended_full_pull_m = 110.0", "extended_full_pull_m = 90.0"))
+    EXPECT_NE(error_of(with("extended_full_pull_lines_m = [110.0]",
+                            "extended_full_pull_lines_m = [90.0]"))
                   .find("event.rules: need 0 < sled_target_m"),
+              std::string::npos);
+    EXPECT_NE(error_of(with("extended_full_pull_lines_m = [110.0]",
+                            "extended_full_pull_lines_m = [105.0, 110.0, 115.0, 120.0, 125.0]"))
+                  .find("event.rules.extended_full_pull_lines_m: at most 4 lines"),
               std::string::npos);
     EXPECT_NE(error_of(with("pull_to_pull_grip_share = 0.01", "pull_to_pull_grip_share = -0.1"))
                   .find("event.field: pull_to_pull values must be >= 0"),
@@ -303,8 +309,8 @@ TEST(ShippedEvent, ReplayMatchesRegression) {
     const EventLog first = run(definition.value());
     const EventLog again = run(definition.value());
     EXPECT_EQ(again.hash, first.hash);
-    EXPECT_EQ(first.pulls, 24);
-    EXPECT_EQ(first.hash, 0xc1c7fe772ead0429ULL);
+    EXPECT_EQ(first.pulls, 25);
+    EXPECT_EQ(first.hash, 0x8e8ef30e539fd9c6ULL);
 }
 
 // An event's field may run bigger turbos than the reference engine's:
