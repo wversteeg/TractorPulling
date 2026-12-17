@@ -350,6 +350,46 @@ TEST(Event, TheLineIsExtendedForTheFieldsAverage) {
     EXPECT_EQ(heavier.change, SledChange::kHeavier);
     EXPECT_EQ(far_too_light.full_pull_m(), 100.0);
     EXPECT_EQ(next_of(far_too_light).kind, PullKind::kTest);
+    // However far the test pull went: 111 m by a tractor 7 m above the
+    // average (104 m) extends the line as a 109 m one does.
+    Event past_both = made(110.0, 102.8);
+    EXPECT_EQ(past_both.record(111.0).change, SledChange::kLineExtended);
+}
+
+// Within half a step of the line (the rule of thumb's: 2.5 m here, under
+// half the 10 m from the 90 m target to the line) the field's pulls would
+// go either side of it: the line moves. Further short, it stays.
+TEST(Event, AnAverageJustShortOfTheLineExtendsIt) {
+    const auto made = [](double first_m) {
+        Event event = make(6);
+        event.expect(0, first_m);
+        for (int i = 1; i < 6; ++i) {
+            event.expect(i, 100.0);
+        }
+        return event;
+    };
+    // The first 3 m below the others: the average 2.5 m above it.
+    Event inside = made(97.0);
+    EXPECT_EQ(inside.record(95.5).change, SledChange::kLineExtended) << "the average 98 m";
+    Event outside = made(97.0);
+    EXPECT_EQ(outside.record(94.5).change, SledChange::kNone) << "the average 97 m";
+    EXPECT_EQ(outside.full_pull_m(), 100.0);
+    // After a change the step learnt grows (one step heavier took 20 m
+    // here: 12.5 m learnt), the margin does not: an average 5 m short, in
+    // half the learnt step, stays at 100 m.
+    Event changed = make(6);
+    for (int i = 0; i < 6; ++i) {
+        changed.expect(i, 100.0);
+    }
+    ASSERT_EQ(changed.record(115.0).change, SledChange::kHeavier);
+    EXPECT_EQ(changed.record(95.0).change, SledChange::kNone) << "the average 95 m";
+    EXPECT_EQ(changed.full_pull_m(), 100.0);
+    Event changed_again = make(6);
+    for (int i = 0; i < 6; ++i) {
+        changed_again.expect(i, 100.0);
+    }
+    ASSERT_EQ(changed_again.record(115.0).change, SledChange::kHeavier);
+    EXPECT_EQ(changed_again.record(98.0).change, SledChange::kLineExtended);
 }
 
 // An easy test pull makes the sled heavier, enough that a pull like it
@@ -487,8 +527,8 @@ TEST(Event, TheOperatorWeighsATestPullByItsTractor) {
     EXPECT_EQ(strong.record(112.0).change, SledChange::kNone)
         << "the strongest's full pull, the average about 81 m: the sled is right";
     Event far_past = made(strongest_first);
-    EXPECT_EQ(far_past.record(112.0).change, SledChange::kHeavier)
-        << "the strongest only 10 m ahead of the average: it would full-pull too";
+    EXPECT_EQ(far_past.record(112.0).change, SledChange::kLineExtended)
+        << "the strongest only 10 m ahead of the average: it would get past 100 m, not 110 m";
 
     Event trouble = made(order);
     EXPECT_EQ(trouble.record(40.0).change, SledChange::kTroubleSuspected)
