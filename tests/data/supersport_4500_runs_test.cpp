@@ -186,9 +186,12 @@ TEST(SupersportRuns, AWaterCooledIntercoolerPullsFurther) {
             if (level == 0) {
                 air_to_air = tractor;
             } else {
+                // The tank in place of the fixed front weight: the mass,
+                // the balance and the free weights as with the air-to-air.
                 EXPECT_EQ(tractor.chassis.mass_kg, air_to_air.chassis.mass_kg);
-                EXPECT_GT(tractor.chassis.cg_ahead_of_rear_axle_m,
+                EXPECT_EQ(tractor.chassis.cg_ahead_of_rear_axle_m,
                           air_to_air.chassis.cg_ahead_of_rear_axle_m);
+                EXPECT_EQ(tractor.chassis.ballast.mass_kg, air_to_air.chassis.ballast.mass_kg);
             }
             double best_m = 0.0;
             for (int w = 0; w <= kWeightSteps; ++w) {

@@ -60,6 +60,7 @@ protection = "roll_bar"           # no cab: a roll cage (drawn as the roll bar f
 # A water-cooled intercooler's tank (the garage's coolant_c), fixed just
 # behind the front weights, as top pullers carry their ice water.
 coolant_tank_ahead_of_rear_axle_m = 3.4
+front_weight_kg = 60.0          # fixed at the tank's place, in mass_kg and the centre of gravity: the tank takes its place
 
 # Weights the puller moves before a pull: from a weight carrier behind the
 # rear axle to the front bracket, 3.8 m ahead of it (the class allows

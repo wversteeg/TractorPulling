@@ -23,6 +23,7 @@ package "tp::chassis" {
     +ballast : Ballast
     +protection : Protection
     +coolant_tank_ahead_of_rear_axle_m
+    +front_weight_kg : double (fixed at the tank's place)
   }
   enum Protection {
     kCab

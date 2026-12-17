@@ -95,6 +95,23 @@ TEST(ChassisParams, RejectsNonsense) {
         return validate(p);
     };
     EXPECT_EQ(with([](Params& p) { p.mass_kg = 0.0; }), ParamError::kMassNotPositive);
+    EXPECT_EQ(with([](Params& p) { p.front_weight_kg = 60.0; }), ParamError::kFrontWeightOutOfRange)
+        << "no tank place";
+    EXPECT_EQ(with([](Params& p) {
+                  p.coolant_tank_ahead_of_rear_axle_m = 2.2;
+                  p.front_weight_kg = -1.0;
+              }),
+              ParamError::kFrontWeightOutOfRange);
+    EXPECT_EQ(with([](Params& p) {
+                  p.coolant_tank_ahead_of_rear_axle_m = 2.2;
+                  p.front_weight_kg = p.mass_kg;
+              }),
+              ParamError::kFrontWeightOutOfRange);
+    EXPECT_EQ(with([](Params& p) {
+                  p.coolant_tank_ahead_of_rear_axle_m = 2.2;
+                  p.front_weight_kg = 60.0;
+              }),
+              std::nullopt);
     EXPECT_EQ(with([](Params& p) { p.mass_kg = std::nan(""); }), ParamError::kNotFinite);
     EXPECT_EQ(with([](Params& p) {
                   p.wheelie_bar.contact.damping_n_s_per_m = std::numeric_limits<double>::infinity();
@@ -655,6 +672,29 @@ TEST(Chassis, ATankTakesThePlaceOfFreeWeights) {
     const Params bigger = with_tank(p, 150.0, kAt_m);
     EXPECT_DOUBLE_EQ(bigger.ballast.mass_kg, 0.0);
     EXPECT_GT(bigger.cg_ahead_of_rear_axle_m, tank.cg_ahead_of_rear_axle_m);
+}
+
+// A fixed front weight at the tank's place: the tank takes its place
+// first, so nothing moves and the free weights stay; a tank heavier than
+// it takes the rest from the free weights.
+TEST(Chassis, ATankTakesThePlaceOfTheFrontWeightFirst) {
+    Params p = reference_params();
+    p.ballast = {.mass_kg = 100.0,
+                 .rear_ahead_of_rear_axle_m = -0.5,
+                 .front_ahead_of_rear_axle_m = 2.5,
+                 .position = 0.5};
+    constexpr double kAt_m = 2.2;
+    p.coolant_tank_ahead_of_rear_axle_m = kAt_m;
+    p.front_weight_kg = 60.0;
+    const Params tank = with_tank(p, 60.0, kAt_m);
+    EXPECT_EQ(tank.mass_kg, p.mass_kg);
+    EXPECT_EQ(tank.front_weight_kg, 0.0);
+    EXPECT_EQ(tank.ballast.mass_kg, p.ballast.mass_kg);
+    EXPECT_EQ(tank.cg_ahead_of_rear_axle_m, p.cg_ahead_of_rear_axle_m);
+    EXPECT_EQ(tank.pitch_inertia_kg_m2, p.pitch_inertia_kg_m2);
+    const Params bigger = with_tank(p, 80.0, kAt_m);
+    EXPECT_EQ(bigger.front_weight_kg, 0.0);
+    EXPECT_DOUBLE_EQ(bigger.ballast.mass_kg, p.ballast.mass_kg - 20.0);
 }
 
 }  // namespace tp::chassis

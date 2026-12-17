@@ -206,9 +206,10 @@ levels = [
 ]
 
 # The intercooler: as it comes, air to air; then cooled by a 60 l tank of
-# water fixed at the front, in place of 60 kg of the free weights (so it
-# still weighs 4500 kg; listed after the free weight, which it takes from:
-# the loader refuses it before), the water from the tap at 15 °C; then
+# water fixed at the front, in place of the 60 kg fixed front weight
+# (tractors/supersport_4500.toml: so it still weighs 4500 kg and all the
+# free weights stay free; listed after the free weight, which it would take
+# from past the front weight: the loader refuses it before), the water from the tap at 15 °C; then
 # ice in it, the water at 2 °C. The value is the water's temperature at a
 # pull's start [°C]; the air-to-air cooler has none. Cold water makes the
 # charge air colder than the engine's curve assumes (a few % more torque
