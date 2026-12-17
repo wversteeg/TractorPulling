@@ -321,5 +321,39 @@ TEST(EventLoader, ReadsTheFieldsTurbos) {
     EXPECT_EQ(club.value().variation.boost_pressure_pa.high, 0.0);
 }
 
+// A field in tiers ([[event.field.torque_tiers]], or inline): each tier's
+// count and torque range, the front runners first; none without them, and
+// the guests never in them.
+TEST(EventLoader, ReadsTheFieldsTiers) {
+    const auto club = load_event(kEvent);
+    ASSERT_TRUE(club.ok()) << club.error().message;
+    EXPECT_EQ(club.value().variation.torque_tier_count, 0U);
+    constexpr std::string_view kAnchor = "pull_to_pull_grip_share = 0.01";
+    const auto tiered = parse_event(with(kAnchor,
+                                         "torque_tiers = [{count = 4, torque_scale = [0.98, 1.0]}, "
+                                         "{count = 3, torque_scale = [0.95, 0.97]}]\n"
+                                         "pull_to_pull_grip_share = 0.01"),
+                                    "event.toml", kEvent.parent_path());
+    ASSERT_TRUE(tiered.ok()) << tiered.error().message;
+    const field::Variation& v = tiered.value().variation;
+    ASSERT_EQ(v.torque_tier_count, 2U);
+    EXPECT_EQ(v.torque_tiers[0].count, 4);
+    EXPECT_EQ(v.torque_tiers[0].torque_scale.low, 0.98);
+    EXPECT_EQ(v.torque_tiers[1].count, 3);
+    EXPECT_EQ(v.torque_tiers[1].torque_scale.high, 0.97);
+    EXPECT_EQ(tiered.value().game.guest_variation.torque_tier_count, 0U);
+    EXPECT_NE(error_of(with(kAnchor,
+                            "torque_tiers = [{count = 0, torque_scale = [0.98, 1.0]}]\n"
+                            "pull_to_pull_grip_share = 0.01"))
+                  .find("event.field.torque_tiers"),
+              std::string::npos);
+    EXPECT_NE(error_of(with(kAnchor,
+                            "torque_tiers = [{count = 12, torque_scale = [0.98, 1.0]}]\n"
+                            "pull_to_pull_grip_share = 0.01"))
+                  .find("event.field.torque_tiers"),
+              std::string::npos)
+        << "the game's 11 rivals";
+}
+
 }  // namespace
 }  // namespace tp::data

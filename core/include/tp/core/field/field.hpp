@@ -42,6 +42,17 @@ struct GradeRange {
     int highest = -1;
 };
 
+/// A group of a field's pullers whose torque scale is drawn from a range of
+/// its own (Variation::torque_tiers): the front runners, a subtop behind
+/// them, the rest of the field below.
+struct TorqueTier {
+    int count = 0;
+    Range torque_scale;
+};
+
+/// The most tiers a field is set in.
+inline constexpr std::size_t kMaxTorqueTiers = 4;
+
 /// How much the pullers in a class differ from the reference tractor and
 /// driver. Each puller draws every value uniformly from its range.
 struct Variation {
@@ -95,6 +106,15 @@ struct Variation {
     /// spin_fuel): a farm tire smears spun, so its drivers back right off
     /// the fuel; the reference driver's when not set.
     std::optional<double> alternate_spin_fuel;
+    /// A field in tiers, as a class's top level is: a few front runners, a
+    /// subtop behind them, the rest further back. The field's last
+    /// torque_tiers[0].count pullers draw their torque scale from the first
+    /// tier's range, the ones before them from the next tier's, and so on;
+    /// every other puller from torque_scale. The last pullers, as puller 0
+    /// is the player's place in a season (LiveSeason::kPlayer). The same
+    /// draw either way, so a field without tiers (count 0) draws as before.
+    std::array<TorqueTier, kMaxTorqueTiers> torque_tiers{};
+    std::size_t torque_tier_count = 0;
 };
 
 /// How one pull differs from the next for the same puller: the spot on the
@@ -134,6 +154,10 @@ enum class ParamError : std::uint8_t {
     /// fuel within [0, 1]; or a tractor, governor or turbo the field's
     /// ranges and the class rules do not take, as the reference.
     kAlternate,
+    /// The torque tiers (Variation::torque_tiers): more than
+    /// kMaxTorqueTiers, a tier without a puller or with a torque range out
+    /// of order, or more pullers in them than the field has.
+    kTorqueTiers,
 };
 
 /// The first `count` pullers are the field; the rest are unused copies of
