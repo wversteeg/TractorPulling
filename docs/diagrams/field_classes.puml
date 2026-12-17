@@ -108,9 +108,9 @@ package "tp::field" {
   }
   class Tier <<struct>> {
     +count : int
-    +torque_scale : Range ({0, 0} the field's)
-    +tire_grades : GradeRange ({-1, -1} the field's)
-    +track_reading : Range ({0, 0} the field's)
+    +torque_scale : optional<Range> (unset the field's)
+    +tire_grades : optional<GradeRange> (unset the field's)
+    +track_reading : optional<Range> (unset the field's)
   }
   class Field <<struct>> {
     +pullers : array<Puller, 32>

@@ -46,14 +46,14 @@ struct GradeRange {
 /// tiers): the front runners, a subtop behind them, the rest of the field
 /// below. Where power is more than grip, the tires and how well a team
 /// reads the track part the field more than the torque does. Each range
-/// left unset ({0, 0}; grades {-1, -1}) is the field's.
+/// left unset is the field's; one set is checked as the field's own.
 struct Tier {
     int count = 0;
-    Range torque_scale;
+    std::optional<Range> torque_scale;
     /// The rear tires' grades, of whichever tractor the puller starts from
     /// (the reference's or the alternate's).
-    GradeRange tire_grades;
-    Range track_reading;
+    std::optional<GradeRange> tire_grades;
+    std::optional<Range> track_reading;
 };
 
 /// The most tiers a field is set in.

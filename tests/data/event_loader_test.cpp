@@ -339,13 +339,13 @@ TEST(EventLoader, ReadsTheFieldsTiers) {
     const field::Variation& v = tiered.value().variation;
     ASSERT_EQ(v.tier_count, 2U);
     EXPECT_EQ(v.tiers[0].count, 4);
-    EXPECT_EQ(v.tiers[0].torque_scale.low, 0.98);
-    EXPECT_EQ(v.tiers[0].tire_grades.lowest, 3) << "grade 4, from 1";
-    EXPECT_EQ(v.tiers[0].track_reading.low, 0.9);
+    EXPECT_EQ(v.tiers[0].torque_scale.value_or(field::Range{}).low, 0.98);
+    EXPECT_EQ(v.tiers[0].tire_grades.value_or(field::GradeRange{}).lowest, 3) << "grade 4, from 1";
+    EXPECT_EQ(v.tiers[0].track_reading.value_or(field::Range{}).low, 0.9);
     EXPECT_EQ(v.tiers[1].count, 3);
-    EXPECT_EQ(v.tiers[1].torque_scale.high, 0.97);
-    EXPECT_EQ(v.tiers[1].tire_grades.lowest, -1) << "the field's";
-    EXPECT_EQ(v.tiers[1].track_reading.high, 0.0) << "the field's";
+    EXPECT_EQ(v.tiers[1].torque_scale.value_or(field::Range{}).high, 0.97);
+    EXPECT_FALSE(v.tiers[1].tire_grades.has_value()) << "the field's";
+    EXPECT_FALSE(v.tiers[1].track_reading.has_value()) << "the field's";
     EXPECT_EQ(tiered.value().game.guest_variation.tier_count, 0U);
     EXPECT_NE(error_of(with(kAnchor,
                             "tiers = [{count = 0, torque_scale = [0.98, 1.0]}]\n"

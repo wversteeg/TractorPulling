@@ -301,15 +301,15 @@ namespace {
 Variation with_tier(const Variation& variation, const Tier& tier) noexcept {
     Variation out = variation;
     out.tier_count = 0;
-    if (tier.torque_scale.high > 0.0) {
-        out.torque_scale = tier.torque_scale;
+    if (tier.torque_scale) {
+        out.torque_scale = *tier.torque_scale;
     }
-    if (tier.tire_grades.lowest >= 0) {
-        out.tire_grades = tier.tire_grades;
-        out.alternate_tire_grades = tier.tire_grades;
+    if (tier.tire_grades) {
+        out.tire_grades = *tier.tire_grades;
+        out.alternate_tire_grades = *tier.tire_grades;
     }
-    if (tier.track_reading.high > 0.0) {
-        out.track_reading = tier.track_reading;
+    if (tier.track_reading) {
+        out.track_reading = *tier.track_reading;
     }
     return out;
 }

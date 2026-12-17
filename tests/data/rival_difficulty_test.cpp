@@ -18,6 +18,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <tuple>
 
@@ -490,6 +491,67 @@ TEST(RivalDifficulty, ANewTractorGetsTheSledGoingOnEveryTrack) {
             EXPECT_GT(trial->distance_m, kWellGoing_m) << file << ", " << round.name;
         }
     }
+}
+
+// A field in tiers (the Pro Stock top) finishes in about the tiers'
+// order: over a season's events on a few seeds, the four front runners
+// (the field's last pullers) place higher on average than the three in the
+// subtop, and those higher than the rest. The guests and the player's
+// place (puller 0, pulled here as a scripted rival) are left out.
+TEST(RivalDifficulty, TheProStockTopFinishesInItsTiersOrder) {
+    const data::SeasonDefinition d = season_named("pro_stock_top.toml");
+    const data::EventDefinition& e = d.event;
+    ASSERT_EQ(e.variation.tier_count, 2U);
+    const int front = e.variation.tiers[0].count;
+    const int subtop = e.variation.tiers[1].count;
+    const int pullers = e.pullers;
+    const Guests guests = e.game.season_guests();
+    // Summed places and how many, per tier: the front runners, the subtop, the rest.
+    std::array<double, 3> sum{};
+    std::array<int, 3> n{};
+    for (const std::uint64_t seed : kSeeds) {
+        const auto field = generate(e.reference, e.variation, e.class_rules, pullers, seed);
+        const auto pool = guest_pool(e.reference, guests, e.class_rules, seed);
+        if (!field || !pool) {
+            ADD_FAILURE() << "the field was refused";
+            return;
+        }
+        for (std::size_t r = 0; r < d.rounds.size(); ++r) {
+            const int number = static_cast<int>(r);
+            const std::uint64_t event_seed = field::event_seed(seed, number);
+            const std::array<int, kMaxGuests> chosen = guests_at(seed, number, guests);
+            const Field today =
+                with_guests(*field, *pool,
+                            std::span{chosen.data(), static_cast<std::size_t>(guests.per_event)});
+            const auto order = event::running_order(today.count, event_seed, guests.per_event);
+            std::optional<PlayedEvent> played = play_event(
+                e.rules, data::venue(e.sled, d.rounds[r].track), today, e.variation, e.pull_to_pull,
+                std::span{order.data(), static_cast<std::size_t>(today.count)}, event_seed + 1,
+                guests.per_event);
+            if (!played) {
+                ADD_FAILURE() << "the event was refused";
+                return;
+            }
+            for (const event::Standing& st : played->event.standings()) {
+                if (st.puller == 0 || st.puller >= pullers) {
+                    continue;
+                }
+                std::size_t tier = 2;
+                if (st.puller >= pullers - front) {
+                    tier = 0;
+                } else if (st.puller >= pullers - front - subtop) {
+                    tier = 1;
+                }
+                sum.at(tier) += static_cast<double>(st.place);
+                ++n.at(tier);
+            }
+        }
+    }
+    const double front_place = sum[0] / static_cast<double>(n[0]);
+    const double subtop_place = sum[1] / static_cast<double>(n[1]);
+    const double rest_place = sum[2] / static_cast<double>(n[2]);
+    EXPECT_LT(front_place, subtop_place);
+    EXPECT_LT(subtop_place, rest_place);
 }
 
 }  // namespace

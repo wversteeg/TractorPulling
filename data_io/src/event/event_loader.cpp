@@ -246,10 +246,6 @@ void read_field_options(detail::Reader& reader, field::Variation& variation) {
     }
 }
 
-// The field's tiers ([[event.field.tiers]]: a count each, and any of
-// torque_scale, tire_grades and track_reading; the front runners first);
-// none without them. More than the field takes are left for
-// field::validate to refuse.
 // The pullers in the field's tiers, all counted: the field's last, never
 // the player's place.
 int pullers_in_tiers(const field::Variation& variation) {
@@ -260,6 +256,10 @@ int pullers_in_tiers(const field::Variation& variation) {
     return in_tiers;
 }
 
+// The field's tiers ([[event.field.tiers]]: a count each, and any of
+// torque_scale, tire_grades and track_reading; the front runners first);
+// none without them. More than the field takes are left for
+// field::validate to refuse.
 void read_tiers(detail::Reader& reader, field::Variation& variation) {
     for (std::size_t t = 0;; ++t) {
         const std::string tier = "event.field.tiers[" + std::to_string(t) + "]";

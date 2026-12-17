@@ -215,7 +215,8 @@ grip on most tracks, a Sport 4.5 t does not (`TrackSetup.*`):
   the tires dig in and bite, and the sled ploughs. The weights go forward,
   and soft tires pay.
 - **The loose sandy clay**: the grip runs out first, so the weights stay
-  a quarter forward, the most load on the rear tires the front allows.
+  a quarter forward, the most load on the rear tires the front allows;
+  the Pro Stock, whose front lifts more, three quarters forward.
 - **The watered start**: wet only at the start, grippy after it: the
   weights about halfway, enough on the rear tires to get the sled going,
   not so much that the grippy rest lifts the nose.
