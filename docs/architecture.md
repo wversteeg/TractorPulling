@@ -202,7 +202,7 @@ look at the whole simulation inside it through `session::Inspector`
 
 One class at an event, pull by pull: a seeded running order, the test pull
 and the sled operator's changes, test pullers keeping or re-pulling, the
-full-pull line (100 or 110 m), qualifying for the pull-off and the
+full-pull line (100 m, or further out: 110, 115 or 120 m), qualifying for the pull-off and the
 pull-offs. Plain rules logic: the caller runs each pull and records where
 the sled stopped.
 

@@ -9,7 +9,8 @@
 # sizes: again only when the track's length or lane width changes (another
 # event's track). The banner and scoreboard are built over the class's own
 # full-pull line ("banner_line_m", 100 m), and stay there when the line in
-# force moves (to 110 m after a test pull past 100 m, 120 m in a pull-off):
+# force moves (out to 110, 115 or 120 m after a test pull, to the pull-off
+# line in a pull-off):
 # the chalk line on the track shows that one. Only the scoreboard changes
 # during a pull.
 #

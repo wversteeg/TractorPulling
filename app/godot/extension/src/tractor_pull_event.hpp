@@ -128,8 +128,8 @@ public:
     /// {name, index, count, pullers, full_pull_m, standard_full_pull_m,
     /// pull_off_places, turn, pull_kind, pull_off_round, track} of the event being
     /// pulled:
-    /// `full_pull_m` is the line in force (110 m after a test pull past
-    /// 100 m, the pull-off line in a pull-off), `standard_full_pull_m` the
+    /// `full_pull_m` is the line in force (110, 115 or 120 m after a test
+    /// pull that moved it, the pull-off line in a pull-off), `standard_full_pull_m` the
     /// class's own, where the banner stands; `turn` is "rivals",
     /// "player_pull", "player_decision", "finished" or "failed";
     /// `pull_kind` ("test", "competition", "repull", "pull_off") and
@@ -147,7 +147,7 @@ public:
     /// {puller, name, kind, pull_off_round, reached_m, disqualified,
     /// full_pull, gear, change, steps, full_pull_m} for a pull (`full_pull`
     /// judged against the line in force before the pull, `full_pull_m` the
-    /// line after it: a test pull past 100 m that moves it to 110 m is a full
+    /// line after it: a test pull past 100 m that moves it out is a full
     /// pull; `change` the sled operator's: "none", "line_extended",
     /// "lighter", "heavier"; `steps` how many), or {deciding, name, keep}
     /// for a test puller's keep-or-re-pull. A pull also has the puller's

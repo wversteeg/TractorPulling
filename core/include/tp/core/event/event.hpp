@@ -16,20 +16,29 @@ inline constexpr int kMaxPullOffRounds = 5;
 /// pulls again, if they choose to (Event::defer).
 inline constexpr int kDeferPlaces = 6;
 
+/// Most lines past the full-pull line a class's rules may list.
+inline constexpr int kMaxExtendedLines = 4;
+
 /// A pulling class's competition rules (after the NTTO's) and the sled
 /// operator's rule of thumb. Distances are where the sled stops, measured
 /// from the start line [m].
 struct Rules {
     /// The full-pull line.
     double full_pull_m = 0.0;
-    /// The line moves here when the field's average, as the operator reads
-    /// a test pull, would get near or past the full-pull line but not past
-    /// this one; the sled then stays as it is.
-    double extended_full_pull_m = 0.0;
+    /// The lines past the full-pull line the operator may move it to,
+    /// nearest first (the first `extended_line_count`; 0 to
+    /// kMaxExtendedLines). They pick the line, these or the full-pull line,
+    /// that the field's average would stop as far short of as the target is
+    /// of the full-pull line, so that the best few reach it; the sled then
+    /// stays as it is.
+    std::array<double, kMaxExtendedLines> extended_lines_m{};
+    int extended_line_count = 0;
     /// A pull past the line stops here at the latest.
     double max_distance_m = 0.0;
     /// The full-pull line in a pull-off: a pull-off reaching it is a full
-    /// pull, and those who make one pull off again.
+    /// pull, and those who make one pull off again. Never short of the main
+    /// round's line: after a main round on a line further out, the pull-off
+    /// is on that.
     double pull_off_full_pull_m = 0.0;
     /// Places in the pull-off: every full pull, filled up with the best
     /// runs from `qualifying_below_line_m` short of the line in force on
@@ -45,10 +54,12 @@ struct Rules {
     /// sled for the class as a whole, not for its strongest. They judge a
     /// test pull by what the average would reach on the sled (the test pull
     /// plus how much further the average is expected to get than its
-    /// puller, Event::expect): lighter when that is short of this, heavier
-    /// until it is after a full pull (unless by one of the strongest, or
-    /// the extended line serves) or where the average would get past the
-    /// extended line.
+    /// puller, Event::expect): lighter when that is short of this; past it,
+    /// the line moves out (extended_lines_m), and the sled goes heavier
+    /// only where the average would get too far even for the furthest line
+    /// (past where it should stop for it by half the gap from this to the
+    /// full-pull line). A full pull with the average on a line's mark is
+    /// the best few pulling it the whole way, as meant: the sled stays.
     double sled_target_m = 0.0;
     /// The operator's rule of thumb at the start of the day: what one sled
     /// step is worth [m]. They learn better from each change they make.
@@ -56,11 +67,6 @@ struct Rules {
     /// Most steps the operator changes the sled by at once, after a test
     /// pull or for a pull-off.
     int max_steps_per_change = 0;
-    /// A full pull by a puller this strong (a share of the field, 0 the
-    /// weakest, 1 the strongest) leaves the sled as it is: the strongest
-    /// are meant to pull it the whole way. None: every full pull test
-    /// makes the sled heavier.
-    std::optional<double> strong_full_pull_from;
     /// A test pull short of this share of what its puller was expected to
     /// reach says the tractor had trouble, not that the sled is too heavy:
     /// the sled stays, and the next puller tests it. None: off.
@@ -103,9 +109,9 @@ struct Pull {
 /// What the sled operator made of a test pull.
 enum class SledChange : std::uint8_t {
     kNone,
-    /// The field's average, as the test pull says, would get near or past
-    /// the full-pull line but not past the extended one: the line moves,
-    /// the sled stays.
+    /// The field's average, as the test pull says, would get far enough
+    /// past the target for a line further out (Rules::extended_lines_m):
+    /// the line moves there, the sled stays.
     kLineExtended,
     kLighter,
     kHeavier,
@@ -206,7 +212,7 @@ public:
     /// pull-off line.
     [[nodiscard]] const sled::Params& sled() const noexcept { return sled_; }
     [[nodiscard]] double full_pull_m() const noexcept {
-        return pull_off_round_ > 0 ? rules_.pull_off_full_pull_m : line_m_;
+        return pull_off_round_ > 0 ? pull_off_line_m() : line_m_;
     }
     /// The main round's full-pull line, as the test pulls left it.
     [[nodiscard]] double main_line_m() const noexcept { return line_m_; }
@@ -323,6 +329,16 @@ private:
     /// What the last change did, seen in this test pull.
     void learn(double reached_m) noexcept;
     [[nodiscard]] int steps_for(double distance_m) const noexcept;
+    /// The line the operator moves the full-pull line to for a field whose
+    /// average would reach `average_m`: the full-pull line or one of the
+    /// extended lines; nothing if even the furthest is too near.
+    [[nodiscard]] std::optional<double> line_for(double average_m) const noexcept;
+    /// The furthest line the full-pull line may move to.
+    [[nodiscard]] double furthest_line_m() const noexcept;
+    /// The pull-off's full-pull line: never short of the main round's.
+    [[nodiscard]] double pull_off_line_m() const noexcept {
+        return line_m_ > rules_.pull_off_full_pull_m ? line_m_ : rules_.pull_off_full_pull_m;
+    }
     /// After a pull or a decision: a decision now due, or the next round.
     void advance() noexcept;
     void start_pull_off() noexcept;
@@ -339,9 +355,6 @@ private:
     [[nodiscard]] double official(double reached_m) const noexcept;
     /// A pull-off's distance, capped at the pull-off line.
     [[nodiscard]] double official_pull_off(double reached_m) const noexcept;
-    /// Where `puller` stands in the field by expected distance: 0 the
-    /// weakest, 1 the strongest, 0.5 when unknown.
-    [[nodiscard]] double strength(int puller) const noexcept;
     /// How much further the field's average (of the pullers expected) is
     /// expected to pull than `puller` [m], negative for a puller above it;
     /// 0 when unknown.

@@ -20,7 +20,8 @@ namespace {
 
 // The NTTO's rules for a standard class, and a 5 m rule of thumb.
 constexpr Rules kRules{.full_pull_m = 100.0,
-                       .extended_full_pull_m = 110.0,
+                       .extended_lines_m = {110.0},
+                       .extended_line_count = 1,
                        .max_distance_m = 130.0,
                        .pull_off_full_pull_m = 120.0,
                        .pull_off_places = 4,
@@ -30,7 +31,6 @@ constexpr Rules kRules{.full_pull_m = 100.0,
                        .sled_target_m = 90.0,
                        .step_m = 5.0,
                        .max_steps_per_change = 4,
-                       .strong_full_pull_from = std::nullopt,
                        .trouble_share = std::nullopt};
 
 std::vector<int> in_order(int count) {
@@ -90,12 +90,26 @@ TEST(EventRules, RejectsNonsense) {
     };
     EXPECT_EQ(with([](Rules& r) { r.step_m = std::numeric_limits<double>::quiet_NaN(); }),
               ParamError::kNotFinite);
-    EXPECT_EQ(with([](Rules& r) { r.extended_full_pull_m = 95.0; }),
+    EXPECT_EQ(with([](Rules& r) { r.extended_lines_m[0] = 95.0; }),
+              ParamError::kDistancesOutOfOrder);
+    EXPECT_EQ(with([](Rules& r) {
+                  r.extended_lines_m = {110.0, 110.0};
+                  r.extended_line_count = 2;
+              }),
+              ParamError::kDistancesOutOfOrder)
+        << "each line further than the one before";
+    EXPECT_EQ(with([](Rules& r) {
+                  r.extended_lines_m = {110.0, 135.0};
+                  r.extended_line_count = 2;
+              }),
+              ParamError::kDistancesOutOfOrder)
+        << "no line past the maximum distance";
+    EXPECT_EQ(with([](Rules& r) { r.extended_line_count = kMaxExtendedLines + 1; }),
               ParamError::kDistancesOutOfOrder);
     EXPECT_EQ(with([](Rules& r) { r.max_distance_m = 105.0; }), ParamError::kDistancesOutOfOrder);
     EXPECT_EQ(with([](Rules& r) { r.qualifying_below_line_m = 120.0; }),
               ParamError::kDistancesOutOfOrder);
-    EXPECT_EQ(with([](Rules& r) { r.pull_off_full_pull_m = 105.0; }),
+    EXPECT_EQ(with([](Rules& r) { r.pull_off_full_pull_m = 95.0; }),
               ParamError::kDistancesOutOfOrder);
     EXPECT_EQ(with([](Rules& r) { r.pull_off_full_pull_m = 140.0; }),
               ParamError::kDistancesOutOfOrder);
@@ -103,8 +117,6 @@ TEST(EventRules, RejectsNonsense) {
     EXPECT_EQ(with([](Rules& r) { r.repull_after_pulls = 2; }), ParamError::kTurnsOutOfOrder);
     EXPECT_EQ(with([](Rules& r) { r.step_m = 0.0; }), ParamError::kStepNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.max_steps_per_change = 0; }), ParamError::kMaxStepsNotPositive);
-    EXPECT_EQ(with([](Rules& r) { r.strong_full_pull_from = 1.2; }),
-              ParamError::kOperatorJudgementOutOfRange);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = 1.0; }),
               ParamError::kOperatorJudgementOutOfRange);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = std::nan(""); }),
@@ -305,91 +317,127 @@ TEST(Event, ChangesAreCapped) {
     EXPECT_EQ(outcome.steps, kRules.max_steps_per_change);
 }
 
-// A test pull between 100 and 110 m moves the line to 110 m; the sled stays.
+// 104 m by an average tractor, the 90 m target 10 m short of 100 m: the
+// line to 110 m, the class's only further line; the sled stays.
 TEST(Event, TestPullJustPastTheLineExtendsIt) {
     Event event = make(6);
     const sled::Params before = event.sled();
-    const Outcome outcome = event.record(108.0);
+    const Outcome outcome = event.record(104.0);
     EXPECT_EQ(outcome.change, SledChange::kLineExtended);
     EXPECT_EQ(event.full_pull_m(), 110.0);
     EXPECT_EQ(event.sled().knives.count, before.knives.count);
     EXPECT_EQ(next_of(event).kind, PullKind::kCompetition) << "no change, no new test";
 }
 
-// The line follows the field, not the test pull alone: the extended line
-// where the field's average would get past 100 m but not 110 m, however
-// far the test pull itself went short of 110 m.
-TEST(Event, TheLineIsExtendedForTheFieldsAverage) {
-    const auto made = [](double first_m, double others_m) {
-        Event event = make(6);
-        event.expect(0, first_m);
-        for (int i = 1; i < 6; ++i) {
-            event.expect(i, others_m);
-        }
-        return event;
-    };
-    // 99.7 m by a tractor 5 m below the field's average: the average gets
-    // about 104 m, past the line.
-    Event just_short = made(100.0, 106.0);
-    EXPECT_EQ(just_short.record(99.7).change, SledChange::kLineExtended);
-    EXPECT_EQ(just_short.full_pull_m(), 110.0);
-    EXPECT_EQ(next_of(just_short).kind, PullKind::kCompetition) << "no change, no new test";
-    // 90 m, the average 95 m: the sled and the line are right.
-    Event short_of_it = made(90.0, 96.0);
-    EXPECT_EQ(short_of_it.record(90.0).change, SledChange::kNone);
-    EXPECT_EQ(short_of_it.full_pull_m(), 100.0);
-    // 101 m by a top tractor, the average about 95 m: a full pull at 100 m
-    // for the best, as meant.
-    Event top = made(107.0, 100.0);
-    EXPECT_EQ(top.record(101.0).change, SledChange::kNone);
-    EXPECT_EQ(top.full_pull_m(), 100.0);
-    // Short of the line, but the average gets past 110 m: heavier, and the
-    // test puller pulls again on it.
-    Event far_too_light = made(80.0, 110.0);
-    const Outcome heavier = far_too_light.record(95.0);
-    EXPECT_EQ(heavier.change, SledChange::kHeavier);
-    EXPECT_EQ(far_too_light.full_pull_m(), 100.0);
-    EXPECT_EQ(next_of(far_too_light).kind, PullKind::kTest);
-    // However far the test pull went: 111 m by a tractor 7 m above the
-    // average (104 m) extends the line as a 109 m one does.
-    Event past_both = made(110.0, 102.8);
-    EXPECT_EQ(past_both.record(111.0).change, SledChange::kLineExtended);
+// A class with the lines 110, 115 and 120 m past its 100 m line, and its
+// field's average meant to stop 7 m short of the line (93 m on 100 m).
+Rules with_three_lines() {
+    Rules rules = kRules;
+    rules.sled_target_m = 93.0;
+    rules.extended_lines_m = {110.0, 115.0, 120.0};
+    rules.extended_line_count = 3;
+    return rules;
 }
 
-// Within half a step of the line (the rule of thumb's: 2.5 m here, under
-// half the 10 m from the 90 m target to the line) the field's pulls would
-// go either side of it: the line moves. Further short, it stays.
-TEST(Event, AnAverageJustShortOfTheLineExtendsIt) {
-    const auto made = [](double first_m) {
-        Event event = make(6);
-        event.expect(0, first_m);
-        for (int i = 1; i < 6; ++i) {
-            event.expect(i, 100.0);
-        }
-        return event;
+// Six pullers, the first expected `first_m`, the others `others_m`.
+Event six_expected(const Rules& rules, double first_m, double others_m) {
+    const std::vector<int> order = in_order(6);
+    std::optional<Event> event = Event::create(rules, sled::testing::reference_params(), order);
+    if (!event) {
+        std::abort();
+    }
+    event->expect(0, first_m);
+    for (int i = 1; i < 6; ++i) {
+        event->expect(i, others_m);
+    }
+    return *event;
+}
+
+// The line follows the field, not the test pull alone: it goes where the
+// field's average would stop as far short of it as the target is of
+// 100 m, so that the best few reach it, however far the test pull went.
+TEST(Event, TheLineGoesWhereTheBestFewReachIt) {
+    const Rules rules = with_three_lines();
+    const auto line_after = [&](double first_m, double others_m, double reached_m) {
+        Event event = six_expected(rules, first_m, others_m);
+        const Outcome outcome = event.record(reached_m);
+        EXPECT_NE(outcome.change, SledChange::kHeavier) << reached_m;
+        return event.full_pull_m();
     };
-    // The first 3 m below the others: the average 2.5 m above it.
-    Event inside = made(97.0);
-    EXPECT_EQ(inside.record(95.5).change, SledChange::kLineExtended) << "the average 98 m";
-    Event outside = made(97.0);
-    EXPECT_EQ(outside.record(94.5).change, SledChange::kNone) << "the average 97 m";
-    EXPECT_EQ(outside.full_pull_m(), 100.0);
-    // After a change the step learnt grows (one step heavier took 20 m
-    // here: 12.5 m learnt), the margin does not: an average 5 m short, in
-    // half the learnt step, stays at 100 m.
-    Event changed = make(6);
-    for (int i = 0; i < 6; ++i) {
-        changed.expect(i, 100.0);
+    // The first 5 m below the field's average (105 m expected): 99.7 m
+    // says the average gets about 104.7 m.
+    EXPECT_EQ(line_after(100.0, 106.0, 99.7), 110.0);
+    // The average 95 m: the line stays; so it does for a top tractor's
+    // 101 m with the average about 95 m.
+    EXPECT_EQ(line_after(90.0, 96.0, 90.0), 100.0);
+    EXPECT_EQ(line_after(107.0, 100.0, 101.0), 100.0);
+    // The average 108 m: 115 m; 112 m: 120 m.
+    EXPECT_EQ(line_after(100.0, 106.0, 103.0), 115.0);
+    EXPECT_EQ(line_after(100.0, 106.0, 107.0), 120.0);
+    // Halfway between 100 and 110 m less the 7 m: 98 m. Either side of it.
+    EXPECT_EQ(line_after(97.0, 100.0, 96.0), 110.0) << "the average 98.5 m";
+    EXPECT_EQ(line_after(97.0, 100.0, 95.0), 100.0) << "the average 97.5 m";
+    // A test pull past 110 m with the average at 104 m: 110 m all the same.
+    EXPECT_EQ(line_after(110.0, 102.8, 111.0), 110.0);
+}
+
+// A moved line leaves the sled; no new test pull.
+TEST(Event, AMovedLineLeavesTheSled) {
+    Event event = six_expected(with_three_lines(), 100.0, 106.0);
+    const sled::Params before = event.sled();
+    EXPECT_EQ(event.record(103.0).change, SledChange::kLineExtended);
+    EXPECT_EQ(event.sled().knives.count, before.knives.count);
+    EXPECT_EQ(next_of(event).kind, PullKind::kCompetition);
+}
+
+// Where the average would get near the furthest line, far more than the
+// best few would full-pull every line: heavier, by the steps from the average to 7 m short of the
+// furthest line, and the test puller pulls again on it.
+TEST(Event, PastTheFurthestLineTheSledGoesHeavier) {
+    Event event = six_expected(with_three_lines(), 80.0, 110.0);
+    const Outcome heavier = event.record(95.0);  // the average 120 m
+    EXPECT_EQ(heavier.change, SledChange::kHeavier);
+    EXPECT_EQ(heavier.steps, 2) << "7 m over 113 m, a step 5 m";
+    EXPECT_EQ(event.full_pull_m(), 100.0);
+    EXPECT_EQ(next_of(event).kind, PullKind::kTest);
+    // From half the 7 m gap past 113 m, far more than the best few would
+    // full-pull 120 m: 116 m keeps it, 117 m one step heavier.
+    Event near = six_expected(with_three_lines(), 106.0, 106.0);
+    EXPECT_EQ(near.record(116.0).change, SledChange::kLineExtended);
+    EXPECT_EQ(near.full_pull_m(), 120.0);
+    Event too_near = six_expected(with_three_lines(), 106.0, 106.0);
+    const Outcome one = too_near.record(117.0);
+    EXPECT_EQ(one.change, SledChange::kHeavier);
+    EXPECT_EQ(one.steps, 1);
+    // A class with 110 m only: 106 m is past 105 m, half its 10 m gap past
+    // 100 m.
+    Event only_110 = make(6);
+    EXPECT_EQ(only_110.record(106.0).change, SledChange::kHeavier);
+}
+
+// The pull-off is never on a line short of the main round's: after a main
+// round on 120 m, the pull-off's line is 120 m though the rules say 115 m.
+TEST(Event, ThePullOffIsOnTheMainRoundsLineIfFurther) {
+    Rules rules = with_three_lines();
+    rules.pull_off_full_pull_m = 115.0;
+    Event event = six_expected(rules, 106.0, 106.0);
+    ASSERT_EQ(event.record(112.0).change, SledChange::kLineExtended);
+    ASSERT_EQ(event.full_pull_m(), 120.0);
+    bool pulled_off = false;
+    (void)run(event, [&](const Pull& p) {
+        if (p.kind == PullKind::kPullOff) {
+            pulled_off = true;
+            EXPECT_EQ(event.full_pull_m(), 120.0);
+            return 118.0;
+        }
+        return p.puller < 2 ? 120.0 : 105.0;
+    });
+    EXPECT_TRUE(pulled_off);
+    for (const Standing& s : event.standings()) {
+        if (s.pull_off_rounds > 0) {
+            EXPECT_EQ(s.pull_off_distance_m(), 118.0) << "118 m short of 120 m: no full pull";
+        }
     }
-    ASSERT_EQ(changed.record(115.0).change, SledChange::kHeavier);
-    EXPECT_EQ(changed.record(95.0).change, SledChange::kNone) << "the average 95 m";
-    EXPECT_EQ(changed.full_pull_m(), 100.0);
-    Event changed_again = make(6);
-    for (int i = 0; i < 6; ++i) {
-        changed_again.expect(i, 100.0);
-    }
-    ASSERT_EQ(changed_again.record(115.0).change, SledChange::kHeavier);
-    EXPECT_EQ(changed_again.record(98.0).change, SledChange::kLineExtended);
 }
 
 // An easy test pull makes the sled heavier, enough that a pull like it
@@ -492,12 +540,12 @@ TEST(Event, TwoTroublesInARowAreTheSled) {
 }
 
 // The operator weighs a test pull by who pulled it: a weak tractor's short
-// pull leaves the sled when the field's average would still reach the target; a
-// full pull by one of the strongest leaves the sled; far short of what a
-// tractor should do is trouble with the tractor, and the next one tests.
+// pull leaves the sled when the field's average would still reach the
+// target; a full pull by the strongest with the average well short of the
+// line leaves the sled; far short of what a tractor should do is trouble
+// with the tractor, and the next one tests.
 TEST(Event, TheOperatorWeighsATestPullByItsTractor) {
     Rules rules = kRules;
-    rules.strong_full_pull_from = 0.8;
     rules.trouble_share = 0.6;
     const std::vector<int> order = in_order(6);
     // Puller 0 the weakest, 5 the strongest: 20 m apart.
@@ -572,9 +620,10 @@ TEST(Event, OneFarStrongerTractorDoesNotSetTheSled) {
     EXPECT_EQ(lighter.steps, kRules.max_steps_per_change);
 }
 
-// A full pull makes the sled heavier until the field's average would stop
-// at the target: by the steps the average is over it, and one at least,
-// as a full pull's distance only says the sled went that far.
+// A full pull makes the sled heavier where the field's average would get
+// past every line: by the steps the average is over where it should stop,
+// and one at least. A full pull by the strongest with the average on the
+// target leaves it.
 TEST(Event, AFullPullMakesItHeavierForTheAverage) {
     const std::vector<int> order = in_order(10);
     const auto made = [&](int first) {
@@ -593,18 +642,20 @@ TEST(Event, AFullPullMakesItHeavierForTheAverage) {
         out.expect(9, 90.0);
         return out;
     };
-    // The weakest (60 m) pulls 112 m: the average would get 122.2 m, 32.2 m
-    // over the 90 m target: more steps than one change takes.
+    // The weakest (60 m) pulls 112 m: the average would get 122.2 m, past
+    // the furthest line (110 m) and 22.2 m over 100 m, the 90 m target as
+    // far short of it as the target is of 100 m: more steps than one change
+    // takes.
     Event weak = made(0);
     const Outcome far = weak.record(112.0);
     EXPECT_EQ(far.change, SledChange::kHeavier);
     EXPECT_EQ(far.steps, kRules.max_steps_per_change);
-    // The strongest (90 m) pulls 110 m, past the extended line: the
-    // average would get 90.2 m, barely over: still one step.
+    // The strongest (90 m) pulls 110 m: the average would get 90.2 m, on
+    // the target. The best pull it the whole way, as meant: the sled and
+    // the 100 m line stay.
     Event strong = made(9);
-    const Outcome just = strong.record(110.0);
-    EXPECT_EQ(just.change, SledChange::kHeavier);
-    EXPECT_EQ(just.steps, 1);
+    EXPECT_EQ(strong.record(110.0).change, SledChange::kNone);
+    EXPECT_EQ(strong.full_pull_m(), 100.0);
 }
 
 // After one change, the next test changes the sled again only if it

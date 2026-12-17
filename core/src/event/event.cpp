@@ -22,13 +22,9 @@ constexpr int kMaxTroublesInARow = 1;
 // After a change, a short test pull changes the sled again only when it
 // misses by more than this share of a step.
 constexpr double kRetestMarginSteps = 0.5;
-// The field's average within this share of the rule of thumb's step of the
-// full-pull line moves it to the extended line (the field's pulls, varying
-// from pull to pull, would go either side of it), and within at most this
-// share of the gap from the target to the line: an average on the target
-// never moves it.
-constexpr double kLineMarginSteps = 0.5;
-constexpr double kLineMarginTargetShare = 0.5;
+// An average this share of the gap from the target to the full-pull line
+// past where it should stop for the furthest line is too near for it.
+constexpr double kPastTheFurthestGapShare = 0.5;
 
 // A lighter step's share of the weight box, once the knives and the
 // push-down have nothing more to give.
@@ -106,22 +102,33 @@ bool running_order_valid(std::span<const int> order) noexcept {
 }  // namespace
 
 std::optional<ParamError> validate(const Rules& rules) noexcept {
-    const std::array distances = {rules.full_pull_m,
-                                  rules.extended_full_pull_m,
-                                  rules.max_distance_m,
-                                  rules.pull_off_full_pull_m,
-                                  rules.qualifying_below_line_m,
-                                  rules.sled_target_m,
-                                  rules.step_m};
+    const std::array distances = {rules.full_pull_m,          rules.max_distance_m,
+                                  rules.pull_off_full_pull_m, rules.qualifying_below_line_m,
+                                  rules.sled_target_m,        rules.step_m};
     if (!std::ranges::all_of(distances, [](double v) { return std::isfinite(v); })) {
         return ParamError::kNotFinite;
     }
     if (rules.qualifying_below_line_m <= 0.0 ||
         rules.qualifying_below_line_m >= rules.full_pull_m || rules.sled_target_m <= 0.0 ||
-        rules.sled_target_m > rules.full_pull_m || rules.full_pull_m > rules.extended_full_pull_m ||
-        rules.extended_full_pull_m > rules.pull_off_full_pull_m ||
+        rules.sled_target_m > rules.full_pull_m || rules.full_pull_m > rules.pull_off_full_pull_m ||
         rules.pull_off_full_pull_m > rules.max_distance_m) {
         return ParamError::kDistancesOutOfOrder;
+    }
+    if (rules.extended_line_count < 0 || rules.extended_line_count > kMaxExtendedLines) {
+        return ParamError::kDistancesOutOfOrder;
+    }
+    // Each line further out than the one before, the last no further than
+    // a pull may go.
+    double before_m = rules.full_pull_m;
+    for (int i = 0; i < rules.extended_line_count; ++i) {
+        const double line_m = rules.extended_lines_m[static_cast<std::size_t>(i)];
+        if (!std::isfinite(line_m)) {
+            return ParamError::kNotFinite;
+        }
+        if (line_m <= before_m || line_m > rules.max_distance_m) {
+            return ParamError::kDistancesOutOfOrder;
+        }
+        before_m = line_m;
     }
     if (rules.pull_off_places < 1 || rules.pull_off_places > kMaxPullers) {
         return ParamError::kPlacesOutOfRange;
@@ -135,10 +142,8 @@ std::optional<ParamError> validate(const Rules& rules) noexcept {
     if (rules.max_steps_per_change < 1) {
         return ParamError::kMaxStepsNotPositive;
     }
-    const double strong = rules.strong_full_pull_from.value_or(0.0);
     const double trouble = rules.trouble_share.value_or(0.0);
-    if (!std::isfinite(strong) || !std::isfinite(trouble) || strong < 0.0 || strong > 1.0 ||
-        trouble < 0.0 || trouble >= 1.0) {
+    if (!std::isfinite(trouble) || trouble < 0.0 || trouble >= 1.0) {
         return ParamError::kOperatorJudgementOutOfRange;
     }
     return std::nullopt;
@@ -177,24 +182,6 @@ void Event::expect(int puller, double expected_m) noexcept {
     }
 }
 
-double Event::strength(int puller) const noexcept {
-    constexpr double kMiddle = 0.5;
-    const double mine = expected_m_[static_cast<std::size_t>(puller)];
-    if (mine <= 0.0) {
-        return kMiddle;
-    }
-    int known = 0;
-    int below = 0;
-    for (int i = 0; i < count_; ++i) {
-        const double theirs = expected_m_[static_cast<std::size_t>(i)];
-        if (theirs > 0.0) {
-            ++known;
-            below += theirs < mine ? 1 : 0;
-        }
-    }
-    return known < 2 ? kMiddle : static_cast<double>(below) / static_cast<double>(known - 1);
-}
-
 double Event::gap_to_average_m(int puller) const noexcept {
     const double mine = expected_m_[static_cast<std::size_t>(puller)];
     if (mine <= 0.0) {
@@ -231,7 +218,7 @@ int Event::pulls_ahead(int puller) const noexcept {
     if (pull_off_round_ > 0) {
         const bool to_pull = ahead > 0;
         const bool at_the_line = entry.pull_off_rounds == pull_off_round_ &&
-                                 entry.pull_off_reached_m >= rules_.pull_off_full_pull_m;
+                                 entry.pull_off_reached_m >= pull_off_line_m();
         const bool rounds_left = pull_off_round_ < kMaxPullOffRounds;
         return ahead + ((to_pull || at_the_line) && rounds_left && !finished() ? 1 : 0);
     }
@@ -256,7 +243,7 @@ double Event::official(double reached_m) const noexcept {
 }
 
 double Event::official_pull_off(double reached_m) const noexcept {
-    return std::min(reached_m, rules_.pull_off_full_pull_m);
+    return std::min(reached_m, pull_off_line_m());
 }
 
 void Event::insert(std::size_t position, const Pull& pull) noexcept {
@@ -278,6 +265,32 @@ void Event::schedule_repull(int puller) noexcept {
     const int pull_number = entry.test_pull_number + rules_.repull_after_pulls;
     insert(static_cast<std::size_t>(pull_number),
            {.puller = puller, .kind = PullKind::kRepull, .pull_off_round = 0});
+}
+
+double Event::furthest_line_m() const noexcept {
+    return rules_.extended_line_count > 0
+               ? rules_.extended_lines_m[static_cast<std::size_t>(rules_.extended_line_count - 1)]
+               : rules_.full_pull_m;
+}
+
+std::optional<double> Event::line_for(double average_m) const noexcept {
+    // The line the average would stop as far short of as the target is of
+    // the full-pull line: the nearest of the lines to that. An average past
+    // that point for the furthest line by half the gap would have far more
+    // than the best few full-pull it: too near.
+    const double gap_m = rules_.full_pull_m - rules_.sled_target_m;
+    if (average_m > furthest_line_m() - (1.0 - kPastTheFurthestGapShare) * gap_m) {
+        return std::nullopt;
+    }
+    const double wanted_m = average_m + gap_m;
+    double nearest_m = rules_.full_pull_m;
+    for (std::size_t i = 0; i < static_cast<std::size_t>(rules_.extended_line_count); ++i) {
+        const double line_m = rules_.extended_lines_m[i];
+        if (std::abs(line_m - wanted_m) < std::abs(nearest_m - wanted_m)) {
+            nearest_m = line_m;
+        }
+    }
+    return nearest_m;
 }
 
 int Event::steps_for(double distance_m) const noexcept {
@@ -337,41 +350,29 @@ Outcome Event::judge_test(int puller, double reached_m) noexcept {
     // the rest (a player who built theirs up) would otherwise have the sled
     // set for it alone, too heavy for everyone else.
     const double average_m = reached_m + gap_to_average_m(puller);
-    // The extended line is for a field that would get near or past the
-    // full-pull line but not past the extended one, as the operator reads
-    // the test pull, however far the test pull itself went: a test pull
-    // just short of the line by a tractor below the field's average moves
-    // it, and one past it by a tractor well above the average leaves it
-    // where it is. Near the line the field's pulls, varying from pull to
-    // pull, would go either side of it: the extended line then, or every
-    // one past it would be a full pull. The margin is the rule of thumb's,
-    // not the step learnt from the changes, which says nothing of that
-    // spread.
-    const bool standard_line = line_m_ == rules_.full_pull_m;
-    const double line_margin_m =
-        std::min(kLineMarginSteps * rules_.step_m,
-                 kLineMarginTargetShare * (rules_.full_pull_m - rules_.sled_target_m));
-    if (standard_line && average_m < rules_.extended_full_pull_m) {
-        if (average_m >= line_m_ - line_margin_m) {
-            line_m_ = rules_.extended_full_pull_m;
-            outcome.change = SledChange::kLineExtended;
-            return outcome;
-        }
-        if (reached_m >= line_m_ && reached_m < rules_.extended_full_pull_m) {
-            return outcome;
-        }
+    // The line goes where the field's average would stop as far short of
+    // it as the target is of the full-pull line, so that the best few, the
+    // field's pulls varying from pull to pull, reach it: a test pull just
+    // short of 100 m by a tractor below the average moves it, and one past
+    // it by a tractor well above the average leaves it where it is, however
+    // far the test pull itself went. (A test pull is only ever pulled on
+    // the full-pull line: moving the line ends the test pulls.) Only where
+    // even the furthest line is too near does the sled go heavier.
+    const std::optional<double> line = line_for(average_m);
+    if (line && *line > line_m_) {
+        line_m_ = *line;
+        outcome.change = SledChange::kLineExtended;
+        return outcome;
     }
-    if (reached_m >= line_m_ || average_m >= rules_.extended_full_pull_m) {
-        if (rules_.strong_full_pull_from && strength(puller) >= *rules_.strong_full_pull_from &&
-            average_m < line_m_) {
-            // One of the strongest pulled it the whole way, the field's
-            // average would not: as meant. If even the average would get
-            // there, the sled is too light for the class.
-            return outcome;
-        }
-        // Too easy: heavier, so that the average stops at the target.
-        outcome = {.change = SledChange::kHeavier,
-                   .steps = steps_for(average_m - rules_.sled_target_m)};
+    if (line && reached_m >= line_m_) {
+        // The best pull it the whole way, as meant.
+        return outcome;
+    }
+    if (!line) {
+        // Too easy for every line: heavier, so that the average stops as
+        // far short of the furthest as the target is of the full-pull line.
+        const double target_m = furthest_line_m() - (rules_.full_pull_m - rules_.sled_target_m);
+        outcome = {.change = SledChange::kHeavier, .steps = steps_for(average_m - target_m)};
         sled_ = sled::heavier(sled_, outcome.steps);
         entry.may_keep = false;
         schedule_repull(puller);
@@ -665,7 +666,7 @@ int Event::pull_off_field(std::array<bool, kMaxPullers>& in, double& best_full_m
     // them; after a pull-off, those who reached the pull-off line.
     int qualifiers = 0;
     best_full_m = -1.0;
-    const double line_m = pull_off_round_ == 0 ? line_m_ : rules_.pull_off_full_pull_m;
+    const double line_m = pull_off_round_ == 0 ? line_m_ : pull_off_line_m();
     // A guest's main-round full pull is weighed with the guests below.
     const int candidates = pull_off_round_ == 0 ? count_ - guests_ : count_;
     for (int i = 0; i < candidates; ++i) {

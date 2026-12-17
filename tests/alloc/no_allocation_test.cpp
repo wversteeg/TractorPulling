@@ -264,7 +264,8 @@ TEST(NoAllocation, AnEventWithAPlayer) {
     const std::optional<field::Field> field =
         field::generate(reference, variation, rules::testing::ntto_standard_3500(), kPullers, 1);
     const event::Rules rules{.full_pull_m = 100.0,
-                             .extended_full_pull_m = 110.0,
+                             .extended_lines_m = {110.0},
+                             .extended_line_count = 1,
                              .max_distance_m = 130.0,
                              .pull_off_full_pull_m = 120.0,
                              .pull_off_places = 2,
@@ -274,7 +275,6 @@ TEST(NoAllocation, AnEventWithAPlayer) {
                              .sled_target_m = 94.0,
                              .step_m = 5.0,
                              .max_steps_per_change = 4,
-                             .strong_full_pull_from = std::nullopt,
                              .trouble_share = std::nullopt};
     const field::Venue venue{.track = track::testing::reference_params(),
                              .sled = sled::testing::reference_params(),
