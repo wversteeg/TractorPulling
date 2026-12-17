@@ -259,8 +259,8 @@ TEST(NoAllocation, AnEventWithAPlayer) {
                                      .alternate = std::nullopt,
                                      .alternate_tire_grades = {},
                                      .alternate_spin_fuel = std::nullopt,
-                                     .torque_tiers = {},
-                                     .torque_tier_count = 0};
+                                     .tiers = {},
+                                     .tier_count = 0};
     const std::optional<field::Field> field =
         field::generate(reference, variation, rules::testing::ntto_standard_3500(), kPullers, 1);
     const event::Rules rules{.full_pull_m = 100.0,

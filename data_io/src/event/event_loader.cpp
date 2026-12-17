@@ -98,10 +98,11 @@ FieldError describe(field::ParamError error) {
                     "alternate_share within [0, 1], and when above 0 the tractor, "
                     "alternate_tire_grades and an alternate_spin_fuel within [0, 1]; the "
                     "field's ranges and the class rules must take the tractor as the reference"};
-        case ParamError::kTorqueTiers:
-            return {"event.field.torque_tiers",
-                    "at most 4 tiers, each a count of 1 or more and a torque_scale [low, high] "
-                    "the field takes, with no more pullers in them than the event has"};
+        case ParamError::kTiers:
+            return {"event.field.tiers",
+                    "at most 4 tiers, each a count of 1 or more and torque_scale, tire_grades "
+                    "and track_reading the field takes, with no more pullers in them than the "
+                    "event has"};
     }
     return {"event.field", "invalid"};
 }
@@ -160,7 +161,7 @@ field::Variation guests_variation(detail::Reader& reader, const field::Variation
     // Guests come in from elsewhere on the tractor the reference is: one
     // kind, not the field's mix, and not in its tiers.
     out.alternate_share = 0.0;
-    out.torque_tier_count = 0;
+    out.tier_count = 0;
     for (const auto& [key, target] :
          {std::pair{"event.guests.torque_scale", &field::Variation::torque_scale},
           std::pair{"event.guests.mass_kg", &field::Variation::mass_kg},
@@ -245,24 +246,33 @@ void read_field_options(detail::Reader& reader, field::Variation& variation) {
     }
 }
 
-// The field's torque tiers ([[event.field.torque_tiers]]: a count and a
-// torque_scale each, the front runners first); none without them. More
-// than the field takes are left for field::validate to refuse.
-void read_torque_tiers(detail::Reader& reader, field::Variation& variation) {
+// The field's tiers ([[event.field.tiers]]: a count each, and any of
+// torque_scale, tire_grades and track_reading; the front runners first);
+// none without them. More than the field takes are left for
+// field::validate to refuse.
+void read_tiers(detail::Reader& reader, field::Variation& variation) {
     for (std::size_t t = 0;; ++t) {
-        const std::string tier = "event.field.torque_tiers[" + std::to_string(t) + "]";
+        const std::string tier = "event.field.tiers[" + std::to_string(t) + "]";
         if (!reader.has(tier)) {
             return;
         }
-        if (t == field::kMaxTorqueTiers) {
-            variation.torque_tier_count = field::kMaxTorqueTiers + 1;
+        if (t == field::kMaxTiers) {
+            variation.tier_count = field::kMaxTiers + 1;
             return;
         }
+        field::Tier& out = variation.tiers.at(t);
         const std::int64_t count = reader.integer(tier + ".count");
-        variation.torque_tiers.at(t) = {
-            .count = static_cast<int>(std::clamp<std::int64_t>(count, 0, event::kMaxPullers + 1)),
-            .torque_scale = range(reader, tier + ".torque_scale")};
-        variation.torque_tier_count = t + 1;
+        out.count = static_cast<int>(std::clamp<std::int64_t>(count, 0, event::kMaxPullers + 1));
+        if (reader.has(tier + ".torque_scale")) {
+            out.torque_scale = range(reader, tier + ".torque_scale");
+        }
+        if (reader.has(tier + ".tire_grades")) {
+            out.tire_grades = grade_range(reader, tier + ".tire_grades");
+        }
+        if (reader.has(tier + ".track_reading")) {
+            out.track_reading = range(reader, tier + ".track_reading");
+        }
+        variation.tier_count = t + 1;
     }
 }
 
@@ -330,8 +340,8 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
         .alternate = std::nullopt,
         .alternate_tire_grades = {},
         .alternate_spin_fuel = std::nullopt,
-        .torque_tiers = {},
-        .torque_tier_count = 0,
+        .tiers = {},
+        .tier_count = 0,
     };
     const std::string alternate_path = read_alternate(reader, variation);
     const field::PullToPull pull_to_pull{
@@ -350,7 +360,7 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
     variation.lowest_gear = static_cast<int>(gears[0]);
     variation.highest_gear = static_cast<int>(gears[1]);
     read_field_options(reader, variation);
-    read_torque_tiers(reader, variation);
+    read_tiers(reader, variation);
     if (reader.has("event.field.load_downshift_gears")) {
         const std::vector<double> counts = reader.numbers("event.field.load_downshift_gears");
         const bool whole = std::ranges::all_of(counts, [](double c) {
@@ -420,11 +430,11 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
     }
     // The tiers' pullers are the field's last, never the player's place.
     int in_tiers = 0;
-    for (std::size_t t = 0; t < variation.torque_tier_count; ++t) {
-        in_tiers += variation.torque_tiers.at(t).count;
+    for (std::size_t t = 0; t < variation.tier_count; ++t) {
+        in_tiers += variation.tiers.at(t).count;
     }
     if (in_tiers > game_pullers - 1) {
-        return detail::make_error(source, "event.field.torque_tiers",
+        return detail::make_error(source, "event.field.tiers",
                                   "more pullers in the tiers than the game has rivals");
     }
     if (std::optional<LoadError> guest_error =

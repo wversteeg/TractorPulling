@@ -52,8 +52,8 @@ constexpr Variation kVariation{.torque_scale = {.low = 0.95, .high = 1.03},
                                .alternate = std::nullopt,
                                .alternate_tire_grades = {},
                                .alternate_spin_fuel = std::nullopt,
-                               .torque_tiers = {},
-                               .torque_tier_count = 0};
+                               .tiers = {},
+                               .tier_count = 0};
 
 Field field_of(int count, std::uint64_t seed, const Variation& variation = kVariation) {
     const auto field = generate(reference(), variation, ntto_standard_3500(), count, seed);
@@ -209,52 +209,70 @@ TEST(Field, PullersDifferAndTheSeedRepeats) {
     EXPECT_NE(field.pullers[0].tractor.chassis.mass_kg, other.pullers[0].tractor.chassis.mass_kg);
 }
 
-// A field in tiers: the last pullers draw their torque from the front
-// runners' range, the ones before them from the subtop's, the rest from the
-// field's; the other values as without tiers, so a field without tiers
-// draws as before.
-TEST(Field, AFieldInTiersDrawsEachTiersTorque) {
+// A tier of `count` pullers with the ranges it sets; the rest the field's.
+Tier tier(int count, Range torque_scale, GradeRange tire_grades = {}, Range track_reading = {}) {
+    return {.count = count,
+            .torque_scale = torque_scale,
+            .tire_grades = tire_grades,
+            .track_reading = track_reading};
+}
+
+// A field in tiers: the last pullers draw from the front runners' ranges,
+// the ones before them from the subtop's, the rest from the field's; a
+// range a tier leaves unset is the field's. The same draws either way, so
+// the values no tier sets are as without tiers.
+TEST(Field, AFieldInTiersDrawsEachTiersRanges) {
     Variation v = kVariation;
     v.torque_scale = {.low = 0.70, .high = 0.72};
-    v.torque_tiers[0] = {.count = 4, .torque_scale = {.low = 0.90, .high = 0.92}};
-    v.torque_tiers[1] = {.count = 3, .torque_scale = {.low = 0.80, .high = 0.82}};
-    v.torque_tier_count = 2;
+    v.tire_grades = {.lowest = 0, .highest = 1};
+    v.tiers[0] = tier(4, {.low = 0.90, .high = 0.92}, {.lowest = 4, .highest = 4},
+                      {.low = 0.97, .high = 0.99});
+    v.tiers[1] = tier(3, {.low = 0.80, .high = 0.82});
+    v.tier_count = 2;
     constexpr int kCount = 12;
     const double reference_nm = reference().tractor.engine.full_load_torque_nm.max_y();
     const Field tiered = field_of(kCount, 5, v);
+    Variation flat = v;
+    flat.tier_count = 0;
+    const Field untiered = field_of(kCount, 5, flat);
     for (int i = 0; i < kCount; ++i) {
-        const double scale =
-            tiered.pullers[static_cast<std::size_t>(i)].tractor.engine.full_load_torque_nm.max_y() /
-            reference_nm;
+        const Puller& p = tiered.pullers[static_cast<std::size_t>(i)];
+        const double scale = p.tractor.engine.full_load_torque_nm.max_y() / reference_nm;
         const double low = i >= 8 ? 0.90 : i >= 5 ? 0.80 : 0.70;
         EXPECT_GE(scale, low - 1e-9) << i;
         EXPECT_LE(scale, low + 0.02 + 1e-9) << i;
-    }
-    Variation flat = v;
-    flat.torque_tier_count = 0;
-    const Field untiered = field_of(kCount, 5, flat);
-    for (int i = 0; i < kCount; ++i) {
-        const auto& a = tiered.pullers[static_cast<std::size_t>(i)];
-        const auto& b = untiered.pullers[static_cast<std::size_t>(i)];
-        EXPECT_EQ(a.tractor.chassis.mass_kg, b.tractor.chassis.mass_kg) << i;
-        EXPECT_EQ(a.track_reading, b.track_reading) << i;
+        const Puller& same = untiered.pullers[static_cast<std::size_t>(i)];
+        EXPECT_EQ(p.tractor.chassis.mass_kg, same.tractor.chassis.mass_kg) << i;
+        if (i >= 8) {
+            EXPECT_EQ(p.tractor.rear_tire.traction.limit, kGrades[4]) << i;
+            EXPECT_GE(p.track_reading, 0.97) << i;
+        } else {
+            EXPECT_EQ(p.tractor.rear_tire.traction.limit, same.tractor.rear_tire.traction.limit)
+                << i;
+            EXPECT_EQ(p.track_reading, same.track_reading) << i;
+        }
     }
 }
 
 TEST(FieldParams, RejectsTiersThatDoNotFit) {
     Variation v = kVariation;
-    v.torque_tiers[0] = {.count = 4, .torque_scale = {.low = 0.90, .high = 0.92}};
-    v.torque_tier_count = 1;
+    v.tiers[0] = tier(4, {.low = 0.90, .high = 0.92});
+    v.tier_count = 1;
     EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), std::nullopt);
-    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 3), ParamError::kTorqueTiers)
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 3), ParamError::kTiers)
         << "more pullers in the tiers than the field";
-    v.torque_tiers[0].count = 0;
-    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kTorqueTiers);
-    v.torque_tiers[0] = {.count = 4, .torque_scale = {.low = 0.92, .high = 0.90}};
-    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kTorqueTiers);
-    v.torque_tiers[0] = {.count = 1, .torque_scale = {.low = 0.90, .high = 0.92}};
-    v.torque_tier_count = kMaxTorqueTiers + 1;
-    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kTorqueTiers);
+    v.tiers[0].count = 0;
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kTiers);
+    v.tiers[0] = tier(4, {.low = 0.92, .high = 0.90});
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kTiers);
+    v.tiers[0] = tier(4, {}, {.lowest = 2, .highest = 9});
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kTiers)
+        << "past the tire's grades";
+    v.tiers[0] = tier(4, {}, {}, {.low = 0.9, .high = 1.2});
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kTiers);
+    v.tiers[0] = tier(1, {.low = 0.90, .high = 0.92});
+    v.tier_count = kMaxTiers + 1;
+    EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kTiers);
 }
 
 // A field of two kinds: about the share set start from the other tractor,

@@ -42,24 +42,38 @@ spin_ease_slip = 0.75
 # Pro Stock pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/pro_stock_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.72, 0.91]
+torque_scale = [0.72, 0.80]             # the rest of the field, below the tiers
 mass_kg = [3440.0, 3498.0]
-tire_grades = [5, 7]
+tire_grades = [4, 6]
 hitch_height_m = [0.48, 0.5]
 boost_bar = [5.5, 6.0]                 # the top tractors' bigger turbos (engines/pro_stock_8l_iced.toml)
 gears = [3, 6]                         # each picks the gear for the day
 clutch_slip_in_s = [2.0, 4.0]
-track_reading = [0.9, 1.0]
+track_reading = [0.8, 0.95]
 # Top teams run their engine on a pulling governor and cool its
 # intercooler with ice water (the garage's top intercooler): their
 # tractors start from the iced one, on its own governor.
 alternate_tractor = "../tractors/pro_stock_iced.toml"
 alternate_share = 1.0
-alternate_tire_grades = [5, 7]   # as the rest
+alternate_tire_grades = [4, 6]   # as the rest
 downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
 pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan ploughs
+
+# The field in tiers, as at the top level: a few front runners, a subtop
+# couple behind them, the rest further back (field::Variation::
+# tiers; the field's last pullers, never the player's place).
+[[event.field.tiers]]
+count = 4                               # the front runners
+torque_scale = [0.87, 0.91]
+tire_grades = [7, 7]
+track_reading = [0.95, 1.0]
+[[event.field.tiers]]
+count = 3                               # the subtop
+torque_scale = [0.80, 0.85]
+tire_grades = [6, 7]
+track_reading = [0.9, 1.0]
 
 # The NTTO's competition rules and the sled operator's rule of thumb.
 [event.rules]

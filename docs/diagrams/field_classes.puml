@@ -103,6 +103,14 @@ package "tp::field" {
     +alternate_share : double (0 one kind of tractor)
     +alternate : optional<vehicle::Params> (the field's other tractor)
     +alternate_tire_grades : GradeRange
+    +tiers : array<Tier, kMaxTiers> (the field's last pullers first)
+    +tier_count : size_t (0 no tiers)
+  }
+  class Tier <<struct>> {
+    +count : int
+    +torque_scale : Range ({0, 0} the field's)
+    +tire_grades : GradeRange ({-1, -1} the field's)
+    +track_reading : Range ({0, 0} the field's)
   }
   class Field <<struct>> {
     +pullers : array<Puller, 32>
@@ -244,6 +252,8 @@ package "tp::field" {
   Puller *-- Plan
   Variation *-- Range
   Variation *-- GradeRange
+  Variation *-- Tier
+  Tier *-- Range
   Field *-- Puller
   FieldFns ..> Variation
   FieldFns ..> Field

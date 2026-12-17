@@ -42,16 +42,22 @@ struct GradeRange {
     int highest = -1;
 };
 
-/// A group of a field's pullers whose torque scale is drawn from a range of
-/// its own (Variation::torque_tiers): the front runners, a subtop behind
-/// them, the rest of the field below.
-struct TorqueTier {
+/// A group of a field's pullers with draws of their own (Variation::
+/// tiers): the front runners, a subtop behind them, the rest of the field
+/// below. Where power is more than grip, the tires and how well a team
+/// reads the track part the field more than the torque does. Each range
+/// left unset ({0, 0}; grades {-1, -1}) is the field's.
+struct Tier {
     int count = 0;
     Range torque_scale;
+    /// The rear tires' grades, of whichever tractor the puller starts from
+    /// (the reference's or the alternate's).
+    GradeRange tire_grades;
+    Range track_reading;
 };
 
 /// The most tiers a field is set in.
-inline constexpr std::size_t kMaxTorqueTiers = 4;
+inline constexpr std::size_t kMaxTiers = 4;
 
 /// How much the pullers in a class differ from the reference tractor and
 /// driver. Each puller draws every value uniformly from its range.
@@ -108,13 +114,13 @@ struct Variation {
     std::optional<double> alternate_spin_fuel;
     /// A field in tiers, as a class's top level is: a few front runners, a
     /// subtop behind them, the rest further back. The field's last
-    /// torque_tiers[0].count pullers draw their torque scale from the first
-    /// tier's range, the ones before them from the next tier's, and so on;
-    /// every other puller from torque_scale. The last pullers, as puller 0
-    /// is the player's place in a season (LiveSeason::kPlayer). The same
-    /// draw either way, so a field without tiers (count 0) draws as before.
-    std::array<TorqueTier, kMaxTorqueTiers> torque_tiers{};
-    std::size_t torque_tier_count = 0;
+    /// tiers[0].count pullers draw from the first tier's ranges, the ones
+    /// before them from the next tier's, and so on; every other puller
+    /// from the field's. The last pullers, as puller 0 is the player's
+    /// place in a season (LiveSeason::kPlayer). The same draws either way,
+    /// so a field without tiers (count 0) draws as before.
+    std::array<Tier, kMaxTiers> tiers{};
+    std::size_t tier_count = 0;
 };
 
 /// How one pull differs from the next for the same puller: the spot on the
@@ -154,10 +160,10 @@ enum class ParamError : std::uint8_t {
     /// fuel within [0, 1]; or a tractor, governor or turbo the field's
     /// ranges and the class rules do not take, as the reference.
     kAlternate,
-    /// The torque tiers (Variation::torque_tiers): more than
-    /// kMaxTorqueTiers, a tier without a puller or with a torque range out
-    /// of order, or more pullers in them than the field has.
-    kTorqueTiers,
+    /// The tiers (Variation::tiers): more than kMaxTiers, a tier without a
+    /// puller or with a range the field's checks refuse, or more pullers
+    /// in them than the field has.
+    kTiers,
 };
 
 /// The first `count` pullers are the field; the rest are unused copies of

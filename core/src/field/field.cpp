@@ -96,17 +96,16 @@ bool grades_fit(const GradeRange& grades, const tire::Params& tire) noexcept {
            static_cast<std::size_t>(grades.highest) < tire.grades.count;
 }
 
-// The reference with one draw of every varied value, within the class;
-// the torque scale from `torque_scale` (the puller's tier's, or the
-// field's).
+// The reference with one draw of every varied value, within the class.
 std::optional<Puller> draw(const Puller& reference, const Variation& variation,
-                           const Range& torque_scale_range, const rules::ClassRules& class_rules,
+                           const rules::ClassRules& class_rules,
                            math::SplitMix64& random) noexcept {
     // Draw every value first, so that a clamp never changes the sequence.
     const bool two_kinds = variation.alternate_share > 0.0 && variation.alternate.has_value();
     const bool alternated = two_kinds && random.uniform() < variation.alternate_share;
     const vehicle::Params& base = alternated ? *variation.alternate : reference.tractor;
-    const double torque_scale = random.uniform(torque_scale_range.low, torque_scale_range.high);
+    const double torque_scale =
+        random.uniform(variation.torque_scale.low, variation.torque_scale.high);
     const double mass_kg = random.uniform(variation.mass_kg.low, variation.mass_kg.high);
     const int main_grade = draw_grade(variation.tire_grades, random);
     const int alternate_grade =
@@ -298,44 +297,58 @@ std::optional<ParamError> alternate_error(const Puller& reference, const Variati
 
 namespace {
 
-// The torque tiers (Variation::torque_tiers): each with a puller or more
-// and a range in order, the field's torque_scale for any tier taken by the
-// engine as validate_kind takes it, no more pullers in them than the field.
+// `variation` as tier `tier` draws: the tier's ranges where it sets them.
+Variation with_tier(const Variation& variation, const Tier& tier) noexcept {
+    Variation out = variation;
+    out.tier_count = 0;
+    if (tier.torque_scale.high > 0.0) {
+        out.torque_scale = tier.torque_scale;
+    }
+    if (tier.tire_grades.lowest >= 0) {
+        out.tire_grades = tier.tire_grades;
+        out.alternate_tire_grades = tier.tire_grades;
+    }
+    if (tier.track_reading.high > 0.0) {
+        out.track_reading = tier.track_reading;
+    }
+    return out;
+}
+
+// The tiers (Variation::tiers): each with a puller or more and ranges the
+// field's checks take, no more pullers in them than the field.
 std::optional<ParamError> tiers_error(const Puller& reference, const Variation& variation,
                                       const rules::ClassRules& class_rules, int count) noexcept {
-    if (variation.torque_tier_count > kMaxTorqueTiers) {
-        return ParamError::kTorqueTiers;
+    if (variation.tier_count > kMaxTiers) {
+        return ParamError::kTiers;
     }
     int in_tiers = 0;
-    for (std::size_t t = 0; t < variation.torque_tier_count; ++t) {
-        const TorqueTier& tier = variation.torque_tiers.at(t);
+    for (std::size_t t = 0; t < variation.tier_count; ++t) {
+        const Tier& tier = variation.tiers.at(t);
         if (tier.count < 1 || tier.count > event::kMaxPullers) {
-            return ParamError::kTorqueTiers;
+            return ParamError::kTiers;
         }
-        Variation one_tier = variation;
-        one_tier.torque_scale = tier.torque_scale;
-        one_tier.torque_tier_count = 0;
-        if (validate_kind(reference, one_tier, class_rules, count) ||
-            alternate_error(reference, one_tier, class_rules, count)) {
-            return ParamError::kTorqueTiers;
+        const Variation tiered = with_tier(variation, tier);
+        if (validate_kind(reference, tiered, class_rules, count) ||
+            alternate_error(reference, tiered, class_rules, count)) {
+            return ParamError::kTiers;
         }
         in_tiers += tier.count;
     }
-    return in_tiers > count ? std::optional<ParamError>{ParamError::kTorqueTiers} : std::nullopt;
+    return in_tiers > count ? std::optional<ParamError>{ParamError::kTiers} : std::nullopt;
 }
 
-// The torque range puller `index` of a field of `count` draws from: its
-// tier's, counted from the field's last puller, or the field's.
-const Range& torque_range(const Variation& variation, int index, int count) noexcept {
+// The tier puller `index` of a field of `count` draws from, counted from
+// the field's last puller; none: the field's.
+const Tier* tier_of(const Variation& variation, int index, int count) noexcept {
     int from_last = count - 1 - index;
-    for (std::size_t t = 0; t < variation.torque_tier_count; ++t) {
-        const TorqueTier& tier = variation.torque_tiers.at(t);
+    for (std::size_t t = 0; t < variation.tier_count; ++t) {
+        const Tier& tier = variation.tiers.at(t);
         if (from_last < tier.count) {
-            return tier.torque_scale;
+            return &tier;
         }
         from_last -= tier.count;
     }
-    return variation.torque_scale;
+    return nullptr;
 }
 
 }  // namespace
@@ -361,8 +374,10 @@ std::optional<Field> generate(const Puller& reference, const Variation& variatio
                 .count = 0};
     math::SplitMix64 random{seed};
     for (int i = 0; i < count; ++i) {
+        const Tier* tier = tier_of(variation, i, count);
         const std::optional<Puller> puller =
-            draw(reference, variation, torque_range(variation, i, count), class_rules, random);
+            tier ? draw(reference, with_tier(variation, *tier), class_rules, random)
+                 : draw(reference, variation, class_rules, random);
         if (!puller) {
             return std::nullopt;
         }
