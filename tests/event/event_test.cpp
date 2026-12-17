@@ -316,6 +316,42 @@ TEST(Event, TestPullJustPastTheLineExtendsIt) {
     EXPECT_EQ(next_of(event).kind, PullKind::kCompetition) << "no change, no new test";
 }
 
+// The line follows the field, not the test pull alone: the extended line
+// where the field's average would get past 100 m but not 110 m, however
+// far the test pull itself went short of 110 m.
+TEST(Event, TheLineIsExtendedForTheFieldsAverage) {
+    const auto made = [](double first_m, double others_m) {
+        Event event = make(6);
+        event.expect(0, first_m);
+        for (int i = 1; i < 6; ++i) {
+            event.expect(i, others_m);
+        }
+        return event;
+    };
+    // 99.7 m by a tractor 5 m below the field's average: the average gets
+    // about 104 m, past the line.
+    Event just_short = made(100.0, 106.0);
+    EXPECT_EQ(just_short.record(99.7).change, SledChange::kLineExtended);
+    EXPECT_EQ(just_short.full_pull_m(), 110.0);
+    EXPECT_EQ(next_of(just_short).kind, PullKind::kCompetition) << "no change, no new test";
+    // 90 m, the average 95 m: the sled and the line are right.
+    Event short_of_it = made(90.0, 96.0);
+    EXPECT_EQ(short_of_it.record(90.0).change, SledChange::kNone);
+    EXPECT_EQ(short_of_it.full_pull_m(), 100.0);
+    // 101 m by a top tractor, the average about 95 m: a full pull at 100 m
+    // for the best, as meant.
+    Event top = made(107.0, 100.0);
+    EXPECT_EQ(top.record(101.0).change, SledChange::kNone);
+    EXPECT_EQ(top.full_pull_m(), 100.0);
+    // Short of the line, but the average gets past 110 m: heavier, and the
+    // test puller pulls again on it.
+    Event far_too_light = made(80.0, 110.0);
+    const Outcome heavier = far_too_light.record(95.0);
+    EXPECT_EQ(heavier.change, SledChange::kHeavier);
+    EXPECT_EQ(far_too_light.full_pull_m(), 100.0);
+    EXPECT_EQ(next_of(far_too_light).kind, PullKind::kTest);
+}
+
 // An easy test pull makes the sled heavier, enough that a pull like it
 // stops at the line. The next puller tests the new sled; the first test
 // puller cannot keep their pull and re-pulls after the 6th pull.

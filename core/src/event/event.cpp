@@ -22,6 +22,9 @@ constexpr int kMaxTroublesInARow = 1;
 // After a change, a short test pull changes the sled again only when it
 // misses by more than this share of a step.
 constexpr double kRetestMarginSteps = 0.5;
+// The field's average within this share of a step of the full-pull line
+// moves it to the extended line.
+constexpr double kLineMarginSteps = 0.5;
 
 // A lighter step's share of the weight box, once the knives and the
 // push-down have nothing more to give.
@@ -320,13 +323,6 @@ Outcome Event::judge_test(int puller, double reached_m) noexcept {
     }
     troubles_in_a_row_ = 0;
     learn(reached_m);
-    const bool standard_line = line_m_ == rules_.full_pull_m;
-    if (standard_line && reached_m >= rules_.full_pull_m &&
-        reached_m < rules_.extended_full_pull_m) {
-        line_m_ = rules_.extended_full_pull_m;
-        outcome.change = SledChange::kLineExtended;
-        return outcome;
-    }
     // After a change a short test pull changes the sled again only if it
     // misses by more than half a step, where another step would come closer:
     // the first change is usually enough. A full pull is a full pull.
@@ -337,7 +333,28 @@ Outcome Event::judge_test(int puller, double reached_m) noexcept {
     // the rest (a player who built theirs up) would otherwise have the sled
     // set for it alone, too heavy for everyone else.
     const double average_m = reached_m + gap_to_average_m(puller);
-    if (reached_m >= line_m_) {
+    // The extended line is for a field that would get past the full-pull
+    // line but not the extended one, as the operator reads the test pull:
+    // a test pull just short of the line by a tractor below the field's
+    // average moves it as well as one just past it does, and one just past
+    // it by a tractor well above the average leaves it where it is. Within
+    // half a step of the line the field's pulls, varying from pull to pull,
+    // would go either side of it: the extended line then, or every one past
+    // it would be a full pull.
+    const bool standard_line = line_m_ == rules_.full_pull_m;
+    const double line_margin_m = kLineMarginSteps * step_estimate_m_;
+    if (standard_line && reached_m < rules_.extended_full_pull_m &&
+        average_m < rules_.extended_full_pull_m) {
+        if (average_m >= line_m_ - line_margin_m) {
+            line_m_ = rules_.extended_full_pull_m;
+            outcome.change = SledChange::kLineExtended;
+            return outcome;
+        }
+        if (reached_m >= line_m_) {
+            return outcome;
+        }
+    }
+    if (reached_m >= line_m_ || average_m >= rules_.extended_full_pull_m) {
         if (rules_.strong_full_pull_from && strength(puller) >= *rules_.strong_full_pull_from &&
             average_m < line_m_) {
             // One of the strongest pulled it the whole way, the field's
