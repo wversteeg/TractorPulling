@@ -13,6 +13,11 @@ const FORMAT := "tractor-pulling-run"
 const VERSION := 1
 const FOLDER := "TractorPulling"
 const FALLBACK_DIR := "user://runs"
+# write()'s answers but for a path.
+const DOWNLOADED := "downloaded"
+const PERMISSION_ASKED := "permission asked"
+const MANAGE_STORAGE := "android.permission.MANAGE_EXTERNAL_STORAGE"
+const WRITE_STORAGE := "android.permission.WRITE_EXTERNAL_STORAGE"
 
 
 # The file's contents. `context` is what the game knows of where the pull
@@ -77,16 +82,20 @@ static func file_name() -> String:
 
 # Writes `text` where the player can get at it: the browser's download in
 # the web build; else the device's Downloads folder (in a folder of its
-# own), or, if that cannot be written, the game's own folder. Returns where
-# it went (a path, or "downloaded"), "" if nowhere.
+# own), or, but on Android, the game's own folder if that cannot be
+# written. On Android the game's own folder is out of the player's reach,
+# so a Downloads folder it may not write asks for the storage permission
+# instead (all files access from Android 11, which opens the system's
+# setting; the storage permission before) and the player saves again.
+# Returns where it went (a path, or DOWNLOADED), PERMISSION_ASKED, or ""
+# if nowhere.
 static func write(text: String, name: String) -> String:
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(text.to_utf8_buffer(), name, "application/json")
-		return "downloaded"
-	var downloads := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
-	for dir: String in [downloads.path_join(FOLDER) if not downloads.is_empty() else "",
-			FALLBACK_DIR]:
-		if dir.is_empty() or DirAccess.make_dir_recursive_absolute(dir) != OK:
+		return DOWNLOADED
+	var android := OS.has_feature("android")
+	for dir: String in folders(OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), android):
+		if DirAccess.make_dir_recursive_absolute(dir) != OK:
 			continue
 		var path := dir.path_join(name)
 		var file := FileAccess.open(path, FileAccess.WRITE)
@@ -95,13 +104,35 @@ static func write(text: String, name: String) -> String:
 		file.store_string(text)
 		file.close()
 		return ProjectSettings.globalize_path(path)
+	if android and not storage_granted():
+		OS.request_permissions()
+		return PERMISSION_ASKED
 	return ""
+
+
+# Where a save is tried, in order, for the device's Downloads folder
+# (`downloads`, "" if it has none).
+static func folders(downloads: String, android: bool) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not downloads.is_empty():
+		out.append(downloads.path_join(FOLDER))
+	if not android:
+		out.append(FALLBACK_DIR)
+	return out
+
+
+# Whether Android lets the game write to the Downloads folder.
+static func storage_granted() -> bool:
+	var granted := OS.get_granted_permissions()
+	return granted.has(MANAGE_STORAGE) or granted.has(WRITE_STORAGE)
 
 
 # What the player is told of a save (write()'s answer).
 static func describe(where: String) -> String:
 	if where.is_empty():
 		return "The pull could not be saved"
-	if where == "downloaded":
+	if where == DOWNLOADED:
 		return "Saved: the browser downloads the pull"
+	if where == PERMISSION_ASKED:
+		return "Not saved: allow the game access to files, then save again"
 	return "Saved to " + where

@@ -643,7 +643,7 @@ each a season with its own field of rivals, on the class's one tractor:
   at the back of promo, half its garage mid-field and about 70 % in the
   top three there, still on the 9.0 l; at top 60 % is at the back, about
   75 % in the low to middle range (now and then on the podium at an
-  event, second on the watered start), and a nearly or fully built
+  event, even a win on the watered start), and a nearly or fully built
   tractor wins. Its garage costs about € 316,000, all of it paid in the
   class (nothing carries from the 3.6 t): both engines (the 8.36 l
   € 28,000, dearer than any upgrade, as it comes built as far as the

@@ -179,7 +179,7 @@ class Event {
 public:
     /// `running_order` lists the field's pullers (0 to count - 1), each
     /// once, in the order they pull; the last `guests` of them (0 to fewer
-    /// than all) are guests.
+    /// than all) are guests, and pull after every competitor.
     [[nodiscard]] static std::optional<Event> create(const Rules& rules,
                                                      const sled::Params& class_sled,
                                                      std::span<const int> running_order,
@@ -401,7 +401,10 @@ struct PracticeSteps {
 };
 [[nodiscard]] PracticeSteps practice_steps(const sled::Params& sled, const Rules& rules) noexcept;
 
-/// The field's pullers in a random order for `seed`.
-[[nodiscard]] std::array<int, kMaxPullers> running_order(int count, std::uint64_t seed) noexcept;
+/// The field's pullers in a random order for `seed`, its last `guests`
+/// (Event::create) after all the competitors, as guests pull last in
+/// their class.
+[[nodiscard]] std::array<int, kMaxPullers> running_order(int count, std::uint64_t seed,
+                                                         int guests = 0) noexcept;
 
 }  // namespace tp::event

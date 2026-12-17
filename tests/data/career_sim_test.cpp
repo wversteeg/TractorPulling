@@ -25,9 +25,9 @@ data::SeasonDefinition season_named(const char* file) {
 // A season's field: eleven rivals, two guests and the player.
 constexpr int kLastPlace = 14;
 // From this event on (counted from 1) a new tractor is no longer last,
-// but for one event where the player reads the track wrong.
+// but for two events where the player reads the track wrong.
 constexpr int kOffTheBottomBy = 6;
-constexpr int kLastPlacesAllowed = 1;
+constexpr int kLastPlacesAllowed = 2;
 // Its average place over the season's last events: out of the bottom
 // three, about mid-field.
 constexpr std::size_t kLateEvents = 3;

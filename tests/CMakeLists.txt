@@ -101,8 +101,10 @@ if(TP_BUILD_DATA_IO)
     gtest_discover_tests(tp_data_tests DISCOVERY_MODE PRE_TEST)
 
     # The balance tests play whole events and seasons, thousands of pulls:
-    # minutes each without optimisation. Labelled `balance`, the debug and
-    # sanitizer test presets leave them out; the release builds run them.
+    # minutes each without optimisation, under Node or on an emulator.
+    # Labelled `balance`, the debug, sanitizer and web test presets and
+    # scripts/android_test.sh leave them out; the release builds run them,
+    # in CI shared out between the release jobs.
     add_executable(tp_balance_tests
         data/career_sim_test.cpp
         data/field_spread_test.cpp

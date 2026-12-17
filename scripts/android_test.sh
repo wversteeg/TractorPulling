@@ -7,8 +7,9 @@
 # Copies data/ and the test binaries to /data/local/tmp/tp (the directory the
 # Android presets compile in as TP_DATA_DIR), runs both test suites, then a
 # whole event with the tool. Given the same event's output from another
-# platform (`tp_pull event data/events/club_pull.toml > expected_event.txt`),
-# it checks the device prints exactly the same pulls and standings. Exits
+# platform (`tp_pull event data/events/club_pull.toml --hash >
+# expected_event.txt`), it checks the device prints exactly the same pulls,
+# standings and hash over the exact bits of every pull. Exits
 # non-zero if anything fails or differs.
 set -euo pipefail
 
@@ -24,21 +25,23 @@ readonly root
 # shellcheck source=scripts/android_device.sh
 source "${root}/scripts/android_device.sh"
 
-push_to_device "${build}" tests/tp_core_tests tests/tp_data_tests tests/tp_balance_tests tests/tp_alloc_tests tools/tp_pull
+# Not tp_balance_tests: whole events and seasons, half an hour on the
+# emulator. The release builds run them; the event below must match Linux.
+push_to_device "${build}" tests/tp_core_tests tests/tp_data_tests tests/tp_alloc_tests tools/tp_pull
 
 status=0
-for suite in tp_core_tests tp_data_tests tp_balance_tests tp_alloc_tests; do
+for suite in tp_core_tests tp_data_tests tp_alloc_tests; do
     echo "== ${suite}"
     run_on_device "./${suite} --gtest_brief=1" || status=1
 done
 echo "== tp_pull event"
-if run_on_device "./tp_pull event data/events/club_pull.toml > event.txt"; then
+if run_on_device "./tp_pull event data/events/club_pull.toml --hash > event.txt"; then
     event="$(mktemp)"
     adb pull "${device_dir}/event.txt" "${event}" >/dev/null
     if [[ -z "${expected}" ]]; then
         tail -5 "${event}"
     elif diff -u "${expected}" "${event}"; then
-        echo "the same pulls and standings as ${expected}"
+        echo "the same pulls, standings and hash as ${expected}"
     else
         status=1
     fi

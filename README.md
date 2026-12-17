@@ -785,9 +785,10 @@ ctest --preset debug --output-on-failure
 ```
 
 Other presets: `release` (also builds `build/release/bench/core_bench`) and `asan-ubsan`.
-The `debug` and `asan-ubsan` test presets leave out the balance tests (label
-`balance`: whole events and seasons, minutes each without optimisation); the
-`release` preset runs every test.
+The `debug`, `asan-ubsan` and `web` test presets and `scripts/android_test.sh`
+leave out the balance tests (label `balance`: whole events and seasons, minutes
+each without optimisation, under Node or on an emulator); the `release` preset
+runs every test.
 
 ### Android
 

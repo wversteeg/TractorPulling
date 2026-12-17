@@ -661,7 +661,7 @@ TEST(LiveSeason, GuestsPullAtEveryEvent) {
     const Field today = with_guests(field, *pool, std::span{chosen.data(), 2});
     ASSERT_EQ(today.count, kPullers + 2);
     const std::uint64_t seed = event_seed(kSeed, 0);
-    const auto order = event::running_order(today.count, seed);
+    const auto order = event::running_order(today.count, seed, 2);
     const std::optional<PlayedEvent> scripted =
         play_event(e.rules, venue, today, e.variation, e.pull_to_pull,
                    std::span{order.data(), static_cast<std::size_t>(today.count)}, seed + 1, 2);
