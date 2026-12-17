@@ -217,7 +217,7 @@ const END_CLEAR_M := 40.0
 # pitch and yaw].
 const TIMES := {
 	"day": {"sky_top": Color(0.13, 0.33, 0.72), "horizon": Color(0.66, 0.77, 0.9),
-			"ground_horizon": Color(0.6, 0.68, 0.6), "ground": Color(0.25, 0.32, 0.2),
+			"ground_horizon": Color(0.45, 0.4, 0.32), "ground": Color(0.22, 0.19, 0.14),
 			"ambient": 0.55, "fog": Color(0.7, 0.78, 0.88), "exposure": 1.05,
 			"sun_pitch_deg": -48.0, "sun_yaw_deg": 35.0, "sun": Color(1.0, 0.97, 0.92),
 			"sun_energy": 1.2},
@@ -493,8 +493,8 @@ static func environment() -> WorldEnvironment:
 	sky_material.sky_top_color = Color(0.13, 0.33, 0.72)
 	sky_material.sky_horizon_color = Color(0.66, 0.77, 0.9)
 	sky_material.sky_curve = 0.12
-	sky_material.ground_horizon_color = Color(0.6, 0.68, 0.6)
-	sky_material.ground_bottom_color = Color(0.25, 0.32, 0.2)
+	sky_material.ground_horizon_color = Color(0.45, 0.4, 0.32)
+	sky_material.ground_bottom_color = Color(0.22, 0.19, 0.14)
 	sky_material.sun_angle_max = 12.0
 	sky_material.sun_curve = 0.08
 	var sky := Sky.new()

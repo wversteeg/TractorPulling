@@ -12,6 +12,7 @@ const SECTION := "controls"
 const HUD_SECTION := "hud"
 const SOUND_SECTION := "sound"
 const HAPTICS_SECTION := "haptics"
+const GRAPHICS_SECTION := "graphics"
 # The share of full boost the brakes may be set to let go at.
 
 var pro := false
@@ -19,6 +20,9 @@ var tilt := false
 var guidance := true
 var sound := true
 var debug := false
+# High graphics (Art.set_high_quality, with anti-aliasing): by default on a
+# computer, low on a phone, where the frame time is tight.
+var high_graphics := not OS.has_feature("mobile")
 # Haptics.KEYS's names: on or off; a name missing is on.
 var haptics := {}
 
@@ -33,6 +37,8 @@ static func read(path: String) -> GameSettings:
 		settings.guidance = bool(file.get_value(HUD_SECTION, "guidance", true))
 		settings.sound = bool(file.get_value(SOUND_SECTION, "on", true))
 		settings.debug = bool(file.get_value(HUD_SECTION, "debug", false))
+		settings.high_graphics = bool(file.get_value(GRAPHICS_SECTION, "high",
+				settings.high_graphics))
 		if file.has_section(HAPTICS_SECTION):
 			for key in file.get_section_keys(HAPTICS_SECTION):
 				settings.haptics[key] = bool(file.get_value(HAPTICS_SECTION, key, true))
@@ -47,6 +53,7 @@ func write(path: String) -> Error:
 	file.set_value(HUD_SECTION, "guidance", guidance)
 	file.set_value(SOUND_SECTION, "on", sound)
 	file.set_value(HUD_SECTION, "debug", debug)
+	file.set_value(GRAPHICS_SECTION, "high", high_graphics)
 	for key: String in haptics:
 		file.set_value(HAPTICS_SECTION, key, bool(haptics[key]))
 	return file.save(path)
