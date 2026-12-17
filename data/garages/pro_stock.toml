@@ -187,27 +187,27 @@ levels = [
 [garage.dealer]
 paint_cost_eur = 1400
 
-# Pulling tractors on their maker's hood and grille (the rules keep the
-# stock look), the bonnet long and low past the front axle, the driver low
-# between the rear wheels in a roll cage, one big stack off the single
-# turbo, a weight block with a lamp at the nose.
+# Pulling tractors built after real Pro Stocks: a tall bonnet on a low
+# frame, the driver in a tall cage between the bonnet and the fenders, one
+# big stack off the single turbo, a long stainless weight box low at the
+# nose, polished rims.
 [[garage.dealer.models]]
 name = "Titan Eighties"
 style = "ps_square"
 cost_eur = 400000
-about = "An eighties tractor's square hood, long and low, a black roll cage and one big stack."
+about = "An eighties classic: a flat hood over the open V8, chrome bands in its grille, a chrome cage."
 
 [[garage.dealer.models]]
-name = "Titan Low"
+name = "Titan Square"
 style = "ps_low"
 cost_eur = 400000
-about = "Built low: a low, wide square hood, a low chrome cage and one big stack far forward over the hood."
+about = "Square and tall: an upright grille with its lamps, louvres down its sides, a cage in its colour."
 
 [[garage.dealer.models]]
 name = "Titan Modern"
 style = "ps_curved"
 cost_eur = 400000
-about = "A modern tractor's hood, long and low, rounding down to its grille and lamp strip, the stack well forward, a cage in its colour."
+about = "Modern and tallest: the hood rounding down in a big curve to its grille and lamps, a cage in its colour."
 
 # The colours, the same at every dealer: the first comes with the tractor.
 [[garage.dealer.paints]]

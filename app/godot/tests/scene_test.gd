@@ -626,15 +626,36 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	# handle, posts and lip, each a mesh.
 	_expect(nose.find_children("*", "MeshInstance3D", true, false).size() >= 4,
 			"the Pro Stock's weight block, the model with its front plate and handle")
-	# Its frame: rails from the gearbox, behind the bonnet's back, into the
-	# weight block, reaching up to the bonnet; a steel plate behind the seat.
-	var rail := pro.find_child("FrameRailLeft", true, false) as MeshInstance3D
-	var rail_box := AABB() if rail == null else rail.global_transform * rail.get_aabb()
-	var nose_box := (nose.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D)
-	var block_back_m := -(nose_box.global_transform * nose_box.get_aabb()).end.z
-	_expect(rail != null and -rail_box.end.z < TractorView.HOOD_BACK_M
-			and -rail_box.position.z > block_back_m,
-			"the Pro Stock's frame rails from the gearbox into the weight block")
+	# Its frame, the model, low: from just ahead of the rear tires, behind
+	# the bonnet's back, into the weight box, up to the bonnet's bottom; the
+	# box low, its top under the bonnet's bottom; the bonnet's top above the
+	# rear tires'; the cockpit ahead of the rear axle, open between the
+	# fenders and the bonnet's back.
+	var frame := pro.find_child("ProFrame", true, false) as Node3D
+	var frame_box := _box_of(frame)
+	var block_box := _box_of(nose)
+	var bonnet_box := _box_of(pro.find_child("ModelBonnet", true, false))
+	var rear_r := float(d["rear_tire_radius_m"])
+	var ground_y := pro.global_position.y
+	_expect(frame != null and -frame_box.end.z > rear_r
+			and -frame_box.end.z < TractorView.PRO_BONNET_BACK_M
+			and -frame_box.position.z >= -block_box.end.z - 0.01
+			and frame_box.position.y - ground_y < TractorView.PRO_BONNET_BOTTOM_M * 0.5
+			and absf(frame_box.end.y - bonnet_box.position.y) < 0.02,
+			"the Pro Stock's frame low, from ahead of the rear tires into the weight box: %s" % [
+			frame_box])
+	_expect(block_box.end.y < bonnet_box.position.y + 0.01
+			and block_box.position.y - ground_y < float(d["front_tire_radius_m"]) + 0.05
+			and bonnet_box.end.y - ground_y > 2.0 * rear_r,
+			"the Pro Stock's weight box low, its bonnet above the rear tires: %s, %s" % [
+			block_box, bonnet_box])
+	var fender_front_m := -_box_of(pro.find_child("MoldedFenderLeft", true, false)).position.z
+	_expect(-cockpit.global_position.z > 0.3
+			and -bonnet_box.end.z > fender_front_m + 0.2,
+			"the Pro Stock's cockpit ahead of the axle, open from the fenders (%.2f m) to the "
+			% fender_front_m + "bonnet (%.2f m)" % -bonnet_box.end.z)
+	_expect(pro.find_children("Rim", "", true, false).size() == 4,
+			"the Pro Stock's polished rims, the models, on all four wheels")
 	# The plate behind the seat, the model: between the tires, up under the
 	# fenders, behind the cage's back hoop (covering it, the cage not
 	# through it).
@@ -653,8 +674,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			false)):
 		var mesh := node as MeshInstance3D
 		fender_back_z = maxf(fender_back_z, (mesh.global_transform * mesh.get_aabb()).end.z)
-	var cage_back_z := pro.global_position.z - TractorView.CELL_HOOPS_M[0] \
-			+ TractorView.ROLL_BAR_TUBE_M
+	var cage_back_z := _box_of(pro.find_child("Cell", true, false)).end.z
 	_expect(meshes.size() >= 3 and shield_box.end.y > axle_y + 0.8 * float(d["rear_tire_radius_m"])
 			and shield_box.size.x < float(d["rear_track_m"]) - float(d["rear_tire_width_m"])
 			and shield != null and _sheet_front_z(shield) > cage_back_z
@@ -708,24 +728,22 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			"the Pro Stock's tires squashed by their loads, the body sagging onto them")
 	pro._show_squash({})
 	pro._body.rotation.x = level_rad
-	# Its weights hang on the block's sides, both of them, its front clear.
-	var side_plates := pro.front_weights_node().get_children().filter(
+	# Its weights stacked on the box's front, as dark plates.
+	var plates := pro.front_weights_node().get_children().filter(
 			func(p: Node) -> bool: return not p.is_queued_for_deletion())
-	var lefts := side_plates.filter(func(p: Node) -> bool: return (p as Node3D).position.x < 0.0)
-	_expect(side_plates.size() >= 2 and lefts.size() > 0 and lefts.size() < side_plates.size()
-			and side_plates.all(func(p: Node) -> bool:
-				return absf((p as Node3D).position.x) > TractorView.BONNET_WIDTH_M / 2.0),
-			"the Pro Stock's weights on the block's sides: %d, %d on the left" % [
-			side_plates.size(), lefts.size()])
+	_expect(plates.size() >= 2 and plates.all(func(p: Node) -> bool:
+				var at := (p as Node3D).global_position
+				return absf(at.x - pro.global_position.x) < 0.01 and at.z < block_box.position.z),
+			"the Pro Stock's weights stacked on the box's front: %d" % plates.size())
 	# The stack out of the hood ahead of the cage, each model's where it
 	# has it; the modern one's hood rounding down to its grille.
 	var square_stack_m := -pro.stack_top().z
 	pro.look.style_id = "ps_low"
 	pro.build(d)
 	var low_stack_m := -pro.stack_top().z
-	_expect(square_stack_m > 1.2 and low_stack_m > square_stack_m + 0.5,
-			"the stack well ahead of the cage, further on the low model: %.2f, %.2f m" % [
-			square_stack_m, low_stack_m])
+	_expect(low_stack_m > TractorView.PRO_BONNET_BACK_M and square_stack_m > low_stack_m + 0.4,
+			"the stack out of the bonnet, ahead of the dash, further on the eighties model: "
+			+ "%.2f, %.2f m" % [square_stack_m, low_stack_m])
 	# Each Pro Stock's bonnet a model made in Blender, filling the hood's
 	# place: its nose as far forward as the hood's, short of the bumper.
 	for style: String in ["ps_square", "ps_low", "ps_curved"]:
@@ -1461,6 +1479,19 @@ func _check_hitch_camera(cameras: CameraRig) -> void:
 
 # The front of the plate model's sheet (its node "plate"; its flanges, bent
 # forward at its sides, clear the cage), as global z (behind is +z).
+# The world box round every mesh under `node` (empty without one).
+func _box_of(node: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for child: Node in ([] if node == null else node.find_children("*", "MeshInstance3D", true,
+			false)):
+		var mesh := child as MeshInstance3D
+		var part := mesh.global_transform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
+
+
 func _sheet_front_z(shield: Node) -> float:
 	var sheet := shield.find_child("plate", true, false) as MeshInstance3D
 	return -INF if sheet == null else (sheet.global_transform * sheet.get_aabb()).position.z

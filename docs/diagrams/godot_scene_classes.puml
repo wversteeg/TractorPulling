@@ -184,6 +184,10 @@ package "GDScript (app/godot/scripts)" {
     +{static} ground_texture(dark, light, frequency, seed) : NoiseTexture2D
     +{static} ground_normal(frequency, seed, strength) : NoiseTexture2D
     +{static} paint(colour, roughness) : StandardMaterial3D
+    +{static} metal_paint(colour) : StandardMaterial3D
+    +{static} chrome(), aluminium(), stainless() : StandardMaterial3D
+    +{static} high_quality : bool
+    +{static} set_high_quality(on) : the materials made follow
     +{static} puff_mesh(size_m) : QuadMesh
     +{static} torus_across(radius_m, thickness_m) : Mesh
     +{static} tire(spin, radius_m, width_m, colour)
@@ -337,12 +341,13 @@ package "GDScript (app/godot/scripts)" {
     +keeps_money() : bool
     +money_button : TouchButton, for testing
     +build_label : Label, the build at the bottom
-    +show_settings(pro, tilt, tilt_available, guidance, rungs, sound)
+    +graphics_high_button, graphics_low_button : TouchButton
+    +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, high_graphics)
     +show_money(money_eur)
     +start_rung() : int
     +release_buttons()
     ..signals..
-    changed(pro, tilt, guidance), sound_changed(on), haptics_requested,
+    changed(pro, tilt, guidance), sound_changed(on), graphics_changed(high),\n    haptics_requested,
     done, new_career_requested(rung, keep_money),
     money_requested(amount_eur)
   }
@@ -421,7 +426,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} describe(path) : String
   }
   class GameSettings {
-    +pro, tilt, guidance, sound : bool
+    +pro, tilt, guidance, sound, high_graphics : bool
     +haptics : Dictionary
     +{static} read(path) : GameSettings
     +write(path) : Error
