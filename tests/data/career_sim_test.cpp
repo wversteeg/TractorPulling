@@ -75,12 +75,50 @@ TEST(CareerSim, ASport45TractorGetsOffTheBottomOfItsFirstPromoSeason) {
     expect_first_season_climbs("sport_4500_promo.toml", kIntoSport45_eur);
 }
 
+// What the shipped career brings into the Supersport 4.5 t and the Pro
+// Stock (tp_pull career, seed 0). Copied, not derived: deriving them would
+// play the whole career below first. They may drift as the classes below
+// change, even by half, and change nothing: each class's dealer takes all
+// the money (K-22), so the class starts from nothing either way.
+constexpr std::int64_t kIntoSupersport45_eur = 141910;
+constexpr std::int64_t kIntoProStock_eur = 82850;
+// Their promo level is two seasons, and a player is promoted about half
+// built (owner): the rest of the garage is bought over the top seasons.
+// The band is loose: the seeds draw other fields than the tool's.
+constexpr int kPromoSeasons = 2;
+constexpr double kPromotedShareMin = 0.35;
+constexpr double kPromotedShareMax = 0.65;
+
+void expect_promoted_about_half_built(const char* file, std::int64_t money_eur) {
+    const SeasonDefinition d = season_named(file);
+    for (const std::uint64_t seed : {std::uint64_t{0}, std::uint64_t{1}}) {
+        garage::Career career = garage::new_career(d.garage.catalogue);
+        career.money_eur = money_eur;
+        const auto seasons = simulate_level(d, career, kPromoSeasons, seed);
+        if (!seasons || seasons->size() != static_cast<std::size_t>(kPromoSeasons)) {
+            ADD_FAILURE() << file << ": the seasons were refused";
+            return;
+        }
+        const double share = seasons->back().garage_share;
+        EXPECT_GE(share, kPromotedShareMin) << file << ", seed " << seed;
+        EXPECT_LE(share, kPromotedShareMax) << file << ", seed " << seed;
+    }
+}
+
+TEST(CareerSim, ASupersport45PlayerIsPromotedAboutHalfBuilt) {
+    expect_promoted_about_half_built("supersport_4500_promo.toml", kIntoSupersport45_eur);
+}
+
+TEST(CareerSim, AProStockPlayerIsPromotedAboutHalfBuilt) {
+    expect_promoted_about_half_built("pro_stock_promo.toml", kIntoProStock_eur);
+}
+
 // The player's places over a season at each seed, all summed.
 int places_over_the_seeds(const SeasonDefinition& d, double track_reading) {
     int sum = 0;
     for (const std::uint64_t seed : kSeeds) {
         garage::Career career = garage::new_career(d.garage.catalogue);
-        const auto seasons = simulate_level(d, career, 1, seed, false, track_reading);
+        const auto seasons = simulate_level(d, career, 1, seed, track_reading);
         if (!seasons || seasons->empty()) {
             ADD_FAILURE() << "the season was refused";
             return 0;

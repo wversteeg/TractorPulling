@@ -433,14 +433,15 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersport45TractorWinsAtTop) {
 
 // The Pro Stock class's two levels, as the Supersport 4.5 t's: its own
 // tractor and garage (the final drive chosen for the day), all on cut
-// radials. A new tractor is at the back of promo, half its garage
-// mid-field and about 70 % in the top three; at top 60 % is at the back,
+// radials. A new tractor is at the back of promo, half its garage on the
+// podium (the promo field is weaker: a player is promoted about half
+// built, owner) and 70 % in the top three; at top 60 % is at the back,
 // about 75 % in the low to middle range, and a nearly or fully built
 // tractor wins.
 TEST(RivalDifficulty, ANewProStockTractorIsAtTheBackOfPromoAndSeventyPercentIsInTheTopThree) {
     expect_level("pro_stock_promo.toml",
                  {{.share = 0.0, .places = {.best = 8, .worst = 14}},
-                  {.share = 0.5, .places = {.best = 1, .worst = 10}},
+                  {.share = 0.5, .places = {.best = 1, .worst = 3}},
                   {.share = 0.7, .places = {.best = 1, .worst = 3}}},
                  kSupersportGears);
 }

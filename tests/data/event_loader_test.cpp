@@ -319,7 +319,7 @@ TEST(EventLoader, ReadsTheFieldsTurbos) {
         load_event(std::filesystem::path{TP_DATA_DIR} / "events" / "supersport_3600_top.toml");
     ASSERT_TRUE(top.ok()) << top.error().message;
     const field::Range& boost = top.value().variation.boost_pressure_pa;
-    EXPECT_EQ(boost.low, units::bar_to_pa(3.0));
+    EXPECT_EQ(boost.low, units::bar_to_pa(4.0));
     EXPECT_GT(boost.high, boost.low);
     const auto club = load_event(kEvent);
     ASSERT_TRUE(club.ok()) << club.error().message;

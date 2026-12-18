@@ -323,3 +323,76 @@ TEST(FinalDrive, ABuiltEngineRunsOutOfGearsOnTheMiddleDrive) {
 namespace tp::field {
 namespace {}  // namespace
 }  // namespace tp::field
+
+namespace tp::field {
+namespace {
+
+// The rear-tire grip upgrade of `tires` in `catalogue` (by its file's
+// order: an upgrade of the rear-tire choice's alternative).
+std::size_t grip_upgrade(const garage::Catalogue& catalogue, int tires) {
+    for (std::size_t i = 0; i < catalogue.count; ++i) {
+        const garage::Upgrade& u = catalogue.upgrades.at(i);
+        if (u.part == garage::Part::kRearTireGrade && u.choice == static_cast<int>(kRearTires) &&
+            u.alternative == tires) {
+            return i;
+        }
+    }
+    ADD_FAILURE() << "no grip upgrade for tires " << tires;
+    return 0;
+}
+
+// How far the class's stock tractor (the stock engine and turbo, nothing
+// else bought) pulls its promo sled on `on` on the farm tires fully worked
+// on the stock final drive, or on the puller tires as they come on
+// `final_drive`, in its best pulling gear.
+double stock_on_m(const data::SeasonDefinition& d, const data::Track& on, int tires,
+                  int final_drive) {
+    const data::EventDefinition& e = d.event;
+    const garage::Catalogue& catalogue = d.garage.catalogue;
+    garage::Career career = garage::new_career(catalogue);
+    career.owned.fill(std::numeric_limits<std::uint8_t>::max());
+    if (tires == kFarmTires) {
+        const std::size_t grip = grip_upgrade(catalogue, kFarmTires);
+        career.levels.at(grip) = static_cast<int>(catalogue.upgrades.at(grip).level_count) - 1;
+    }
+    career.fitted.at(kRearTires) = tires;
+    career.fitted.at(kFinalDrive) = final_drive;
+    const std::optional<vehicle::Params> tractor =
+        garage::equipped(e.reference.tractor, catalogue, career);
+    EXPECT_TRUE(tractor.has_value());
+    Puller puller = e.reference;
+    puller.tractor = tractor.value_or(e.reference.tractor);
+    return trial(d, on, puller, 0).distance_m;
+}
+
+// Puller tires pay as soon as they are bought: on the class's stock
+// tractor at promo, as they come (their lowest garage grade, a lower
+// friction limit than the farm tire's best, but the bars shear the clay)
+// they pull its sled at least about as far as the farm tires fully worked
+// on every promo track, and clearly further over them all. Otherwise a
+// player who buys a little gain at a time works the farm tires first and
+// throws that money away (docs/career.md).
+TEST(TireChoice, PullerTiresAsTheyComeBeatFarmTiresFullyWorked) {
+    constexpr double kOverTheTracks_m = 10.0;
+    for (const char* level : {"supersport_3600_promo.toml", "supersport_4500_promo.toml"}) {
+        const data::SeasonDefinition d = supersport(level);
+        const int drives =
+            static_cast<int>(d.garage.catalogue.choices.at(kFinalDrive).alternative_count);
+        double ahead_m = 0.0;
+        for (const char* name : {"watered_start.toml", "firm_loam.toml", "covered_heavy_clay.toml",
+                                 "dry_hard_clay.toml", "ideal_clay_sand.toml"}) {
+            const data::Track on = track(name);
+            double puller_m = 0.0;
+            for (int f = 0; f < drives; ++f) {
+                puller_m = std::max(puller_m, stock_on_m(d, on, kPullerTires, f));
+            }
+            const double farm_m = stock_on_m(d, on, kFarmTires, kShort);
+            EXPECT_GT(puller_m, farm_m - kALittle_m) << level << ", " << name;
+            ahead_m += puller_m - farm_m;
+        }
+        EXPECT_GT(ahead_m, kOverTheTracks_m) << level;
+    }
+}
+
+}  // namespace
+}  // namespace tp::field

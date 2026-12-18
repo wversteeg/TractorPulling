@@ -1560,10 +1560,8 @@ int career_command(const Options& options) {
         if (!season) {
             return EXIT_FAILURE;
         }
-        // From a class's second level on, the crew plans ahead: an engine
-        // that pulls further fully built is switched to, though weaker at
-        // first (field::good_buy).
-        const bool plan_ahead = player && rung.class_name == class_name;
+        // From a class's second level on, the crew knows the tractor.
+        const bool knows_it = player && rung.class_name == class_name;
         if (!player) {
             player = tp::garage::new_career(season->garage.catalogue);
             player->money_eur = options.money_eur.value_or(player->money_eur);
@@ -1580,8 +1578,7 @@ int career_command(const Options& options) {
             r + 1 == career->rungs.size() || career->rungs[r + 1].class_name != rung.class_name;
         const auto seasons = tp::data::simulate_level(
             *season, player.value(), top ? kSeasonsAtTheTop : kSeasonsPerLevel, seed + (100 * r),
-            plan_ahead,
-            plan_ahead ? tp::data::kExperiencedTrackReading : tp::data::kClubTrackReading);
+            knows_it ? tp::data::kExperiencedTrackReading : tp::data::kClubTrackReading);
         if (!seasons) {
             std::cerr << rung.class_name << " " << rung.level_name << ": refused\n";
             return EXIT_FAILURE;

@@ -197,13 +197,19 @@ void shop(const garage::Catalogue& catalogue, garage::Career& career) {
     }
 }
 
+// The player plans ahead before every buy, at every level (field::good_buy):
+// puller tires and the engine worth building come first, bought from the
+// season's money if need be (owner), rather than parts that are thrown
+// away once they come.
+constexpr bool kPlansAhead = true;
+
 // Spends the money as the crew chief advises for `round` (field::good_buy):
 // each good buy while it can be afforded, saving when the advice is to save;
 // when nothing gains on that track any more, the cheapest next purchase.
 // Each time, with chance 1 - kFollowsAdvice, the player goes their own way:
 // the cheapest next purchase, if they can pay for it.
 void shop_for(const SeasonDefinition& d, garage::Career& career, const SeasonRound& round,
-              bool plan_ahead, math::SplitMix64& whims) {
+              math::SplitMix64& whims) {
     const EventDefinition& e = d.event;
     const garage::Catalogue& catalogue = d.garage.catalogue;
     const field::Venue venue = data::venue(e.sled, round.track);
@@ -219,7 +225,7 @@ void shop_for(const SeasonDefinition& d, garage::Career& career, const SeasonRou
             continue;
         }
         const auto advice = field::good_buy(e.reference, catalogue, career, venue.sled, venue.track,
-                                            lowest, highest, rules, plan_ahead);
+                                            lowest, highest, rules, kPlansAhead);
         if (!advice) {
             shop(catalogue, career);
             return;
@@ -376,8 +382,7 @@ bool buy_tractor(const garage::Catalogue& catalogue, garage::Career& career) {
 
 std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
                                                      garage::Career& career, int seasons,
-                                                     std::uint64_t seed, bool plan_ahead,
-                                                     double track_reading) {
+                                                     std::uint64_t seed, double track_reading) {
     const EventDefinition& e = d.event;
     const garage::Catalogue& catalogue = d.garage.catalogue;
     if (!buy_tractor(catalogue, career)) {
@@ -411,12 +416,10 @@ std::optional<std::vector<SimSeason>> simulate_level(const SeasonDefinition& d,
             result.breakages += broke;
             result.upkeep_eur += broke * catalogue.maintenance.rebuild_cost_eur;
             const std::int64_t before_eur = career.money_eur;
-            // Bought for the next event's track; planning ahead before every
-            // buy, so that money goes to the engine worth building (not
-            // the one that gains most today) once the level asks for it.
+            // Bought for the next event's track, planning ahead (kPlansAhead).
             result.new_engines += maintain(catalogue, career) ? 1 : 0;
             result.upkeep_eur += before_eur - career.money_eur;
-            shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()], plan_ahead, whims);
+            shop_for(d, career, d.rounds[(r + 1) % d.rounds.size()], whims);
         }
         for (const season::Standing& st : season->standings()) {
             if (st.puller == field::LiveSeason::kPlayer) {
