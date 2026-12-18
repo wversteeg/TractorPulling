@@ -216,19 +216,41 @@ const CELL_CLEAR_OF_FENDER_M := 0.02
 # tires); a long weight box low at the nose; a tall cage, its main hoop's
 # feet where the cell's back hoop stands; polished rims [m, above the
 # ground or ahead of the rear axle].
-const PRO_COCKPIT_AHEAD_M := 0.55
+const PRO_COCKPIT_AHEAD_M := 0.25
 const PRO_BONNET_BACK_M := 1.4
 const PRO_BONNET_BOTTOM_M := 0.95
-const PRO_FRAME_BACK_M := 0.95
+# The frame runs back between the rear tires, as narrow as their gap
+# leaves it.
+const PRO_FRAME_BACK_M := 0.15
+const PRO_FRAME_CLEAR_OF_TIRES_M := 0.03
 const PRO_FRAME_BOTTOM_M := 0.4
 const PRO_FRAME_WIDER_M := 0.02
 const PRO_BOX_LENGTH_M := 0.485
 const PRO_BOX_WIDER_M := 0.04
 const PRO_BOX_BOTTOM_M := 0.42
 const PRO_BOX_HEIGHT_M := 0.48
-const PRO_CAGE_LENGTH_M := 1.1
-const PRO_CAGE_HEIGHT_M := 1.5
-const PRO_CAGE_TUBE_M := 0.0225
+# The cage model's size (tools/models/roll_cage.py): a pod from behind the
+# seat to just ahead of the wheel, its middle this far ahead of the back
+# hoop's feet; its tube.
+const PRO_CAGE_LENGTH_M := 0.776
+const PRO_CAGE_HEIGHT_M := 1.45
+const PRO_CAGE_MIDDLE_AHEAD_M := 0.38
+const PRO_CAGE_TUBE_M := 0.028
+# The seat dropped less than a Supersport's, the driver a grown man of
+# about 1.84 m (People stand 1.78 m).
+const PRO_SEAT_DROP_M := 0.12
+const PRO_DRIVER_SCALE := 1.03
+# The housing the steering column comes out of, a big upright block between the dash
+# and the bonnet's back, in the paint: its back face (ahead of the rear
+# axle), width and top below the bonnet's [m]; the wheel more upright than
+# a farm tractor's, on a column straight into it.
+const PRO_HOUSING_BACK_M := 0.92
+const PRO_HOUSING_WIDTH_M := 0.74
+const PRO_HOUSING_BELOW_TOP_M := 0.08
+const PRO_WHEEL_AT := Vector3(0.42, 0.0, 1.1)
+const PRO_WHEEL_TILT_RAD := 1.15
+const PRO_DASH_UP_M := 1.3
+const PRO_DASH_TILT_RAD := 0.12
 const PRO_FRAME := "res://assets/models/frame.glb"
 const PRO_CAGE := "res://assets/models/roll_cage.glb"
 const REAR_RIM := "res://assets/models/rim_deep.glb"
@@ -253,6 +275,8 @@ const ARC_FENDER_TO_RAD := PI - 0.55
 # towards the driver [m, rad]; turned this many times the front wheels'
 # angle (the steering box's ratio).
 const WHEEL_AT := Vector3(0.43, 0.0, 1.03)
+# The seated driver's feet, where People's origin goes [m, in the cockpit].
+const DRIVER_FEET_AT := Vector3(0.37, 0.0, 0.3)
 const WHEEL_TILT_RAD := 0.85
 const WHEEL_RADIUS_M := 0.18
 const STEERING_RATIO := 12.0
@@ -598,11 +622,11 @@ func _build_body(d: Dictionary) -> void:
 		_cockpit = Node3D.new()
 		_cockpit.name = "LowCockpit"
 		_cockpit.position = TrackSpace.point(PRO_COCKPIT_AHEAD_M if _pro_stock else 0.0, 0.0,
-				-LOW_SEAT_DROP_M)
+				-(PRO_SEAT_DROP_M if _pro_stock else LOW_SEAT_DROP_M))
 		_body.add_child(_cockpit)
 	_add_driveline(wheelbase_m, rear_track_m, front_track_m, axle_height_m)
 	if _pro_stock:
-		_add_pro_stock_front(wheelbase_m)
+		_add_pro_stock_front(wheelbase_m, rear_track_m - rear_width_m)
 	elif bonnet:
 		_add_bonnet(wheelbase_m)
 	else:
@@ -626,10 +650,11 @@ func _build_body(d: Dictionary) -> void:
 		_add_front_wheel(steer, pair[1], front_width_m, float(pair[2]))
 
 	# On the farm hood's front; on a pulling tractor, from its bumper; on a
-	# Pro Stock, stacked on the weight box's front.
+	# Pro Stock, in the weight box's middle, hung on its sides.
 	if _pro_stock:
 		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m
-				+ PRO_BOX_LENGTH_M, 0.0, PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - axle_height_m)
+				+ PRO_BOX_LENGTH_M / 2.0, 0.0,
+				PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - axle_height_m)
 	elif pulling:
 		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m
 				+ _frame_past_hood_m + _bumper_depth_m / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M, 0.0,
@@ -669,7 +694,7 @@ func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: floa
 # dash out past the front axle, its top as high as the model has it; the
 # frame under it, low, from just ahead of the rear tires to the nose; the
 # weight box ahead of it ("Bumper"), low.
-func _add_pro_stock_front(wheelbase_m: float) -> void:
+func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 	var front_m := wheelbase_m + _hood_reach_m
 	var bottom_m := PRO_BONNET_BOTTOM_M - _axle_height_m
 	var top_m := float(_style["bonnet_top_m"]) - _axle_height_m
@@ -682,7 +707,8 @@ func _add_pro_stock_front(wheelbase_m: float) -> void:
 	_body.add_child(bonnet)
 	var frame_bottom_m := PRO_FRAME_BOTTOM_M - _axle_height_m
 	var frame := _fitted_model(PRO_FRAME, front_m - PRO_FRAME_BACK_M,
-			width_m + PRO_FRAME_WIDER_M, bottom_m - frame_bottom_m)
+			minf(width_m + PRO_FRAME_WIDER_M, between_tires_m - 2.0 * PRO_FRAME_CLEAR_OF_TIRES_M),
+			bottom_m - frame_bottom_m)
 	frame.name = "ProFrame"
 	frame.position = TrackSpace.point((PRO_FRAME_BACK_M + front_m) / 2.0, 0.0,
 			(bottom_m + frame_bottom_m) / 2.0)
@@ -693,6 +719,15 @@ func _add_pro_stock_front(wheelbase_m: float) -> void:
 	box.position = TrackSpace.point(front_m + PRO_BOX_LENGTH_M / 2.0, 0.0,
 			PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - _axle_height_m)
 	_body.add_child(box)
+	# The housing behind the bonnet the steering column comes out of.
+	var housing_top_m := top_m - PRO_HOUSING_BELOW_TOP_M
+	var housing := Art.instance(Art.rounded_box(Vector3(PRO_HOUSING_WIDTH_M,
+			housing_top_m - bottom_m, PRO_BONNET_BACK_M - PRO_HOUSING_BACK_M + 0.02), 0.09,
+			Vector3.AXIS_Z), Art.metal_paint(look.paint))
+	housing.name = "DashHousing"
+	housing.position = TrackSpace.point((PRO_HOUSING_BACK_M + PRO_BONNET_BACK_M) / 2.0, 0.0,
+			(housing_top_m + bottom_m) / 2.0)
+	_body.add_child(housing)
 
 
 # A Pro Stock's cage, the model made in Blender ("Cell"): its main hoop's
@@ -703,7 +738,7 @@ func _add_model_cage() -> void:
 	var cage := _fitted_model(PRO_CAGE, PRO_CAGE_LENGTH_M,
 			2.0 * (_cell_half_width_m + PRO_CAGE_TUBE_M), PRO_CAGE_HEIGHT_M)
 	cage.name = "Cell"
-	cage.position = TrackSpace.point(CELL_HOOPS_M[0] + PRO_CAGE_LENGTH_M / 2.0 - 0.1, 0.0,
+	cage.position = TrackSpace.point(CELL_HOOPS_M[0] + PRO_CAGE_MIDDLE_AHEAD_M, 0.0,
 			CAB_FLOOR_M + PRO_CAGE_HEIGHT_M / 2.0)
 	_cockpit.add_child(cage)
 
@@ -1313,19 +1348,22 @@ static func _lamp(colour: Color, energy: float) -> StandardMaterial3D:
 
 
 func _add_seat_and_driver(racing: bool) -> void:
+	# A Pro Stock's driver drawn bigger, about his feet; the seat under him.
+	var grow := PRO_DRIVER_SCALE if _pro_stock else 1.0
+	var seat_z_m := DRIVER_FEET_AT.z + (0.62 - DRIVER_FEET_AT.z) * grow
 	var seat := Art.box(Vector3(0.45, 0.1, 0.45), FRAME, 0.7)
-	seat.position = TrackSpace.point(-0.05, 0.0, 0.62)
+	seat.position = TrackSpace.point(-0.05, 0.0, seat_z_m)
 	_cockpit.add_child(seat)
 	# A pulling tractor's seat: a high back with side wings.
 	var back_m := RACING_SEAT_BACK_M if racing else 0.45
 	var back := Art.instance(Art.rounded_box(Vector3(0.45, back_m, 0.08), 0.06 if racing else 0.0,
 			Vector3.AXIS_Z), Art.material(FRAME, 0.7))
-	back.position = TrackSpace.point(-0.27, 0.0, 0.62 + back_m / 2.0)
+	back.position = TrackSpace.point(-0.27, 0.0, seat_z_m + back_m / 2.0)
 	_cockpit.add_child(back)
 	if racing:
 		for side: float in [-1.0, 1.0]:
 			var wing := Art.box(Vector3(0.06, back_m * 0.6, 0.18), FRAME, 0.7)
-			wing.position = TrackSpace.point(-0.21, side * 0.22, 0.62 + back_m * 0.4)
+			wing.position = TrackSpace.point(-0.21, side * 0.22, seat_z_m + back_m * 0.4)
 			_cockpit.add_child(wing)
 	_add_dashboard()
 	_add_steering_wheel()
@@ -1333,7 +1371,8 @@ func _add_seat_and_driver(racing: bool) -> void:
 	# (TrackSpace's x); their hips 0.42 m behind their feet, on the seat.
 	var driver := People.one(true, look.driver_shirt)
 	driver.rotation.y = PI
-	driver.position = TrackSpace.point(0.37, 0.0, 0.3)
+	driver.position = TrackSpace.point(DRIVER_FEET_AT.x, DRIVER_FEET_AT.y, DRIVER_FEET_AT.z)
+	driver.scale = Vector3.ONE * grow
 	_cockpit.add_child(driver)
 	if _pulling_look:
 		# A puller on a pulling frame wears a helmet, as the rules ask.
@@ -1344,11 +1383,18 @@ func _add_seat_and_driver(racing: bool) -> void:
 # three spokes and a hub, turned with the front wheels (show_snapshot).
 func _add_steering_wheel() -> void:
 	var mount := Node3D.new()
-	mount.position = TrackSpace.point(WHEEL_AT.x, WHEEL_AT.y, WHEEL_AT.z)
-	mount.rotation.x = WHEEL_TILT_RAD
+	var at := PRO_WHEEL_AT if _pro_stock else WHEEL_AT
+	mount.position = TrackSpace.point(at.x, at.y, at.z)
+	mount.rotation.x = PRO_WHEEL_TILT_RAD if _pro_stock else WHEEL_TILT_RAD
 	_cockpit.add_child(mount)
-	var column := Art.cylinder(0.03, 0.5, FRAME, 8)
-	column.position = Vector3(0.0, -0.27, 0.0)
+	var column_m := 0.5
+	if _pro_stock:
+		# Straight along the wheel's axis into the housing's face.
+		var face_m := PRO_HOUSING_BACK_M - PRO_COCKPIT_AHEAD_M
+		column_m = (face_m - at.x) / sin(PRO_WHEEL_TILT_RAD) + 0.05
+	var column := Art.cylinder(0.03, column_m, FRAME, 8)
+	column.name = "SteeringColumn"
+	column.position = Vector3(0.0, -(column_m / 2.0 + 0.02), 0.0)
 	mount.add_child(column)
 	mount.add_child(_steering_wheel)
 	var rim := Art.instance(_torus(WHEEL_RADIUS_M, 0.02), Art.material(FRAME, 0.45))
@@ -1369,6 +1415,11 @@ func _add_dashboard() -> void:
 	var panel := Node3D.new()
 	panel.position = TrackSpace.point(DASH_AT.x, DASH_AT.y, DASH_AT.z)
 	panel.rotation.x = -DASH_TILT_RAD
+	if _pro_stock:
+		# On the housing's face, above the wheel, nearly upright.
+		panel.position = TrackSpace.point(PRO_HOUSING_BACK_M - PRO_COCKPIT_AHEAD_M
+				- DASH_SIZE.z / 2.0, 0.0, PRO_DASH_UP_M)
+		panel.rotation.x = -PRO_DASH_TILT_RAD
 	_cockpit.add_child(panel)
 	var board := Art.box(DASH_SIZE, FRAME, 0.7)
 	panel.add_child(board)
@@ -1755,13 +1806,17 @@ func _show_weights(d: Dictionary) -> void:
 	# Rounded up, so a little weight at an end still shows.
 	var plates := mini(ceili(position_share * mass_kg / PLATE_KG - WEIGHT_COUNT_TOLERANCE), MAX_PLATES)
 	if _pro_stock:
-		# A Pro Stock's weight box: dark plates stacked on its front, a
-		# little bigger than the box, as on the owner's photos.
-		var size := Vector3(float(_style["bonnet_width_m"]) + PRO_BOX_WIDER_M,
-				PRO_BOX_HEIGHT_M, PLATE_THICK_M - 0.004)
+		# A Pro Stock's weight box: dark plates hung on its sides, one side
+		# then the other, its stainless front left clear.
+		var half_width_m := (float(_style["bonnet_width_m"]) + PRO_BOX_WIDER_M) / 2.0
+		var size := Vector3(PRO_BOX_LENGTH_M * SIDE_PLATE_LENGTH,
+				PRO_BOX_HEIGHT_M * SIDE_PLATE_HEIGHT, PLATE_THICK_M)
 		for i in plates:
-			var plate := Art.box(size, BONNET_DARK.lightened(0.04 * (i % 2)), 0.5, 0.3)
-			plate.position = TrackSpace.point((i + 0.5) * PLATE_THICK_M, 0.0, 0.0)
+			var side := 1.0 if i % 2 == 0 else -1.0
+			var k := floori(i / 2.0)
+			var plate := Art.box(size, BONNET_DARK.lightened(0.06 * (k % 2)), 0.5, 0.3)
+			plate.position = TrackSpace.point(0.0, side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
+					0.0)
 			_front_weights.add_child(plate)
 	elif _weight_block:
 		# A Pro Stock's weight block: dark plates hung on its sides, as on
@@ -2129,7 +2184,11 @@ func cab_camera() -> Camera3D:
 		_cab_camera = Camera3D.new()
 		_cab_camera.near = CAB_NEAR_M
 		_cab_camera.far = CameraRig.FAR_M
-		_cab_camera.position = TrackSpace.point(EYES_AHEAD_M, 0.0, EYES_UP_M)
+		# A bigger driver's eyes, as his body grows about his feet.
+		var grow := PRO_DRIVER_SCALE if _pro_stock else 1.0
+		_cab_camera.position = TrackSpace.point(
+				DRIVER_FEET_AT.x + (EYES_AHEAD_M - DRIVER_FEET_AT.x) * grow, 0.0,
+				DRIVER_FEET_AT.z + (EYES_UP_M - DRIVER_FEET_AT.z) * grow)
 		_cab_camera.rotation.x = -EYES_DOWN_RAD
 		# From inside the driver's helmet: not drawn.
 		_cab_camera.set_cull_mask_value(People.HELMET_LAYER, false)
