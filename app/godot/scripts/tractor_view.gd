@@ -650,10 +650,11 @@ func _build_body(d: Dictionary) -> void:
 		_add_front_wheel(steer, pair[1], front_width_m, float(pair[2]))
 
 	# On the farm hood's front; on a pulling tractor, from its bumper; on a
-	# Pro Stock, stacked on the weight box's front.
+	# Pro Stock, in the weight box's middle, hung on its sides.
 	if _pro_stock:
 		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m
-				+ PRO_BOX_LENGTH_M, 0.0, PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - axle_height_m)
+				+ PRO_BOX_LENGTH_M / 2.0, 0.0,
+				PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - axle_height_m)
 	elif pulling:
 		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m
 				+ _frame_past_hood_m + _bumper_depth_m / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M, 0.0,
@@ -1805,13 +1806,17 @@ func _show_weights(d: Dictionary) -> void:
 	# Rounded up, so a little weight at an end still shows.
 	var plates := mini(ceili(position_share * mass_kg / PLATE_KG - WEIGHT_COUNT_TOLERANCE), MAX_PLATES)
 	if _pro_stock:
-		# A Pro Stock's weight box: dark plates stacked on its front, a
-		# little bigger than the box, as on the owner's photos.
-		var size := Vector3(float(_style["bonnet_width_m"]) + PRO_BOX_WIDER_M,
-				PRO_BOX_HEIGHT_M, PLATE_THICK_M - 0.004)
+		# A Pro Stock's weight box: dark plates hung on its sides, one side
+		# then the other, its stainless front left clear.
+		var half_width_m := (float(_style["bonnet_width_m"]) + PRO_BOX_WIDER_M) / 2.0
+		var size := Vector3(PRO_BOX_LENGTH_M * SIDE_PLATE_LENGTH,
+				PRO_BOX_HEIGHT_M * SIDE_PLATE_HEIGHT, PLATE_THICK_M)
 		for i in plates:
-			var plate := Art.box(size, BONNET_DARK.lightened(0.04 * (i % 2)), 0.5, 0.3)
-			plate.position = TrackSpace.point((i + 0.5) * PLATE_THICK_M, 0.0, 0.0)
+			var side := 1.0 if i % 2 == 0 else -1.0
+			var k := floori(i / 2.0)
+			var plate := Art.box(size, BONNET_DARK.lightened(0.06 * (k % 2)), 0.5, 0.3)
+			plate.position = TrackSpace.point(0.0, side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
+					0.0)
 			_front_weights.add_child(plate)
 	elif _weight_block:
 		# A Pro Stock's weight block: dark plates hung on its sides, as on
