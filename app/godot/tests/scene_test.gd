@@ -736,13 +736,21 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			"the Pro Stock's tires squashed by their loads, the body sagging onto them")
 	pro._show_squash({})
 	pro._body.rotation.x = level_rad
-	# Its weights stacked on the box's front, as dark plates.
+	# Its weights hung on the box's sides as dark plates, both sides, its
+	# front clear.
 	var plates := pro.front_weights_node().get_children().filter(
 			func(p: Node) -> bool: return not p.is_queued_for_deletion())
-	_expect(plates.size() >= 2 and plates.all(func(p: Node) -> bool:
+	var box_middle_x := block_box.get_center().x
+	_expect(plates.size() >= 2
+			and plates.any(func(p: Node) -> bool:
+				return (p as Node3D).global_position.x > block_box.end.x)
+			and plates.any(func(p: Node) -> bool:
+				return (p as Node3D).global_position.x < block_box.position.x)
+			and plates.all(func(p: Node) -> bool:
 				var at := (p as Node3D).global_position
-				return absf(at.x - pro.global_position.x) < 0.01 and at.z < block_box.position.z),
-			"the Pro Stock's weights stacked on the box's front: %d" % plates.size())
+				return absf(at.x - box_middle_x) > block_box.size.x / 2.0
+						and at.z > block_box.position.z and at.z < block_box.end.z),
+			"the Pro Stock's weights hung on the box's sides: %d" % plates.size())
 	# The stack out of the hood ahead of the cage, each model's where it
 	# has it; the modern one's hood rounding down to its grille.
 	var square_stack_m := -pro.stack_top().z
