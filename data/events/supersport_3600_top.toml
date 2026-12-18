@@ -46,7 +46,7 @@ spin_ease_slip = 0.6                # the throttle played against wheelspin past
 # Supersport pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/supersport_3600_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.75, 1.0]
+torque_scale = [0.75, 1.04]
 mass_kg = [3560.0, 3598.0]
 tire_grades = [6, 7]
 hitch_height_m = [0.48, 0.5]
@@ -59,6 +59,14 @@ downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
 pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan ploughs
+
+# A few front runners, as fast as a fully built tractor on a good day: the
+# player's title season is won, not swept (owner: some 2nds, a 3rd or two).
+[[event.field.tiers]]
+count = 4                               # the front runners
+torque_scale = [1.04, 1.10]
+tire_grades = [7, 7]
+track_reading = [0.85, 1.0]
 
 # The NTTO's competition rules and the sled operator's rule of thumb.
 [event.rules]

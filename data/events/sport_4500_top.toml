@@ -37,7 +37,7 @@ launch_feather_share = 0.05       # the clutch worked smoothly about the hold
 # The Sport classes pull in tall, close gears (3rd to 8th, drivelines/
 # sport_*.toml) and still have a powershift (Supersport and up do not).
 [event.field]
-torque_scale = [0.50, 0.97]
+torque_scale = [0.55, 1.01]
 mass_kg = [4400.0, 4495.0]
 tire_grades = [6, 9]
 hitch_height_m = [0.47, 0.498]
@@ -50,6 +50,14 @@ downshift_share = [0.82, 0.95]         # of the rated speed, as the driver above
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
 pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan ploughs
+
+# A few front runners, as fast as a fully built tractor on a good day: the
+# player's title season is won, not swept (owner: some 2nds, a 3rd or two).
+[[event.field.tiers]]
+count = 4                               # the front runners
+torque_scale = [0.96, 1.02]
+tire_grades = [8, 9]
+track_reading = [0.85, 1.0]
 
 # The NTTO's competition rules and the sled operator's rule of thumb.
 [event.rules]
