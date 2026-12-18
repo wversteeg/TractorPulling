@@ -22,7 +22,7 @@ from parts import cage, export, reset, socket, tube
 # The hoops along the pod [m], each with its height: the front three
 # level, the back one a little lower. The tube's radius (a 50 mm tube, drawn as thick as it looks
 # from the grandstand); the brace's a little thinner.
-HOOPS = ((0.0, 1.34), (0.3, 1.42), (0.6, 1.42), (0.88, 1.42))
+HOOPS = ((0.0, 1.34), (0.24, 1.42), (0.48, 1.42), (0.72, 1.42))
 TUBE_M = 0.028
 BRACE_M = 0.022
 # A hoop's shape across [m]: the legs' half width up to the shoulder, the
