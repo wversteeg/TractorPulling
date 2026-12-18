@@ -216,7 +216,7 @@ const CELL_CLEAR_OF_FENDER_M := 0.02
 # tires); a long weight box low at the nose; a tall cage, its main hoop's
 # feet where the cell's back hoop stands; polished rims [m, above the
 # ground or ahead of the rear axle].
-const PRO_COCKPIT_AHEAD_M := 0.55
+const PRO_COCKPIT_AHEAD_M := 0.4
 const PRO_BONNET_BACK_M := 1.4
 const PRO_BONNET_BOTTOM_M := 0.95
 # The frame runs back between the rear tires, as narrow as their gap
