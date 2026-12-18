@@ -651,7 +651,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			"the Pro Stock's weight box low, its bonnet above the rear tires: %s, %s" % [
 			block_box, bonnet_box])
 	var fender_front_m := -_box_of(pro.find_child("MoldedFenderLeft", true, false)).position.z
-	_expect(-cockpit.global_position.z > 0.3
+	_expect(-cockpit.global_position.z > 0.2
 			and -bonnet_box.end.z > fender_front_m + 0.2,
 			"the Pro Stock's cockpit ahead of the axle, open from the fenders (%.2f m) to the "
 			% fender_front_m + "bonnet (%.2f m)" % -bonnet_box.end.z)

@@ -216,7 +216,7 @@ const CELL_CLEAR_OF_FENDER_M := 0.02
 # tires); a long weight box low at the nose; a tall cage, its main hoop's
 # feet where the cell's back hoop stands; polished rims [m, above the
 # ground or ahead of the rear axle].
-const PRO_COCKPIT_AHEAD_M := 0.4
+const PRO_COCKPIT_AHEAD_M := 0.25
 const PRO_BONNET_BACK_M := 1.4
 const PRO_BONNET_BOTTOM_M := 0.95
 # The frame runs back between the rear tires, as narrow as their gap
@@ -232,20 +232,20 @@ const PRO_BOX_HEIGHT_M := 0.48
 # The cage model's size (tools/models/roll_cage.py): a pod from behind the
 # seat to just ahead of the wheel, its middle this far ahead of the back
 # hoop's feet; its tube.
-const PRO_CAGE_LENGTH_M := 0.936
+const PRO_CAGE_LENGTH_M := 0.776
 const PRO_CAGE_HEIGHT_M := 1.45
-const PRO_CAGE_MIDDLE_AHEAD_M := 0.44
+const PRO_CAGE_MIDDLE_AHEAD_M := 0.38
 const PRO_CAGE_TUBE_M := 0.028
 # The seat dropped less than a Supersport's, the driver a grown man of
 # about 1.84 m (People stand 1.78 m).
 const PRO_SEAT_DROP_M := 0.12
 const PRO_DRIVER_SCALE := 1.03
-# The housing the steering column comes out of, upright between the dash
+# The housing the steering column comes out of, a big upright block between the dash
 # and the bonnet's back, in the paint: its back face (ahead of the rear
 # axle), width and top below the bonnet's [m]; the wheel more upright than
 # a farm tractor's, on a column straight into it.
-const PRO_HOUSING_BACK_M := 1.17
-const PRO_HOUSING_WIDTH_M := 0.56
+const PRO_HOUSING_BACK_M := 0.92
+const PRO_HOUSING_WIDTH_M := 0.74
 const PRO_HOUSING_BELOW_TOP_M := 0.08
 const PRO_WHEEL_AT := Vector3(0.42, 0.0, 1.1)
 const PRO_WHEEL_TILT_RAD := 1.15
@@ -721,7 +721,7 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 	# The housing behind the bonnet the steering column comes out of.
 	var housing_top_m := top_m - PRO_HOUSING_BELOW_TOP_M
 	var housing := Art.instance(Art.rounded_box(Vector3(PRO_HOUSING_WIDTH_M,
-			housing_top_m - bottom_m, PRO_BONNET_BACK_M - PRO_HOUSING_BACK_M + 0.02), 0.05,
+			housing_top_m - bottom_m, PRO_BONNET_BACK_M - PRO_HOUSING_BACK_M + 0.02), 0.09,
 			Vector3.AXIS_Z), Art.metal_paint(look.paint))
 	housing.name = "DashHousing"
 	housing.position = TrackSpace.point((PRO_HOUSING_BACK_M + PRO_BONNET_BACK_M) / 2.0, 0.0,
