@@ -15,8 +15,8 @@ on from) and a preview render, and the `.glb` the game loads to
 | `rear_plate` | `rear_plate.py` | the plate behind a Pro Stock's seat, under the molded fenders (`TractorView`, model's `shield`: its `shield` slot black or the paint), with a small badge |
 | `wheelie_bar`, `hitch` | `rear_end.py` | a Pro Stock's wheelie bar (uprights in the paint, black legs, slot `frame`, to small wheels) and hitch tower (side and back plates with holes, a drawbar and a hook) (`TractorView`, fitted to the data's hitch and wheelie bar) |
 | `weight_block` | `weight_block.py` | the Pro Stock's weight box at the nose (`TractorView`, `Bumper`): brushed stainless between dark end plates; the ballast's plates on its front are drawn by the game |
-| `frame` | `frame.py` | the Pro Stock's low frame under the bonnet (`TractorView`, `ProFrame`): side skirts in the paint, a dark belly pan and apron |
-| `roll_cage` | `roll_cage.py` | the Pro Stock's cage (`TractorView`, `Cell`; slot `cage`: black, chrome or the paint) |
+| `frame` | `frame.py` | the Pro Stock's low frame under the bonnet, back between the rear tires (`TractorView`, `ProFrame`): side skirts in the paint, a dark belly pan and apron |
+| `roll_cage` | `roll_cage.py` | the Pro Stock's cage of thick tube: two upright hoops, a flat top clear over the helmet, side bars, a grid behind the back and stays to the fenders (`TractorView`, `Cell`; slot `cage`: black, chrome or the paint) |
 | `rim_deep`, `rim_mag` | `rims.py` | the Pro Stock's polished rims (`TractorView`, `rims` "polished"): a deep rear rim, a five-spoke front one |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
