@@ -741,15 +741,18 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	var plates := pro.front_weights_node().get_children().filter(
 			func(p: Node) -> bool: return not p.is_queued_for_deletion())
 	var box_middle_x := block_box.get_center().x
-	_expect(plates.size() >= 2
-			and plates.any(func(p: Node) -> bool:
-				return (p as Node3D).global_position.x > block_box.end.x)
-			and plates.any(func(p: Node) -> bool:
-				return (p as Node3D).global_position.x < block_box.position.x)
-			and plates.all(func(p: Node) -> bool:
-				var at := (p as Node3D).global_position
-				return absf(at.x - box_middle_x) > block_box.size.x / 2.0
-						and at.z > block_box.position.z and at.z < block_box.end.z),
+	var left := 0
+	var right := 0
+	var beside := true
+	for p: Node in plates:
+		var at := (p as Node3D).global_position
+		if at.x > block_box.end.x:
+			right += 1
+		if at.x < block_box.position.x:
+			left += 1
+		beside = beside and absf(at.x - box_middle_x) > block_box.size.x / 2.0 \
+				and at.z > block_box.position.z and at.z < block_box.end.z
+	_expect(plates.size() >= 2 and left > 0 and right > 0 and beside,
 			"the Pro Stock's weights hung on the box's sides: %d" % plates.size())
 	# The stack out of the hood ahead of the cage, each model's where it
 	# has it; the modern one's hood rounding down to its grille.
