@@ -340,13 +340,17 @@ side by side, each fitted between events (K-6), each best somewhere:
   and a higher limit). Each has its own grip upgrade, from worn to hand
   cut (grades of the tire, P-44: the traction limits, friction alone:
   farm 0.54 to 0.66, puller 0.60 as they come to 0.79, 0.67 to 0.85 on
-  the 4.5 t: better than the farm tires fully worked from the start, so
-  switching pays at once; the bars'
+  the 4.5 t; the bars'
   shear of the clay's cohesion comes on top, by the tread, P-43).
   Fully built, the puller tires on the final drive that suits the track
   pull further than the farm tires on the short one on every Supersport
   track (`TireChoice.FarmTiresLoseToPullerTiresOnEveryTrack`): the farm
-  tires are the cheap ones to start the class on. Both grip about as real
+  tires are the cheap ones to start the class on. As they come, with a
+  lower friction limit than the farm tires fully worked, the bars' shear
+  still takes the stock tractor at least about as far on every promo
+  track and clearly further over them all
+  (`TireChoice.PullerTiresAsTheyComeBeatFarmTiresFullyWorked`), so buying
+  them pays at once and money in the farm tires' grip is thrown away. Both grip about as real
   tires do (the puller tire about its load at full bite, the farm tire a
   little less), so the engine has power to spare and spins the puller
   tires fast. A top pull, checked against NTTO figures and F = ma: geared

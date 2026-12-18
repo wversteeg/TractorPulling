@@ -176,8 +176,9 @@ levels = [
     { value = 6, cost_eur = 3700, label = "Hand regrooved by a specialist" },
 ]
 
-# Puller tires grip better as they come than the farm tires fully worked
-# (grade 4 of theirs, the heavier tractor's), so the switch pays at once;
+# Puller tires as they come (grade 4 of theirs, the heavier tractor's)
+# pull at least about as far as the farm tires fully worked (tests/data/
+# tire_choice_test.cpp), so the switch pays at once;
 # then the 3.6 t's stages and two only the heavier tractor's tires take:
 # the bars cut for its load, then a matched pair (both tires the same
 # round, so neither scrubs the other through the differential).

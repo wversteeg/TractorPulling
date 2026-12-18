@@ -163,9 +163,11 @@ levels = [
     { value = 6, cost_eur = 3700, label = "Hand regrooved by a specialist" },
 ]
 
-# Puller tires grip better as they come than the farm tires fully worked
-# (grade 3 of theirs: bars and a carcass made for pulling), so the switch
-# pays at once and the farm tires' stages are for those who stay on them.
+# Puller tires as they come (grade 3 of theirs: a lower friction limit
+# than the farm tires fully worked, but the bars shear the clay) pull at
+# least about as far as the farm tires fully worked (tests/data/
+# tire_choice_test.cpp), so the switch pays at once and the farm tires'
+# stages are for those who stay on them.
 [[garage.upgrades]]
 part = "rear_tire_grade"
 name = "Puller tire grip"
