@@ -643,9 +643,13 @@ each a season with its own field of rivals, on the class's one tractor:
   neither the 7.0 l's build nor the farm tires (`garage::build_share`
   measures the tractor as fitted). Its garage costs about € 128,800
   for both engines, both tires, the three final drives and the turbo, so
-  its prize money pays € 6,350 for a promo win and € 8,870 at top (top
-  pays about 40 % more since the class lost its belofte level's
-  income); Sport 4.5 t's € 3,080 and € 4,110, for the same reason.
+  its prize money pays € 6,350 for a promo win and € 6,450 at top
+  (owner: the top built over its three seasons, the title in the third,
+  so top pays little more than promo); the Sport 4.5 t's € 3,390 at
+  both. Four front runners at top (`[[event.field.tiers]]`) are as
+  strong as a fully built tractor on a good day, on the best puller
+  tires and a little more torque, so the title season is won with some
+  2nds and a 3rd or two, not swept (owner).
 - Supersport 4.5 t: as the 3.6 t, on farm tires as it comes, puller tires a choice (the 3.6 t's stages, two grip stages more): a new tractor is
   at the back of promo, half its garage mid-field and about 70 % in the
   top three there, still on the 9.0 l; at top 60 % is at the back, about
@@ -687,7 +691,10 @@ each a season with its own field of rivals, on the class's one tractor:
   1.73, friction alone). Its garage costs about € 295,000 (no governor to buy); its
   promo pays € 9,500 for a win down to € 2,800 for the last (two promo
   seasons pay for about half the garage: owner, promoted about half
-  built), its top a little under the Supersport 4.5 t's. The promo field
+  built), its top € 10,440 for a win down to € 4,890 for the last, so
+  the garage is about 90 % built after two top seasons and the title
+  comes in the third (owner); its four front runners at top are a
+  little stronger than they were for the same reason. The promo field
   reaches from barely ahead of a new tractor (owner: not last the whole
   first season) to a little under half the garage; the career
   simulation's results are under "How the career simulation buys". A top pull wears the engine
@@ -758,20 +765,21 @@ are in the tool's output):
 |---|---|---|
 | Standard 3.5 t (one level) | 5, 6, 1 | |
 | Sport 2.5 t | 10, 2 | 7, 2, 1 |
-| Sport 4.5 t | 8, 1 | 4, 1, 1 |
-| Supersport 3.6 t | 10, 1 | 5, 1, 1 |
+| Sport 4.5 t | 8, 1 | 6, 6, 1 |
+| Supersport 3.6 t | 10, 1 | 11, 2, 1 |
 | Supersport 4.5 t | 9, 2 | 11, 8, 1 |
-| Pro Stock | 9, 2 | 10, 1, 1 |
+| Pro Stock | 9, 2 | 10, 5, 1 |
 
 Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones; its second promo season ends
 in the top two (seed 1 the same: the Supersport 4.5 t 7th then 2nd,
-promoted 52 to 53 % built). Misses: the Sport 4.5 t's, the Supersport
-3.6 t's and the Pro Stock's top go a season fast (champion in the second
-season; the Pro Stock promoted 48 % built and at the back of its first
-top season). Planning its buys matters most where the garage has a dead
+promoted 52 to 53 % built). At top the title comes in the third season
+(seed 1: the Sport 4.5 t 9, 3, 1, the Supersport 3.6 t 8, 5, 1, the Pro
+Stock 11, 6, 1), the garage about 90 % built after the second (88 to
+100 %), and the title season is won with some 2nds and a 3rd or two
+against the top field's front runners, not swept (owner). Planning its buys matters most where the garage has a dead
 end: a player who buys the farm tires' grip and the smaller engine's
 build first, because each gains a little at once, is still 6th in the
 Supersport 4.5 t's second promo season. Fully built and with the track read

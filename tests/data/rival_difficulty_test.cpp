@@ -394,11 +394,14 @@ TEST(RivalDifficulty, ANewSupersportTractorIsAtTheBackOfPromoAndSeventyPercentIs
                  Gears{.lowest = 2, .highest = 6});
 }
 
+// At top four front runners are as strong as a fully built tractor on a
+// good day, so 90 % of the garage is on the podium, not always in the top
+// two (owner: the title season won with some 2nds and a 3rd or two).
 TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersportTractorWinsAtTop) {
     expect_level("supersport_3600_top.toml",
                  {{.share = 0.6, .places = {.best = 7, .worst = 15}},
                   {.share = 0.75, .places = {.best = 4, .worst = 14}},
-                  {.share = 0.9, .places = {.best = 1, .worst = 2}},
+                  {.share = 0.9, .places = {.best = 1, .worst = 3}},
                   {.share = 1.0, .places = {.best = 1, .worst = 2}}},
                  kSupersportGears);
 }

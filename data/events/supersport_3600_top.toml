@@ -64,8 +64,8 @@ pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan p
 # player's title season is won, not swept (owner: some 2nds, a 3rd or two).
 [[event.field.tiers]]
 count = 4                               # the front runners
-torque_scale = [1.04, 1.10]
-tire_grades = [7, 7]
+torque_scale = [1.0, 1.06]
+tire_grades = [7, 8]
 track_reading = [0.85, 1.0]
 
 # The NTTO's competition rules and the sled operator's rule of thumb.
