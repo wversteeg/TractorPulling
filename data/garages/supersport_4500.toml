@@ -176,19 +176,20 @@ levels = [
     { value = 6, cost_eur = 3700, label = "Hand regrooved by a specialist" },
 ]
 
-# The 3.6 t's stages, then two only the heavier tractor's tires take: the
-# bars cut for its load, then a matched pair (both tires the same round,
-# so neither scrubs the other through the differential).
+# Puller tires grip better as they come than the farm tires fully worked
+# (grade 4 of theirs, the heavier tractor's), so the switch pays at once;
+# then the 3.6 t's stages and two only the heavier tractor's tires take:
+# the bars cut for its load, then a matched pair (both tires the same
+# round, so neither scrubs the other through the differential).
 [[garage.upgrades]]
 part = "rear_tire_grade"
 name = "Puller tire grip"
 choice = "Rear tires"
 alternative = "Puller tires"
 levels = [
-    { value = 2, cost_eur = 0, label = "Used puller tires" },
-    { value = 3, cost_eur = 2000, label = "Puller tires, good bars" },
-    { value = 4, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
+    { value = 4, cost_eur = 0, label = "Puller tires, as they come" },
     { value = 5, cost_eur = 3300, label = "Bars sharpened" },
+    { value = 6, cost_eur = 3700, label = "Bars sharpened deeper" },
     { value = 7, cost_eur = 4000, label = "Bars hand cut by a specialist" },
     { value = 8, cost_eur = 4600, label = "Bars cut for the 4.5 t's load" },
     { value = 9, cost_eur = 5300, label = "A matched pair, cut by the specialist" },

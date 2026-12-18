@@ -53,11 +53,11 @@ inline constexpr double kExperiencedTrackReading = 0.85;
 /// buy by field::good_buy for the next event's track, saving where it says
 /// so, but now and then go their own way and buy the cheapest next part
 /// they can pay for (from a stream of their own, seeded as the season);
-/// with `plan_ahead`, planning ahead before every buy. Season `s` draws its field from `seed` +
+/// planning ahead before every buy. Season `s` draws its field from `seed` +
 /// `s`. Nothing if a season, an event or the tractor is refused. Runs whole seasons of pulls: for
 /// tools and tests, not a frame.
 [[nodiscard]] std::optional<std::vector<SimSeason>> simulate_level(
     const SeasonDefinition& definition, garage::Career& career, int seasons, std::uint64_t seed,
-    bool plan_ahead = false, double track_reading = kClubTrackReading);
+    double track_reading = kClubTrackReading);
 
 }  // namespace tp::data

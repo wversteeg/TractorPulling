@@ -317,8 +317,8 @@ Sport 4.5 t in the career (Supersport 3.4 t is not in the game yet), at
 all three levels. Fully built on the stock 3 bar turbo, both engines
 give about **1000 hp**; on the garage's biggest, 7 bar, the 6.06 l gives
 about **1320 hp**, as the top tractors make, and the 7.0 l about 1200 hp.
-The rivals run bigger turbos too at promo (3 to 3.5 bar) and top (3 to
-4.5 bar; `boost_bar` in the event's field). The
+The rivals run bigger turbos too at promo (3 to 3.5 bar) and top (4 to
+5.5 bar; `boost_bar` in the event's field). The
 NTTO's top tractors pull about 105 to 115 m with much wheelspin, the front
 low (videos of 2026 pull-offs; "the distance to beat 114.89 m").
 
@@ -339,7 +339,9 @@ side by side, each fitted between events (K-6), each best somewhere:
   turning slowly, fully at moderate spin and keep most of it spun fast,
   and a higher limit). Each has its own grip upgrade, from worn to hand
   cut (grades of the tire, P-44: the traction limits, friction alone:
-  farm 0.54 to 0.66, puller 0.54 to 0.79, 0.85 on the 4.5 t; the bars'
+  farm 0.54 to 0.66, puller 0.60 as they come to 0.79, 0.67 to 0.85 on
+  the 4.5 t: better than the farm tires fully worked from the start, so
+  switching pays at once; the bars'
   shear of the clay's cohesion comes on top, by the tread, P-43).
   Fully built, the puller tires on the final drive that suits the track
   pull further than the farm tires on the short one on every Supersport
@@ -734,9 +736,10 @@ four pull-off steps heavier (more while it still full-pulls, so a full
 pull does not hide the difference), and the one that gains the most
 metres per euro it can afford is bought. When a part it cannot afford
 yet gains twice as much per euro (puller tires, say), it saves for it.
-From a class's second level on it plans ahead before every buy: an
-engine that pulls further fully built is switched to, though weaker at
-first, and no more money goes into the other one.
+It plans ahead before every buy, at every level: a part with a build of
+its own that pulls further fully built (puller tires, the bigger engine)
+is switched to, though weaker at first, saving for it from the season's
+money if need be, and no more money goes into the one it replaces.
 
 The simulated player is an ordinary club driver, not a perfect one: it
 reads the track (sets its gear and weights for the day) right 65 % of the
@@ -749,23 +752,25 @@ are in the tool's output):
 
 | Class | Promo | Top |
 |---|---|---|
-| Standard 3.5 t (one level) | 6, 6, 2 | |
-| Sport 2.5 t | 10, 3 | 11, 6, 1 |
+| Standard 3.5 t (one level) | 5, 6, 1 | |
+| Sport 2.5 t | 10, 2 | 7, 2, 1 |
 | Sport 4.5 t | 8, 1 | 4, 1, 1 |
-| Supersport 3.6 t | 9, 5 | 8, 1, 1 |
-| Supersport 4.5 t | 8, 6 | 11, 8, 1 |
+| Supersport 3.6 t | 10, 1 | 5, 1, 1 |
+| Supersport 4.5 t | 9, 2 | 11, 8, 1 |
 | Pro Stock | 9, 2 | 10, 1, 1 |
 
 Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
-mid-field (5th to 10th) at the last ones. Misses: the second promo season
-of the Sport 2.5 t, the Supersport 3.6 t and the Supersport 4.5 t ends
-3rd to 6th, not in the top two (the Supersport 4.5 t's player stays
-about 7th all promo, though promoted about half built, 51 to 52 %); the
-Sport 4.5 t's, the Supersport 3.6 t's and the Pro Stock's top go a
-season fast (champion in the second season; the Pro Stock promoted 48 %
-built and at the back of its first top season). Fully built and with the track read
+mid-field (5th to 10th) at the last ones; its second promo season ends
+in the top two (seed 1 the same: the Supersport 4.5 t 7th then 2nd,
+promoted 52 to 53 % built). Misses: the Sport 4.5 t's, the Supersport
+3.6 t's and the Pro Stock's top go a season fast (champion in the second
+season; the Pro Stock promoted 48 % built and at the back of its first
+top season). Planning its buys matters most where the garage has a dead
+end: a player who buys the farm tires' grip and the smaller engine's
+build first, because each gains a little at once, is still 6th in the
+Supersport 4.5 t's second promo season. Fully built and with the track read
 right (gear and weights) the Pro Stock player wins nearly every event; a
 weight back or a gear too tall costs it several places.
 

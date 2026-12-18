@@ -80,11 +80,11 @@ TEST(CareerSim, ASport45TractorGetsOffTheBottomOfItsFirstPromoSeason) {
 // play the whole career below first. They may drift as the classes below
 // change; a few thousand euros move the built share little next to the
 // test's loose band.
-constexpr std::int64_t kIntoSupersport45_eur = 122100;
-constexpr std::int64_t kIntoProStock_eur = 197470;
+constexpr std::int64_t kIntoSupersport45_eur = 141910;
+constexpr std::int64_t kIntoProStock_eur = 82850;
 // Their promo level is two seasons, and a player is promoted about half
 // built (owner): the rest of the garage is bought over the top seasons.
-// The band is loose: one seed of the Supersport 4.5 t is promoted 38 %.
+// The band is loose: the seeds draw other fields than the tool's.
 constexpr int kPromoSeasons = 2;
 constexpr double kPromotedShareMin = 0.35;
 constexpr double kPromotedShareMax = 0.65;
@@ -118,7 +118,7 @@ int places_over_the_seeds(const SeasonDefinition& d, double track_reading) {
     int sum = 0;
     for (const std::uint64_t seed : kSeeds) {
         garage::Career career = garage::new_career(d.garage.catalogue);
-        const auto seasons = simulate_level(d, career, 1, seed, false, track_reading);
+        const auto seasons = simulate_level(d, career, 1, seed, track_reading);
         if (!seasons || seasons->empty()) {
             ADD_FAILURE() << "the season was refused";
             return 0;

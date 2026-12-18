@@ -163,16 +163,19 @@ levels = [
     { value = 6, cost_eur = 3700, label = "Hand regrooved by a specialist" },
 ]
 
+# Puller tires grip better as they come than the farm tires fully worked
+# (grade 3 of theirs: bars and a carcass made for pulling), so the switch
+# pays at once and the farm tires' stages are for those who stay on them.
 [[garage.upgrades]]
 part = "rear_tire_grade"
 name = "Puller tire grip"
 choice = "Rear tires"
 alternative = "Puller tires"
 levels = [
-    { value = 2, cost_eur = 0, label = "Used puller tires" },
-    { value = 3, cost_eur = 2000, label = "Puller tires, good bars" },
+    { value = 3, cost_eur = 0, label = "Puller tires, as they come" },
     { value = 4, cost_eur = 2700, label = "New 30.5L-32 puller tires" },
     { value = 5, cost_eur = 3300, label = "Bars sharpened" },
+    { value = 6, cost_eur = 3700, label = "Bars sharpened deeper" },
     { value = 7, cost_eur = 4000, label = "Bars hand cut by a specialist" },
 ]
 
