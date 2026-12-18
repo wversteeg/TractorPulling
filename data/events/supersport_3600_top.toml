@@ -60,6 +60,15 @@ pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
 pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan ploughs
 
+# A few front runners, as fast as a fully built tractor on a good day
+# (deliberately above the rest of the field's range: tiers have their own): the
+# player's title season is won, not swept (owner: some 2nds, a 3rd or two).
+[[event.field.tiers]]
+count = 4                               # the front runners
+torque_scale = [1.02, 1.08]
+tire_grades = [7, 8]
+track_reading = [0.85, 1.0]
+
 # The NTTO's competition rules and the sled operator's rule of thumb.
 [event.rules]
 full_pull_m = 100.0
