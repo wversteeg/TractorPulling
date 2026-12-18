@@ -229,16 +229,17 @@ const PRO_BOX_LENGTH_M := 0.485
 const PRO_BOX_WIDER_M := 0.04
 const PRO_BOX_BOTTOM_M := 0.42
 const PRO_BOX_HEIGHT_M := 0.48
-# The cage model's size (tools/models/roll_cage.py): its stays reach back
-# behind the main hoop's feet, its middle this far ahead of them; its tube.
-const PRO_CAGE_LENGTH_M := 1.51
+# The cage model's size (tools/models/roll_cage.py): a pod from behind the
+# seat to just ahead of the wheel, its middle this far ahead of the back
+# hoop's feet; its tube.
+const PRO_CAGE_LENGTH_M := 0.936
 const PRO_CAGE_HEIGHT_M := 1.45
-const PRO_CAGE_MIDDLE_AHEAD_M := 0.277
-const PRO_CAGE_TUBE_M := 0.03
-# The seat dropped less than a Supersport's, the driver as big as a grown
-# man in his overalls and helmet (the People are a little small for it).
+const PRO_CAGE_MIDDLE_AHEAD_M := 0.44
+const PRO_CAGE_TUBE_M := 0.028
+# The seat dropped less than a Supersport's, the driver a grown man of
+# about 1.84 m (People stand 1.78 m).
 const PRO_SEAT_DROP_M := 0.12
-const PRO_DRIVER_SCALE := 1.1
+const PRO_DRIVER_SCALE := 1.03
 # The housing the steering column comes out of, upright between the dash
 # and the bonnet's back, in the paint: its back face (ahead of the rear
 # axle), width and top below the bonnet's [m]; the wheel more upright than
