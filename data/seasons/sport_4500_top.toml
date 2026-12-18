@@ -17,7 +17,9 @@ points = [20, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
 # (careers/tractor_path.toml, tp_pull career).
 # Every place pays, the last at least half the garage's cheapest upgrade
 # (one every two events), so a tractor at the back can still be built up;
-# a disqualified pull earns nothing.
+# a disqualified pull earns nothing. Deliberately the same as promo's,
+# here and at the season's end (the least the top may pay: owner, the top
+# built over its three seasons, the title in the third).
 prize_money_eur = [3390, 3250, 3060, 2920, 2780, 2630, 2490, 2330, 2190, 2190, 2190, 2190, 2190, 2080]
 # What the season pays at its end for each place in the championship
 # [EUR], every place, on top of the events' prizes: about one and a half

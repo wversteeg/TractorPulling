@@ -765,8 +765,8 @@ are in the tool's output):
 |---|---|---|
 | Standard 3.5 t (one level) | 5, 6, 1 | |
 | Sport 2.5 t | 10, 2 | 7, 2, 1 |
-| Sport 4.5 t | 8, 1 | 6, 6, 1 |
-| Supersport 3.6 t | 10, 1 | 11, 2, 1 |
+| Sport 4.5 t | 8, 1 | 6, 3, 1 |
+| Supersport 3.6 t | 10, 1 | 8, 1, 1 |
 | Supersport 4.5 t | 9, 2 | 11, 8, 1 |
 | Pro Stock | 9, 2 | 10, 5, 1 |
 
@@ -776,8 +776,9 @@ class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones; its second promo season ends
 in the top two (seed 1 the same: the Supersport 4.5 t 7th then 2nd,
 promoted 52 to 53 % built). At top the title comes in the third season
-(seed 1: the Sport 4.5 t 9, 3, 1, the Supersport 3.6 t 8, 5, 1, the Pro
-Stock 11, 6, 1), the garage about 90 % built after the second (88 to
+(seed 1: the Sport 4.5 t 8, 3, 1, the Supersport 3.6 t 8, 5, 1, the Pro
+Stock 11, 6, 1; seed 0's Supersport 3.6 t is champion a season early, its
+wins paying the rest of the garage within its second top season), the garage about 90 % built after the second (88 to
 100 %), and the title season is won with some 2nds and a 3rd or two
 against the top field's front runners, not swept (owner). Planning its buys matters most where the garage has a dead
 end: a player who buys the farm tires' grip and the smaller engine's
