@@ -2,8 +2,8 @@
 photos: a pod round the seat of four arched hoops across, from behind
 the seat to just ahead of the wheel, each shaped like a keyhole (straight
 legs out to the fenders' decks, drawn in at the driver's shoulders and
-rounding over the helmet in a tall dome; the end hoops a little lower,
-so the pod is round from the side too), joined by rails round its sides
+rounding over the helmet in a tall dome; the back hoop a little lower,
+the front three level, so the spine runs straight out over the wheel), joined by rails round its sides
 at several heights like a ladder, a spine over the top, an X behind the
 driver's back and a frame along the floor. Thick tube, as the real ones.
 Written as .blend and a preview to art/models/, and .glb to
@@ -19,10 +19,10 @@ import math
 
 from parts import cage, export, reset, socket, tube
 
-# The hoops along the pod [m], each with its height: the middle two the
-# tallest. The tube's radius (a 50 mm tube, drawn as thick as it looks
+# The hoops along the pod [m], each with its height: the front three
+# level, the back one a little lower. The tube's radius (a 50 mm tube, drawn as thick as it looks
 # from the grandstand); the brace's a little thinner.
-HOOPS = ((0.0, 1.34), (0.3, 1.42), (0.6, 1.42), (0.88, 1.32))
+HOOPS = ((0.0, 1.34), (0.3, 1.42), (0.6, 1.42), (0.88, 1.42))
 TUBE_M = 0.028
 BRACE_M = 0.022
 # A hoop's shape across [m]: the legs' half width up to the shoulder, the
