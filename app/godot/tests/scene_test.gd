@@ -674,7 +674,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		var mesh := meshes[i] as MeshInstance3D
 		var part := mesh.global_transform * mesh.get_aabb()
 		shield_box = part if i == 0 else shield_box.merge(part)
-	var axle_y := pro.global_position.y + float(d["rear_tire_radius_m"])
+	# The axle where the body rests, on its tires squashed under their share.
+	var axle_y := pro.global_position.y + float(d["rear_axle_rest_height_m"])
 	# The fenders reach back over it: their back end behind its back face.
 	var fender := pro.find_child("MoldedFenderLeft", true, false)
 	var fender_back_z := -INF

@@ -96,9 +96,9 @@ public:
     /// clutch_full_grip_pedal and clutch_bite_pedal
     /// (clutch::engagement_range). {} before setup().
     [[nodiscard]] godot::Dictionary get_dimensions() const;
-    /// get_dimensions()'s keys that are the tractor's alone, for `tractor`
+    /// get_dimensions()'s keys that are the tractor's alone, for `as_given`
     /// (TractorPullEvent::get_tractor_dimensions()).
-    [[nodiscard]] static godot::Dictionary tractor_dimensions(const vehicle::Params& tractor);
+    [[nodiscard]] static godot::Dictionary tractor_dimensions(const vehicle::Params& as_given);
     /// A tread's name for drawing (rear_tire_tread): "farm", "cut",
     /// "puller" or "radial", as the tire's file sets it (tire::Tread).
     [[nodiscard]] static const char* tread_name(tire::Tread tread);
