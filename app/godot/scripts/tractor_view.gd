@@ -247,9 +247,11 @@ const PRO_DRIVER_SCALE := 1.03
 const PRO_HOUSING_BACK_M := 0.92
 const PRO_HOUSING_WIDTH_M := 0.74
 const PRO_HOUSING_BELOW_TOP_M := 0.08
-const PRO_WHEEL_AT := Vector3(0.42, 0.0, 1.1)
+const PRO_WHEEL_AT := Vector3(0.42, 0.0, 1.0)
 const PRO_WHEEL_TILT_RAD := 1.15
-const PRO_DASH_UP_M := 1.15
+# The dash low enough that the driver looks over it and the bonnet down
+# the track, the wheel low enough that its rim leaves the dials in sight.
+const PRO_DASH_UP_M := 1.2
 const PRO_DASH_TILT_RAD := 0.12
 const PRO_FRAME := "res://assets/models/frame.glb"
 const PRO_CAGE := "res://assets/models/roll_cage.glb"
@@ -1417,10 +1419,11 @@ func _add_steering_wheel() -> void:
 # and boost gauge with needles (show_snapshot), a warning lamp each side.
 func _add_dashboard() -> void:
 	var panel := Node3D.new()
+	panel.name = "Dashboard"
 	panel.position = TrackSpace.point(DASH_AT.x, DASH_AT.y, DASH_AT.z)
 	panel.rotation.x = -DASH_TILT_RAD
 	if _pro_stock:
-		# On the housing's face, above the wheel, nearly upright.
+		# On the housing's face, just above the wheel, nearly upright.
 		panel.position = TrackSpace.point(PRO_HOUSING_BACK_M - PRO_COCKPIT_AHEAD_M
 				- DASH_SIZE.z / 2.0, 0.0, PRO_DASH_UP_M)
 		panel.rotation.x = -PRO_DASH_TILT_RAD
@@ -1443,6 +1446,7 @@ func _add_dashboard() -> void:
 		panel.add_child(bezel)
 		# The dials lit from behind, so they read in the cab's shade.
 		var face := Art.cylinder(GAUGE_RADIUS_M, 0.014, DIAL, 24, 0.6)
+		face.name = "RevDial" if x_m < 0.0 else "BoostDial"
 		face.material_override = _backlit(DIAL)
 		face.rotation.x = PI / 2.0
 		face.position = Vector3(x_m, 0.0, DASH_SIZE.z / 2.0 + 0.002)

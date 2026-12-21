@@ -664,6 +664,30 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(housing_box.size.y > 0.5 and column_box.position.z < housing_box.end.z
 			and column_box.end.z > housing_box.end.z,
 			"the Pro Stock's steering column into its housing: %s, %s" % [column_box, housing_box])
+	# From the cab camera the driver looks over the dash and the bonnet's
+	# front down the track, and over the wheel's rim at both dials.
+	var eye := pro.cab_camera().global_position
+	var dash_box := _box_of(pro.find_child("Dashboard", true, false))
+	# The wheel: its column's mount but the column.
+	var wheel_box := AABB()
+	for part: Node in pro.find_child("SteeringColumn", true, false).get_parent().get_children():
+		if part.name != "SteeringColumn":
+			var box := _box_of(part)
+			wheel_box = box if wheel_box.size == Vector3.ZERO else wheel_box.merge(box)
+	var over_bonnet := _sightline_y(eye, Vector2(bonnet_box.position.z, bonnet_box.end.y),
+			dash_box.position.z)
+	_expect(dash_box.end.y < over_bonnet,
+			"the Pro Stock's dash (top %.2f m) under the sightline over the bonnet (%.2f m)" % [
+			dash_box.end.y, over_bonnet])
+	var dials := pro.find_child("Dashboard", true, false).find_children("*Dial", "", true, false)
+	_expect(dials.size() == 2, "the Pro Stock's two dials: %d" % dials.size())
+	for dial: Node in dials:
+		var dial_box := _box_of(dial)
+		var over_rim := _sightline_y(eye, Vector2(dial_box.get_center().z, dial_box.position.y),
+				wheel_box.position.z)
+		_expect(wheel_box.end.y < over_rim,
+				"the Pro Stock's wheel rim (top %.2f m) under the sightline to a dial (%.2f m)" % [
+				wheel_box.end.y, over_rim])
 	# The plate behind the seat, the model: between the tires, up under the
 	# fenders, behind the cage's back hoop (covering it, the cage not
 	# through it).
@@ -1500,6 +1524,12 @@ func _check_hitch_camera(cameras: CameraRig) -> void:
 # The front of the plate model's sheet (its node "plate"; its flanges, bent
 # forward at its sides, clear the cage), as global z (behind is +z).
 # The world box round `node` and every mesh under it (empty without one).
+# The height of the line from `eye` to `to` (track z, height) at track z
+# `at_z` [m].
+func _sightline_y(eye: Vector3, to: Vector2, at_z: float) -> float:
+	return eye.y + (to.y - eye.y) * (at_z - eye.z) / (to.x - eye.z)
+
+
 func _box_of(node: Node) -> AABB:
 	var box := AABB()
 	var first := true
