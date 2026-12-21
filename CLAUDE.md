@@ -41,7 +41,7 @@ app/godot/   Godot 4.7 project: GDScript scenes, input and UI.
 - Scenes, input, UI and the run flow are GDScript, with static types (`:=`, typed parameters and returns). Physics and pulling rules never go in GDScript.
 - The game hands `advance()` each frame's real time; the session alone decides how many 1 ms steps that is.
 - The game reads `data/` as `res://data`, a copy the build makes; edit `data/` only.
-- CI plays scripted runs through the extension in Godot, with a software renderer under Xvfb (`scripts/godot_test.sh`); they must end in the same state hashes as `tp_pull run --hash`.
+- CI plays scripted runs through the extension in Godot, headless (`scripts/godot_test.sh`); they must end in the same state hashes as `tp_pull run --hash`. The tests check what the scene holds, not its pixels, so they run without a renderer; one snapshot is drawn by a software renderer under Xvfb.
 
 ### Determinism
 
@@ -227,15 +227,17 @@ scripts/android_bench.sh build/android-arm64
 # The Godot extension (fetches godot-cpp) into app/godot/bin, data/ copied to
 # app/godot/data, and tp_pull; then open app/godot in Godot 4.7, or play the
 # pull scene with a scripted driver and simulated fingers, an event's flow,
-# and the scripted runs (under Xvfb if there is no display), and compare the
-# runs' state hashes with tp_pull's
+# and the scripted runs (headless; one snapshot drawn, under Xvfb if there is
+# no display), and compare the runs' state hashes with tp_pull's
 cmake --preset godot && cmake --build --preset godot
 scripts/godot_test.sh /path/to/Godot_v4.7.2-stable_linux.x86_64
-# Screenshots of the pull scene, one per camera, without a display (add `pro`
-# after the directory for the pro layout, `debug` for the HUD's debug line)
+# Snapshots of the pull scene from a shot list (app/godot/tests/shots/*.cfg:
+# per shot the tractor, sled, track, class look, dealer model, time of day,
+# layout, distance and camera, or a free camera; see tests/snapshots.gd),
+# without a display; name shots after the directory to take only those
 xvfb-run -a -s "-screen 0 1280x720x24" /path/to/godot --fixed-fps 60 \
     --rendering-method gl_compatibility --resolution 1280x720 --path app/godot \
-    --script res://tests/screenshots.gd -- /tmp/shots
+    --script res://tests/snapshots.gd -- res://tests/shots/pro_stock.cfg /tmp/shots [cab ...]
 # The extension for Android (needs ANDROID_NDK_HOME), and the extension and
 # tp_pull.exe for Windows (MinGW-w64 from Linux: g++-mingw-w64-x86-64-posix)
 cmake --preset godot-android-arm64 && cmake --build --preset godot-android-arm64

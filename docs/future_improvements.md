@@ -594,9 +594,11 @@ for the big features; they are repeated at the end for completeness.
   sizes in the 1280×720 base layout, stretched to the screen: no
   left-handed mirror, resizing or haptics. A gamepad is
   read from the first device only.
-- **Screenshots out of CI.** `tests/screenshots.gd` saves a PNG per camera
-  for reviewing the look by hand; CI does not run it or compare images,
-  since software rendering differs between Mesa versions.
+- **Snapshots not compared.** `tests/snapshots.gd` saves the shots of a
+  shot list for reviewing the look by hand; CI draws two to see the
+  renderer runs, but compares no images, since software rendering differs
+  between Mesa versions. A shot is taken a moment after its distance (the
+  cameras settling, the pull going on), not frozen at it.
 - **Cameras.** Three fixed offsets (chase, side, overhead) follow the
   tractor with exponential smoothing; no free camera, zoom, sled camera or
   replay cuts.

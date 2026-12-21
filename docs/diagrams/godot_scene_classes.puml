@@ -618,7 +618,7 @@ package "GDScript (app/godot/scripts)" {
 
 package "tests (scripts/godot_test.sh)" {
   class "scene_test.gd" as SceneTest
-  class "screenshots.gd" as Shots
+  class "snapshots.gd" as Shots
   class "touch_test.gd" as TouchTest
   class "flow_test.gd" as FlowTest
   class "turn_test.gd" as TurnTest
@@ -743,7 +743,7 @@ TrackMarks ..> SledView : where the pan's back edge is
 SceneTree <|-- SceneTest
 SceneTree <|-- Shots
 SceneTest ..> Pull : autoplay, checks the views\nagainst the snapshot
-Shots ..> Pull : autoplay, a PNG per camera
+Shots ..> Pull : autoplay, a shot list:\nlook, venue, distance, camera;\nrun undrawn to the distance
 SceneTree <|-- TouchTest
 TouchTest ..> DriveControls : simulated fingers\n(push_input) and a simulated\nmotion sensor (tilt)
 SceneTree <|-- FlowTest

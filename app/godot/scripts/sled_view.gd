@@ -183,6 +183,9 @@ var _rear_m := -1.0
 # The rails' top over the track [m].
 var _rail_z_m := 1.6
 var _box_weights: MultiMeshInstance3D = null
+# The slabs as shown, kept here too: a renderer keeps a MultiMesh's
+# transforms, a headless run's does not.
+var _slabs: Array[Transform3D] = []
 # The pan and its lip, lifted on the transport wheels; the wheels on their
 # arms, down when `transport` is 1.
 var _pan := Node3D.new()
@@ -399,13 +402,15 @@ func start_run(s: Dictionary) -> void:
 # step the operator makes shows, the light classes' 10 % steps too.
 func show_box_mass(box_mass_kg: float) -> void:
 	var count := weight_count(box_mass_kg)
+	_slabs.clear()
+	for i in count:
+		_slabs.append(_slab_at(i, 1.0))
+	if count > 0:
+		_slabs[count - 1] = _slab_at(count - 1, weight_fill(box_mass_kg) - float(count - 1))
 	var multimesh := _box_weights.multimesh
 	multimesh.visible_instance_count = count
 	for i in count:
-		multimesh.set_instance_transform(i, _slab_at(i, 1.0))
-	if count > 0:
-		multimesh.set_instance_transform(count - 1,
-				_slab_at(count - 1, weight_fill(box_mass_kg) - float(count - 1)))
+		multimesh.set_instance_transform(i, _slabs[i])
 
 
 # Slabs shown for `box_mass_kg`: whole ones and a part-slab, rounded up.
@@ -431,11 +436,16 @@ func last_slab_share() -> float:
 	var count := weights_shown()
 	if count <= 0:
 		return 0.0
-	return _box_weights.multimesh.get_instance_transform(count - 1).basis.get_scale().y
+	return _slabs[count - 1].basis.get_scale().y
+
+
+# Slab `i` as shown, in the box.
+func slab(i: int) -> Transform3D:
+	return _slabs[i]
 
 
 func weights_shown() -> int:
-	return -1 if _box_weights == null else _box_weights.multimesh.visible_instance_count
+	return -1 if _box_weights == null else _slabs.size()
 
 
 # The front, on the pan (the chain pulls the pan, and lifts its front):

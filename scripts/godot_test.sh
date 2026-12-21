@@ -7,7 +7,10 @@
 # scene draws the run where it is (scene_test.gd), takes the touch controls
 # (touch_test.gd), plays an event's flow (flow_test.gd), sells the class's
 # tractor (dealer_test.gd) and offers a short pull's restart
-# (restart_test.gd).
+# (restart_test.gd). The tests check what the scene holds, not how it is
+# drawn, so they run headless, without a renderer (seconds, where a
+# software renderer takes minutes); one snapshot (snapshots.gd) is drawn by
+# the renderer, so the scene's shaders and drawing still run.
 #
 #   scripts/godot_test.sh <godot binary> [build directory, default build/godot]
 #
@@ -76,24 +79,18 @@ timeout "${timeout_s}" "${godot}" --headless --path "${project}" --import >/dev/
 # headless run never sees. Under Xvfb when there is no display; headless,
 # with a warning, when neither is there.
 if [[ -n "${DISPLAY:-}" ]]; then
-    runner=("${godot}" --rendering-method gl_compatibility)
+    renderer=("${godot}" --rendering-method gl_compatibility)
 elif command -v xvfb-run >/dev/null; then
-    runner=(xvfb-run -a -s "-screen 0 640x480x24" "${godot}" --rendering-method gl_compatibility)
+    renderer=(xvfb-run -a -s "-screen 0 1280x720x24" "${godot}" --rendering-method gl_compatibility)
 else
-    echo "warning: no display and no xvfb-run: running headless, without a renderer" >&2
-    runner=("${godot}" --headless)
+    echo "warning: no display and no xvfb-run: the snapshot is left out" >&2
+    renderer=()
 fi
 
 # Runs a test script in Godot and sets `output`. A script error leaves Godot
 # running instead of quitting, so a timeout fails it; and GDScript abandons
 # a function that hits an error and carries on, so the error is looked for.
 play() {
-    play_with "${runner[@]}" -- "$@"
-}
-
-# As play(), headless: for a test that checks what the scene shows, not how
-# it draws it.
-play_headless() {
     play_with "${godot}" --headless -- "$@"
 }
 
@@ -125,12 +122,24 @@ play --fixed-fps 60 --script res://tests/touch_test.gd
 play --fixed-fps 60 --script res://tests/flow_test.gd
 # The tractor dealer on the shipped career: buying, the paint shop.
 play --fixed-fps 60 --script res://tests/dealer_test.gd
-# A whole turn, a scripted driver from the parking to the sled and back.
-# Headless: drawn by a software renderer its thousands of frames would take
-# far too long.
-play_headless --fixed-fps 15 --script res://tests/turn_test.gd
+# A whole turn, a scripted driver from the parking to the sled and back
+# (15 fps: its thousands of frames).
+play --fixed-fps 15 --script res://tests/turn_test.gd
 # A pull stopped short of 30 m: the restart choice.
-play_headless --fixed-fps 30 --script res://tests/restart_test.gd
+play --fixed-fps 30 --script res://tests/restart_test.gd
+# Drawn: two of the game's cameras on a pull, by the renderer.
+if [[ ${#renderer[@]} -gt 0 ]]; then
+    shots="$(mktemp -d)"
+    play_with "${renderer[@]}" --fixed-fps 60 --resolution 1280x720 -- \
+        --script res://tests/snapshots.gd -- res://tests/shots/cameras.cfg "${shots}" chase cab
+    for shot in chase cab; do
+        if [[ ! -s "${shots}/${shot}.png" ]]; then
+            echo "the snapshot ${shot} was not drawn" >&2
+            exit 1
+        fi
+    done
+    rm -rf "${shots}"
+fi
 
 play --script res://tests/run_test.gd -- --gear="${gear}" --stick="${stick}" \
     --brake-right="${brake_right}"
