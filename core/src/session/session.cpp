@@ -276,7 +276,8 @@ Snapshot Session::snapshot() const noexcept {
             .rear_right_omega_rad_s = axle_rad_s + tractor.differential_rad_s,
             .slip_ratio = output_.tractor.slip_ratio,
             .front_axle_load_n = output_.tractor.axle_loads.front_n,
-            .rear_tire_deflection_m = squashed.rear_m,
+            .rear_tire_deflection_m =
+                chassis::rear_tires_deflection_m(model_.tractor().params().chassis, body),
             .front_tire_deflection_m = squashed.front_m,
             .engine_omega_rad_s = tractor.engine.omega_rad_s,
             .engine_running = tractor.engine.running,

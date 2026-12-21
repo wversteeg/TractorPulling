@@ -727,7 +727,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	var front_squash: Dictionary = pro._squashed.filter(
 			func(t: Dictionary) -> bool: return not t["rear"])[0]
 	_expect(rest_rear_m > 0.0 and pro._squashed.size() == 4
-			and is_equal_approx(pro._body.position.y, float(d["rear_axle_height_m"]) - 0.03)
+			and is_equal_approx(pro._body.position.y, float(d["rear_axle_rest_height_m"]) - 0.03)
 			and pro._body.rotation.x > level_rad
 			and is_equal_approx(float((rear_squash["material"] as ShaderMaterial)
 					.get_shader_parameter("deflection_m")), rest_rear_m + 0.03)

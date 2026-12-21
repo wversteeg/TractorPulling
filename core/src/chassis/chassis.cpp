@@ -19,14 +19,30 @@ double weight_n(const Params& params) noexcept {
     return params.mass_kg * kStandardGravity_m_s2;
 }
 
+// The rear axle's height above the ground as the body points are measured
+// [m].
+double measured_axle_height_m(const Params& params) noexcept {
+    return params.rear_axle_height_m - params.rear_tires_measured_deflection_m;
+}
+
 // Centre of gravity above the rear axle with the tractor level [m].
 double cg_above_axle_m(const Params& params) noexcept {
-    return params.cg_height_m - params.rear_axle_height_m;
+    return params.cg_height_m - measured_axle_height_m(params);
 }
 
 // Wheelie bar tip relative to the rear axle with the tractor level [m].
 double bar_tip_z_m(const Params& params) noexcept {
-    return params.wheelie_bar.tip_height_m - params.rear_axle_height_m;
+    return params.wheelie_bar.tip_height_m - measured_axle_height_m(params);
+}
+
+// The weight on the rear axle at rest [N].
+double rest_rear_n(const Params& params) noexcept {
+    return weight_n(params) * (1.0 - params.cg_ahead_of_rear_axle_m / params.wheelbase_m);
+}
+
+// The rear axle's height above the ground now [m].
+double axle_height_m(const Params& params, const State& state) noexcept {
+    return params.rear_axle_height_m - rear_tires_rest_deflection_m(params) - state.rear_sink_m;
 }
 
 // A body point (x, z) relative to the rear axle, after pitching by θ.
@@ -39,57 +55,85 @@ Point rotate(const SinCos& pitch, double x_m, double z_m) noexcept {
     return {.x_m = x_m * pitch.cos - z_m * pitch.sin, .z_m = x_m * pitch.sin + z_m * pitch.cos};
 }
 
-// How far a contact point is pressed into the ground, and how that changes
-// with pitch: δ and dδ/dθ.
+// How far a contact point is pressed into the ground, how that changes
+// with the rear axle's sink and with pitch (δ, dδ/ds and dδ/dθ), and the
+// depth at which its damper works in full (a share of its working deflection).
 struct Penetration {
     double depth_m;
+    double per_m;
     double per_rad_m;
+    double full_damping_m;
 };
 
-Penetration front_tires(const Params& params, const SinCos& pitch) noexcept {
+// The front tires' damper works in full from half their static deflection:
+// a front riding light under the pull (a few kN) still has most of its
+// damping, or it hops on its tires, and a front coming down hard is not
+// struck by the whole damper at first touch.
+constexpr double kFrontFullDampingShare = 0.5;
+
+Penetration front_tires(const Params& params, const SinCos& pitch, double sink_m) noexcept {
     // Preloaded so that the front tires carry their static share at θ = 0.
     const double static_front_n =
         weight_n(params) * params.cg_ahead_of_rear_axle_m / params.wheelbase_m;
     const double preload_m = static_front_n / params.front_tires.stiffness_n_per_m;
     // The front tires act at the front axle's x, at rear axle height.
-    return {.depth_m = preload_m - params.wheelbase_m * pitch.sin,
-            .per_rad_m = -params.wheelbase_m * pitch.cos};
+    return {.depth_m = preload_m + sink_m - params.wheelbase_m * pitch.sin,
+            .per_m = 1.0,
+            .per_rad_m = -params.wheelbase_m * pitch.cos,
+            .full_damping_m = kFrontFullDampingShare * preload_m};
 }
 
-Penetration wheelie_bar(const Params& params, const SinCos& pitch) noexcept {
+Penetration wheelie_bar(const Params& params, const SinCos& pitch, double sink_m) noexcept {
     const double behind_m = params.wheelie_bar.behind_rear_axle_m;
     const double tip_z_m = bar_tip_z_m(params);
     const Point tip = rotate(pitch, -behind_m, tip_z_m);
-    return {.depth_m = -(params.rear_axle_height_m + tip.z_m),
-            .per_rad_m = behind_m * pitch.cos + tip_z_m * pitch.sin};
+    const double rest_axle_m = params.rear_axle_height_m - rear_tires_rest_deflection_m(params);
+    // Its working deflection: under the tractor's whole weight.
+    return {.depth_m = sink_m - (rest_axle_m + tip.z_m),
+            .per_m = 1.0,
+            .per_rad_m = behind_m * pitch.cos + tip_z_m * pitch.sin,
+            .full_damping_m = weight_n(params) / params.wheelie_bar.contact.stiffness_n_per_m};
 }
 
-// A contact's vertical force, its moment about the rear axle, and that
-// moment's derivatives in pitch and pitch rate, for the implicit step.
+// The rear tires, squashed at rest and by the sink; they act through the
+// axle, so pitch does not press them in.
+Penetration rear_tires(const Params& params, double sink_m) noexcept {
+    const double rest_m = rear_tires_rest_deflection_m(params);
+    return {.depth_m = rest_m + sink_m, .per_m = 1.0, .per_rad_m = 0.0, .full_damping_m = rest_m};
+}
+
+// A contact's vertical force and its rate of change with the sink and the
+// pitch, for the implicit step: F = k δ + c_δ δ' with δ' = dδ/ds s' +
+// dδ/dθ θ'. The damper works in proportion to the depth up to the working
+// deflection δ_w, c_δ = c min(δ / δ_w, 1) (Hunt and Crossley's contact): it
+// takes hold as the contact presses in, so a contact meeting the ground
+// fast is not struck by the whole damper's force at once, and it lets go
+// smoothly as it leaves.
 struct ContactLoad {
     double force_n = 0.0;
-    double moment_nm = 0.0;
-    double moment_per_rad = 0.0;
-    double moment_per_rad_s = 0.0;
+    Penetration p{.depth_m = 0.0, .per_m = 0.0, .per_rad_m = 0.0, .full_damping_m = 0.0};
+    double stiffness_n_per_m = 0.0;
+    double damping_n_s_per_m = 0.0;
 };
 
-ContactLoad contact_load(const Contact& contact, const Penetration& p,
+ContactLoad contact_load(const Contact& contact, const Penetration& p, double sink_rate_m_s,
                          double pitch_rate_rad_s) noexcept {
     if (p.depth_m <= 0.0) {
         return {};
     }
-    const double force_n = contact.stiffness_n_per_m * p.depth_m +
-                           contact.damping_n_s_per_m * p.per_rad_m * pitch_rate_rad_s;
+    const double rate_m_s = p.per_m * sink_rate_m_s + p.per_rad_m * pitch_rate_rad_s;
+    const double damping_n_s_per_m = p.full_damping_m > p.depth_m
+                                         ? contact.damping_n_s_per_m * p.depth_m / p.full_damping_m
+                                         : contact.damping_n_s_per_m;
+    const double force_n = contact.stiffness_n_per_m * p.depth_m + damping_n_s_per_m * rate_m_s;
     if (force_n <= 0.0) {
         // Separating faster than the damper can follow: no grip on the ground.
         return {};
     }
-    // The force lifts the point it acts on; pressing in further nose-up
-    // (dδ/dθ > 0) means it acts nose-down, and vice versa.
     return {.force_n = force_n,
-            .moment_nm = -p.per_rad_m * force_n,
-            .moment_per_rad = -contact.stiffness_n_per_m * p.per_rad_m * p.per_rad_m,
-            .moment_per_rad_s = -contact.damping_n_s_per_m * p.per_rad_m * p.per_rad_m};
+            .p = p,
+            .stiffness_n_per_m = contact.stiffness_n_per_m,
+            .damping_n_s_per_m = damping_n_s_per_m};
 }
 
 }  // namespace
@@ -146,6 +190,50 @@ bool front_weight_valid(const Params& params) noexcept {
 }
 
 // The free weights and the fixed front weight.
+std::optional<ParamError> tires_error(const Params& params) noexcept {
+    if (params.front_tires.stiffness_n_per_m <= 0.0) {
+        return ParamError::kFrontTireStiffnessNotPositive;
+    }
+    if (params.front_tires.damping_n_s_per_m < 0.0) {
+        return ParamError::kFrontTireDampingNegative;
+    }
+    if (params.rear_tires.stiffness_n_per_m <= 0.0) {
+        return ParamError::kRearTireStiffnessNotPositive;
+    }
+    if (params.rear_tires.damping_n_s_per_m < 0.0) {
+        return ParamError::kRearTireDampingNegative;
+    }
+    if (params.rear_tires_measured_deflection_m < 0.0 ||
+        params.rear_tires_measured_deflection_m >= params.rear_axle_height_m ||
+        rear_tires_rest_deflection_m(params) >= params.rear_axle_height_m) {
+        return ParamError::kRearTireDeflectionOutOfRange;
+    }
+    return std::nullopt;
+}
+
+std::optional<ParamError> wheelie_bar_error(const Params& params) noexcept {
+    const WheelieBar& bar = params.wheelie_bar;
+    if (bar.behind_rear_axle_m <= 0.0) {
+        return ParamError::kWheelieBarNotBehindRearAxle;
+    }
+    if (bar.tip_height_m <= 0.0) {
+        return ParamError::kWheelieBarTipNotAboveGround;
+    }
+    if (wheelie_bar(params, math::sin_cos(kMaxWheelieBarContactPitch_rad), 0.0).depth_m <= 0.0) {
+        return ParamError::kWheelieBarTooHigh;
+    }
+    if (bar.contact.stiffness_n_per_m <= 0.0) {
+        return ParamError::kWheelieBarStiffnessNotPositive;
+    }
+    if (bar.contact.damping_n_s_per_m < 0.0) {
+        return ParamError::kWheelieBarDampingNegative;
+    }
+    if (bar.rolling_resistance_coefficient < 0.0 || bar.rolling_resistance_coefficient >= 1.0) {
+        return ParamError::kWheelieBarRollingResistanceOutOfRange;
+    }
+    return std::nullopt;
+}
+
 std::optional<ParamError> weights_error(const Params& params) noexcept {
     if (!ballast_valid(params)) {
         return ParamError::kBallastOutOfRange;
@@ -173,6 +261,9 @@ std::optional<ParamError> validate(const Params& params) noexcept {
                                 params.hitch_behind_rear_axle_m,
                                 params.front_tires.stiffness_n_per_m,
                                 params.front_tires.damping_n_s_per_m,
+                                params.rear_tires.stiffness_n_per_m,
+                                params.rear_tires.damping_n_s_per_m,
+                                params.rear_tires_measured_deflection_m,
                                 bar.behind_rear_axle_m,
                                 bar.tip_height_m,
                                 bar.contact.stiffness_n_per_m,
@@ -226,29 +317,11 @@ std::optional<ParamError> validate(const Params& params) noexcept {
         params.hitch_min_height_m > params.hitch_height_m) {
         return ParamError::kHitchRangeInvalid;
     }
-    if (params.front_tires.stiffness_n_per_m <= 0.0) {
-        return ParamError::kFrontTireStiffnessNotPositive;
+    if (const auto error = tires_error(params)) {
+        return error;
     }
-    if (params.front_tires.damping_n_s_per_m < 0.0) {
-        return ParamError::kFrontTireDampingNegative;
-    }
-    if (bar.behind_rear_axle_m <= 0.0) {
-        return ParamError::kWheelieBarNotBehindRearAxle;
-    }
-    if (bar.tip_height_m <= 0.0) {
-        return ParamError::kWheelieBarTipNotAboveGround;
-    }
-    if (wheelie_bar(params, math::sin_cos(kMaxWheelieBarContactPitch_rad)).depth_m <= 0.0) {
-        return ParamError::kWheelieBarTooHigh;
-    }
-    if (bar.contact.stiffness_n_per_m <= 0.0) {
-        return ParamError::kWheelieBarStiffnessNotPositive;
-    }
-    if (bar.contact.damping_n_s_per_m < 0.0) {
-        return ParamError::kWheelieBarDampingNegative;
-    }
-    if (bar.rolling_resistance_coefficient < 0.0 || bar.rolling_resistance_coefficient >= 1.0) {
-        return ParamError::kWheelieBarRollingResistanceOutOfRange;
+    if (const auto error = wheelie_bar_error(params)) {
+        return error;
     }
     return weights_error(params);
 }
@@ -359,7 +432,7 @@ Params with_tank(const Params& params, double mass_kg, double ahead_of_rear_axle
 }
 
 AxleLoads axle_loads_at_rest(const Params& params) noexcept {
-    return axle_loads(params, State{}, Drawbar{});
+    return axle_loads(params, State{});
 }
 
 double wheelie_bar_contact_pitch_rad(const Params& params) noexcept {
@@ -371,13 +444,20 @@ double wheelie_bar_contact_pitch_rad(const Params& params) noexcept {
     double in_rad = kMaxWheelieBarContactPitch_rad;
     for (int i = 0; i < kHalvings; ++i) {
         const double middle_rad = 0.5 * (clear_rad + in_rad);
-        if (wheelie_bar(params, math::sin_cos(middle_rad)).depth_m > 0.0) {
+        if (wheelie_bar(params, math::sin_cos(middle_rad), 0.0).depth_m > 0.0) {
             in_rad = middle_rad;
         } else {
             clear_rad = middle_rad;
         }
     }
     return in_rad;
+}
+
+double rear_tires_rest_deflection_m(const Params& params) noexcept {
+    // Without a spring (params not yet riding on their tires) the tires are
+    // rigid.
+    const double stiffness_n_per_m = params.rear_tires.stiffness_n_per_m;
+    return stiffness_n_per_m > 0.0 ? rest_rear_n(params) / stiffness_n_per_m : 0.0;
 }
 
 double rear_axle_share(const Params& params) noexcept {
@@ -388,7 +468,7 @@ namespace {
 
 Point hitch_offset(const Params& params, const SinCos& pitch) noexcept {
     return rotate(pitch, -params.hitch_behind_rear_axle_m,
-                  params.hitch_height_m - params.rear_axle_height_m);
+                  params.hitch_height_m - measured_axle_height_m(params));
 }
 
 }  // namespace
@@ -403,32 +483,32 @@ Hitch hitch(const Params& params, const State& state) noexcept {
     const double side_m_s = state.lateral_velocity_m_s + offset.x_m * state.yaw_rate_rad_s;
     return {.x_m = state.position_m + offset.x_m * heading.cos,
             .y_m = state.lateral_position_m + offset.x_m * heading.sin,
-            .z_m = params.rear_axle_height_m + offset.z_m,
+            .z_m = axle_height_m(params, state) + offset.z_m,
             .velocity_x_m_s = forward_m_s * heading.cos - side_m_s * heading.sin,
             .velocity_y_m_s = forward_m_s * heading.sin + side_m_s * heading.cos,
-            .velocity_z_m_s = offset.x_m * state.pitch_rate_rad_s};
+            .velocity_z_m_s = offset.x_m * state.pitch_rate_rad_s - state.rear_sink_rate_m_s};
 }
 
-AxleLoads axle_loads(const Params& params, const State& state, const Drawbar& drawbar) noexcept {
+AxleLoads axle_loads(const Params& params, const State& state) noexcept {
     const SinCos pitch = math::sin_cos(state.pitch_rad);
-    const Penetration front = front_tires(params, pitch);
-    const double front_n = contact_load(params.front_tires, front, state.pitch_rate_rad_s).force_n;
-    const double bar_n =
-        contact_load(params.wheelie_bar.contact, wheelie_bar(params, pitch), state.pitch_rate_rad_s)
-            .force_n;
+    const double sink_m = state.rear_sink_m;
+    const double sink_rate_m_s = state.rear_sink_rate_m_s;
+    const Penetration front = front_tires(params, pitch, sink_m);
+    return {
+        .rear_n = contact_load(params.rear_tires, rear_tires(params, sink_m), sink_rate_m_s,
+                               state.pitch_rate_rad_s)
+                      .force_n,
+        .front_n =
+            contact_load(params.front_tires, front, sink_rate_m_s, state.pitch_rate_rad_s).force_n,
+        .wheelie_bar_n =
+            contact_load(params.wheelie_bar.contact, wheelie_bar(params, pitch, sink_m),
+                         sink_rate_m_s, state.pitch_rate_rad_s)
+                .force_n,
+        .front_lifted = front.depth_m <= 0.0};
+}
 
-    // Vertical acceleration of the centre of gravity as it swings about the
-    // rear axle: z'' = θ'' x - θ'² z.
-    const Point cg = rotate(pitch, params.cg_ahead_of_rear_axle_m, cg_above_axle_m(params));
-    const double cg_vertical_m_s2 = state.pitch_acceleration_rad_s2 * cg.x_m -
-                                    state.pitch_rate_rad_s * state.pitch_rate_rad_s * cg.z_m;
-    const double rear_n =
-        weight_n(params) + params.mass_kg * cg_vertical_m_s2 - front_n - bar_n - drawbar.lift_n;
-
-    return {.rear_n = std::max(rear_n, 0.0),
-            .front_n = front_n,
-            .wheelie_bar_n = bar_n,
-            .front_lifted = front.depth_m <= 0.0};
+double rear_tires_deflection_m(const Params& params, const State& state) noexcept {
+    return std::max(rear_tires(params, state.rear_sink_m).depth_m, 0.0);
 }
 
 Prediction predict(const State& state, const Params& params, double resisting_force_n, double dt_s,
@@ -492,24 +572,51 @@ void advance(State& state, const Prediction& prediction, double drive_force_n,
 void advance_pitch(State& state, const Params& params, double axle_torque_nm,
                    const Drawbar& drawbar, double front_rolling_resistance, double dt_s) noexcept {
     const SinCos pitch = math::sin_cos(state.pitch_rad);
+    const double mass_kg = params.mass_kg;
     const double b_m = params.cg_ahead_of_rear_axle_m;
     const double h_m = cg_above_axle_m(params);
     const Point cg = rotate(pitch, b_m, h_m);
     const Point hitch = hitch_offset(params, pitch);
-    const double inertia_kg_m2 =
-        params.pitch_inertia_kg_m2 + params.mass_kg * (b_m * b_m + h_m * h_m);
+    const double inertia_kg_m2 = params.pitch_inertia_kg_m2 + mass_kg * (b_m * b_m + h_m * h_m);
 
-    const ContactLoad front =
-        contact_load(params.front_tires, front_tires(params, pitch), state.pitch_rate_rad_s);
-    const ContactLoad bar = contact_load(params.wheelie_bar.contact, wheelie_bar(params, pitch),
-                                         state.pitch_rate_rad_s);
+    const double sink_m = state.rear_sink_m;
+    const double sink_rate_m_s = state.rear_sink_rate_m_s;
+    const double pitch_rate_rad_s = state.pitch_rate_rad_s;
+    const std::array contacts = {
+        contact_load(params.rear_tires, rear_tires(params, sink_m), sink_rate_m_s,
+                     pitch_rate_rad_s),
+        contact_load(params.front_tires, front_tires(params, pitch, sink_m), sink_rate_m_s,
+                     pitch_rate_rad_s),
+        contact_load(params.wheelie_bar.contact, wheelie_bar(params, pitch, sink_m), sink_rate_m_s,
+                     pitch_rate_rad_s)};
+    const ContactLoad& front = contacts[1];
+    const ContactLoad& bar = contacts[2];
 
-    // Moment of a force (F_x, F_z) at (x, z) from the axle: x F_z - z F_x.
-    // The drawbar pulls back (F_x = -pull) and lifts (F_z = lift) at the hitch.
+    // Generalized forces on the sink (down positive) and the pitch (nose-up
+    // positive). A contact's force F pushes its point up, against the
+    // depth: -F dδ/ds and -F dδ/dθ. Moment of a force (F_x, F_z) at (x, z)
+    // from the axle: x F_z - z F_x; the drawbar pulls back (F_x = -pull) and
+    // lifts (F_z = lift) at the hitch.
+    double sink_force_n =
+        weight_n(params) - drawbar.lift_n - mass_kg * pitch_rate_rad_s * pitch_rate_rad_s * cg.z_m;
     double moment_nm = axle_torque_nm + drawbar.pull_n * hitch.z_m + drawbar.lift_n * hitch.x_m -
-                       weight_n(params) * cg.x_m +
-                       params.mass_kg * state.acceleration_m_s2 * cg.z_m + front.moment_nm +
-                       bar.moment_nm;
+                       weight_n(params) * cg.x_m + mass_kg * state.acceleration_m_s2 * cg.z_m;
+    // Their derivatives in (s, θ) and (s', θ'), both ≤ 0 (negative
+    // semi-definite): K = -Σ k J Jᵀ and C = -Σ c J Jᵀ with J = (dδ/ds, dδ/dθ).
+    std::array<double, 3> stiffness{};  // ss, sθ, θθ
+    std::array<double, 3> damping{};
+    for (const ContactLoad& contact : contacts) {
+        const double js = contact.p.per_m;
+        const double jt = contact.p.per_rad_m;
+        sink_force_n -= js * contact.force_n;
+        moment_nm -= jt * contact.force_n;
+        stiffness[0] -= contact.stiffness_n_per_m * js * js;
+        stiffness[1] -= contact.stiffness_n_per_m * js * jt;
+        stiffness[2] -= contact.stiffness_n_per_m * jt * jt;
+        damping[0] -= contact.damping_n_s_per_m * js * js;
+        damping[1] -= contact.damping_n_s_per_m * js * jt;
+        damping[2] -= contact.damping_n_s_per_m * jt * jt;
+    }
     if (state.velocity_m_s != 0.0) {
         // Rolling drag of the front tires and the bar acts against the
         // motion at the ground, below the axle: nose-down going forwards,
@@ -517,31 +624,43 @@ void advance_pitch(State& state, const Params& params, double axle_torque_nm,
         // moving.
         const double drag_n = front_rolling_resistance * front.force_n +
                               params.wheelie_bar.rolling_resistance_coefficient * bar.force_n;
-        moment_nm -= std::copysign(drag_n, state.velocity_m_s) * params.rear_axle_height_m;
+        moment_nm -= std::copysign(drag_n, state.velocity_m_s) * axle_height_m(params, state);
     }
 
     // Implicit midpoint on the linearized contacts, explicit in everything
-    // else: with Δθ = dt (ω + ω') / 2,
+    // else: with Δq = dt (v + v') / 2 for q = (s, θ) and the mass matrix
     //
-    //   I (ω' - ω) / dt = M + K Δθ / 2 + C (ω' - ω) / 2
+    //   M = [ m        -m x_c ]
+    //       [ -m x_c    I     ],
     //
-    // where K and C (both ≤ 0) are the contacts' moment derivatives in pitch
-    // and pitch rate. Stable for any contact stiffness, and unlike backward
-    // Euler it keeps a spring's energy instead of damping it numerically.
-    const double stiffness = front.moment_per_rad + bar.moment_per_rad;
-    const double damping = front.moment_per_rad_s + bar.moment_per_rad_s;
-    const double rate_rad_s = state.pitch_rate_rad_s;
-    const double next_rate_rad_s =
-        (inertia_kg_m2 / dt_s * rate_rad_s + moment_nm + 0.25 * stiffness * dt_s * rate_rad_s -
-         0.5 * damping * rate_rad_s) /
-        (inertia_kg_m2 / dt_s - 0.25 * stiffness * dt_s - 0.5 * damping);
+    //   M (v' - v) / dt = Q + K Δq / 2 + C (v' - v) / 2,
+    //
+    // so (M / dt - K dt / 4 - C / 2) v' = (M / dt + K dt / 4 - C / 2) v + Q.
+    // M is positive definite and K and C negative semi-definite: stable for
+    // any contact stiffness, and unlike backward Euler it keeps a spring's
+    // energy instead of damping it numerically.
+    const double coupling_kg_m = -mass_kg * cg.x_m;
+    const std::array<double, 3> mass{mass_kg, coupling_kg_m, inertia_kg_m2};
+    std::array<double, 3> lhs{};
+    std::array<double, 3> rhs{};
+    for (std::size_t i = 0; i < lhs.size(); ++i) {
+        lhs[i] = mass[i] / dt_s - 0.25 * stiffness[i] * dt_s - 0.5 * damping[i];
+        rhs[i] = mass[i] / dt_s + 0.25 * stiffness[i] * dt_s - 0.5 * damping[i];
+    }
+    const double b_sink = rhs[0] * sink_rate_m_s + rhs[1] * pitch_rate_rad_s + sink_force_n;
+    const double b_pitch = rhs[1] * sink_rate_m_s + rhs[2] * pitch_rate_rad_s + moment_nm;
+    const double determinant = lhs[0] * lhs[2] - lhs[1] * lhs[1];
+    const double next_sink_rate_m_s = (b_sink * lhs[2] - lhs[1] * b_pitch) / determinant;
+    const double next_pitch_rate_rad_s = (lhs[0] * b_pitch - lhs[1] * b_sink) / determinant;
 
-    state.pitch_acceleration_rad_s2 = (next_rate_rad_s - rate_rad_s) / dt_s;
-    state.pitch_rate_rad_s = next_rate_rad_s;
+    state.rear_sink_rate_m_s = next_sink_rate_m_s;
+    state.rear_sink_m += 0.5 * (sink_rate_m_s + next_sink_rate_m_s) * dt_s;
+    state.pitch_rate_rad_s = next_pitch_rate_rad_s;
     // The bar holds pitch far inside sin_cos's range; the clamp only guards
     // it against absurd inputs.
-    state.pitch_rad = std::clamp(state.pitch_rad + 0.5 * (rate_rad_s + next_rate_rad_s) * dt_s,
-                                 -math::kSinCosMaxAngle_rad, math::kSinCosMaxAngle_rad);
+    state.pitch_rad =
+        std::clamp(state.pitch_rad + 0.5 * (pitch_rate_rad_s + next_pitch_rate_rad_s) * dt_s,
+                   -math::kSinCosMaxAngle_rad, math::kSinCosMaxAngle_rad);
 }
 
 }  // namespace tp::chassis

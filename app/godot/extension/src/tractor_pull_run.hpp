@@ -77,7 +77,9 @@ public:
     [[nodiscard]] godot::Dictionary get_snapshot() const;
 
     /// The run's fixed sizes, to build the scene from (SI). The tractor's:
-    /// wheelbase_m, rear_axle_height_m, rear_track_m, front_track_m,
+    /// wheelbase_m, rear_axle_height_m (at rest on its tires as measured:
+    /// the body hangs from it), rear_axle_rest_height_m (at rest as tuned),
+    /// rear_track_m, front_track_m,
     /// rear_tire_radius_m, rear_tire_width_m, rear_tire_tread, front_tire_radius_m,
     /// front_tire_width_m, hitch_behind_rear_axle_m, hitch_height_m,
     /// wheelie_bar_behind_rear_axle_m, wheelie_bar_tip_height_m, the

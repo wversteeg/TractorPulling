@@ -1,4 +1,5 @@
 #include "tp/core/chassis/chassis.hpp"
+#include "tp/core/vehicle/vehicle.hpp"
 #include "tp/data/vehicle/tractor_loader.hpp"
 
 #include <benchmark/benchmark.h>
@@ -23,17 +24,18 @@ void BM_ChassisPitchStep(benchmark::State& state) {
         state.SkipWithError(params.error().message);
         return;
     }
-    const tp::chassis::Params& chassis = params.value().chassis;
+    // Riding on its rear tires, as the simulation has it.
+    const tp::chassis::Params chassis = tp::vehicle::with_tire_springs(params.value()).chassis;
     tp::chassis::State body{.velocity_m_s = 2.0};
     // The rear tires carry the pull at the ground.
     const double axle_torque_nm = kDrawbar_n * chassis.rear_axle_height_m;
     for (auto _ : state) {
-        benchmark::DoNotOptimize(tp::chassis::axle_loads(chassis, body, kPull));
+        benchmark::DoNotOptimize(tp::chassis::axle_loads(chassis, body));
         tp::chassis::advance_pitch(body, chassis, axle_torque_nm, kPull, kFrontRollingResistance,
                                    kDt_s);
         benchmark::ClobberMemory();
     }
-    if (tp::chassis::axle_loads(chassis, body, kPull).front_n <= 0.0) {
+    if (tp::chassis::axle_loads(chassis, body).front_n <= 0.0) {
         state.SkipWithError("front lifted: the benchmark would time something else");
     }
 }

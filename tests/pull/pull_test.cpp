@@ -40,6 +40,10 @@ struct Driver {
     bool stalled = false;
     bool spun_out = false;
     double max_tension_n = 0.0;
+    // When the chain first pulled 5 kN, and the most the wheels slipped
+    // within a second of letting the clutch go.
+    double taut_s = -1.0;
+    double launch_slip = 0.0;
     double resistance_at_20_m_n = 0.0;
     double resistance_at_50_m_n = 0.0;
     double steering_rad = 0.0;
@@ -56,6 +60,13 @@ struct Driver {
             }
             last = step(state, model, input, kDt_s);
             max_tension_n = std::max(max_tension_n, last.chain.tension_n);
+            constexpr double kTaut_n = 5000.0;
+            if (taut_s < 0.0 && last.chain.tension_n > kTaut_n) {
+                taut_s = t_s;
+            }
+            if (t_s >= 3.0 && t_s < 4.0) {
+                launch_slip = std::max(launch_slip, last.tractor.slip_ratio);
+            }
             if (state.sled.distance_m < 20.0) {
                 resistance_at_20_m_n = last.sled.resistance_n;
             }
@@ -233,14 +244,20 @@ TEST(Pull, LowGearSpinsOutAfterThePushdown) {
     EXPECT_GT(run.state.sled.distance_m, run.model.sled().pushdown_start_m);
 }
 
-// Dumping the clutch snaps the chain tight: a sharper peak than slipping
-// the clutch in.
+// Dumping the clutch snaps the chain tight at once and spins the wheels:
+// the rear tires squash under the chain's pull only as fast as they give,
+// so the jolt finds them short of grip. Slipped in, the chain comes tight
+// a second later with the wheels gripping.
 TEST(Pull, DumpingTheClutchSnapsTheChain) {
     Driver slipped;
     slipped.drive(5, false, 10.0);
     Driver dumped;
     dumped.drive(5, true, 10.0);
-    EXPECT_GT(dumped.max_tension_n, 1.1 * slipped.max_tension_n);
+    ASSERT_GT(dumped.taut_s, 0.0);
+    EXPECT_LT(dumped.taut_s, 3.1);
+    EXPECT_GT(slipped.taut_s, dumped.taut_s + 0.5);
+    EXPECT_GT(dumped.launch_slip, 0.8);
+    EXPECT_LT(slipped.launch_slip, 0.2);
 }
 
 // Tractor and sled move as one: the chain keeps them about its length
@@ -422,7 +439,7 @@ TEST(Pull, IsDeterministic) {
 
 // Regression hash; must match on every compiler, build type and platform.
 TEST(Pull, MatchesRegressionHash) {
-    EXPECT_EQ(pull_hash(), 0x5f0c140701b90e30ULL);
+    EXPECT_EQ(pull_hash(), 0x2e6ad7907ae8a775ULL);
 }
 
 }  // namespace

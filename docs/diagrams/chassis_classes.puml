@@ -12,13 +12,15 @@ package "tp::chassis" {
     +cg_height_m : double
     +pitch_inertia_kg_m2 : double
     +yaw_inertia_kg_m2 : double
-    +rear_axle_height_m : double
+    +rear_axle_height_m : double (unloaded tire radius)
     +rear_track_m : double
     +front_track_m : double
     +hitch_height_m : double
     +hitch_behind_rear_axle_m : double
     +hitch_min_height_m : double
     +front_tires : Contact
+    +rear_tires : Contact
+    +rear_tires_measured_deflection_m : double
     +wheelie_bar : WheelieBar
     +ballast : Ballast
     +protection : Protection
@@ -58,7 +60,8 @@ package "tp::chassis" {
     +acceleration_m_s2 : double
     +pitch_rad : double
     +pitch_rate_rad_s : double
-    +pitch_acceleration_rad_s2 : double
+    +rear_sink_m : double
+    +rear_sink_rate_m_s : double
     +lateral_position_m : double
     +heading_rad : double
     +lateral_velocity_m_s : double
@@ -101,7 +104,9 @@ package "tp::chassis" {
     +rear_axle_share(const Params&) : double
     +wheelie_bar_contact_pitch_rad(const Params&) : double
     +hitch(const Params&, const State&) : Hitch
-    +axle_loads(const Params&, const State&, const Drawbar&) : AxleLoads
+    +rear_tires_rest_deflection_m(const Params&) : double
+    +rear_tires_deflection_m(const Params&, const State&) : double
+    +axle_loads(const Params&, const State&) : AxleLoads
     +axle_loads_at_rest(const Params&) : AxleLoads
     +predict(const State&, const Params&, resisting_force_n, dt_s,\n      direction = 1) : Prediction
     +end_velocity_m_s(const Prediction&, drive_force_n) : double
@@ -111,6 +116,7 @@ package "tp::chassis" {
     +hash_append(Fnv1a&, const State&)
   }
   Params *-- Contact : front_tires
+  Params *-- Contact : rear_tires
   Params *-- WheelieBar
   Params *-- Ballast
   Params *-- Protection
@@ -125,10 +131,13 @@ package "tp::chassis" {
   ChassisFns ..> ParamError
 }
 note bottom of ChassisFns
-  pitch θ about the rear axle, nose-up positive:
-  I θ'' = τ_axle + F_pull z_hitch + F_lift x_hitch - m g x_cg + m a z_cg
-          + front tires + wheelie bar - ground drag · r
-  contacts: one-sided spring-dampers, implicit midpoint;
+  pitch θ about the rear axle, nose-up positive; the rear axle
+  sinks s on the rear tires (heave, positive down):
+  m s'' - m x_cg θ'' = W - F_lift - contacts - m θ'² z_cg
+  I θ'' - m x_cg s'' = τ_axle + F_pull z_hitch + F_lift x_hitch - W x_cg
+          + m a z_cg + contacts - ground drag · r
+  contacts (rear tires, front tires, wheelie bar): one-sided
+  spring-dampers, damping growing with depth; implicit midpoint;
   geometry through math::sin_cos
   in the plane, at the centre of gravity (body frame):
   m (u' - v_cg r) = ΣF_x,  m (v_cg' + u r) = ΣF_y,  I_z r' = ΣM_z

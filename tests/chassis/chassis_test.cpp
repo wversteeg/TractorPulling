@@ -30,8 +30,17 @@ double tipping_moment_nm(const Params& params) {
     return weight_n(params) * params.cg_ahead_of_rear_axle_m;
 }
 
+// The rear axle's height as the body is measured, and at rest [m].
+double measured_axle_height_m(const Params& params) {
+    return params.rear_axle_height_m - params.rear_tires_measured_deflection_m;
+}
+
+double rest_axle_height_m(const Params& params) {
+    return params.rear_axle_height_m - rear_tires_rest_deflection_m(params);
+}
+
 double cg_above_axle_m(const Params& params) {
-    return params.cg_height_m - params.rear_axle_height_m;
+    return params.cg_height_m - measured_axle_height_m(params);
 }
 
 double pitch_inertia_about_axle(const Params& params) {
@@ -42,9 +51,9 @@ double pitch_inertia_about_axle(const Params& params) {
 
 // Pitch at which the wheelie bar tip reaches the ground, by bisection.
 double bar_contact_pitch_rad(const Params& params) {
-    const double tip_z_m = params.wheelie_bar.tip_height_m - params.rear_axle_height_m;
+    const double tip_z_m = params.wheelie_bar.tip_height_m - measured_axle_height_m(params);
     const auto depth_m = [&](double pitch_rad) {
-        return -params.rear_axle_height_m +
+        return -rest_axle_height_m(params) +
                params.wheelie_bar.behind_rear_axle_m * std::sin(pitch_rad) -
                tip_z_m * std::cos(pitch_rad);
     };
@@ -58,6 +67,10 @@ double bar_contact_pitch_rad(const Params& params) {
 }
 
 // The chassis pitching under constant loads, the longitudinal motion held.
+// The axle torque is the reaction of the rear tires' grip: none while they
+// are off the ground, and with `grip_limited` in proportion to what they
+// carry (the torque given with all the weight on them), as a tire's grip
+// is.
 struct PitchRig {
     Params params = reference_params();
     State state;
@@ -65,6 +78,7 @@ struct PitchRig {
     double max_pitch_rad = -1.0;
     double min_pitch_rad = 1.0;
     bool front_lifted = false;
+    bool grip_limited = false;
 
     void run(double axle_torque_nm, double drawbar_n, double acceleration_m_s2, double seconds) {
         run(axle_torque_nm, {.pull_n = drawbar_n}, acceleration_m_s2, seconds);
@@ -74,13 +88,20 @@ struct PitchRig {
              double seconds) {
         for (int i = 0; i < static_cast<int>(seconds / kDt_s); ++i) {
             state.acceleration_m_s2 = acceleration_m_s2;
-            loads = axle_loads(params, state, drawbar);
+            loads = axle_loads(params, state);
             front_lifted = front_lifted || loads.front_lifted;
-            advance_pitch(state, params, axle_torque_nm, drawbar, kFrontRollingResistance, kDt_s);
+            const double weight = params.mass_kg * kStandardGravity_m_s2;
+            // The tires drive only while they carry load; grip-limited, in
+            // proportion to it.
+            double torque_nm = loads.rear_n > 0.0 ? axle_torque_nm : 0.0;
+            if (grip_limited) {
+                torque_nm = axle_torque_nm * loads.rear_n / weight;
+            }
+            advance_pitch(state, params, torque_nm, drawbar, kFrontRollingResistance, kDt_s);
             max_pitch_rad = std::max(max_pitch_rad, state.pitch_rad);
             min_pitch_rad = std::min(min_pitch_rad, state.pitch_rad);
         }
-        loads = axle_loads(params, state, drawbar);
+        loads = axle_loads(params, state);
     }
 };
 
@@ -141,6 +162,17 @@ TEST(ChassisParams, RejectsNonsense) {
               ParamError::kFrontTireStiffnessNotPositive);
     EXPECT_EQ(with([](Params& p) { p.front_tires.damping_n_s_per_m = -1.0; }),
               ParamError::kFrontTireDampingNegative);
+    EXPECT_EQ(with([](Params& p) { p.rear_tires.stiffness_n_per_m = 0.0; }),
+              ParamError::kRearTireStiffnessNotPositive);
+    EXPECT_EQ(with([](Params& p) { p.rear_tires.damping_n_s_per_m = -1.0; }),
+              ParamError::kRearTireDampingNegative);
+    EXPECT_EQ(with([](Params& p) { p.rear_tires_measured_deflection_m = -0.01; }),
+              ParamError::kRearTireDeflectionOutOfRange);
+    EXPECT_EQ(with([](Params& p) { p.rear_tires_measured_deflection_m = p.rear_axle_height_m; }),
+              ParamError::kRearTireDeflectionOutOfRange);
+    // So soft the tractor's weight would squash them flat.
+    EXPECT_EQ(with([](Params& p) { p.rear_tires.stiffness_n_per_m = 20000.0; }),
+              ParamError::kRearTireDeflectionOutOfRange);
     EXPECT_EQ(with([](Params& p) { p.wheelie_bar.behind_rear_axle_m = 0.0; }),
               ParamError::kWheelieBarNotBehindRearAxle);
     EXPECT_EQ(with([](Params& p) { p.wheelie_bar.tip_height_m = 0.0; }),
@@ -161,7 +193,7 @@ TEST(ChassisParams, RejectsNonsense) {
 
 TEST(Chassis, StaticLoadsFollowTheCentreOfGravity) {
     const Params params = reference_params();
-    const AxleLoads loads = axle_loads(params, State{}, {});
+    const AxleLoads loads = axle_loads(params, State{});
     EXPECT_NEAR(loads.rear_n, 0.6 * weight_n(params), 1e-9);
     EXPECT_NEAR(loads.front_n, 0.4 * weight_n(params), 1e-9);
     EXPECT_EQ(loads.wheelie_bar_n, 0.0);
@@ -176,17 +208,38 @@ TEST(Chassis, RestsLevel) {
     EXPECT_NEAR(rig.state.pitch_rate_rad_s, 0.0, 1e-12);
 }
 
-// Without pitch motion the ground carries exactly the weight, however it is
-// shared, from nose-down to the bar's touch-down.
-TEST(Chassis, StillLoadsAddUpToTheWeight) {
+// Settled, the ground carries exactly the weight, however it is shared:
+// on all four tires, with the front light, and standing on the bar.
+TEST(Chassis, SettledLoadsAddUpToTheWeight) {
     const Params params = reference_params();
-    const int last = static_cast<int>(bar_contact_pitch_rad(params) / 0.001);
-    for (int i = -20; i <= last; ++i) {
-        const State state{.pitch_rad = i * 0.001};
-        const AxleLoads loads = axle_loads(params, state, {});
-        EXPECT_NEAR(loads.rear_n + loads.front_n + loads.wheelie_bar_n, weight_n(params), 1e-6);
-        EXPECT_GE(loads.rear_n, 0.0);
+    for (const double fraction : {0.0, 0.5, 1.5}) {
+        PitchRig rig;
+        rig.grip_limited = fraction > 1.0;
+        // On the bar it rocks for a while: the grip grows as the rear
+        // tires squash, which feeds the rocking.
+        rig.run(fraction * tipping_moment_nm(params), 0.0, 0.0, 15.0);
+        EXPECT_NEAR(rig.loads.rear_n + rig.loads.front_n + rig.loads.wheelie_bar_n,
+                    weight_n(params), 1e-3 * weight_n(params))
+            << fraction;
+        EXPECT_GE(rig.loads.rear_n, 0.0);
     }
+}
+
+// At rest the rear tires squash under their share of the weight, by its
+// ratio to their stiffness; softer tires squash more.
+TEST(Chassis, RearTiresSquashUnderTheirShareAtRest) {
+    Params params = reference_params();
+    const double rear_n = 0.6 * weight_n(params);
+    EXPECT_NEAR(rear_tires_rest_deflection_m(params), rear_n / params.rear_tires.stiffness_n_per_m,
+                1e-15);
+    EXPECT_NEAR(rear_tires_deflection_m(params, State{}), rear_tires_rest_deflection_m(params),
+                1e-15);
+    const double firm_m = rear_tires_rest_deflection_m(params);
+    params.rear_tires.stiffness_n_per_m *= 0.5;
+    EXPECT_NEAR(rear_tires_rest_deflection_m(params), 2.0 * firm_m, 1e-15);
+    // Without a spring (not yet on its tires) the tires are rigid.
+    params.rear_tires.stiffness_n_per_m = 0.0;
+    EXPECT_EQ(rear_tires_rest_deflection_m(params), 0.0);
 }
 
 // Pulling on the hitch while the rear tires carry the pull at the ground
@@ -197,17 +250,20 @@ TEST(Chassis, SettlesToTheRigidWeightTransfer) {
     const Params params = reference_params();
     const double static_front_n = 0.4 * weight_n(params);
 
+    // The tires carry the pull at the ground, below the axle where it
+    // stands.
+    const double axle_m = rest_axle_height_m(params);
     constexpr double kPull_n = 10000.0;
     PitchRig pulling;
-    pulling.run(kPull_n * params.rear_axle_height_m, kPull_n, 0.0, 5.0);
+    pulling.run(kPull_n * axle_m, kPull_n, 0.0, 5.0);
     const double pull_transfer_n = kPull_n * params.hitch_height_m / params.wheelbase_m;
     EXPECT_NEAR(static_front_n - pulling.loads.front_n, pull_transfer_n, 0.01 * pull_transfer_n);
-    EXPECT_NEAR(pulling.loads.rear_n + pulling.loads.front_n, weight_n(params), 1e-3);
+    EXPECT_NEAR(pulling.loads.rear_n + pulling.loads.front_n, weight_n(params), 0.05);
 
     constexpr double kAcceleration_m_s2 = 1.0;
     const double force_n = params.mass_kg * kAcceleration_m_s2;
     PitchRig accelerating;
-    accelerating.run(force_n * params.rear_axle_height_m, 0.0, kAcceleration_m_s2, 5.0);
+    accelerating.run(force_n * axle_m, 0.0, kAcceleration_m_s2, 5.0);
     const double accel_transfer_n = force_n * params.cg_height_m / params.wheelbase_m;
     EXPECT_NEAR(static_front_n - accelerating.loads.front_n, accel_transfer_n,
                 0.01 * accel_transfer_n);
@@ -243,35 +299,45 @@ TEST(Chassis, AWheelieHoldsOnLessTorqueThanItTakesToLift) {
     const Params params = reference_params();
     const auto from_the_bar = [&](double fraction) {
         PitchRig rig;
-        rig.state.pitch_rad = bar_contact_pitch_rad(params);
+        // Standing on the bar, the rear tires carry nearly all the weight:
+        // the axle sinks, and the nose stands that much lower on the bar.
+        rig.state.rear_sink_m = 0.4 * weight_n(params) / params.rear_tires.stiffness_n_per_m;
+        rig.state.pitch_rad = bar_contact_pitch_rad(params) -
+                              rig.state.rear_sink_m / params.wheelie_bar.behind_rear_axle_m;
         rig.run(fraction * tipping_moment_nm(params), 0.0, 0.0, 3.0);
         return rig;
     };
     const PitchRig held = from_the_bar(0.99);
     EXPECT_GT(held.loads.wheelie_bar_n, 0.0);
-    EXPECT_GT(held.min_pitch_rad, 0.9 * bar_contact_pitch_rad(params));
+    EXPECT_GT(held.min_pitch_rad, 0.8 * bar_contact_pitch_rad(params));
 
     const PitchRig dropped = from_the_bar(0.8);
     EXPECT_FALSE(dropped.loads.front_lifted);
     EXPECT_EQ(dropped.loads.wheelie_bar_n, 0.0);
 }
 
-// In a wheelie the bar catches the tractor: pitch stops just past the bar's
-// touch-down angle, and the bar and rear tires carry everything. Hitting the
-// bar with 1.5 times the tipping torque brings about 2 kJ; the 2 MN/m bar
-// takes it in some 4.5 cm of deflection, about 2° of overshoot.
+// In a wheelie the bar catches the tractor: pitch stops a little past the
+// bar's touch-down angle, and the bar and rear tires carry everything.
+// Hitting the bar with 1.5 times the tipping torque, the tractor rocks onto
+// it, lifting the rear tires' load, and settles on it with the rear tires
+// carrying nearly all the weight, the axle sunk and the nose that much
+// lower. It overshoots by some 3° and rocks on the bar for several
+// seconds, the grip growing and shrinking with the rear tires' load.
 TEST(Chassis, WheelieBarCatchesTheTractor) {
     const Params params = reference_params();
     const double contact_rad = bar_contact_pitch_rad(params);
     PitchRig rig;
-    rig.run(1.5 * tipping_moment_nm(params), 0.0, 0.0, 5.0);
+    rig.grip_limited = true;
+    rig.run(1.5 * tipping_moment_nm(params), 0.0, 0.0, 15.0);
     EXPECT_GT(rig.max_pitch_rad, contact_rad);
-    EXPECT_LT(rig.max_pitch_rad, contact_rad + 0.04);
-    EXPECT_NEAR(rig.state.pitch_rad, contact_rad, 0.01);
+    EXPECT_LT(rig.max_pitch_rad, contact_rad + 0.07);
+    EXPECT_NEAR(rig.state.pitch_rad, contact_rad, 0.04);
     EXPECT_EQ(rig.loads.front_n, 0.0);
     EXPECT_TRUE(rig.loads.front_lifted);
     EXPECT_GT(rig.loads.wheelie_bar_n, 0.0);
-    EXPECT_NEAR(rig.loads.rear_n + rig.loads.wheelie_bar_n, weight_n(params), 1.0);
+    EXPECT_NEAR(rig.loads.rear_n + rig.loads.wheelie_bar_n, weight_n(params),
+                1e-3 * weight_n(params));
+    EXPECT_GT(rig.state.rear_sink_m, 0.0) << "the rear tires carry more than at rest";
 }
 
 // A strong pull at a low hitch pitches the nose down a little and loads the
@@ -284,13 +350,19 @@ TEST(Chassis, LowHitchHoldsTheNoseDown) {
     EXPECT_GT(rig.loads.front_n, 0.4 * weight_n(params));
 }
 
-// Level, the hitch sits where the data puts it; nose-up, a hitch behind the
-// axle swings down and forward.
+// Level, the hitch sits where the data puts it, give or take the rear
+// tires squashing more or less at rest than as measured; nose-up, a hitch
+// behind the axle swings down and forward; the rear sinking lowers it.
 TEST(Chassis, HitchFollowsThePitch) {
     const Params params = reference_params();
     const Hitch level = hitch(params, State{.position_m = 10.0});
     EXPECT_DOUBLE_EQ(level.x_m, 10.0 - params.hitch_behind_rear_axle_m);
-    EXPECT_NEAR(level.z_m, params.hitch_height_m, 1e-15);
+    EXPECT_NEAR(level.z_m,
+                params.hitch_height_m + params.rear_tires_measured_deflection_m -
+                    rear_tires_rest_deflection_m(params),
+                1e-15);
+    const Hitch sunk = hitch(params, State{.position_m = 10.0, .rear_sink_m = 0.02});
+    EXPECT_NEAR(sunk.z_m, level.z_m - 0.02, 1e-15);
 
     const Hitch raised = hitch(params, State{.position_m = 10.0, .pitch_rad = 0.12});
     EXPECT_LT(raised.z_m, level.z_m - 0.04) << "about 5 cm lower on the wheelie bar";
@@ -300,12 +372,17 @@ TEST(Chassis, HitchFollowsThePitch) {
 // The hitch's velocity is the time derivative of its position.
 TEST(Chassis, HitchVelocityMatchesItsMotion) {
     const Params params = reference_params();
-    const State state{
-        .position_m = 3.0, .velocity_m_s = 2.0, .pitch_rad = 0.05, .pitch_rate_rad_s = 0.4};
+    const State state{.position_m = 3.0,
+                      .velocity_m_s = 2.0,
+                      .pitch_rad = 0.05,
+                      .pitch_rate_rad_s = 0.4,
+                      .rear_sink_m = 0.01,
+                      .rear_sink_rate_m_s = 0.3};
     constexpr double kStep_s = 1e-6;
     State later = state;
     later.position_m += state.velocity_m_s * kStep_s;
     later.pitch_rad += state.pitch_rate_rad_s * kStep_s;
+    later.rear_sink_m += state.rear_sink_rate_m_s * kStep_s;
     const Hitch now = hitch(params, state);
     const Hitch next = hitch(params, later);
     EXPECT_NEAR(now.velocity_x_m_s, (next.x_m - now.x_m) / kStep_s, 1e-6);
@@ -314,7 +391,8 @@ TEST(Chassis, HitchVelocityMatchesItsMotion) {
 
 // A drawbar pulling the hitch down loads the rear tires by more than its
 // own pull: the hitch is behind the axle, so it also levers weight off the
-// front, by F d / L.
+// front, by F d / L (2 % more: the rear sinking pitches the nose up a
+// little, shortening the weight's lever).
 TEST(Chassis, DownwardPullAtTheHitchLoadsTheRearTires) {
     const Params params = reference_params();
     constexpr double kDown_n = 5000.0;
@@ -323,21 +401,35 @@ TEST(Chassis, DownwardPullAtTheHitchLoadsTheRearTires) {
     PitchRig pulled_down;
     pulled_down.run(0.0, Drawbar{.lift_n = -kDown_n}, 0.0, 5.0);
     const double lever_n = kDown_n * params.hitch_behind_rear_axle_m / params.wheelbase_m;
-    EXPECT_NEAR(level.loads.front_n - pulled_down.loads.front_n, lever_n, 0.01 * lever_n);
+    EXPECT_NEAR(level.loads.front_n - pulled_down.loads.front_n, lever_n, 0.03 * lever_n);
     EXPECT_NEAR(pulled_down.loads.rear_n - level.loads.rear_n, kDown_n + lever_n, 0.01 * kDown_n);
+    // The rear tires give under it: the axle sinks by the extra load over
+    // their stiffness.
+    EXPECT_NEAR(pulled_down.state.rear_sink_m,
+                (kDown_n + lever_n) / pulled_down.params.rear_tires.stiffness_n_per_m,
+                0.01 * kDown_n / pulled_down.params.rear_tires.stiffness_n_per_m);
 }
 
+// The body's energy: its motion (pitch and heave, coupled through the
+// centre of gravity's lever), its height, and the tires' springs.
 double pitch_energy_j(const Params& params, const State& state) {
     const double b_m = params.cg_ahead_of_rear_axle_m;
     const double h_m = cg_above_axle_m(params);
     const double s = std::sin(state.pitch_rad);
     const double c = std::cos(state.pitch_rad);
-    const double kinetic_j =
-        0.5 * pitch_inertia_about_axle(params) * state.pitch_rate_rad_s * state.pitch_rate_rad_s;
-    const double potential_j = weight_n(params) * (b_m * s + h_m * c);
+    const double x_c = b_m * c - h_m * s;
+    const double sink_rate = state.rear_sink_rate_m_s;
+    const double pitch_rate = state.pitch_rate_rad_s;
+    const double kinetic_j = 0.5 * params.mass_kg * sink_rate * sink_rate -
+                             params.mass_kg * x_c * sink_rate * pitch_rate +
+                             0.5 * pitch_inertia_about_axle(params) * pitch_rate * pitch_rate;
+    const double potential_j = weight_n(params) * (b_m * s + h_m * c - state.rear_sink_m);
     const double preload_m = 0.4 * weight_n(params) / params.front_tires.stiffness_n_per_m;
-    const double front_m = std::max(preload_m - params.wheelbase_m * s, 0.0);
-    return kinetic_j + potential_j + 0.5 * params.front_tires.stiffness_n_per_m * front_m * front_m;
+    const double front_m = std::max(preload_m + state.rear_sink_m - params.wheelbase_m * s, 0.0);
+    const double rear_m = std::max(rear_tires_rest_deflection_m(params) + state.rear_sink_m, 0.0);
+    return kinetic_j + potential_j +
+           0.5 * params.front_tires.stiffness_n_per_m * front_m * front_m +
+           0.5 * params.rear_tires.stiffness_n_per_m * rear_m * rear_m;
 }
 
 // Without damping the front tires bounce forever: the integrator neither
@@ -345,6 +437,7 @@ double pitch_energy_j(const Params& params, const State& state) {
 TEST(Chassis, UndampedPitchKeepsItsEnergy) {
     PitchRig rig;
     rig.params.front_tires.damping_n_s_per_m = 0.0;
+    rig.params.rear_tires.damping_n_s_per_m = 0.0;
     rig.state.pitch_rad = 0.01;
     const double start_j = pitch_energy_j(rig.params, rig.state);
     const double swing_j = start_j - pitch_energy_j(rig.params, State{});
@@ -352,13 +445,15 @@ TEST(Chassis, UndampedPitchKeepsItsEnergy) {
         rig.run(0.0, 0.0, 0.0, 1.0);
         EXPECT_NEAR(pitch_energy_j(rig.params, rig.state), start_j, 0.01 * swing_j);
     }
-    EXPECT_NEAR(rig.min_pitch_rad, -0.01, 0.002) << "still swinging through";
+    // Pitch and heave swap energy, so the swing is not one pitch mode.
+    EXPECT_LT(rig.min_pitch_rad, -0.005) << "still swinging through";
 }
 
 // With damping the bounce dies away and never gains energy.
 TEST(Chassis, DampedPitchSettles) {
     PitchRig rig;
     rig.state.pitch_rad = 0.01;
+    rig.state.rear_sink_m = 0.005;
     double energy_j = pitch_energy_j(rig.params, rig.state);
     for (int i = 0; i < 4000; ++i) {
         rig.run(0.0, 0.0, 0.0, kDt_s);
@@ -368,6 +463,7 @@ TEST(Chassis, DampedPitchSettles) {
     }
     // About 15 % of critical damping: the swing decays as e^(-2.8 t).
     EXPECT_NEAR(rig.state.pitch_rad, 0.0, 1e-6);
+    EXPECT_NEAR(rig.state.rear_sink_m, 0.0, 1e-6);
 }
 
 TEST(Chassis, ConstantForceAcceleratesTheMass) {
@@ -623,8 +719,8 @@ TEST(Chassis, TheWheelieBarTouchesDownAtItsPitch) {
     EXPECT_GT(touch_rad, 0.0);
     EXPECT_LT(touch_rad, kMaxWheelieBarContactPitch_rad);
     const double b = params.wheelie_bar.behind_rear_axle_m;
-    const double t = params.wheelie_bar.tip_height_m - params.rear_axle_height_m;
-    const double h = params.rear_axle_height_m;
+    const double t = params.wheelie_bar.tip_height_m - measured_axle_height_m(params);
+    const double h = rest_axle_height_m(params);
     EXPECT_NEAR(-b * std::sin(touch_rad) + t * std::cos(touch_rad), -h, 1e-9);
     Params longer = params;
     longer.wheelie_bar.behind_rear_axle_m += 0.5;

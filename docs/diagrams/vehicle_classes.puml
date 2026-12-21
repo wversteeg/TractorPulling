@@ -50,7 +50,7 @@ package "tp::vehicle" {
     +coupling_limit_nm : double, gives way past it to a hard brake (0: no limit)
   }
   class Model {
-    -params_ : Params
+    -params_ : Params, rear tires as springs (with_tire_springs)
     -driveline_ : driveline::Params, rear wheels on the axle
     +{static} create(const Params&) : optional<Model>
     +params() : const Params&
@@ -133,6 +133,7 @@ package "tp::vehicle" {
     +step(State&, const Model&, const Input&, const Ground&,\n      const chassis::Drawbar&, dt_s) : Output
     +even(const soil::Surface&) : Ground
     +with_rear_tire(const Params&, const tire::Params&) : optional<Params>
+    +with_tire_springs(const Params&) : Params, rear tire stiffness\n      and damping from its deflection and pressure
     +tire_deflections(const Params&, const chassis::AxleLoads&) : TireDeflections
     +solve_chain(engine, driveline Response, TireLine,\n      chassis Prediction, clutch State&, clutch Params, capacity) : ChainSolution
     +hash_append(Fnv1a&, const State&)

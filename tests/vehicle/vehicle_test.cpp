@@ -467,7 +467,10 @@ TEST(Vehicle, TooHeavyALoadStallsTheEngineInTopGear) {
 
 // Pulling steadily, the front axle carries its static share less the
 // moments about the rear contact patch: the drawbar pull at hitch height and
-// the rear tires' rolling resistance (a forward shift of their load).
+// the rear tires' rolling resistance (a forward shift of their load). The
+// tires' torque works on their unloaded radius (the rolling radius does not
+// shrink as they squash), so the pull acts that much, the rear tires'
+// deflection, below the ground.
 TEST(Vehicle, SteadyPullUnloadsTheFrontByItsMoments) {
     Pull pull;
     constexpr double kDrawbar_n = 5000.0;
@@ -478,10 +481,13 @@ TEST(Vehicle, SteadyPullUnloadsTheFrontByItsMoments) {
     const double weight_n = p.chassis.mass_kg * units::kStandardGravity_m_s2;
     const double rolling_nm =
         pull.last.rear_rolling_resistance * loads.rear_n * p.rear_tire.size.radius_m;
+    const double hitch_m = chassis::hitch(p.chassis, pull.state.chassis).z_m;
+    const double squash_m = chassis::rear_tires_deflection_m(p.chassis, pull.state.chassis);
     const double expected_front_n =
         weight_n * p.chassis.cg_ahead_of_rear_axle_m / p.chassis.wheelbase_m -
-        (kDrawbar_n * p.chassis.hitch_height_m + rolling_nm) / p.chassis.wheelbase_m;
-    EXPECT_NEAR(loads.front_n, expected_front_n, 20.0);
+        (kDrawbar_n * (hitch_m + squash_m) + rolling_nm) / p.chassis.wheelbase_m;
+    // The squat pitches the nose up a little, shortening the weight's lever.
+    EXPECT_NEAR(loads.front_n, expected_front_n, 40.0);
     EXPECT_GT(pull.state.chassis.pitch_rad, 0.0) << "squats onto the rear";
     EXPECT_NEAR(loads.rear_n + loads.front_n, weight_n, 1.0);
 }
@@ -1264,7 +1270,7 @@ TEST(Vehicle, PullIsDeterministic) {
 // Regression hash; must match on every compiler, build type and platform.
 // Update deliberately, with a note in the commit, when the model changes.
 TEST(Vehicle, PullMatchesRegressionHash) {
-    EXPECT_EQ(pull_hash(), 0xee00573dce01dfb8ULL);
+    EXPECT_EQ(pull_hash(), 0xb34be8d7a70bbe48ULL);
 }
 
 }  // namespace
