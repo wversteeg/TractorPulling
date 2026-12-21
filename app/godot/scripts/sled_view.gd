@@ -695,6 +695,9 @@ func _build_box() -> void:
 				z_m)))
 	_slab_places = slabs
 	_box_weights = Art.many(slab, slabs, Art.material(WEIGHT, 0.6, 0.4))
+	# None shown until the box's mass is set (show_box_mass), as _slabs.
+	_box_weights.multimesh.visible_instance_count = 0
+	_slabs.clear()
 	_box.add_child(_box_weights)
 	add_child(_box)
 

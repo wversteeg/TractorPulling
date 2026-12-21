@@ -9,8 +9,8 @@
 # tractor (dealer_test.gd) and offers a short pull's restart
 # (restart_test.gd). The tests check what the scene holds, not how it is
 # drawn, so they run headless, without a renderer (seconds, where a
-# software renderer takes minutes); one snapshot (snapshots.gd) is drawn by
-# the renderer, so the scene's shaders and drawing still run.
+# software renderer takes minutes); two snapshots (snapshots.gd) are drawn
+# by the renderer, so the scene's shaders and drawing still run.
 #
 #   scripts/godot_test.sh <godot binary> [build directory, default build/godot]
 #
@@ -130,6 +130,7 @@ play --fixed-fps 30 --script res://tests/restart_test.gd
 # Drawn: two of the game's cameras on a pull, by the renderer.
 if [[ ${#renderer[@]} -gt 0 ]]; then
     shots="$(mktemp -d)"
+    trap 'rm -rf "${shots}"' EXIT
     play_with "${renderer[@]}" --fixed-fps 60 --resolution 1280x720 -- \
         --script res://tests/snapshots.gd -- res://tests/shots/cameras.cfg "${shots}" chase cab
     for shot in chase cab; do
@@ -138,7 +139,6 @@ if [[ ${#renderer[@]} -gt 0 ]]; then
             exit 1
         fi
     done
-    rm -rf "${shots}"
 fi
 
 play --script res://tests/run_test.gd -- --gear="${gear}" --stick="${stick}" \

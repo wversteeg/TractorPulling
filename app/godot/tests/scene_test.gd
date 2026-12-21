@@ -1068,8 +1068,8 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 	_expect(absf(sled.flap_angle() - SledView.FOLDING_FENDER_ANGLE_RAD) < 0.005,
 			"the folding fenders settle back to 45°")
 	# The slabs stand in from the box's back (+z, down the track being -z).
-	_expect(sled.slab(0).origin.z > sled.slab(1).origin.z and sled.slab(0).origin.z > 0.0,
-			"the first slab at the box's back")
+	_expect(sled.weights_shown() >= 2 and sled.slab(0).origin.z > sled.slab(1).origin.z
+			and sled.slab(0).origin.z > 0.0, "the first slab at the box's back")
 	# The box rides over the wheels' tops.
 	var box_bottom_m: float = sled.get("_rail_z_m") + SledView.BOX_LIFT_M
 	_expect(box_bottom_m > 2.0 * float(dimensions["sled_wheel_radius_m"]),

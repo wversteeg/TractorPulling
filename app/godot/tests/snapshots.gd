@@ -28,7 +28,8 @@
 #                          `anchor` ("tractor", "sled" or "track"), with `fov`
 #   hud                    the HUD and the touch controls shown (true);
 #                          debug the HUD's debug line (false)
-#   size_px                the window's size, a Vector2i (the command line's)
+#   size_px                the window's size, a Vector2i (else the command
+#                          line's)
 extends SceneTree
 
 const CAMERAS := {"chase": CameraRig.View.CHASE, "close": CameraRig.View.CLOSE,
@@ -42,10 +43,13 @@ const SETTLE_FRAMES := 30
 const MOST_FRAMES := 60 * 180
 
 var _pull: Node = null
+# The window's size as the command line set it.
+var _size_px := Vector2i.ZERO
 var _camera: Camera3D = null
 
 
 func _initialize() -> void:
+	_size_px = root.size
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2:
 		push_error("usage: -- <shot list> <out dir> [shot ...]")
@@ -82,8 +86,7 @@ func _keys(list: ConfigFile, section: String) -> Dictionary:
 
 
 func _take(shot: String, keys: Dictionary, out_dir: String) -> bool:
-	if keys.has("size_px"):
-		root.size = keys["size_px"]
+	root.size = keys.get("size_px", _size_px)
 	_set_up(keys)
 	var run: TractorPullRun = _pull.get("run")
 	if run.get_snapshot().is_empty():

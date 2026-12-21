@@ -687,7 +687,7 @@ practice season, drives a whole turn headless with a scripted driver (out
 of the bay, backing up to the sled, the flag, the pull, back to the bay),
 then plays two scripted runs
 and checks they end in the same state as `tp_pull`'s. The tests run
-headless; one snapshot is drawn by the renderer (under Xvfb if there is no
+headless; two snapshots are drawn by the renderer (under Xvfb if there is no
 display). To look at the scene without a display, take the snapshots in a
 shot list (`app/godot/tests/shots/*.cfg`: per shot the tractor, sled,
 track, class look, dealer model, time of day, layout, distance down the
