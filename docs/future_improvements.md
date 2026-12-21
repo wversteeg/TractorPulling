@@ -599,8 +599,8 @@ for the big features; they are repeated at the end for completeness.
   renderer runs, but compares no images, since software rendering differs
   between Mesa versions. A shot is taken a moment after its distance (the
   cameras settling, the pull going on), not frozen at it.
-- **Cameras.** Three fixed offsets (chase, side, overhead) follow the
-  tractor with exponential smoothing; no free camera, zoom, sled camera or
+- **Cameras.** Fixed offsets (chase, side) follow the tractor with
+  exponential smoothing, the close camera held behind it; no free camera, zoom, sled camera or
   replay cuts.
 - **The snapshot as a Dictionary.** `TractorPullRun.get_snapshot()` builds a
   Dictionary every frame: an allocation on Godot's heap, outside the

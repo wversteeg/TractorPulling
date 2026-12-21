@@ -22,7 +22,7 @@
 #                          "club" and the bigger events' sizes
 #   layout                 "easy" or "pro" controls; gear the scripted gear
 #   at_m                   how far the sled has been pulled (0: at the start)
-#   camera                 "chase", "close", "cab", "side", "overhead", or
+#   camera                 "chase", "close", "cab", "side", or
 #                          "free": from `from` looking at `at`, Vector3s in
 #                          track axes (x along, y left, z up) [m] from the
 #                          `anchor` ("tractor", "sled" or "track"), with `fov`
@@ -33,8 +33,7 @@
 extends SceneTree
 
 const CAMERAS := {"chase": CameraRig.View.CHASE, "close": CameraRig.View.CLOSE,
-	"cab": CameraRig.View.CAB, "side": CameraRig.View.SIDE,
-	"overhead": CameraRig.View.OVERHEAD}
+	"cab": CameraRig.View.CAB, "side": CameraRig.View.SIDE}
 const DATA := {"tractor": "tractors", "sled": "sleds", "track": "tracks"}
 # Frames drawn before the shot, so the cameras have settled where they are
 # (CameraRig.FOLLOW_RATE_PER_S) and the scene is lit.

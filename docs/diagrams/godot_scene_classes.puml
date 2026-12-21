@@ -599,7 +599,7 @@ package "GDScript (app/godot/scripts)" {
     tapped
   }
   class CameraRig {
-    +view : View {CHASE, CLOSE, CAB, SIDE, OVERHEAD}
+    +view : View {CHASE, CLOSE, CAB, SIDE}
     +next()
     +rumble : float
     +cab : Camera3D

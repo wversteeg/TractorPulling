@@ -1,7 +1,6 @@
 # The cameras on the pull: far behind the tractor and close, just behind
 # it (the tractor about two thirds of the screen's height), both turning
-# with the tractor; in the cab, beside the tractor,
-# and above the track. next() switches between them. In reverse the cab camera turns to
+# with the tractor; in the cab, and beside the tractor. next() switches between them. In reverse the cab camera turns to
 # look back over the hitch. While the hitch meets the hook (backing up to
 # the sled, and backing off to release the chain), the rig shows the hitch
 # from the side instead, unless the player is in the cab or taps the
@@ -9,7 +8,7 @@
 class_name CameraRig
 extends Node3D
 
-enum View { CHASE, CLOSE, CAB, SIDE, OVERHEAD }
+enum View { CHASE, CLOSE, CAB, SIDE }
 
 # Where the chase camera sits from what it follows, along the tractor's
 # heading (x ahead, y left, z up) [m]; and the fixed-direction cameras, in
@@ -17,7 +16,6 @@ enum View { CHASE, CLOSE, CAB, SIDE, OVERHEAD }
 const CHASE_OFFSET := Vector3(-20.0, 3.0, 9.0)
 # On the right, inside the straw bales: the grandstand is on the left.
 const SIDE_OFFSET := Vector3(-2.0, -10.0, 3.5)
-const OVERHEAD_OFFSET := Vector3(-8.0, 0.0, 40.0)
 # The hitch camera: square to the sled's line, on its right (where the
 # parking is, away from the grandstand), low, so the hitch and the hook
 # show apart; farther out the farther apart they are, so both stay in view
@@ -174,7 +172,7 @@ func follow(target: Vector3, delta: float, smooth: bool = true, heading_rad: flo
 	_heading_rad = lerp_angle(_heading_rad, heading_rad,
 			1.0 - exp(-HEADING_TURN_RATE_PER_S * delta) if smooth else 1.0)
 	_time_s += delta
-	# A small, quick wobble, out of step on each axis; not from above.
+	# A small, quick wobble, out of step on each axis.
 	var t := _time_s * SHAKE_RATE
 	var shake := Vector3(sin(t), sin(1.3 * t + 1.0), sin(0.7 * t + 2.0)) * SHAKE_M * rumble
 	var along := cos(_heading_rad)
@@ -184,8 +182,6 @@ func follow(target: Vector3, delta: float, smooth: bool = true, heading_rad: flo
 			CHASE_OFFSET.x * across + CHASE_OFFSET.y * along, CHASE_OFFSET.z)
 	_places[View.CLOSE] = target - ahead * CLOSE_BACK_M + Vector3.UP * CLOSE_UP_M
 	_places[View.SIDE] = target + TrackSpace.point(SIDE_OFFSET.x, SIDE_OFFSET.y, SIDE_OFFSET.z)
-	_places[View.OVERHEAD] = target + TrackSpace.point(OVERHEAD_OFFSET.x, OVERHEAD_OFFSET.y,
-			OVERHEAD_OFFSET.z)
 	var out_m := HITCH_OUT_M + HITCH_BACK_PER_M * _hitch_apart_m
 	var hitch_place := target + TrackSpace.point(0.0, -out_m, HITCH_UP_M) \
 			.rotated(Vector3.UP, _hitch_heading_rad)
@@ -204,8 +200,7 @@ func follow(target: Vector3, delta: float, smooth: bool = true, heading_rad: flo
 				else camera.global_position.lerp(_places[i], weight)
 		var looking_at := target + ahead * CLOSE_LOOK_AHEAD_M + Vector3.UP * CLOSE_LOOK_UP_M \
 				if i == View.CLOSE else target
-		var wobble := shake if i != View.OVERHEAD else Vector3.ZERO
-		camera.look_at(looking_at + wobble, Vector3.UP)
+		camera.look_at(looking_at + shake, Vector3.UP)
 
 
 # The cab camera turned `_cab_turn` of the way to looking back.
