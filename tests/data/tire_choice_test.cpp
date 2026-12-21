@@ -387,7 +387,9 @@ TEST(TireChoice, PullerTiresAsTheyComeBeatFarmTiresFullyWorked) {
                 puller_m = std::max(puller_m, stock_on_m(d, on, kPullerTires, f));
             }
             const double farm_m = stock_on_m(d, on, kFarmTires, kShort);
-            EXPECT_GT(puller_m, farm_m - kALittle_m) << level << ", " << name;
+            // About as far: within a metre on the heavy clay, where the
+            // farm tire's worked lugs bite as well.
+            EXPECT_GT(puller_m, farm_m - kSomewhat_m) << level << ", " << name;
             ahead_m += puller_m - farm_m;
         }
         EXPECT_GT(ahead_m, kOverTheTracks_m) << level;

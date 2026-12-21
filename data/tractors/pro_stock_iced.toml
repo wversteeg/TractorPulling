@@ -13,8 +13,8 @@
 # part (docs/career.md): the driver sits low between the rear
 # wheels, the engine low on a longer frame, the bonnet longer and wider
 # (not higher), so the centre of gravity sits lower than the Supersport
-# 4.5 t's (tractors/supersport_4500.toml) and the weights hang as far
-# ahead as the rules let them. Within the class: 3500 kg with the driver,
+# 4.5 t's (tractors/supersport_4500.toml) and the weights hang well
+# ahead, at the long frame's nose. Within the class: 3500 kg with the driver,
 # a wheelbase of at most 2.9 m, nothing more than 4.0 m ahead of the
 # rear axle, the hitch at most 0.5 m high and at least 0.45 m behind the
 # axle; the cut radials (tires/pro_stock_radial_rear.toml).
@@ -61,9 +61,9 @@ coupling_limit_nm = 4300.0
 # Body points are measured with the tractor level. The rear axle height is
 # the rear tire's radius.
 [tractor.chassis]
-mass_kg = 3500.0                  # with the driver and all 800 kg of weights
+mass_kg = 3500.0                  # with the driver and all 400 kg of weights
 wheelbase_m = 2.9                 # the class's limit
-cg_ahead_of_rear_axle_m = 0.90    # as tractors/pro_stock.toml: the tank where its front weight was
+cg_ahead_of_rear_axle_m = 1.22    # as tractors/pro_stock.toml: the tank where its front weight was
 cg_height_m = 1.02                # 6 cm under the Supersport 4.5 t's: the driver and engine set low
 pitch_inertia_kg_m2 = 3860.0      # as tractors/pro_stock.toml
 yaw_inertia_kg_m2 = 8260.0        # as tractors/pro_stock.toml
@@ -77,13 +77,14 @@ protection = "roll_bar"           # no cab: a roll cage (drawn as the roll bar f
 # behind the front weights.
 coolant_tank_ahead_of_rear_axle_m = 3.6
 
-# Weights the puller moves before a pull: from a weight carrier behind the
-# rear axle to the nose of the long frame, at the class's 4.0 m ahead of
-# the rear axle.
+# Weights the puller moves before a pull: from a plate just behind the
+# rear axle (between it and the hitch) to the nose of the long frame,
+# their centre short of the class's 4.0 m ahead of the rear axle (its
+# limit is the weights' foremost edge).
 [tractor.chassis.ballast]
-mass_kg = 800.0
-rear_ahead_of_rear_axle_m = -0.80  # behind the hitch, within the rear tires' 0.845 m unloaded radius (none beyond the rear tires)
-front_ahead_of_rear_axle_m = 4.0
+mass_kg = 400.0
+rear_ahead_of_rear_axle_m = -0.35  # on a plate just behind the rear axle, ahead of the hitch
+front_ahead_of_rear_axle_m = 3.85 # on the nose, their front face at the class's 4.0 m
 position = 0.5
 
 [tractor.chassis.front_tires]

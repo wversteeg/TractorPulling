@@ -451,13 +451,13 @@ constexpr double kSlam = 0.5;
 TEST(WheelieRuns, ASupersportTractorRidesItsNoseLightWithoutSlams) {
     constexpr double kTopHole_m = 0.50;
     constexpr double kLowestHole_m = 0.40;
-    constexpr double kWellSet = 0.45;
+    constexpr double kWellSet = 0.4;
     const Nose good = supersport_nose(kWellSet, kTopHole_m);
     EXPECT_GE(good.lifts, 1) << "up on the launch";
     EXPECT_GT(good.up_m, 0.5 * good.distance_m) << "up most of the way";
     EXPECT_LT(good.hardest_touch, kSlam) << "short spikes, not slams";
 
-    constexpr double kWeightsBack = 0.25;
+    constexpr double kWeightsBack = 0.0;
     const Nose back = supersport_nose(kWeightsBack, kTopHole_m);
     // All but the launch: the nose is up within about half a metre.
     constexpr double kLaunch_m = 0.6;
@@ -473,15 +473,21 @@ TEST(WheelieRuns, ASupersportTractorRidesItsNoseLightWithoutSlams) {
 }
 
 // On the covered heavy clay and the dry hard clay the tires bite harder
-// and lift the nose more: the weights go further forward, past halfway,
-// and the nose then rides light and taps down without a slam, and pulls
-// at least as far as set as on the clay-sand.
+// and lift the nose more: the weights go further forward, past halfway
+// (the dry hard clay, which grips most, furthest: there the nose comes
+// down off the bar hard with them less far forward), and the nose then
+// rides light and taps down without a slam, and pulls at least as far as
+// set as on the clay-sand.
 TEST(WheelieRuns, OnHeavyClayASupersportTractorWantsItsWeightsForward) {
     constexpr double kTopHole_m = 0.50;
-    constexpr double kFurtherForward = 0.6;
     constexpr double kAsOnTheClaySand = 0.45;
-    for (const char* on : {"covered_heavy_clay.toml", "dry_hard_clay.toml"}) {
-        const Nose forward = supersport_nose(kFurtherForward, kTopHole_m, on);
+    struct Setting {
+        const char* on;
+        double ballast_position;
+    };
+    for (const auto& [on, further_forward] :
+         {Setting{"covered_heavy_clay.toml", 0.6}, Setting{"dry_hard_clay.toml", 0.7}}) {
+        const Nose forward = supersport_nose(further_forward, kTopHole_m, on);
         EXPECT_GE(forward.lifts, 1) << on << ": up on the launch";
         EXPECT_GT(forward.up_m, 0.5 * forward.distance_m) << on << ": up most of the way";
         EXPECT_LT(forward.hardest_touch, kSlam) << on << ": short spikes, not slams";

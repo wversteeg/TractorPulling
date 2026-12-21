@@ -103,10 +103,10 @@ part = "ballast_kg"
 name = "Free weight"
 levels = [
     { value = 0.0, cost_eur = 0, label = "All weights fixed at the back" },
-    { value = 200.0, cost_eur = 4000, label = "200 kg free to move" },
-    { value = 400.0, cost_eur = 5500, label = "400 kg free to move" },
-    { value = 600.0, cost_eur = 7000, label = "600 kg free to move" },
-    { value = 800.0, cost_eur = 8500, label = "All 800 kg free to move" },
+    { value = 100.0, cost_eur = 4000, label = "100 kg free to move" },
+    { value = 200.0, cost_eur = 5500, label = "200 kg free to move" },
+    { value = 300.0, cost_eur = 7000, label = "300 kg free to move" },
+    { value = 400.0, cost_eur = 8500, label = "All 400 kg free to move" },
 ]
 
 # The intercooler, as the Supersport 4.5 t's: air to air as it comes; then

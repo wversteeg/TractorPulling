@@ -64,7 +64,7 @@ coupling_limit_nm = 5500.0      # the Supersport 3.6 t's, scaled with the weight
 [tractor.chassis]
 mass_kg = 4500.0                  # with the driver and all 500 kg of weights
 wheelbase_m = 2.9                 # the class's limit
-cg_ahead_of_rear_axle_m = 0.81    # as tractors/supersport_4500.toml: the tank where its front weight was
+cg_ahead_of_rear_axle_m = 0.84    # as tractors/supersport_4500.toml: the tank where its front weight was
 cg_height_m = 1.08
 pitch_inertia_kg_m2 = 3980.0      # as tractors/supersport_4500.toml
 yaw_inertia_kg_m2 = 9250.0        # as tractors/supersport_4500.toml
@@ -83,8 +83,8 @@ coolant_tank_ahead_of_rear_axle_m = 3.4
 # 4.0 m), as the Supersport 3.6 t's.
 [tractor.chassis.ballast]
 mass_kg = 500.0
-rear_ahead_of_rear_axle_m = -0.85  # by the hitch, at the rear tires' edge (ETPC FS 2026 1.2.2: none beyond the rear tires)
-front_ahead_of_rear_axle_m = 3.8
+rear_ahead_of_rear_axle_m = -0.35  # on a plate just behind the rear axle, ahead of the hitch
+front_ahead_of_rear_axle_m = 3.75
 position = 0.5
 
 [tractor.chassis.front_tires]
