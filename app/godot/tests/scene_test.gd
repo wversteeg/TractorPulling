@@ -223,7 +223,7 @@ func _check() -> void:
 	_expect(camera != null and camera.is_current(), "a camera is current")
 	_expect(camera.global_position.distance_to(tractor.global_position) < 50.0,
 			"the camera follows the tractor")
-	_check_cameras(cameras as CameraRig, tractor as TractorView, _pull.get("sled_view"))
+	_check_cameras(cameras as CameraRig, tractor as TractorView)
 	_check_pulling_look(dimensions)
 	_check_class_looks(dimensions)
 	_check_flagman()
@@ -1364,7 +1364,7 @@ func _check_web_loops() -> void:
 # The close camera stands just behind the tractor, which fills about two
 # thirds of its height, turning with it; the cab camera rides on the
 # tractor; next() goes round every view and back.
-func _check_cameras(cameras: CameraRig, tractor: TractorView, _sled: SledView) -> void:
+func _check_cameras(cameras: CameraRig, tractor: TractorView) -> void:
 	var close: Camera3D = cameras.get("_cameras")[CameraRig.View.CLOSE]
 	var target := tractor.global_position
 	cameras.follow(target, 0.0, false, 0.0)

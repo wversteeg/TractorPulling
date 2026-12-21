@@ -1,7 +1,8 @@
 # The cameras on the pull: far behind the tractor and close, just behind
 # it (the tractor about two thirds of the screen's height), both turning
-# with the tractor; in the cab, and beside the tractor. next() switches between them. In reverse the cab camera turns to
-# look back over the hitch. While the hitch meets the hook (backing up to
+# with the tractor; in the cab, and beside the tractor. next() switches
+# between them. In reverse the cab camera turns to look back over the
+# hitch. While the hitch meets the hook (backing up to
 # the sled, and backing off to release the chain), the rig shows the hitch
 # from the side instead, unless the player is in the cab or taps the
 # camera button; then it goes back to the view picked.
