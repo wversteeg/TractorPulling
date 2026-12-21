@@ -1361,55 +1361,37 @@ func _check_web_loops() -> void:
 	sound.queue_free()
 
 
-# The close camera sees the hook and the tractor from a little behind and
-# over the sled's canopy; the cab camera rides on the tractor; next() goes
-# round every view and back.
-func _check_cameras(cameras: CameraRig, tractor: TractorView, sled: SledView) -> void:
+# The close camera stands just behind the tractor, which fills about two
+# thirds of its height, turning with it; the cab camera rides on the
+# tractor; next() goes round every view and back.
+func _check_cameras(cameras: CameraRig, tractor: TractorView, _sled: SledView) -> void:
 	var close: Camera3D = cameras.get("_cameras")[CameraRig.View.CLOSE]
-	var mount := sled.camera_mount()
-	_expect(close.is_position_in_frustum(sled.hook_position())
-			and close.is_position_in_frustum(tractor.global_position),
-			"the close camera sees the hook and the tractor")
-	# Down the track is -z (TrackSpace): behind is +z.
-	var behind_m := (close.global_position - mount).z
-	var over_m := close.global_position.y - mount.y
-	_expect(behind_m > 0.0 and behind_m < CameraRig.CLOSE_PAST_SLED_M + 2.0 and over_m > 0.0,
-			"the close camera a little behind and over the sled's canopy: %.1f m, %.1f m"
-			% [behind_m, over_m])
-	# The tractor turned: the camera turns with it, still as far back.
 	var target := tractor.global_position
+	cameras.follow(target, 0.0, false, 0.0)
+	# Down the track is -z (TrackSpace): behind is +z.
+	var behind_m := (close.global_position - target).z
+	_expect(is_equal_approx(behind_m, CameraRig.CLOSE_BACK_M) and close.global_position.y > target.y,
+			"the close camera just behind and over the tractor: %.1f m" % behind_m)
+	# The tractor's height from the ground to its top (its cab camera's
+	# eyes, a little under its roof or helmet) on the screen.
+	var height_px := root.get_visible_rect().size.y
+	var top_px := close.unproject_position(cameras.cab.global_position + Vector3.UP * 0.4).y
+	var ground_px := close.unproject_position(target).y
+	var share := (ground_px - top_px) / height_px
+	_expect(share > 0.45 and share < 0.85 and top_px > 0.0,
+			"the tractor fills about two thirds of the close camera's height: %.2f" % share)
+	# The tractor turned: the camera turns with it, still as far back.
 	var heading_rad := 0.3
-	cameras.follow(target, 0.0, false, heading_rad, mount)
+	cameras.follow(target, 0.0, false, heading_rad)
 	var back := TrackSpace.point(-cos(heading_rad), -sin(heading_rad), 0.0)
-	_expect(close.is_position_in_frustum(target) and (close.global_position - target).dot(back) > 0.0,
+	_expect(close.is_position_in_frustum(target)
+			and close.is_position_in_frustum(cameras.cab.global_position)
+			and is_equal_approx((close.global_position - target).dot(back), CameraRig.CLOSE_BACK_M),
 			"turned, the close camera behind the tractor along its heading")
-	# On the dog-tail: the tractor turned and the sled off to one side; the
-	# camera still sees the sled's box, the hook and the whole tractor, its
-	# roof (where the driver's eyes are) too. The box is checked halfway
-	# along its rails: at the start it stands under the operator's cab,
-	# below the camera, and comes into view as it rides forward.
-	var aside := TrackSpace.point(0.0, -1.5, 0.0)
-	var box: Node3D = sled.get("_box")
-	var box_was := box.position
-	var dims: Dictionary = _pull.get("run").get_dimensions()
-	box.position = TrackSpace.point(float(dims["pan_ahead_of_wheels_m"]) / 2.0, 0.0, 0.0) \
-			+ Vector3.UP * box_was.y
-	var box_top := box.global_position + aside + Vector3.UP * SledView.BOX_SIZE_M.y / 2.0
-	box.position = box_was
-	cameras.follow(target, 0.0, false, heading_rad, mount + aside)
-	_expect(close.is_position_in_frustum(box_top)
-			and close.is_position_in_frustum(sled.hook_position() + aside)
-			and close.is_position_in_frustum(target)
-			and close.is_position_in_frustum(cameras.cab.global_position),
-			"on the dog-tail, the close camera sees the sled's box, the hook and the whole tractor")
 	var chase: Camera3D = cameras.get("_cameras")[CameraRig.View.CHASE]
 	_expect((chase.global_position - target).dot(back) > -CameraRig.CHASE_OFFSET.x * 0.9,
 			"the chase camera turns with the tractor too")
-	# Off the chain, it stands behind the tractor.
 	cameras.follow(target, 0.0, false, 0.0)
-	_expect(close.is_position_in_frustum(target)
-			and (close.global_position - target).z > CameraRig.CLOSE_UNHOOKED_BACK_M - 1e-3,
-			"off the chain, the close camera behind the tractor")
 	_expect(cameras.cab != null and tractor.is_ancestor_of(cameras.cab),
 			"the cab camera rides on the tractor")
 	# Looking ahead the driver sees the dashboard's dials and the wheel's rim.

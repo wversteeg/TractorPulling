@@ -104,7 +104,6 @@ package "GDScript (app/godot/scripts)" {
     +weights_shown() : int
     +flap_angle() : float : the folding fenders, 45° and swinging
     +hook_position() : Vector3
-    +camera_mount() : Vector3
     +{static} transport_wanted(snapshot) : float
     +{static} weight_count(box_mass_kg) : int
     +{static} rear_of(dimensions) : float : 12.5 m from the hook
@@ -605,7 +604,7 @@ package "GDScript (app/godot/scripts)" {
     +rumble : float
     +cab : Camera3D
     +current_camera() : Camera3D
-    +follow(target, delta, smooth, heading_rad, sled_rear)
+    +follow(target, delta, smooth, heading_rad)
   }
   class TrackSpace <<static>> {
     +{static} point(x_m, y_m, z_m) : Vector3
