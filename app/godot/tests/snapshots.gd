@@ -10,7 +10,8 @@
 #       res://tests/shots/pro_stock.cfg /tmp/shots [shot ...]
 #
 # A shot list is a ConfigFile (INI): one section per shot, [defaults]
-# for what every shot shares. Each key is optional:
+# for what every shot shares (a section needs a key of its own: an empty
+# one is dropped). Each key is optional:
 #
 #   tractor, sled, track   a file in res://data/<tractors|sleds|tracks>/
 #                          by its name ("pro_stock"), or a res:// path
