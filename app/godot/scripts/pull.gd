@@ -79,6 +79,13 @@ const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Scr
 @export var autoplay := false
 @export var whole_turn := true
 @export var autoplay_gear := 6
+# A scripted run's look (the snapshot tool): the class's look by its name
+# (TractorLook.schemes(); empty, by the tractor's protection), a dealer
+# model (TractorModels' style; empty, the class's own), and the venue's
+# "size" and "time" (VenueView.set_look; empty, a club event in the day).
+@export var autoplay_class := ""
+@export var autoplay_model := ""
+@export var autoplay_venue := {}
 @export var tractor_path := "res://data/tractors/farm_stock_light.toml"
 @export var sled_path := "res://data/sleds/light_class.toml"
 @export var track_path := "res://data/tracks/ideal_clay_sand.toml"
@@ -758,7 +765,7 @@ func _build(error: String) -> bool:
 	track_view.build(dimensions)
 	# The event's size and time of day dress the venue (a scripted run, on
 	# no event, a club event in the day), the loaded track's soil its colour.
-	var look: Dictionary = {} if autoplay else event.get_event().duplicate()
+	var look: Dictionary = autoplay_venue.duplicate() if autoplay else event.get_event().duplicate()
 	look["track"] = {"clay_fraction": dimensions.get("clay_fraction", 0.4),
 			"moisture": dimensions.get("moisture", 0.15)}
 	venue_view.set_look(look)
@@ -816,6 +823,8 @@ func _build(error: String) -> bool:
 func class_look(dimensions: Dictionary) -> TractorLook:
 	var base := _class_base_look(dimensions)
 	if autoplay:
+		if not autoplay_model.is_empty():
+			base.style_id = autoplay_model
 		return base
 	var dealer := event.get_dealer()
 	var look := DealerScreen.look_for(base, dealer, int(dealer.get("model", -1)),
@@ -827,7 +836,7 @@ func class_look(dimensions: Dictionary) -> TractorLook:
 
 # The class's own look, before the dealer's model and paint.
 func _class_base_look(dimensions: Dictionary) -> TractorLook:
-	var class_label := "" if autoplay else str(event.get_career().get("class_name", ""))
+	var class_label := autoplay_class if autoplay else str(event.get_career().get("class_name", ""))
 	return TractorLook.for_class(class_label, str(dimensions.get("protection", "cab")))
 
 

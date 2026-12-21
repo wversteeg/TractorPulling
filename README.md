@@ -686,13 +686,17 @@ event with three rivals, its top ten and the season's, the next event) on a
 practice season, drives a whole turn headless with a scripted driver (out
 of the bay, backing up to the sled, the flag, the pull, back to the bay),
 then plays two scripted runs
-and checks they end in the same state as `tp_pull`'s (with a renderer,
-under Xvfb if there is no display). To look at the scene without a display:
+and checks they end in the same state as `tp_pull`'s. The tests run
+headless; two snapshots are drawn by the renderer (under Xvfb if there is no
+display). To look at the scene without a display, take the snapshots in a
+shot list (`app/godot/tests/shots/*.cfg`: per shot the tractor, sled,
+track, class look, dealer model, time of day, layout, distance down the
+track and camera, or a free camera; see `tests/snapshots.gd`):
 
 ```bash
 xvfb-run -a -s "-screen 0 1280x720x24" /path/to/godot --fixed-fps 60 \
     --rendering-method gl_compatibility --resolution 1280x720 --path app/godot \
-    --script res://tests/screenshots.gd -- /tmp/shots [pro]   # view_0..2.png
+    --script res://tests/snapshots.gd -- res://tests/shots/pro_stock.cfg /tmp/shots [cab ...]
 ```
 
 ### Playing it on a phone, on Windows or in a browser

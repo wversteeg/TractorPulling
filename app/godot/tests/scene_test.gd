@@ -25,6 +25,9 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	# The project's 16:9 screen, with or without a renderer (headless the
+	# window is square, which would narrow the cameras' views).
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	var scene: PackedScene = load("res://scenes/pull.tscn")
 	_pull = scene.instantiate()
 	_pull.set("autoplay", true)
@@ -503,7 +506,7 @@ func _parking_mast_count(venue: VenueView, dimensions: Dictionary) -> int:
 # and the grass and fence across the track, not only the clay. This is the
 # beam's geometry (angle and reach) only: whether a renderer, with its
 # limit of lights per mesh, lights the long crowd and grass meshes is seen
-# in the screenshots (tests/screenshots.gd), not here.
+# in the screenshots (tests/snapshots.gd), not here.
 func _check_floodlight_reach(venue: VenueView, dimensions: Dictionary) -> void:
 	var half_lane_m := float(dimensions["lane_width_m"]) / 2.0
 	var length_m := float(dimensions["track_length_m"])
@@ -1065,9 +1068,8 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 	_expect(absf(sled.flap_angle() - SledView.FOLDING_FENDER_ANGLE_RAD) < 0.005,
 			"the folding fenders settle back to 45°")
 	# The slabs stand in from the box's back (+z, down the track being -z).
-	var slabs: MultiMesh = (sled.get("_box_weights") as MultiMeshInstance3D).multimesh
-	_expect(slabs.get_instance_transform(0).origin.z > slabs.get_instance_transform(1).origin.z
-			and slabs.get_instance_transform(0).origin.z > 0.0, "the first slab at the box's back")
+	_expect(sled.weights_shown() >= 2 and sled.slab(0).origin.z > sled.slab(1).origin.z
+			and sled.slab(0).origin.z > 0.0, "the first slab at the box's back")
 	# The box rides over the wheels' tops.
 	var box_bottom_m: float = sled.get("_rail_z_m") + SledView.BOX_LIFT_M
 	_expect(box_bottom_m > 2.0 * float(dimensions["sled_wheel_radius_m"]),
