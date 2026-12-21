@@ -14,7 +14,7 @@ Caller -> Step : step(state, model, {throttle, clutch_pedal, gear, steering, bra
 opt requested gear differs
   Step -> Driveline : shift(gear, clutch capacity == 0)
 end
-Step -> Chassis : axle_loads(state, drawbar)
+Step -> Chassis : axle_loads(state)
 Chassis --> Step : rear / front / wheelie bar load
 loop left and right side (wheel speed = axle ∓ differential,\n  ground speed = u ∓ yaw rate · track / 2)
   Step -> Tire : traction(wheel speed, ground speed, load per tire, that side's surface)

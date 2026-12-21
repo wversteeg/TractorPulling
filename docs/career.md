@@ -707,7 +707,7 @@ each a season with its own field of rivals, on the class's one tractor:
   risk to the engine: the pit board shows the chance of breaking it this
   event; a top tractor gains little from it, its power already beyond
   its grip. The rivals run the soft map. Built low and long, a top
-  tractor with its weights set right (far forward: 800 kg of them move,
+  tractor with its weights set right (far forward: 400 kg of them move,
   the garage's free weight) pulls with its front just off the ground
   over three quarters of the pull on a track that grips, on the wheelie
   bar for at most about a fifth of it; its weights all back, it rides the

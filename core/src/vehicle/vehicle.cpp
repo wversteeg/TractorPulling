@@ -1,6 +1,7 @@
 #include "tp/core/vehicle/vehicle.hpp"
 
 #include "tp/core/math/trig.hpp"
+#include "tp/core/units/constants.hpp"
 #include "tp/core/vehicle/chain_solver.hpp"
 
 #include <algorithm>
@@ -24,6 +25,53 @@ std::optional<BrakesError> validate(const Brakes& brakes) noexcept {
         return BrakesError::kPedalTorque;
     }
     return std::nullopt;
+}
+
+namespace {
+
+// A pneumatic tire's carcass damps its bounce only lightly: the tractor
+// bouncing on its rear tires loses about this share of critical damping.
+constexpr double kRearTireDampingRatio = 0.1;
+
+// The load a rear tire's deflection is given at: its traction's reference
+// load (one tire's share at rest as built), or without one its share at
+// rest [N].
+double rear_working_load_n(const Params& params) noexcept {
+    const double reference_n = params.rear_tire.traction.reference_load_n;
+    if (reference_n > 0.0) {
+        return reference_n;
+    }
+    const double rear_tires = static_cast<double>(std::max(params.rear_tire_count, 1));
+    return chassis::rear_axle_share(params.chassis) * params.chassis.mass_kg *
+           units::kStandardGravity_m_s2 / rear_tires;
+}
+
+}  // namespace
+
+Params with_tire_springs(const Params& params) noexcept {
+    Params out = params;
+    const tire::Params& tire = params.rear_tire;
+    const double working_n = rear_working_load_n(params);
+    const double deflection_m = tire.size.deflection_m;
+    if (!(deflection_m > 0.0) || !(working_n > 0.0) || params.rear_tire_count <= 0 ||
+        !(params.chassis.mass_kg > 0.0)) {
+        return out;
+    }
+    // A pneumatic tire's deflection grows about linearly with its load
+    // (tire::deflection_m): all of them together, a linear spring.
+    const double stiffness_n_per_m =
+        static_cast<double>(params.rear_tire_count) * working_n / deflection_m;
+    out.chassis.rear_tires = {
+        .stiffness_n_per_m = stiffness_n_per_m,
+        .damping_n_s_per_m =
+            2.0 * kRearTireDampingRatio * std::sqrt(stiffness_n_per_m * params.chassis.mass_kg)};
+    // The body is measured standing on the tires at their reference
+    // pressure: a softer tire lets it sit lower, a harder one higher.
+    const bool pressure_set = tire.pressure.reference_bar > 0.0 && tire.inflation_bar > 0.0;
+    out.chassis.rear_tires_measured_deflection_m =
+        pressure_set ? deflection_m * tire.inflation_bar / tire.pressure.reference_bar
+                     : deflection_m;
+    return out;
 }
 
 std::optional<ParamError> validate(const Params& params) noexcept {
@@ -57,7 +105,7 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (validate(params.differential)) {
         return ParamError::kDifferential;
     }
-    if (chassis::validate(params.chassis)) {
+    if (chassis::validate(with_tire_springs(params).chassis)) {
         return ParamError::kChassis;
     }
     if (params.chassis.rear_axle_height_m != params.rear_tire.size.radius_m) {
@@ -66,6 +114,12 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (!std::isfinite(params.pto_efficiency) || params.pto_efficiency <= 0.0 ||
         params.pto_efficiency > 1.0) {
         return ParamError::kPtoEfficiencyOutOfRange;
+    }
+    // The rear spring is linear (with_tire_springs), a tire is not past
+    // its limit (tire::deflection_m): the tractor must rest within it.
+    const double rest_m = chassis::rear_tires_rest_deflection_m(with_tire_springs(params).chassis);
+    if (rest_m >= tire::kMaxDeflectionShare * params.rear_tire.size.section_height_m) {
+        return ParamError::kRearTiresSquashedFlat;
     }
     return std::nullopt;
 }
@@ -81,7 +135,8 @@ std::optional<Params> with_rear_tire(const Params& params, const tire::Params& r
     return out;
 }
 
-Model::Model(const Params& params) noexcept : params_(params), driveline_(params.driveline) {
+Model::Model(const Params& params) noexcept
+    : params_(with_tire_springs(params)), driveline_(params.driveline) {
     driveline_.output_inertia_kg_m2 +=
         params.rear_tire_count * params.rear_tire.wheel_inertia_kg_m2;
 }
@@ -560,7 +615,7 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     // After the gear change: a tractor put into reverse travels backwards.
     const double direction =
         travel_direction(state, clutch_capacity_nm == 0.0, input.pull_on ? 0.0 : drawbar.pull_n);
-    out.axle_loads = chassis::axle_loads(params.chassis, state.chassis, drawbar);
+    out.axle_loads = chassis::axle_loads(params.chassis, state.chassis);
     const double load_per_tire_n = out.axle_loads.rear_n / params.rear_tire_count;
 
     // Each side's traction at its own speeds: the differential splits the
@@ -735,16 +790,12 @@ constexpr double kWorkingBallastPosition = 0.5;
 
 TireDeflections tire_deflections(const Params& params, const chassis::AxleLoads& loads) noexcept {
     const double rear_tires = static_cast<double>(std::max(params.rear_tire_count, 1));
-    const chassis::AxleLoads rest = chassis::axle_loads_at_rest(params.chassis);
     const double front_working_n =
         chassis::axle_loads_at_rest(
             chassis::with_ballast_at(params.chassis, kWorkingBallastPosition))
             .front_n /
         kFrontTires;
-    // A tire without a reference load gives its deflection at its share at
-    // rest.
-    const double reference_n = params.rear_tire.traction.reference_load_n;
-    const double rear_working_n = reference_n > 0.0 ? reference_n : rest.rear_n / rear_tires;
+    const double rear_working_n = rear_working_load_n(params);
     return {.rear_m = tire::deflection_m(params.rear_tire.size, loads.rear_n / rear_tires,
                                          rear_working_n),
             .front_m = tire::deflection_m(params.front_tire, loads.front_n / kFrontTires,

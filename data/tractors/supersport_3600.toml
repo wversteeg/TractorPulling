@@ -56,7 +56,7 @@ coupling_limit_nm = 4400.0
 [tractor.chassis]
 mass_kg = 3600.0                  # with the driver and all 400 kg of weights
 wheelbase_m = 2.75                # the class allows 2.9 m
-cg_ahead_of_rear_axle_m = 0.78    # 72 % of the weight on the rear axle at rest, the weights halfway
+cg_ahead_of_rear_axle_m = 0.81    # 71 % of the weight on the rear axle at rest, the weights halfway
 cg_height_m = 1.05
 pitch_inertia_kg_m2 = 2920.0      # about the centre of gravity; m k², k ≈ 0.9 m
 yaw_inertia_kg_m2 = 6900.0        # about the centre of gravity; m (l² + w²) / 12, 4.2 m by 2.3 m
@@ -74,7 +74,7 @@ protection = "roll_bar"           # no cab: a roll cage (drawn as the roll bar f
 # back, 64 % with them at the front.
 [tractor.chassis.ballast]
 mass_kg = 400.0
-rear_ahead_of_rear_axle_m = -0.85  # by the hitch, at the rear tires' edge (ETPC FS 2026 1.2.2: none beyond the rear tires)
+rear_ahead_of_rear_axle_m = -0.35  # on a plate just behind the rear axle, ahead of the hitch
 front_ahead_of_rear_axle_m = 3.6
 position = 0.5
 

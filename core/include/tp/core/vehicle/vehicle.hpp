@@ -108,9 +108,13 @@ enum class ParamError : std::uint8_t {
     /// The differential's coupling is negative or not a number.
     kDifferential,
     kChassis,
-    /// The chassis' rear axle height is not the rear tire's radius.
+    /// The chassis' rear axle height is not the rear tire's radius (unloaded).
     kRearAxleHeight,
     kPtoEfficiencyOutOfRange,
+    /// The rear tires, at their pressure, squash at rest past what a tire
+    /// gives (tire::kMaxDeflectionShare of its section height): the
+    /// tractor too heavy for them.
+    kRearTiresSquashedFlat,
 };
 
 /// Which part of `params` is invalid, if any; each component's own validate()
@@ -136,6 +140,15 @@ struct TireDeflections {
 /// is not a valid tractor.
 [[nodiscard]] std::optional<Params> with_rear_tire(const Params& params,
                                                    const tire::Params& rear_tire) noexcept;
+
+/// `params` riding on its rear tires: the chassis' rear tire spring from
+/// the rear tire as set (its deflection at its working load, the traction's
+/// reference load or else one tire's share at rest, at its pressure: a
+/// pneumatic tire's deflection grows about linearly with its load), all
+/// rear tires together, lightly damped, and the body measured standing on
+/// them at their reference pressure. Model rides on it; whatever the
+/// chassis' rear tires were set to is replaced.
+[[nodiscard]] Params with_tire_springs(const Params& params) noexcept;
 
 /// Validated parameters plus what is derived from them once, at setup.
 class Model {

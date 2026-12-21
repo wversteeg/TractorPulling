@@ -51,6 +51,7 @@ package "tp::session" {
     +rear_left_omega_rad_s, rear_right_omega_rad_s : double
     +slip_ratio, front_axle_load_n : double
     +rear_tire_deflection_m, front_tire_deflection_m : double
+    +rear_sink_m : double
     +engine_omega_rad_s : double
     +engine_running : bool
     +boost, fuel : double

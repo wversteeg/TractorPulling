@@ -46,26 +46,34 @@ struct Ballast {
     double fixed_position = 0.0;
 };
 
-/// The tractor body: it moves along the track and pitches about the rear
-/// axle.
+/// The tractor body: it moves along the track, pitches about the rear axle
+/// and rides up and down on the rear tires.
 ///
-/// Planar rigid body. The rear axle stays at the rear tire's radius above the
-/// ground (rear tire compliance is ignored) and is the pitch pivot; pitch θ
-/// is positive nose-up. Body points are given relative to the rear axle, x
-/// forward and z up with the tractor level. Two one-sided contacts hold the
-/// body up besides the rear tires: the front tires, below the front axle,
-/// and the wheelie bar tip. The front tires are preloaded so that θ = 0 is
-/// the balance at rest.
+/// Planar rigid body. The rear axle is the pitch pivot; pitch θ is positive
+/// nose-up. It rides on the rear tires, one-sided springs and dampers under
+/// it (the tractor has no suspension: the tires are its only give), so it
+/// sinks as they carry more and rises as they carry less: s, how far it
+/// sits below its height at rest, positive down. A softer tire (less
+/// pressure) sits lower and gives more. Body points are given relative to
+/// the ground with the tractor level, standing at rest on its rear tires
+/// squashed by rear_tires_measured_deflection_m (as a tractor is measured);
+/// the rear axle then sits that much below the tire's radius. Two more
+/// one-sided contacts hold the body up: the front tires, below the front
+/// axle, and the wheelie bar tip. The front tires are preloaded and the
+/// rear tires squashed so that θ = 0, s = 0 is the balance at rest.
 ///
-/// Moments about the rear axle, nose-up positive:
+/// With the body's mass m on the axle, x_c and z_c the centre of gravity
+/// from it (pitched), and I the pitch inertia about the axle, its vertical
+/// motion and its moments about the axle (nose-up positive) are
 ///
-///   I θ'' = τ_axle + F_pull z_hitch(θ) + F_lift x_hitch(θ) - m g x_cg(θ)
-///           + m a z_cg(θ) + front tires + wheelie bar
+///   m s'' - m x_c θ'' = m g - F_rear - F_front - F_bar - F_lift - m θ'² z_c
+///   I θ'' - m x_c s'' = τ_axle + F_pull z_hitch(θ) + F_lift x_hitch(θ)
+///                       - m g x_c + m a z_c + front tires + wheelie bar
 ///
-/// with I the pitch inertia about the axle, τ_axle the torque the gearbox
-/// puts on the rear axle (its reaction lifts the nose), and m a the inertial
-/// load of the accelerating pivot. The rear tires carry what the contacts do
-/// not, including the vertical inertia of the pitching body.
+/// with τ_axle the torque the gearbox puts on the rear axle (its reaction
+/// lifts the nose) and m a the inertial load of the accelerating pivot. The
+/// rear tires' force acts through the axle: it moves the body up and down
+/// but does not pitch it.
 ///
 /// The drawbar (the chain to the sled) pulls at the hitch along its own
 /// line, so it can pull the hitch down or up as well as back; that also
@@ -86,7 +94,7 @@ struct Ballast {
 /// Left out: the centre of gravity moving along x as the body pitches does
 /// not feed back into the longitudinal motion; the body does not roll, so
 /// side forces shift no load between left and right; pitch and yaw do not
-/// couple.
+/// couple; the rear tires' rolling radius does not change as they squash.
 
 /// What protects the driver if the tractor rolls over: the class rules ask
 /// for one (a farm cab in the standard classes, a roll bar or a roll cage
@@ -108,7 +116,8 @@ struct Params {
     double pitch_inertia_kg_m2 = 0.0;
     /// Yaw inertia of the whole tractor about its centre of gravity [kg·m²].
     double yaw_inertia_kg_m2 = 0.0;
-    /// Rear axle above the ground: the rear tire radius [m].
+    /// The rear tire's radius, unloaded: the rear axle's height above the
+    /// ground on tires that carry nothing [m].
     double rear_axle_height_m = 0.0;
     /// Between the left and right rear tires' centres [m].
     double rear_track_m = 0.0;
@@ -124,6 +133,13 @@ struct Params {
     double hitch_min_height_m = 0.0;
     /// Both front tires together, acting below the front axle.
     Contact front_tires;
+    /// All rear tires together, acting below the rear axle: their carcasses'
+    /// spring and damping (vehicle::Model sets them from the rear tire).
+    Contact rear_tires;
+    /// How far the rear tires are squashed with the tractor standing as its
+    /// body points (cg_height_m, hitch_height_m, the wheelie bar's tip) are
+    /// measured [m].
+    double rear_tires_measured_deflection_m = 0.0;
     WheelieBar wheelie_bar;
     Ballast ballast;
     Protection protection = Protection::kCab;
@@ -157,6 +173,11 @@ enum class ParamError : std::uint8_t {
     kHitchRangeInvalid,
     kFrontTireStiffnessNotPositive,
     kFrontTireDampingNegative,
+    kRearTireStiffnessNotPositive,
+    kRearTireDampingNegative,
+    /// rear_tires_measured_deflection_m negative or not less than the rear
+    /// axle's height, or the rear tires squashed that far at rest.
+    kRearTireDeflectionOutOfRange,
     kWheelieBarNotBehindRearAxle,
     kWheelieBarTipNotAboveGround,
     kWheelieBarTooHigh,
@@ -215,6 +236,10 @@ enum class ParamError : std::uint8_t {
 /// not for the step.
 [[nodiscard]] double wheelie_bar_contact_pitch_rad(const Params& params) noexcept;
 
+/// How far the rear tires are squashed at rest, the tractor level and
+/// nothing on the drawbar: its weight on the rear axle on their spring [m].
+[[nodiscard]] double rear_tires_rest_deflection_m(const Params& params) noexcept;
+
 /// The share of the tractor's weight on the rear axle at rest, 0 to 1:
 /// from the centre of gravity alone, as a setup screen shows it (the front
 /// tires' spring and the hitch do not enter).
@@ -231,8 +256,11 @@ struct State {
     double acceleration_m_s2 = 0.0;
     double pitch_rad = 0.0;
     double pitch_rate_rad_s = 0.0;
-    /// Over the last step; feeds the rear axle load.
-    double pitch_acceleration_rad_s2 = 0.0;
+    /// How far the rear axle sits below its height at rest, the rear tires
+    /// squashed that much more than at rest [m]; positive down.
+    double rear_sink_m = 0.0;
+    /// [m/s], positive down.
+    double rear_sink_rate_m_s = 0.0;
     /// Rear axle to the left of the track's centre line [m].
     double lateral_position_m = 0.0;
     /// Body x from the track's direction, positive turned left [rad].
@@ -264,8 +292,8 @@ struct Hitch {
     double velocity_z_m_s = 0.0;
 };
 
-/// Where the hitch is and how it moves, with the body's pitch. The rear axle
-/// is at `state.position_m`.
+/// Where the hitch is and how it moves, with the body's pitch and how low
+/// it rides on the rear tires. The rear axle is at `state.position_m`.
 [[nodiscard]] Hitch hitch(const Params& params, const State& state) noexcept;
 
 /// The ground's vertical forces on the tractor [N].
@@ -277,12 +305,13 @@ struct AxleLoads {
     bool front_lifted = false;
 };
 
-/// Loads at the start of a step, from the state: the contacts' spring and
-/// damper forces, and the rear tires carrying the rest of the weight, the
-/// drawbar's downward pull and the body's vertical inertia (from the last
-/// step's pitch acceleration).
-[[nodiscard]] AxleLoads axle_loads(const Params& params, const State& state,
-                                   const Drawbar& drawbar) noexcept;
+/// Loads at the start of a step, from the state: each contact's spring and
+/// damper force, the rear tires' included.
+[[nodiscard]] AxleLoads axle_loads(const Params& params, const State& state) noexcept;
+
+/// How far the rear tires are squashed now: at rest and the sink (one-sided:
+/// 0 in the air) [m].
+[[nodiscard]] double rear_tires_deflection_m(const Params& params, const State& state) noexcept;
 
 /// The loads with the tractor standing level, at rest, nothing on the
 /// drawbar: what each axle carries of the weight.
@@ -334,10 +363,11 @@ void advance_lateral(State& state, const Params& params, const SideForces& force
 void advance(State& state, const Prediction& prediction, double drive_force_n,
              double dt_s) noexcept;
 
-/// Pitch over the step, after advance() has set this step's acceleration.
-/// The contacts are linearized and integrated with the implicit midpoint
-/// rule: stable however stiff the wheelie bar, and free of the numerical
-/// damping backward Euler would add to the front tires' bounce.
+/// Pitch and the rear axle's sink over the step, after advance() has set
+/// this step's acceleration. The contacts are linearized and integrated
+/// with the implicit midpoint rule: stable however stiff the wheelie bar,
+/// and free of the numerical damping backward Euler would add to the
+/// tires' bounce.
 /// `front_rolling_resistance` is the front tires' motion resistance per unit
 /// of load on today's ground (see tire::towed_rolling_resistance).
 void advance_pitch(State& state, const Params& params, double axle_torque_nm,
@@ -349,7 +379,8 @@ constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(state.acceleration_m_s2);
     hash.add(state.pitch_rad);
     hash.add(state.pitch_rate_rad_s);
-    hash.add(state.pitch_acceleration_rad_s2);
+    hash.add(state.rear_sink_m);
+    hash.add(state.rear_sink_rate_m_s);
     hash.add(state.lateral_position_m);
     hash.add(state.heading_rad);
     hash.add(state.lateral_velocity_m_s);

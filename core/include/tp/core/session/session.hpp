@@ -129,6 +129,10 @@ struct Snapshot {
     /// ground [m].
     double rear_tire_deflection_m = 0.0;
     double front_tire_deflection_m = 0.0;
+    /// How far the rear axle has sunk below its rest height on the rear
+    /// tires (chassis::State::rear_sink_m), negative above it: past their
+    /// rest squash the tires are off the ground [m].
+    double rear_sink_m = 0.0;
 
     double engine_omega_rad_s = 0.0;
     bool engine_running = false;

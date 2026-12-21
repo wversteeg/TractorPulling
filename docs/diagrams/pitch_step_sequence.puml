@@ -9,9 +9,9 @@ participant "math::sin_cos" as Trig
 == start of the step: who carries the weight ==
 Step -> Loads : axle_loads(params, state)
 Loads -> Trig : sin_cos(pitch)
-Loads -> Loads : front tires: k δ + c δ' (δ from preload - L sin θ), ≥ 0
-Loads -> Loads : wheelie bar tip: k δ + c δ' once it touches, ≥ 0
-Loads -> Loads : rear = m g + m z''_cg - front - bar\n(z''_cg from last step's θ'' and θ')
+Loads -> Loads : rear tires: k δ (δ = rest squash + sink s), ≥ 0
+Loads -> Loads : front tires: k δ (δ = preload + s - L sin θ), ≥ 0
+Loads -> Loads : wheelie bar tip: k δ once it touches, ≥ 0
 Loads --> Step : rear / front / bar loads, front lifted
 note over Step
   rear load sets traction; front and bar
@@ -23,8 +23,8 @@ Step -> Step : axle torque = I_wheels α_axle + r F_tire + rear rolling\n(at a s
 Step -> Pitch : advance_pitch(state, params, axle torque, drawbar,\n  front rolling resistance, dt)
 Pitch -> Trig : sin_cos(pitch)
 Pitch -> Pitch : moment = axle torque + F_drawbar z_hitch\n  - m g x_cg + m a z_cg - ground drag · r
-Pitch -> Pitch : contacts: force, moment and its\nderivatives K (pitch) and C (rate)
-Pitch -> Pitch : implicit midpoint: solve for θ'\n(I/dt - K dt/4 - C/2) θ' = ...
-Pitch -> Pitch : θ += dt (θ' + θ'_old) / 2, keep θ''
+Pitch -> Pitch : contacts: forces on (s, θ) and their 2×2\nstiffness K and damping C (c grows with depth)
+Pitch -> Pitch : implicit midpoint: solve for (s', θ')\n(M/dt - K dt/4 - C/2) v' = ..., M = [[m, -m x_cg], [-m x_cg, I]]
+Pitch -> Pitch : (s, θ) += dt (v' + v_old) / 2
 Pitch --> Step
 @enduml

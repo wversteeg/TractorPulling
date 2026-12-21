@@ -200,9 +200,10 @@ The puller sets two things on the tractor before a pull
   better on soft ground, but lets the lugs squirm, which costs grip, most
   on firm ground; harder than 1.0 bar only shrinks the footprint. This
   light tractor runs out of engine before grip, so a pressure changes its
-  pull by tenths of a metre; a Sport 4.5 t gains on soft tires on the
-  heavy clay, more than on the firm tracks
-  (`TrackSetup.SoftTiresPayOnTheHeavyClay`):
+  pull by tenths of a metre. A softer tire also lets the tractor sit lower,
+  its hitch with it; a Sport 4.5 t's soft tires cost it least on the heavy
+  clay, less than on the firm tracks
+  (`TrackSetup.SoftTiresCostLeastOnTheHeavyClay`):
 
 ```bash
 for bar in 0.7 1.0 1.6; do

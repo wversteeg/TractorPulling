@@ -71,7 +71,7 @@ std::optional<ParamError> validate(const Size& size) noexcept {
     if (size.section_width_m <= 0.0 || size.section_height_m <= 0.0) {
         return ParamError::kSectionNotPositive;
     }
-    if (size.deflection_m < 0.0 || size.deflection_m >= size.section_height_m) {
+    if (size.deflection_m <= 0.0 || size.deflection_m >= size.section_height_m) {
         return ParamError::kDeflectionOutOfRange;
     }
     return std::nullopt;

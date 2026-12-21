@@ -1,6 +1,7 @@
 #include "tp/data/vehicle/tractor_loader.hpp"
 
 #include "tp/core/math/trig.hpp"
+#include "tp/core/tire/tire.hpp"
 #include "tp/core/units/conversions.hpp"
 #include "tp/data/clutch/clutch_loader.hpp"
 #include "tp/data/driveline/driveline_loader.hpp"
@@ -77,6 +78,19 @@ FieldError describe(chassis::ParamError error) {
             return {"tractor.chassis.front_tires.stiffness_n_per_m", "must be > 0"};
         case ParamError::kFrontTireDampingNegative:
             return {"tractor.chassis.front_tires.damping_n_s_per_m", "must not be negative"};
+        // The rear tires' spring comes from the tire's deflection and its
+        // load (vehicle::with_tire_springs): a valid tire always gives one,
+        // and a measured deflection that is not negative, so these name the
+        // tire for completeness; only squashing it to its radius at rest can
+        // come from data.
+        case ParamError::kRearTireStiffnessNotPositive:
+            return {"tractor.rear_tire", "gives no spring: its deflection_m must be > 0"};
+        case ParamError::kRearTireDampingNegative:
+            return {"tractor.rear_tire", "gives a negative damping"};
+        case ParamError::kRearTireDeflectionOutOfRange:
+            return {"tractor.rear_tire",
+                    "squashed to its radius under the tractor at rest (or a negative "
+                    "measured deflection): too soft for the weight"};
         case ParamError::kWheelieBarNotBehindRearAxle:
             return {"tractor.chassis.wheelie_bar.behind_rear_axle_m", "must be > 0"};
         case ParamError::kWheelieBarTipNotAboveGround:
@@ -193,6 +207,8 @@ Result<vehicle::Params> read_tractor(const toml::table& root, std::string_view s
                 .stiffness_n_per_m = reader.number("tractor.chassis.front_tires.stiffness_n_per_m"),
                 .damping_n_s_per_m = reader.number("tractor.chassis.front_tires.damping_n_s_per_m"),
             },
+        .rear_tires = {},  // from the rear tire (vehicle::with_tire_springs)
+        .rear_tires_measured_deflection_m = 0.0,
         .wheelie_bar =
             {
                 .behind_rear_axle_m =
@@ -267,13 +283,9 @@ Result<vehicle::Params> read_tractor(const toml::table& root, std::string_view s
     if (!engine || !clutch || !driveline || !rear_tire) {
         return detail::make_error(source, "tractor", "invalid component");
     }
-    // The rear axle rides at the rear tire's radius; a valid tire makes this
-    // positive.
+    // The rear axle rides on the rear tires, at their radius unloaded; a
+    // valid tire makes this positive.
     chassis.rear_axle_height_m = rear_tire->size.radius_m;
-    if (const auto chassis_error = chassis::validate(chassis)) {
-        const FieldError field_error = describe(*chassis_error);
-        return detail::make_error(source, field_error.field, field_error.reason);
-    }
     const vehicle::Params params{
         .engine = *engine,
         .clutch = *clutch,
@@ -287,11 +299,23 @@ Result<vehicle::Params> read_tractor(const toml::table& root, std::string_view s
         .chassis = chassis,
         .pto_efficiency = pto_efficiency,
     };
+    // The chassis as it rides on the rear tires.
+    if (const auto chassis_error = chassis::validate(vehicle::with_tire_springs(params).chassis)) {
+        const FieldError field_error = describe(*chassis_error);
+        return detail::make_error(source, field_error.field, field_error.reason);
+    }
     // The components and chassis passed their own checks above; what is left
     // is how the tractor puts them together.
     if (const auto tractor_error = vehicle::validate(params)) {
         if (*tractor_error == vehicle::ParamError::kPtoEfficiencyOutOfRange) {
             return detail::make_error(source, "tractor.pto_efficiency", "must be in (0, 1]");
+        }
+        if (*tractor_error == vehicle::ParamError::kRearTiresSquashedFlat) {
+            const long percent = std::lround(100.0 * tire::kMaxDeflectionShare);
+            return detail::make_error(source, "tractor.rear_tire",
+                                      "squashed past " + std::to_string(percent) +
+                                          " % of its section height under the tractor at rest: "
+                                          "too soft a pressure for the weight");
         }
         return detail::make_error(source, "tractor", "inconsistent components");
     }

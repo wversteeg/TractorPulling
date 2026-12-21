@@ -5,16 +5,20 @@
 #include "tp/core/hash/fnv1a.hpp"
 #include "tp/core/math/random.hpp"
 #include "tp/core/season/season.hpp"
+#include "tp/core/vehicle/tuning.hpp"
+#include "tp/core/vehicle/vehicle.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <numeric>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace tp::data {
 namespace {
@@ -231,7 +235,7 @@ TEST(ShippedSeason, TwoEventsScoreAndReplay) {
     EXPECT_LT(awarded, 2 * table_total + 20);
     EXPECT_EQ(standings[0].place, 1);
     EXPECT_GE(standings[0].points, standings[1].points);
-    EXPECT_EQ(hash.value(), 0xf4063091c69de30eULL);
+    EXPECT_EQ(hash.value(), 0x576743270c9e8e58ULL);
 }
 
 // In every class the hitch is set per pull once a drawbar above the farm
@@ -266,6 +270,47 @@ TEST(ShippedSeason, ABoughtDrawbarMakesTheHitchAdjustableInEveryClass) {
         EXPECT_GT(pulling.hitch_height_m, pulling.hitch_min_height_m)
             << file << ": holes to choose from";
     }
+}
+
+// Every tractor a garage can build stays a valid tractor however the
+// puller sets it before a pull: on each of its choices' alternatives, every
+// part at its top level, its weights all back (the most on the rear tires)
+// and its rear tires at their softest. A setup the game offers must never
+// be refused at the start of a run (vehicle::validate: the rear tires
+// squashed flat).
+TEST(ShippedSeason, EveryGarageSetupIsAValidTractor) {
+    const std::filesystem::path seasons = std::filesystem::path{TP_DATA_DIR} / "seasons";
+    int checked = 0;
+    for (const auto& file : std::filesystem::directory_iterator{seasons}) {
+        const auto loaded = load_season(file.path());
+        ASSERT_TRUE(loaded.ok()) << loaded.error().message;
+        const SeasonDefinition& d = loaded.value();
+        const garage::Catalogue& catalogue = d.garage.catalogue;
+        garage::Career built = garage::new_career(catalogue);
+        built.owned.fill(std::numeric_limits<std::uint8_t>::max());
+        for (std::size_t i = 0; i < catalogue.count; ++i) {
+            built.levels.at(i) = static_cast<int>(catalogue.upgrades.at(i).level_count) - 1;
+        }
+        std::vector<garage::Career> setups{garage::new_career(catalogue)};
+        for (std::size_t c = 0; c < catalogue.choice_count; ++c) {
+            for (std::size_t a = 0; a < catalogue.choices.at(c).alternative_count; ++a) {
+                garage::Career career = built;
+                career.fitted.at(c) = static_cast<int>(a);
+                setups.push_back(career);
+            }
+        }
+        for (const garage::Career& career : setups) {
+            const auto tractor = garage::equipped(d.event.reference.tractor, catalogue, career);
+            ASSERT_TRUE(tractor.has_value()) << file.path().filename();
+            vehicle::Tuning tuning = vehicle::as_built(*tractor);
+            tuning.ballast_position = 0.0;
+            tuning.rear_tire_pressure_bar = tractor->rear_tire.pressure.min_bar;
+            EXPECT_EQ(vehicle::validate(vehicle::tuned(*tractor, tuning)), std::nullopt)
+                << file.path().filename();
+            ++checked;
+        }
+    }
+    EXPECT_GT(checked, 0);
 }
 
 }  // namespace

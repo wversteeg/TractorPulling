@@ -170,6 +170,78 @@ TEST(VehicleParams, NamesTheInvalidPart) {
                      .has_value());
 }
 
+// The rear axle rides on its tires as one linear spring: all of them
+// together give their working deflection under their working load (the
+// traction's reference load, or without one their share at rest), lightly
+// damped. The body is measured on them at their reference pressure, so a
+// softer tire sits deeper at rest. Applying it twice changes nothing (the
+// Model applies it to the params it keeps).
+TEST(VehicleParams, TheRearTiresAreASpringFromTheirDeflection) {
+    const Params params = reference_params();
+    const Params sprung = with_tire_springs(params);
+    const double working_n = params.rear_tire.traction.reference_load_n > 0.0
+                                 ? params.rear_tire.traction.reference_load_n
+                                 : chassis::rear_axle_share(params.chassis) *
+                                       params.chassis.mass_kg * units::kStandardGravity_m_s2 /
+                                       params.rear_tire_count;
+    const double stiffness_n_per_m =
+        params.rear_tire_count * working_n / params.rear_tire.size.deflection_m;
+    EXPECT_DOUBLE_EQ(sprung.chassis.rear_tires.stiffness_n_per_m, stiffness_n_per_m);
+    EXPECT_GT(sprung.chassis.rear_tires.damping_n_s_per_m, 0.0);
+    // Lightly: well under critical for the tractor bouncing on them.
+    EXPECT_LT(sprung.chassis.rear_tires.damping_n_s_per_m,
+              0.5 * std::sqrt(stiffness_n_per_m * params.chassis.mass_kg));
+    EXPECT_DOUBLE_EQ(sprung.chassis.rear_tires_measured_deflection_m,
+                     params.rear_tire.size.deflection_m);
+
+    Params soft = params;
+    soft.rear_tire = tire::at_pressure(params.rear_tire, params.rear_tire.pressure.min_bar);
+    const Params soft_sprung = with_tire_springs(soft);
+    // Measured at the reference pressure, whatever it is pumped to.
+    EXPECT_NEAR(soft_sprung.chassis.rear_tires_measured_deflection_m,
+                params.rear_tire.size.deflection_m, 1e-12);
+    EXPECT_LT(soft_sprung.chassis.rear_tires.stiffness_n_per_m, stiffness_n_per_m);
+    EXPECT_GT(chassis::rear_tires_rest_deflection_m(soft_sprung.chassis),
+              chassis::rear_tires_rest_deflection_m(sprung.chassis));
+
+    const Params twice = with_tire_springs(sprung);
+    EXPECT_EQ(twice.chassis.rear_tires.stiffness_n_per_m,
+              sprung.chassis.rear_tires.stiffness_n_per_m);
+    EXPECT_EQ(twice.chassis.rear_tires.damping_n_s_per_m,
+              sprung.chassis.rear_tires.damping_n_s_per_m);
+    EXPECT_EQ(twice.chassis.rear_tires_measured_deflection_m,
+              sprung.chassis.rear_tires_measured_deflection_m);
+    const std::optional<Model> model = Model::create(params);
+    if (!model) {
+        FAIL() << "the reference tractor was refused";
+    }
+    EXPECT_EQ(model->params().chassis.rear_tires.stiffness_n_per_m,
+              sprung.chassis.rear_tires.stiffness_n_per_m);
+
+    // Without tires to ride on (validate() rejects it) it leaves the
+    // chassis as it is.
+    Params none = params;
+    none.rear_tire_count = 0;
+    none.chassis.rear_tires = {.stiffness_n_per_m = 1.0, .damping_n_s_per_m = 2.0};
+    EXPECT_EQ(with_tire_springs(none).chassis.rear_tires.stiffness_n_per_m, 1.0);
+    EXPECT_EQ(with_tire_springs(none).chassis.rear_tires.damping_n_s_per_m, 2.0);
+}
+
+// A tire gives only so far (tire::kMaxDeflectionShare of its section
+// height): a tractor that would rest deeper on its linear spring is too
+// heavy for its tires.
+TEST(VehicleParams, RejectsRearTiresSquashedFlatAtRest) {
+    Params params = reference_params();
+    params.rear_tire.size.section_height_m = 2.5 * params.rear_tire.size.deflection_m;
+    ASSERT_EQ(validate(params), std::nullopt);
+    // Its deflection given at a third of what it carries: it would rest at
+    // three times it, past the limit.
+    params.rear_tire.traction.reference_load_n =
+        chassis::rear_axle_share(params.chassis) * params.chassis.mass_kg *
+        units::kStandardGravity_m_s2 / (3.0 * params.rear_tire_count);
+    EXPECT_EQ(validate(params), ParamError::kRearTiresSquashedFlat);
+}
+
 // On bigger tires the tractor rides higher: the rear axle at their radius
 // and the centre of gravity up with it, the rest as it was.
 TEST(VehicleParams, OnOtherTiresTheTractorRidesOnThem) {
@@ -467,7 +539,10 @@ TEST(Vehicle, TooHeavyALoadStallsTheEngineInTopGear) {
 
 // Pulling steadily, the front axle carries its static share less the
 // moments about the rear contact patch: the drawbar pull at hitch height and
-// the rear tires' rolling resistance (a forward shift of their load).
+// the rear tires' rolling resistance (a forward shift of their load). The
+// tires' torque works on their unloaded radius (the rolling radius does not
+// shrink as they squash), so the pull acts that much, the rear tires'
+// deflection, below the ground.
 TEST(Vehicle, SteadyPullUnloadsTheFrontByItsMoments) {
     Pull pull;
     constexpr double kDrawbar_n = 5000.0;
@@ -478,10 +553,13 @@ TEST(Vehicle, SteadyPullUnloadsTheFrontByItsMoments) {
     const double weight_n = p.chassis.mass_kg * units::kStandardGravity_m_s2;
     const double rolling_nm =
         pull.last.rear_rolling_resistance * loads.rear_n * p.rear_tire.size.radius_m;
+    const double hitch_m = chassis::hitch(p.chassis, pull.state.chassis).z_m;
+    const double squash_m = chassis::rear_tires_deflection_m(p.chassis, pull.state.chassis);
     const double expected_front_n =
         weight_n * p.chassis.cg_ahead_of_rear_axle_m / p.chassis.wheelbase_m -
-        (kDrawbar_n * p.chassis.hitch_height_m + rolling_nm) / p.chassis.wheelbase_m;
-    EXPECT_NEAR(loads.front_n, expected_front_n, 20.0);
+        (kDrawbar_n * (hitch_m + squash_m) + rolling_nm) / p.chassis.wheelbase_m;
+    // The squat pitches the nose up a little, shortening the weight's lever.
+    EXPECT_NEAR(loads.front_n, expected_front_n, 40.0);
     EXPECT_GT(pull.state.chassis.pitch_rad, 0.0) << "squats onto the rear";
     EXPECT_NEAR(loads.rear_n + loads.front_n, weight_n, 1.0);
 }
@@ -1264,7 +1342,7 @@ TEST(Vehicle, PullIsDeterministic) {
 // Regression hash; must match on every compiler, build type and platform.
 // Update deliberately, with a note in the commit, when the model changes.
 TEST(Vehicle, PullMatchesRegressionHash) {
-    EXPECT_EQ(pull_hash(), 0xee00573dce01dfb8ULL);
+    EXPECT_EQ(pull_hash(), 0xb34be8d7a70bbe48ULL);
 }
 
 }  // namespace

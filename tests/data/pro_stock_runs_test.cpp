@@ -45,8 +45,8 @@ data::Track track(const char* file) {
 
 // Pro Stock's tractor comes built for pulling (docs/career.md,
 // step 4), against the Supersport 4.5 t's rebuilt farm tractor: its centre
-// of gravity lower (the driver and the engine set low), its weights at the
-// rules' 4.0 m ahead of the rear axle on a longer frame, its mass spread
+// of gravity lower (the driver and the engine set low), its weights' front
+// face at the rules' 4.0 m ahead of the rear axle on a longer frame, its mass spread
 // along it (more pitch inertia for each kilo), within the class's limits.
 TEST(ProStockRuns, TheTractorIsBuiltLowAndLong) {
     const chassis::Params pro = season("pro_stock_promo.toml").event.reference.tractor.chassis;

@@ -286,6 +286,7 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["front_axle_load_n"] = s.front_axle_load_n;
     out["rear_tire_deflection_m"] = s.rear_tire_deflection_m;
     out["front_tire_deflection_m"] = s.front_tire_deflection_m;
+    out["rear_sink_m"] = s.rear_sink_m;
     out["engine_omega_rad_s"] = s.engine_omega_rad_s;
     out["engine_running"] = s.engine_running;
     out["boost"] = s.boost;
@@ -331,11 +332,20 @@ const char* TractorPullRun::tread_name(tire::Tread tread) {
     return "farm";
 }
 
-godot::Dictionary TractorPullRun::tractor_dimensions(const vehicle::Params& tractor) {
+godot::Dictionary TractorPullRun::tractor_dimensions(const vehicle::Params& as_given) {
     godot::Dictionary out;
+    // Riding on its rear tires, as the simulation has it.
+    const vehicle::Params tractor = vehicle::with_tire_springs(as_given);
     const chassis::Params& chassis = tractor.chassis;
     out["wheelbase_m"] = chassis.wheelbase_m;
-    out["rear_axle_height_m"] = chassis.rear_axle_height_m;
+    // The rear axle's height at rest on its tires as measured: the body's
+    // heights hang from it.
+    out["rear_axle_height_m"] =
+        chassis.rear_axle_height_m - chassis.rear_tires_measured_deflection_m;
+    // Where it stands at rest as tuned: the weights and the tires'
+    // pressure let it sit lower or higher than as measured.
+    out["rear_axle_rest_height_m"] =
+        chassis.rear_axle_height_m - chassis::rear_tires_rest_deflection_m(chassis);
     out["rear_track_m"] = chassis.rear_track_m;
     out["front_track_m"] = chassis.front_track_m;
     out["rear_tire_radius_m"] = tractor.rear_tire.size.radius_m;
@@ -357,12 +367,13 @@ godot::Dictionary TractorPullRun::tractor_dimensions(const vehicle::Params& trac
     out["ballast_position"] = chassis.ballast.position;
     // What the front axle carries at rest, as the tractor is tuned.
     out["front_axle_rest_load_n"] = chassis::axle_loads_at_rest(chassis).front_n;
-    // The tires squashed at rest, as tuned: drawn that much larger than
+    // The tires squashed at rest, as tuned: the rear ones as the
+    // simulation rides on them; the front ones drawn that much larger than
     // their rolling radius, so that at rest they stand flattened on the
     // ground with the axle where the physics has it.
     const vehicle::TireDeflections at_rest =
         vehicle::tire_deflections(tractor, chassis::axle_loads_at_rest(chassis));
-    out["rear_tire_rest_deflection_m"] = at_rest.rear_m;
+    out["rear_tire_rest_deflection_m"] = chassis::rear_tires_rest_deflection_m(chassis);
     out["front_tire_rest_deflection_m"] = at_rest.front_m;
     out["gear_count"] = static_cast<std::int64_t>(tractor.driveline.gear_count);
     out["has_reverse"] = tractor.driveline.reverse_ratio > 0.0;

@@ -408,6 +408,9 @@ var _squashed: Array[Dictionary] = []
 var _rear_rest_deflection_m := 0.0
 var _front_rest_deflection_m := 0.0
 var _axle_height_m := 0.0
+# Where the rear axle stands at rest as tuned [m]: lower than as measured
+# with the weights further back or the tires softer.
+var _rest_axle_height_m := 0.0
 var _wheelbase_m := 0.0
 # The tires' deflection now [m].
 var _rear_deflection_m := 0.0
@@ -578,6 +581,7 @@ func _build_body(d: Dictionary) -> void:
 	_rear_rest_deflection_m = float(d.get("rear_tire_rest_deflection_m", 0.0))
 	_front_rest_deflection_m = float(d.get("front_tire_rest_deflection_m", 0.0))
 	_axle_height_m = axle_height_m
+	_rest_axle_height_m = float(d.get("rear_axle_rest_height_m", axle_height_m))
 	_wheelbase_m = wheelbase_m
 	_squashed.clear()
 	_rear_deflection_m = _rear_rest_deflection_m
@@ -615,7 +619,7 @@ func _build_body(d: Dictionary) -> void:
 	_hood_reach_m = float(_style.get("hood_reach", HOOD_PAST_FRONT_AXLE_M))
 	_hood_width = float(_style.get("hood_width", 1.0))
 	_cab_roof_m = CAB_FLOOR_M + (CAB_ROOF_M - CAB_FLOOR_M) * float(_style["cab_height"])
-	_body.position = TrackSpace.point(0.0, 0.0, axle_height_m)
+	_body.position = TrackSpace.point(0.0, 0.0, _rest_axle_height_m)
 	add_child(_body)
 	_cockpit = _body
 	if _style.get("seat", "") == "low":
@@ -1685,7 +1689,9 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 	_body.add_child(spin)
 	# The tire, a model made in Blender (tools/models/tires.py) with the
 	# tread as fitted (TREADS), fitted to its size.
-	var free_m := 2.0 * (_rear_radius_m + _rear_rest_deflection_m)
+	# The rear axle rides on the tires as the physics has it: drawn at their
+	# own radius, squashed as much as they carry.
+	var free_m := 2.0 * _rear_radius_m
 	var tire := _fitted_model(MODEL_TIRE % _tread, free_m, width_m, free_m)
 	tire.name = "Tire"
 	spin.add_child(tire)
@@ -1732,17 +1738,17 @@ func _squash(tire: Node3D, wheel: Node3D, width_m: float, rear: bool) -> void:
 
 
 # The tires squashed as much as they carry now, the body sagging onto them:
-# it drops with the rear tires' give beyond their rest and pitches by the
-# difference with the front's, the axles where the physics has them when
-# the tires give as at rest.
+# it rides on the rear tires as the physics has it (its axle's sink below
+# its rest height, which rises past the tires' radius once they leave the
+# ground) and pitches as the front ones give beyond theirs.
 func _show_squash(s: Dictionary) -> void:
 	var rear_m := float(s.get("rear_tire_deflection_m", _rear_rest_deflection_m))
 	var front_m := float(s.get("front_tire_deflection_m", _front_rest_deflection_m))
-	var rear_sag_m := rear_m - _rear_rest_deflection_m
+	var rear_sag_m := float(s.get("rear_sink_m", rear_m - _rear_rest_deflection_m))
 	var front_sag_m := front_m - _front_rest_deflection_m
-	_body.position.y = _axle_height_m - rear_sag_m
+	_body.position.y = _rest_axle_height_m - rear_sag_m
 	if _wheelbase_m > 0.0:
-		_body.rotation.x += (rear_sag_m - front_sag_m) / _wheelbase_m
+		_body.rotation.x -= front_sag_m / _wheelbase_m
 	_rear_deflection_m = rear_m
 	_front_deflection_m = front_m
 

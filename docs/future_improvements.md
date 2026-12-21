@@ -153,20 +153,19 @@ for the big features; they are repeated at the end for completeness.
   engine again so the tractor drives back to the parking. A broken
   tractor is pulled off the track by another tractor; no smoke, noise or
   oil on the track either.
-- **The rear tires never leave the ground.** The rear axle is the pitch
-  pivot and stays at the tire's radius, so a tractor that stands up onto
-  its wheelie bar keeps its rear tires down: the bar takes only part of
-  their load. A real tractor pulled too high (too soft tires, a grippy
-  track) lifts its rear tires off the ground on the bar and spins out; in
-  the game riding the bar costs the load it carries and the pad's drag
-  (a steel skid, ETPC FS 2026 1.2.4), and the weights fully back are
-  rarely wrong. A tractor stays up on its bar only while the sled's pull
-  times the hitch's height outweighs its weight times the centre of
-  gravity's distance ahead of the rear axle: the Sport 2.5 t with its
-  weights back rides its bar for seconds (about 17°), the Sport 4.5 t
-  (82 % on the rear axle) only pops up at the launch (about 15°). Real
-  4.5 t pullers likely carry more on the rear; a tractor balance from
-  measurements would settle it.
+- **The rear tires as one linear spring.** The rear axle rides on the
+  rear tires as one spring-damper (chassis::Params::rear_tires): their
+  stiffness from the working deflection at the set pressure, linear in
+  the load, a fixed 10 % of critical damping. A real tire stiffens as it
+  squashes (its carcass carries some load without air), and each side
+  rides on its own tires (no roll). The body points are measured on the
+  tires at their reference pressure, so a softer tire lets the hitch sit
+  lower; a puller who lowers the pressure might raise the hitch a hole,
+  which the game leaves to them.
+- **A Pro Stock's spinning radials.** The cut radials' grip spun fast
+  (the traction curve past its peak, its squirm) is tuned from the class's
+  videos, not measured; worth checking against more pulls now that the
+  ride height and the lighter weights changed how the class pulls.
 - **A tire that bites too hard does not bog the engine.** Pullers keep
   some wheelspin on a grippy track: a spinning tire works as a slip
   clutch, taking the sled's sudden jumps in drag (the knives biting, the
@@ -332,9 +331,11 @@ for the big features; they are repeated at the end for completeness.
 
 ## Tuning
 
-- **Tire pressure and the rolling radius.** A softer tire rolls on a
-  slightly smaller radius, which lowers the gearing and the rear axle; the
-  pressure only changes the deflection and the traction limit
+- **Tire pressure and the rolling radius.** A softer or more loaded tire
+  rolls on a slightly smaller radius, which lowers the gearing; the axle
+  sinks with the deflection (the ride height), but the tire's torque arm
+  stays its unloaded radius, and the pressure otherwise only changes the
+  deflection and the traction limit
   (tire::Pressure). Only the rear tires' pressure is set; the front tires
   and the pressure's effect on side grip stay as built.
 - **The ballast as a point.** The weights move only along the tractor, at
@@ -424,6 +425,10 @@ for the big features; they are repeated at the end for completeness.
   best gear. How a person places, with touch controls, is not measured.
 
 ## Competition
+
+- **Weights changed between pulls.** The rules (ETPC) let a puller change
+  at most 100 kg of the weights after the weighing, so between pulls; in
+  the game the setup screen moves them freely before every pull.
 
 - **Pull-off modes.** A pull-off is run on a heavier sled, again among
   those who make a full pull again. Some events use a floating finish
