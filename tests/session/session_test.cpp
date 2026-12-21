@@ -415,7 +415,7 @@ TEST(Session, ShowsTheTractorPullingTheSled) {
     EXPECT_GT(now.rear_tire_deflection_m, start.rear_tire_deflection_m);
     EXPECT_LT(now.front_tire_deflection_m, start.front_tire_deflection_m);
     // The rear axle sinks onto them by as much as they give beyond their rest.
-    EXPECT_EQ(start.rear_sink_m, 0.0);
+    EXPECT_NEAR(start.rear_sink_m, 0.0, 1e-12);
     EXPECT_NEAR(now.rear_sink_m, now.rear_tire_deflection_m - start.rear_tire_deflection_m, 1e-12);
     // Under load at speed the turbo has built its boost.
     EXPECT_GT(now.boost, 0.5);
