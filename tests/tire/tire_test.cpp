@@ -91,6 +91,9 @@ TEST(TireParams, RejectsNonsense) {
               ParamError::kSectionNotPositive);
     EXPECT_EQ(with([](Params& p) { p.size.deflection_m = -0.01; }),
               ParamError::kDeflectionOutOfRange);
+    // Every tire gives: the rear axle rides on it (vehicle::with_tire_springs).
+    EXPECT_EQ(with([](Params& p) { p.size.deflection_m = 0.0; }),
+              ParamError::kDeflectionOutOfRange);
     EXPECT_EQ(with([](Params& p) { p.size.deflection_m = p.size.section_height_m; }),
               ParamError::kDeflectionOutOfRange);
     EXPECT_EQ(with([](Params& p) { p.traction.limit = 0.0; }),

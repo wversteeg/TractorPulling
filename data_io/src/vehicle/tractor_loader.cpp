@@ -77,12 +77,16 @@ FieldError describe(chassis::ParamError error) {
             return {"tractor.chassis.front_tires.stiffness_n_per_m", "must be > 0"};
         case ParamError::kFrontTireDampingNegative:
             return {"tractor.chassis.front_tires.damping_n_s_per_m", "must not be negative"};
+        // The rear tires' spring comes from the tire's deflection and its
+        // load (vehicle::with_tire_springs): a valid tire always gives one,
+        // so these two name the tire only for completeness.
         case ParamError::kRearTireStiffnessNotPositive:
+            return {"tractor.rear_tire", "gives no spring: its deflection_m must be > 0"};
         case ParamError::kRearTireDampingNegative:
+            return {"tractor.rear_tire", "gives a negative damping"};
         case ParamError::kRearTireDeflectionOutOfRange:
             return {"tractor.rear_tire",
-                    "its deflection_m must be > 0, and the tires squashed less than their "
-                    "radius under the tractor at rest"};
+                    "squashed to its radius under the tractor at rest: too soft for the weight"};
         case ParamError::kWheelieBarNotBehindRearAxle:
             return {"tractor.chassis.wheelie_bar.behind_rear_axle_m", "must be > 0"};
         case ParamError::kWheelieBarTipNotAboveGround:
@@ -301,6 +305,11 @@ Result<vehicle::Params> read_tractor(const toml::table& root, std::string_view s
     if (const auto tractor_error = vehicle::validate(params)) {
         if (*tractor_error == vehicle::ParamError::kPtoEfficiencyOutOfRange) {
             return detail::make_error(source, "tractor.pto_efficiency", "must be in (0, 1]");
+        }
+        if (*tractor_error == vehicle::ParamError::kRearTiresSquashedFlat) {
+            return detail::make_error(source, "tractor.rear_tire",
+                                      "squashed past half its section height under the tractor "
+                                      "at rest: too soft a pressure for the weight");
         }
         return detail::make_error(source, "tractor", "inconsistent components");
     }

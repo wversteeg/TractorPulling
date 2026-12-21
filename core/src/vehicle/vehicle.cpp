@@ -115,6 +115,12 @@ std::optional<ParamError> validate(const Params& params) noexcept {
         params.pto_efficiency > 1.0) {
         return ParamError::kPtoEfficiencyOutOfRange;
     }
+    // The rear spring is linear (with_tire_springs), a tire is not past
+    // its limit (tire::deflection_m): the tractor must rest within it.
+    const double rest_m = chassis::rear_tires_rest_deflection_m(with_tire_springs(params).chassis);
+    if (rest_m >= tire::kMaxDeflectionShare * params.rear_tire.size.section_height_m) {
+        return ParamError::kRearTiresSquashedFlat;
+    }
     return std::nullopt;
 }
 

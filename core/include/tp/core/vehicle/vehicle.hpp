@@ -111,6 +111,10 @@ enum class ParamError : std::uint8_t {
     /// The chassis' rear axle height is not the rear tire's radius (unloaded).
     kRearAxleHeight,
     kPtoEfficiencyOutOfRange,
+    /// The rear tires, at their pressure, squash at rest past what a tire
+    /// gives (tire::kMaxDeflectionShare of its section height): the
+    /// tractor too heavy for them.
+    kRearTiresSquashedFlat,
 };
 
 /// Which part of `params` is invalid, if any; each component's own validate()

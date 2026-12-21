@@ -286,6 +286,7 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["front_axle_load_n"] = s.front_axle_load_n;
     out["rear_tire_deflection_m"] = s.rear_tire_deflection_m;
     out["front_tire_deflection_m"] = s.front_tire_deflection_m;
+    out["rear_sink_m"] = s.rear_sink_m;
     out["engine_omega_rad_s"] = s.engine_omega_rad_s;
     out["engine_running"] = s.engine_running;
     out["boost"] = s.boost;

@@ -91,6 +91,7 @@ Snapshot blend(const Snapshot& from, const Snapshot& to, double alpha) noexcept 
         lerp(from.rear_tire_deflection_m, to.rear_tire_deflection_m, alpha);
     out.front_tire_deflection_m =
         lerp(from.front_tire_deflection_m, to.front_tire_deflection_m, alpha);
+    out.rear_sink_m = lerp(from.rear_sink_m, to.rear_sink_m, alpha);
     out.engine_omega_rad_s = lerp(from.engine_omega_rad_s, to.engine_omega_rad_s, alpha);
     out.boost = lerp(from.boost, to.boost, alpha);
     out.fuel = lerp(from.fuel, to.fuel, alpha);
@@ -279,6 +280,7 @@ Snapshot Session::snapshot() const noexcept {
             .rear_tire_deflection_m =
                 chassis::rear_tires_deflection_m(model_.tractor().params().chassis, body),
             .front_tire_deflection_m = squashed.front_m,
+            .rear_sink_m = body.rear_sink_m,
             .engine_omega_rad_s = tractor.engine.omega_rad_s,
             .engine_running = tractor.engine.running,
             .boost = tractor.engine.boost,

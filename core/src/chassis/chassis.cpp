@@ -109,6 +109,8 @@ Penetration rear_tires(const Params& params, double sink_m) noexcept {
 // takes hold as the contact presses in, so a contact meeting the ground
 // fast is not struck by the whole damper's force at once, and it lets go
 // smoothly as it leaves.
+// The implicit step linearizes with c_δ held, so d(c_δ δ')/dδ is left
+// explicit: K and C stay negative semi-definite and the step stable.
 struct ContactLoad {
     double force_n = 0.0;
     Penetration p{.depth_m = 0.0, .per_m = 0.0, .per_rad_m = 0.0, .full_damping_m = 0.0};

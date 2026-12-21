@@ -15,7 +15,8 @@ struct Size {
     double radius_m = 0.0;
     double section_width_m = 0.0;
     double section_height_m = 0.0;
-    /// Sidewall deflection at its working load [m].
+    /// Sidewall deflection at its working load, more than 0 (every tire
+    /// gives: the rear axle rides on it) and less than the section height [m].
     double deflection_m = 0.0;
 };
 

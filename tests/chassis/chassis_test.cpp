@@ -466,6 +466,65 @@ TEST(Chassis, DampedPitchSettles) {
     EXPECT_NEAR(rig.state.rear_sink_m, 0.0, 1e-6);
 }
 
+// Thrown upwards (a hard bump), the tractor leaves its rear tires: they
+// carry nothing while the axle is above their unloaded height, and it
+// comes down and settles on them again.
+TEST(Chassis, TheRearTiresLeaveTheGroundWhenThrownUp) {
+    PitchRig rig;
+    rig.state.rear_sink_rate_m_s = -1.5;
+    double min_sink_m = 0.0;
+    bool rear_off = false;
+    for (int i = 0; i < 300; ++i) {
+        rig.run(0.0, 0.0, 0.0, kDt_s);
+        min_sink_m = std::min(min_sink_m, rig.state.rear_sink_m);
+        rear_off = rear_off || rig.loads.rear_n == 0.0;
+    }
+    EXPECT_TRUE(rear_off);
+    EXPECT_LT(min_sink_m, -rear_tires_rest_deflection_m(rig.params))
+        << "the axle above the tires' radius";
+    rig.run(0.0, 0.0, 0.0, 10.0);
+    EXPECT_NEAR(rig.state.rear_sink_m, 0.0, 1e-4);
+    EXPECT_NEAR(rig.loads.rear_n + rig.loads.front_n, weight_n(rig.params),
+                1e-3 * weight_n(rig.params));
+}
+
+// A contact's damper takes hold as it presses in (Hunt and Crossley): the
+// front tires coming down fast are not struck by the whole damper at first
+// touch. The pitch rate changes smoothly through the touchdown: its
+// acceleration jumps well under a third of what the full damper's kick
+// (c v L dt / I) would make it in one step.
+TEST(Chassis, AContactsDamperTakesHoldAsItPressesIn) {
+    PitchRig rig;
+    const Params& params = rig.params;
+    const double preload_m = weight_n(params) * params.cg_ahead_of_rear_axle_m /
+                             params.wheelbase_m / params.front_tires.stiffness_n_per_m;
+    // The front just clear of the ground, coming down.
+    rig.state.pitch_rad = std::asin(preload_m / params.wheelbase_m) + 0.002;
+    constexpr double kDown_rad_s = -0.5;
+    rig.state.pitch_rate_rad_s = kDown_rad_s;
+    // The largest step-to-step change in the pitch's acceleration over the
+    // touchdown.
+    double last_rate = rig.state.pitch_rate_rad_s;
+    double last_change = 0.0;
+    double kick = 0.0;
+    bool touched = false;
+    for (int i = 0; i < 50; ++i) {
+        rig.run(0.0, 0.0, 0.0, kDt_s);
+        const double change = rig.state.pitch_rate_rad_s - last_rate;
+        if (i > 0) {
+            kick = std::max(kick, std::abs(change - last_change));
+        }
+        touched = touched || rig.loads.front_n > 0.0;
+        last_change = change;
+        last_rate = rig.state.pitch_rate_rad_s;
+    }
+    ASSERT_TRUE(touched);
+    const double full_kick = params.front_tires.damping_n_s_per_m * std::abs(kDown_rad_s) *
+                             params.wheelbase_m * params.wheelbase_m * kDt_s /
+                             pitch_inertia_about_axle(params);
+    EXPECT_LT(kick, 0.3 * full_kick) << kick << " against " << full_kick;
+}
+
 TEST(Chassis, ConstantForceAcceleratesTheMass) {
     const Params params = reference_params();
     State state;
