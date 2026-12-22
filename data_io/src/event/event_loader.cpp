@@ -102,9 +102,8 @@ FieldError describe(field::ParamError error) {
         case ParamError::kTiers:
             return {"event.field.tiers",
                     "at most 4 tiers, each a count of 1 or more and torque_scale, tire_grades, "
-                    "track_reading and boost_bar (where the field sets one) the field takes, with "
-                    "no more pullers in them than the "
-                    "event has"};
+                    "track_reading and boost_bar (where the field sets one) the field takes; "
+                    "no more pullers in them than the event has"};
     }
     return {"event.field", "invalid"};
 }

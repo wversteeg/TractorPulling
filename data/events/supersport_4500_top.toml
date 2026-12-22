@@ -68,7 +68,7 @@ pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan p
 
 # A few front runners, each a fully built tractor or nearly: the best
 # tires and the top turbo, which the field's wide draws hardly ever put
-# together. A fully built player set up right pulls about a metre further
+# together. A fully built player set up right pulls at most 2.5 m further
 # than the best of them and wins most events (about 8 in 10); weights or a
 # gear one step wrong cost 1 to 4 m, and often the win (owner).
 [[event.field.tiers]]

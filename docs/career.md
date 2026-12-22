@@ -661,7 +661,7 @@ each a season with its own field of rivals, on the class's one tractor:
   75 % in the low to middle range (now and then on the podium at an
   event, even a win on the watered start), and a nearly or fully built
   tractor wins most events. Three front runners at top, fully built or
-  nearly (the best tires, a 6.2 to 7 bar turbo), are about a metre behind
+  nearly (the best tires, a 6.2 to 7 bar turbo), are at most 2.5 m behind
   a fully built player set up right, who wins about 8 events in 10; the
   weights or the gear one step wrong costs 1 to 4 m and often the win
   (owner: before, it won nearly every one, 3 m ahead and more). Its
@@ -793,7 +793,7 @@ are in the tool's output):
 | Sport 2.5 t | 10, 2 | 7, 2, 1 |
 | Sport 4.5 t | 8, 1 | 6, 3, 1 |
 | Supersport 3.6 t | 10, 1 | 8, 1, 1 |
-| Supersport 4.5 t | 8, 2 | 11, 8, 1 |
+| Supersport 4.5 t (played alone, from € 141,910) | 8, 2 | 11, 8, 1 |
 | Pro Stock | 9, 2 | 10, 5, 1 |
 | Super Stock (played alone, from € 90,000) | 10, 6 | 12, 11, 1 |
 
