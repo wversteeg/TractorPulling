@@ -83,13 +83,16 @@ FieldError describe(engine::ParamError error) {
                     "atmosphere and core_time_constant_s, compressor_efficiency in (0, 1], "
                     "cooler_effectiveness and core_soak_share in [0, 1], water and its "
                     "cooling and loss not negative, the cooling below the ambient, "
-                    "displacement_l > 0 and volumetric_efficiency in (0, 1]"};
+                    "displacement_l > 0 and volumetric_efficiency in (0, 1]; with methanol no "
+                    "water, fuel_per_air and best_fuel_per_air above 0, burn_loss not negative "
+                    "and leaving some torque, and evaporating_share in [0, 1]"};
         case ParamError::kSettingsInvalid:
             return {"engine.settings",
                     "needs every value finite and not negative, fuel_curve_tilt and "
                     "wastegate_range below 1, turbo.full_boost_bar with a wastegate_range, "
-                    "water_max_kg_s 0 without [engine.charge_air] and map_torque_gain "
-                    "below 1"};
+                    "water_max_kg_s 0 without [engine.charge_air] or on methanol, map_torque_gain "
+                    "below 1 and leanest_fuel_per_air 0 without methanol, else no more than its "
+                    "fuel_per_air and leaving some torque"};
     }
     return {"engine", "invalid"};
 }
@@ -127,6 +130,22 @@ void read_stages(const toml::table& root, detail::Reader& reader, engine::Params
                                      .time_constant_s = *time_constant_s};
     }
     params.later_stage_count = stages->size();
+}
+
+// Methanol as the fuel (optional, [engine.charge_air.methanol]), at the
+// mixture the torque curve was taken at.
+std::optional<engine::Methanol> read_methanol(detail::Reader& reader) {
+    if (!reader.has("engine.charge_air.methanol")) {
+        return std::nullopt;
+    }
+    const double fuel_per_air = reader.number("engine.charge_air.methanol.fuel_per_air");
+    return engine::Methanol{
+        .fuel_per_air = fuel_per_air,
+        .curve_fuel_per_air = fuel_per_air,
+        .best_fuel_per_air = reader.number("engine.charge_air.methanol.best_fuel_per_air"),
+        .burn_loss = reader.number("engine.charge_air.methanol.burn_loss"),
+        .evaporating_share = reader.number("engine.charge_air.methanol.evaporating_share"),
+    };
 }
 
 Result<engine::Params> read_engine(const toml::table& root, std::string_view source) {
@@ -190,10 +209,18 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         .wastegate_range = reader.optional_number("engine.settings.wastegate_range").value_or(0.0),
         .water_max_kg_s = reader.optional_number("engine.settings.water_max_kg_s").value_or(0.0),
         .map_torque_gain = reader.optional_number("engine.settings.map_torque_gain").value_or(0.0),
+        .leanest_fuel_per_air =
+            reader.optional_number("engine.settings.leanest_fuel_per_air").value_or(0.0),
     };
     // The charge air (engine::ChargeAir): temperatures in °C in the file.
     std::optional<engine::ChargeAir> charge_air;
     if (reader.has("engine.charge_air")) {
+        // Methanol cools the air in the water's place: such an engine has
+        // no water to set.
+        const std::optional<engine::Methanol> methanol = read_methanol(reader);
+        const auto water = [&](std::string_view field) {
+            return methanol ? reader.optional_number(field).value_or(0.0) : reader.number(field);
+        };
         charge_air = engine::ChargeAir{
             .ambient_k = reader.number("engine.charge_air.ambient_c") + units::kZeroCelsius_k,
             .atmosphere_pa = reader.number("engine.charge_air.atmosphere_pa"),
@@ -201,11 +228,11 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
             .cooler_effectiveness = reader.number("engine.charge_air.cooler_effectiveness"),
             .core_soak_share = reader.number("engine.charge_air.core_soak_share"),
             .core_time_constant_s = reader.number("engine.charge_air.core_time_constant_s"),
-            .water_kg_s = reader.number("engine.charge_air.water_kg_s"),
+            .water_kg_s = water("engine.charge_air.water_kg_s"),
             .displacement_m3 =
                 reader.number("engine.charge_air.displacement_l") * kCubicMetresPerLitre,
             .volumetric_efficiency = reader.number("engine.charge_air.volumetric_efficiency"),
-            .water_cooling_max_k = reader.number("engine.charge_air.water_cooling_max_k"),
+            .water_cooling_max_k = water("engine.charge_air.water_cooling_max_k"),
             .coolant_start_k =
                 reader.has("engine.charge_air.coolant_start_c")
                     ? reader.number("engine.charge_air.coolant_start_c") + units::kZeroCelsius_k
@@ -218,13 +245,14 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
             .water_cooled_effectiveness =
                 reader.optional_number("engine.charge_air.water_cooled_effectiveness")
                     .value_or(0.0),
-            .drowned_torque_per_water = reader.number("engine.charge_air.drowned_torque_per_water"),
+            .drowned_torque_per_water = water("engine.charge_air.drowned_torque_per_water"),
             .map_limit_k =
                 reader.has("engine.charge_air.map_limit_c")
                     ? reader.number("engine.charge_air.map_limit_c") + units::kZeroCelsius_k
                     : 0.0,
             .map_derate_per_k =
                 reader.optional_number("engine.charge_air.map_derate_per_k").value_or(0.0),
+            .methanol = methanol,
         };
     }
     if (const std::optional<LoadError>& error = reader.error()) {

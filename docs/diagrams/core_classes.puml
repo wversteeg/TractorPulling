@@ -98,11 +98,18 @@ skinparam classAttributeIconSize 0
       +coolant_start_k : 0 air-to-air
       +tank_water_kg, core_heat_capacity_j_per_k
       +water_cooled_effectiveness
+      +methanol : optional<Methanol>, none on diesel
+    }
+    class Methanol <<struct>> {
+      +fuel_per_air, curve_fuel_per_air
+      +best_fuel_per_air, burn_loss
+      +evaporating_share
     }
     class SettingRanges <<struct>> {
       +fuel_curve_tilt, wastegate_range
       +water_max_kg_s
       +map_torque_gain : the sharpest map's
+      +leanest_fuel_per_air : methanol's mixture
     }
     class Durability <<struct>> {
       +wear_per_full_load_s
@@ -191,6 +198,7 @@ skinparam classAttributeIconSize 0
     EngineFns ..> Prediction
     Params *-- Curve
     Params *-- ChargeAir
+    ChargeAir *-- Methanol
     Params *-- TurboStage
     Params *-- Durability
     WearFns ..> Stress

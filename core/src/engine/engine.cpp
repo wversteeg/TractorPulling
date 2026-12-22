@@ -234,6 +234,25 @@ double capped_full_boost_pa(const Params& params) noexcept {
 
 namespace {
 
+// The share of its torque the burn keeps at the mixture `fuel_per_air`.
+double burn_share(const Methanol& m, double fuel_per_air) noexcept {
+    const double off = (fuel_per_air / m.best_fuel_per_air) - 1.0;
+    return std::max(1.0 - (m.burn_loss * off * off), 0.0);
+}
+
+// Mixtures above 0, and a burn left at the one set and the curve's.
+bool methanol_valid(const ChargeAir& c) noexcept {
+    if (!c.methanol) {
+        return true;
+    }
+    const Methanol& m = *c.methanol;
+    const auto positive = [](double v) { return std::isfinite(v) && v > 0.0; };
+    return c.water_kg_s == 0.0 && positive(m.fuel_per_air) && positive(m.curve_fuel_per_air) &&
+           positive(m.best_fuel_per_air) && std::isfinite(m.burn_loss) && m.burn_loss >= 0.0 &&
+           m.evaporating_share >= 0.0 && m.evaporating_share <= 1.0 &&
+           burn_share(m, m.curve_fuel_per_air) > 0.0 && burn_share(m, m.fuel_per_air) > 0.0;
+}
+
 // A charge air model needs the turbo's pressure, and its own values in range.
 bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
     const bool positive = c.ambient_k > 0.0 && c.atmosphere_pa > 0.0 &&
@@ -263,17 +282,24 @@ bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
                              std::isfinite(c.core_heat_capacity_j_per_k) &&
                              std::isfinite(c.water_cooled_effectiveness) &&
                              c.tank_water_kg >= 0.0 && c.core_heat_capacity_j_per_k >= 0.0;
-    return positive && in_range && finite && tank && tank_finite;
+    return positive && in_range && finite && tank && tank_finite && methanol_valid(c);
 }
 
 // The settings' ranges and the wastegate's cap: none negative or not
 // finite, a tilt that leaves every torque positive, and water to set only
-// with the charge air it cools.
+// with the charge air it cools, not on methanol.
 bool settings_valid(const Params& params) noexcept {
     const SettingRanges& r = params.settings;
     const bool finite = std::isfinite(params.boost_cap_pa) && std::isfinite(r.fuel_curve_tilt) &&
                         std::isfinite(r.wastegate_range) && std::isfinite(r.water_max_kg_s) &&
-                        std::isfinite(r.map_torque_gain) && std::isfinite(params.map);
+                        std::isfinite(r.map_torque_gain) && std::isfinite(params.map) &&
+                        std::isfinite(r.leanest_fuel_per_air);
+    // A burn left at the leanest too, and so at every mixture up to it.
+    const bool mixture =
+        r.leanest_fuel_per_air == 0.0 ||
+        (r.leanest_fuel_per_air > 0.0 && params.charge_air && params.charge_air->methanol &&
+         r.leanest_fuel_per_air <= params.charge_air->methanol->fuel_per_air &&
+         burn_share(*params.charge_air->methanol, r.leanest_fuel_per_air) > 0.0);
     const bool map = r.map_torque_gain >= 0.0 && r.map_torque_gain < 1.0 && params.map >= 0.0 &&
                      params.map <= 1.0;
     // A wastegate needs a turbo's pressure to cap, and leaves some boost.
@@ -282,9 +308,9 @@ bool settings_valid(const Params& params) noexcept {
         (r.wastegate_range > 0.0 && r.wastegate_range < 1.0 && params.full_boost_pressure_pa > 0.0);
     return finite && params.boost_cap_pa >= 0.0 && r.fuel_curve_tilt >= 0.0 &&
            r.fuel_curve_tilt < 1.0 && wastegate && r.water_max_kg_s >= 0.0 &&
-           (r.water_max_kg_s == 0.0 ||
-            (params.charge_air && r.water_max_kg_s >= params.charge_air->water_kg_s)) &&
-           map;
+           (r.water_max_kg_s == 0.0 || (params.charge_air && !params.charge_air->methanol &&
+                                        r.water_max_kg_s >= params.charge_air->water_kg_s)) &&
+           map && mixture;
 }
 
 // Every stage compresses, spools over a range of speeds and lags; the first
@@ -464,6 +490,15 @@ double water_cooling_k(const ChargeAir& c, double dry_out_k) noexcept {
     return std::min(c.water_cooling_max_k, dry_out_k - c.ambient_k);
 }
 
+// What the evaporating methanol cools it [K] at the mixture `fuel_per_air`:
+// as the water, no more than the compressor heated it.
+double methanol_cooling_k(const ChargeAir& c, const Methanol& m, double fuel_per_air,
+                          double dry_out_k) noexcept {
+    const double evaporating_k = m.evaporating_share * fuel_per_air *
+                                 kMethanolEvaporation_j_per_kg / kAirHeatCapacity_j_per_kg_k;
+    return std::min(evaporating_k, dry_out_k - c.ambient_k);
+}
+
 // What the air takes, per kg of it: the water that cools it by
 // water_cooling_max_k [kg/kg].
 double saturated_per_air(const ChargeAir& c) noexcept {
@@ -476,6 +511,15 @@ ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double water_
     // evaporates in the hot compressed air, as far as the air takes it, and
     // takes its heat of evaporation off there; the rest stays liquid.
     const double dry_out_k = c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
+    const double effectiveness =
+        c.coolant_start_k > 0.0 ? c.water_cooled_effectiveness : c.cooler_effectiveness;
+    if (c.methanol) {
+        const Methanol& m = *c.methanol;
+        const double out_k = dry_out_k - methanol_cooling_k(c, m, m.fuel_per_air, dry_out_k);
+        return {.charge_k = cooled_k(effectiveness, out_k, core_k),
+                .compressor_out_k = out_k,
+                .drowned_share = burn_share(m, m.fuel_per_air)};
+    }
     const double evaporating_k =
         water_per_air * kWaterEvaporation_j_per_kg / kAirHeatCapacity_j_per_kg_k;
     // Only water past what saturates the air drowns the burn. At low boost,
@@ -486,8 +530,6 @@ ChargeAirAt charge_air_with(const ChargeAir& c, double isentropic, double water_
     // simplification, docs/future_improvements.md).
     const double excess_per_air = std::max(water_per_air - saturated_per_air(c), 0.0);
     const double out_k = dry_out_k - std::min(evaporating_k, water_cooling_k(c, dry_out_k));
-    const double effectiveness =
-        c.coolant_start_k > 0.0 ? c.water_cooled_effectiveness : c.cooler_effectiveness;
     return {.charge_k = cooled_k(effectiveness, out_k, core_k),
             .compressor_out_k = out_k,
             .drowned_share = std::max(1.0 - (c.drowned_torque_per_water * excess_per_air), 0.0)};
@@ -642,12 +684,19 @@ ChargeAirTorque charge_air_torque(const Params& params, const ChargeAir& c, doub
     const ChargeAirAt now = charge_air_with(
         c, isentropic, water_per_air(c, boost, pressure_ratio, omega_rad_s), core_k);
     // The curve's own charge air: the core at the ambient temperature, all
-    // the water that evaporates (the right water).
+    // the water that evaporates (the right water), or methanol at the
+    // mixture it was taken at, whose burn the curve already has.
     const double dry_out_k = c.ambient_k * (1.0 + ((isentropic - 1.0) / c.compressor_efficiency));
-    const double nominal_out_k = dry_out_k - water_cooling_k(c, dry_out_k);
+    const double nominal_cooling_k =
+        c.methanol ? methanol_cooling_k(c, *c.methanol, c.methanol->curve_fuel_per_air, dry_out_k)
+                   : water_cooling_k(c, dry_out_k);
+    const double nominal_burn =
+        c.methanol ? burn_share(*c.methanol, c.methanol->curve_fuel_per_air) : 1.0;
+    const double nominal_out_k = dry_out_k - nominal_cooling_k;
     const double nominal_k = cooled_k(c.cooler_effectiveness, nominal_out_k, c.ambient_k);
     return {.at = now,
-            .share = (nominal_k / now.charge_k) * now.drowned_share * map_share(c, now.charge_k)};
+            .share = (nominal_k / now.charge_k) * (now.drowned_share / nominal_burn) *
+                     map_share(c, now.charge_k)};
 }
 
 }  // namespace

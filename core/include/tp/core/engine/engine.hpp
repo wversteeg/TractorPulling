@@ -13,6 +13,29 @@
 
 namespace tp::engine {
 
+/// Methanol as the fuel, sprayed into the air on its way to the cylinders:
+/// it evaporates there and takes its heat of evaporation off the hot
+/// compressed air, as injected water does, but there is far more of it, and
+/// its flow follows the air at any speed and boost. So such an engine needs
+/// neither water nor an intercooler. The mixture is a trade: rich cools the
+/// air most (denser air, less wear), but off the mixture that burns best,
+/// to either side, the burn makes less; lean of it the air is hotter and
+/// thinner too.
+struct Methanol {
+    /// The mixture as set, fuel per kg of air [kg/kg], and the one the
+    /// full-load curve was taken at, as the engine comes.
+    double fuel_per_air = 0.0;
+    double curve_fuel_per_air = 0.0;
+    /// The mixture that burns best at the same charge air [kg/kg], and the
+    /// torque lost off it: this share times the square of how far off it
+    /// is, as a share of it.
+    double best_fuel_per_air = 0.0;
+    double burn_loss = 0.0;
+    /// The share of the fuel that evaporates before the valves close, in
+    /// [0, 1]: only that cools the charge air.
+    double evaporating_share = 0.0;
+};
+
 /// Diesel engine as a single rotating mass:
 ///
 ///   I dω/dt = T_combustion(ω, fuel, boost) - T_friction(ω) - T_load
@@ -93,11 +116,16 @@ struct ChargeAir {
     /// ice-water intercooler) lets a stronger map run. 0: no limit [K, 1/K].
     double map_limit_k = 0.0;
     double map_derate_per_k = 0.0;
+    /// Methanol, which cools the air in the water's place (water_kg_s must
+    /// be 0); none: diesel.
+    std::optional<Methanol> methanol = std::nullopt;
 };
 
 /// Water's heat of evaporation, and air's heat capacity at constant
 /// pressure [J/kg, J/(kg·K)].
 inline constexpr double kWaterEvaporation_j_per_kg = 2.26e6;
+/// Methanol's heat of evaporation [J/kg].
+inline constexpr double kMethanolEvaporation_j_per_kg = 1.10e6;
 inline constexpr double kAirHeatCapacity_j_per_kg_k = 1005.0;
 /// Liquid water's heat capacity [J/(kg·K)].
 inline constexpr double kWaterHeatCapacity_j_per_kg_k = 4186.0;
@@ -125,6 +153,10 @@ struct SettingRanges {
     /// engine is built for: it wears faster and may break (Durability::
     /// map_wear_gain, map_break_per_wear).
     double map_torque_gain = 0.0;
+    /// An adjustable mixture, on methanol only: the leanest it goes, fuel
+    /// per kg of air [kg/kg], from the engine's own (Methanol::
+    /// fuel_per_air) down.
+    double leanest_fuel_per_air = 0.0;
 };
 
 /// How an engine wears with what a pull asks of it, and how likely a worn
@@ -295,7 +327,8 @@ enum class ParamError : std::uint8_t {
     /// below the rated speed.
     kDurabilityInvalid,
     /// A setting's range or the wastegate's cap negative or not finite, a
-    /// fuel curve tilt of 1 or more, a wastegate range not below the
+    /// fuel curve tilt of 1 or more, a leanest mixture richer than the
+    /// engine's own or without methanol, a wastegate range not below the
     /// turbo's full boost, water to set without a charge air model, or a
     /// map's torque gain of 1 or more or a map out of 0 to 1.
     kSettingsInvalid,
@@ -418,9 +451,9 @@ struct Output {
     /// The charge air's temperature behind the intercooler [K]; 0 without
     /// a charge air model.
     double charge_air_k = 0.0;
-    /// The share of torque the water beyond what evaporates leaves
-    /// (ChargeAirAt::drowned_share): 1 for a dry burn, and without a charge
-    /// air model.
+    /// The share of torque the water beyond what evaporates leaves, or a
+    /// methanol mixture off its best (ChargeAirAt::drowned_share): 1 for a
+    /// dry burn, and without a charge air model.
     double drowned_share = 1.0;
 };
 
@@ -473,7 +506,8 @@ struct Prediction {
 /// The charge air for `charge_air` at `pressure_ratio` with
 /// `water_per_air` kg of water per kg of air, the intercooler's core at
 /// `core_k`: its temperature behind the intercooler [K], the compressor's
-/// outlet temperature [K], and the share of torque the excess water leaves.
+/// outlet temperature [K], and the share of torque the excess water leaves,
+/// or on methanol the mixture (Methanol::burn_loss).
 struct ChargeAirAt {
     double charge_k = 0.0;
     double compressor_out_k = 0.0;
