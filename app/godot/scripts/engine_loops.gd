@@ -1,0 +1,213 @@
+# An engine's sound from loops made ahead (tools/sounds/super_stock.py, a
+# model of the engine; no recordings): the throttle shut, open, and open
+# under full boost, each at several engine speeds, and a turbo's whistle.
+#
+# Every engine loop holds the same cycles of the engine, firing for firing,
+# in the same time. They all play all the time at one pitch, the engine's
+# speed, started together: so all are always at the same crank angle, and
+# the loops blended between (the two nearest speeds of each state) add up
+# instead of beating against each other. The louder or quieter of them
+# follow the throttle and the boost. Each turbo stage whistles on its own,
+# its pitch with its wheel's speed: up with its stage's boost, and slowly
+# down again on its own once the throttle shuts.
+#
+# The players are the engine's own mixer's work, so this costs a frame
+# almost nothing, and it is the same on the web.
+class_name EngineLoops
+extends Node
+
+const FOLDER := "res://assets/sounds/super_stock/"
+# The loops there are, by state, and the engine speeds they were made at
+# [rpm] (super_stock.py's STATES).
+const SHUT := "shut"
+const OPEN := "open"
+const BOOST := "boost"
+const SPEEDS_RPM := {
+	SHUT: [1500, 2400, 3840, 6000],
+	OPEN: [1500, 3000, 6000],
+	BOOST: [1920, 3000, 4000, 6000],
+}
+# The engine speed the loops play at when their pitch is 1 [rpm], and the
+# pitches they may have: a stopping engine turns ever slower.
+const REFERENCE_RPM := 3000.0
+const PITCH_LOW := 0.1
+const PITCH_HIGH := 2.5
+# The boost (a share of the most the engine can be built to) from which the
+# engine sounds as in the full-boost loops.
+const FULL_SOUND_BOOST := 0.7
+# Two loops blended have the same firings but not the same hiss: weights
+# between adding up to 1 (right for the firings) and their squares doing so
+# (right for the hiss).
+const BLEND_POWER := 0.85
+# Each stage's whistle at full speed [Hz], the biggest turbo first, and its
+# level; the wheel's speed unboosted, a share of the full; below the second
+# share it is not heard. The loop whistles at WHISTLE_HZ.
+const WHISTLE_HZ := 1000.0
+const STAGE_HZ: Array[float] = [3300.0, 4300.0, 5700.0]
+const STAGE_LEVEL: Array[float] = [1.0, 0.8, 0.6]
+const WHEEL_LOW_SHARE := 0.16
+const WHEEL_HEARD_SHARE := 0.22
+const WHISTLE_POWER := 1.7
+# A wheel spins down by itself, and everything else follows the engine
+# (time constants) [s].
+const SPIN_DOWN_S := 2.2
+const FOLLOW_S := 0.04
+# Quieter than this it is silent, and the players stop.
+const SILENT := 1e-3
+
+# The players, by state in SPEEDS_RPM's order, and one for each stage.
+var _engine := {}
+var _whistles: Array[AudioStreamPlayer] = []
+var _playing := false
+var _target := {}
+var _rpm := 0.0
+var _throttle := 0.0
+var _boost := 0.0
+var _wheels := PackedFloat64Array()
+# How loud the whole is, 0 (the engine stopped, or the sound off) to 1.
+var _volume := 0.0
+
+
+func _init() -> void:
+	for state: String in SPEEDS_RPM:
+		var players: Array[AudioStreamPlayer] = []
+		for rpm: int in SPEEDS_RPM[state]:
+			players.append(_player("%s_%d" % [state, rpm]))
+		_engine[state] = players
+	for i in STAGE_HZ.size():
+		_whistles.append(_player("whistle"))
+	_wheels.resize(STAGE_HZ.size())
+	_wheels.fill(WHEEL_LOW_SHARE)
+
+
+func _player(loop: String) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = load(FOLDER + loop + ".wav")
+	player.volume_db = _db(0.0)
+	add_child(player)
+	return player
+
+
+# The engine as the snapshot has it (empty: silent), followed over the next
+# frames.
+func show_snapshot(s: Dictionary) -> void:
+	_target = s
+
+
+# Moves the sound on by `delta` [s] and sets the players to it.
+func advance(delta: float) -> void:
+	var follow := 1.0 - exp(-delta / FOLLOW_S)
+	var running: bool = _target.get("engine_running", false)
+	_volume += ((1.0 if running else 0.0) - _volume) * follow
+	if running:
+		_rpm += (float(_target.get("engine_omega_rad_s", 0.0)) * 60.0 / TAU - _rpm) * follow
+		_throttle += (float(_target.get("throttle", 0.0)) - _throttle) * follow
+		_boost += (float(_target.get("boost", 0.0)) - _boost) * follow
+	var stages: PackedFloat64Array = _target.get("stage_boost",
+			PackedFloat64Array([_target.get("boost", 0.0)]))
+	var spin_down := 1.0 - exp(-delta / SPIN_DOWN_S)
+	for i in _wheels.size():
+		var boost := stages[i] if running and i < stages.size() else 0.0
+		var speed := lerpf(WHEEL_LOW_SHARE, 1.0, sqrt(clampf(boost, 0.0, 1.0)))
+		_wheels[i] += (speed - _wheels[i]) * (follow if speed > _wheels[i] else spin_down)
+	if not making():
+		_stop()
+		return
+	# All at once, between two of the mixer's steps: the loops stay together.
+	AudioServer.lock()
+	_set_players()
+	AudioServer.unlock()
+
+
+func _set_players() -> void:
+	var pitch := clampf(_rpm / REFERENCE_RPM, PITCH_LOW, PITCH_HIGH)
+	var weights := state_weights(_throttle, _boost)
+	for state: String in _engine:
+		var levels := speed_weights(SPEEDS_RPM[state], _rpm)
+		var players: Array[AudioStreamPlayer] = _engine[state]
+		for i in players.size():
+			players[i].pitch_scale = pitch
+			players[i].volume_db = _db(_volume * weights[state] * levels[i])
+	for i in _whistles.size():
+		_whistles[i].pitch_scale = STAGE_HZ[i] * _wheels[i] / WHISTLE_HZ
+		_whistles[i].volume_db = _db(_volume * STAGE_LEVEL[i] * whistle_level(_wheels[i]))
+	if not _playing:
+		_playing = true
+		for player in players():
+			player.play()
+
+
+func _stop() -> void:
+	if _playing:
+		_playing = false
+		for player in players():
+			player.stop()
+
+
+# A level as decibels, never quite silent: no infinities for the web's mixer.
+static func _db(level: float) -> float:
+	return linear_to_db(maxf(level, 1e-5))
+
+
+# How much of each state's loops is heard: the throttle blends from shut to
+# open, the boost from open to full boost.
+static func state_weights(throttle: float, boost: float) -> Dictionary:
+	var open := clampf(throttle, 0.0, 1.0)
+	var boosted := clampf(boost / FULL_SOUND_BOOST, 0.0, 1.0)
+	return {
+		SHUT: pow(1.0 - open, BLEND_POWER),
+		OPEN: pow(open * (1.0 - boosted), BLEND_POWER),
+		BOOST: pow(open * boosted, BLEND_POWER),
+	}
+
+
+# How much of the loops made at `speeds_rpm` (rising) is heard at `rpm`: the
+# nearest on either side, by how near; past the ends the last alone.
+static func speed_weights(speeds_rpm: Array, rpm: float) -> PackedFloat64Array:
+	var weights := PackedFloat64Array()
+	weights.resize(speeds_rpm.size())
+	var above := 0
+	while above < speeds_rpm.size() and float(speeds_rpm[above]) < rpm:
+		above += 1
+	if above == 0 or above == speeds_rpm.size():
+		weights[mini(above, speeds_rpm.size() - 1)] = 1.0
+		return weights
+	# By the ratio of the speeds, as the ear hears pitch.
+	var share := log(rpm / float(speeds_rpm[above - 1])) \
+			/ log(float(speeds_rpm[above]) / float(speeds_rpm[above - 1]))
+	weights[above - 1] = pow(1.0 - share, BLEND_POWER)
+	weights[above] = pow(share, BLEND_POWER)
+	return weights
+
+
+# How loud a stage whistles with its wheel at `speed` (a share of its full).
+static func whistle_level(speed: float) -> float:
+	return pow(clampf((speed - WHEEL_HEARD_SHARE) / (1.0 - WHEEL_HEARD_SHARE), 0.0, 1.0),
+			WHISTLE_POWER)
+
+
+# Whether anything is heard, or is about to be.
+func making() -> bool:
+	return bool(_target.get("engine_running", false)) or _volume > SILENT
+
+
+# Every player: the engine's loops, then the whistles.
+func players() -> Array[AudioStreamPlayer]:
+	var all: Array[AudioStreamPlayer] = []
+	for state: String in _engine:
+		all.append_array(_engine[state])
+	all.append_array(_whistles)
+	return all
+
+
+# A stage's wheel speed, a share of its full speed, for tests.
+func wheel_speed(stage: int) -> float:
+	return _wheels[stage]
+
+
+# How loud the loops of `state` are together now, for tests.
+func state_level(state: String) -> float:
+	var level := 0.0
+	for player: AudioStreamPlayer in _engine[state]:
+		level += db_to_linear(player.volume_db)
+	return level

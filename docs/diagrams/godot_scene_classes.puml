@@ -253,6 +253,15 @@ package "GDScript (app/godot/scripts)" {
     ..signals..
     changed(by_key), done
   }
+  class EngineLoops {
+    loops made ahead (tools/sounds), all
+    at one pitch and one crank angle
+    +show_snapshot(s)
+    +advance(delta)
+    +{static} state_weights(throttle, boost)
+    +{static} speed_weights(speeds_rpm, rpm)
+    +making() : bool
+  }
   class EngineSound {
     +enabled : bool
     +loops : bool (the web: loops made ahead)
@@ -658,6 +667,7 @@ MenuPanel <|-- ExitScreen
 Pull *-- Hud
 Pull *-- EngineSound : the engine heard on the track,\nmade from the snapshot
 AudioStreamPlayer <|-- EngineSound
+EngineSound *-- EngineLoops : a methanol engine's sound
 Pull *-- Haptics : the phone vibrates in the pull
 Pull *-- HapticsScreen : from the settings
 MenuPanel <|-- HapticsScreen
