@@ -258,6 +258,8 @@ cmake --preset godot-web && cmake --build --preset godot-web
 python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/requirements.txt
 .venv-models/bin/python tools/models/rear_fender.py
 .venv-models/bin/python tools/models/bonnets.py
+.venv-models/bin/python tools/models/super_stock_bonnets.py
+.venv-models/bin/python tools/models/super_stock_parts.py
 .venv-models/bin/python tools/models/weight_block.py
 .venv-models/bin/python tools/models/rear_plate.py
 .venv-models/bin/python tools/models/tires.py

@@ -16,6 +16,12 @@ const FIELDS_AT_LEAST := 8
 const VENUE_PAST_LANE_M := 24.0 + VenueView.RETURN_LANE_M
 const FRAMES := 600
 const TOLERANCE_M := 1e-4
+# How far ahead at most the track first shows over a Pro or Super Stock's bonnet [m].
+const TRACK_IN_SIGHT_M := 20.0
+# The two classes' rear tires' heights, unloaded (data/tires/
+# pro_stock_radial_rear.toml, super_stock_rear.toml) [m].
+const PRO_STOCK_TIRE_M := 1.69
+const SUPER_STOCK_TIRE_M := 1.71
 # How far a Pro Stock's bonnet nose stands at least above its weight block.
 const NOSE_OVER_BLOCK_M := 0.05
 
@@ -631,9 +637,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			"the Pro Stock's weight block, the model with its front plate and handle")
 	# Its frame, the model, low: from between the rear tires (narrower than
 	# their gap), into the weight box, up to the bonnet's bottom; the
-	# box low, its top under the bonnet's bottom; the bonnet's top above the
-	# rear tires'; the cockpit ahead of the rear axle, open between the
-	# fenders and the bonnet's back.
+	# box low, its top under the bonnet's bottom; the cockpit ahead of the
+	# rear axle, open between the fenders and the bonnet's back.
 	var frame := pro.find_child("ProFrame", true, false) as Node3D
 	var frame_box := _box_of(frame)
 	var block_box := _box_of(nose)
@@ -644,14 +649,13 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(frame != null and -frame_box.end.z < rear_r
 			and frame_box.size.x < between_m
 			and -frame_box.position.z >= -block_box.end.z - 0.01
-			and frame_box.position.y - ground_y < TractorView.PRO_BONNET_BOTTOM_M * 0.5
+			and frame_box.position.y - ground_y < float(d["front_tire_radius_m"]) + 0.05
 			and absf(frame_box.end.y - bonnet_box.position.y) < 0.02,
 			"the Pro Stock's frame low, from between the rear tires into the weight box: %s" % [
 			frame_box])
 	_expect(block_box.end.y < bonnet_box.position.y + 0.01
-			and block_box.position.y - ground_y < float(d["front_tire_radius_m"]) + 0.05
-			and bonnet_box.end.y - ground_y > 2.0 * rear_r,
-			"the Pro Stock's weight box low, its bonnet above the rear tires: %s, %s" % [
+			and block_box.position.y - ground_y < float(d["front_tire_radius_m"]) + 0.05,
+			"the Pro Stock's weight box low, under its bonnet: %s, %s" % [
 			block_box, bonnet_box])
 	var fender_front_m := -_box_of(pro.find_child("MoldedFenderLeft", true, false)).position.z
 	_expect(-cockpit.global_position.z > 0.2
@@ -778,7 +782,9 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			right += 1
 		if at.x < block_box.position.x:
 			left += 1
-		beside = beside and absf(at.x - box_middle_x) > block_box.size.x / 2.0 \
+		var plate_box := _box_of(p)
+		beside = beside and plate_box.size.x < plate_box.size.z \
+				and absf(at.x - box_middle_x) > block_box.size.x / 2.0 \
 				and at.z > block_box.position.z and at.z < block_box.end.z
 	_expect(plates.size() >= 2 and left > 0 and right > 0 and beside,
 			"the Pro Stock's weights hung on the box's sides: %d" % plates.size())
@@ -796,6 +802,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	for style: String in ["ps_square", "ps_low", "ps_curved"]:
 		pro.look.style_id = style
 		pro.build(d)
+		_check_low_bonnet(pro, style, PRO_STOCK_TIRE_M)
 		var bonnet := pro.find_child("ModelBonnet", true, false) as Node3D
 		var bumper_m := -(pro.find_child("Bumper", true, false) as Node3D).global_position.z
 		var reach_m := 0.0
@@ -830,6 +837,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
 	pro._show_flame(1.0, 1.0, false)
 	_expect(not pro.flame_showing(), "no flame from a stopped engine")
+	_check_super_stock(pro, d)
 	pro.free()
 	_expect(farm.find_child("Helmet", true, false) == null, "no helmet in a farm cab")
 	_expect(farm.find_children("*", "Label3D", true, false).is_empty(),
@@ -840,12 +848,14 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		var style: Dictionary = TractorModels.STYLES[id]
 		_expect(style["body"] != TractorModels.REBUILT or style["cab"] == "cell",
 				"a full roll cage round the seat, no cab: %s" % id)
-	# The Sport and Supersport classes allow one turbo, one stage: every
-	# pulling or rebuilt model has one stack.
+	# The Sport and Supersport classes allow one turbo, one stage, and the
+	# Pro Stock one turbo: every pulling or rebuilt model has one stack but
+	# the Super Stock's, with three turbos, which have two.
 	for id: String in TractorModels.STYLES:
 		var style: Dictionary = TractorModels.STYLES[id]
-		_expect(not TractorModels.on_pulling_frame(style) or style["stack"] != "twin",
-				"one stack off the single turbo: %s" % id)
+		_expect(not TractorModels.on_pulling_frame(style)
+				or (style["stack"] in ["twin", "pair"]) == id.begins_with("st_"),
+				"one stack off the single turbo, two off the Super Stock's three: %s" % id)
 	# Short fenders on pulling tractors only, some of them; the Standard
 	# class's farm tractors keep their full ones.
 	var short := PackedStringArray()
@@ -855,6 +865,101 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(short.size() >= 2 and Array(short).all(func(id: String) -> bool:
 			return TractorModels.on_pulling_frame(TractorModels.STYLES[id])),
 			"short fenders on pulling tractors only: %s" % short)
+
+
+# The Super Stock's models, drawn on the Pro Stock's test tractor (`d`): each
+# bonnet a model of its own, wider than every Pro Stock's; two stacks side
+# by side out of it; the weight box's rounded ends outside its plates, moving
+# out with them; a haze and a pale flame on methanol, black smoke and a red
+# one on diesel.
+func _check_super_stock(view: TractorView, d: Dictionary) -> void:
+	var styles := Array(TractorModels.STYLES.keys()).filter(
+			func(id: String) -> bool: return id.begins_with("st_"))
+	_expect(styles.size() == 3, "three Super Stock models: %s" % [styles])
+	var pro_width_m := 0.0
+	for id: String in TractorModels.STYLES:
+		if id.begins_with("ps_"):
+			pro_width_m = maxf(pro_width_m, float(TractorModels.STYLES[id]["bonnet_width_m"]))
+	var ballast := d.duplicate()
+	ballast["ballast_mass_kg"] = 400.0
+	ballast["ballast_position"] = 1.0
+	var bare := d.duplicate()
+	bare["ballast_mass_kg"] = 0.0
+	for id: String in styles:
+		view.look.style_id = id
+		view.build(bare)
+		var bonnet_box := _box_of(view.find_child("ModelBonnet", true, false))
+		_expect(bonnet_box.size.x > pro_width_m + 0.05,
+				"%s's bonnet wider than a Pro Stock's: %.2f m" % [id, bonnet_box.size.x])
+		_check_low_bonnet(view, id, SUPER_STOCK_TIRE_M)
+		var left := _box_of(view.find_child("StackLeft", true, false))
+		var right := _box_of(view.find_child("StackRight", true, false))
+		_expect(left.end.x < right.position.x and left.end.y > bonnet_box.end.y
+				and left.position.y < bonnet_box.end.y
+				and left.position.z > bonnet_box.position.z,
+				"%s's two stacks side by side out of its bonnet: %s, %s" % [id, left, right])
+		var middle := _box_of(view.find_child("Bumper", true, false))
+		var empty_m := middle.size.x
+		_expect(empty_m > bonnet_box.size.x,
+				"%s's weight box wider than its bonnet: %.2f m" % [id, empty_m])
+		view.build(ballast)
+		var full_m := _box_of(view.find_child("Bumper", true, false)).size.x
+		var plates := view.front_weights_node().get_children().filter(
+				func(p: Node) -> bool: return not p.is_queued_for_deletion())
+		_expect(is_equal_approx(full_m, empty_m + TractorView.PLATE_PITCH_M * plates.size())
+				and plates.size() >= 8,
+				"%s's box ends outside its %d plates: %.2f m, empty %.2f m" % [
+				id, plates.size(), full_m, empty_m])
+	var hard := {"throttle": 1.0, "fuel": 1.0, "boost": 1.0, "engine_running": true,
+			"engine_omega_rad_s": 600.0}
+	var on_methanol := d.duplicate()
+	on_methanol["methanol"] = true
+	view.build(on_methanol)
+	view._show_smoke(hard)
+	var haze := view._smoke.color
+	var pale := _flame_colour(view)
+	view.build(d)
+	view._show_smoke(hard)
+	var black := view._smoke.color
+	var red := _flame_colour(view)
+	_expect(haze.v > 0.8 and haze.a < 0.2 and black.v < 0.2 and black.a > 0.8,
+			"methanol blows a thin pale haze, diesel black smoke: %s, %s" % [haze, black])
+	_expect(pale.b > pale.r and red.r > red.b,
+			"methanol's flame pale blue, diesel's red: %s, %s" % [pale, red])
+	_expect(view._flame.get_child_count() == 4, "a flame out of both stacks")
+
+
+# A Pro Stock's or a Super Stock's bonnet low, for the track: about as high
+# as its class's rear tires (`tire_m` high, within 7 cm), the driver's line
+# over its highest edge down to the ground within TRACK_IN_SIGHT_M; the
+# dash under that line, and the wheel's rim under the line to each dial.
+func _check_low_bonnet(view: TractorView, id: String, tire_m: float) -> void:
+	var bonnet_box := _box_of(view.find_child("ModelBonnet", true, false))
+	var ground_y := view.global_position.y
+	var eye := view.cab_camera().global_position
+	_expect(absf(bonnet_box.end.y - ground_y - tire_m) < 0.07,
+			"%s's bonnet about as high as its rear tires: %.2f m, %.2f m" % [
+			id, bonnet_box.end.y - ground_y, tire_m])
+	var down := (eye.y - bonnet_box.end.y) / (eye.z - bonnet_box.position.z)
+	_expect(down > 0.0 and (eye.y - ground_y) / down < TRACK_IN_SIGHT_M,
+			"%s's driver sees the track over the bonnet from %.0f m on" % [
+			id, (eye.y - ground_y) / down])
+	var dash_box := _box_of(view.find_child("Dashboard", true, false))
+	_expect(dash_box.end.y < _sightline_y(eye,
+			Vector2(bonnet_box.position.z, bonnet_box.end.y), dash_box.position.z),
+			"%s's dash under the line over the bonnet" % id)
+	var rim_box := _box_of(view._steering_wheel)
+	for dial: Node in view.find_child("Dashboard", true, false).find_children("*Dial", "", true,
+			false):
+		var dial_box := _box_of(dial)
+		_expect(rim_box.end.y < _sightline_y(eye,
+				Vector2(dial_box.get_center().z, dial_box.position.y), rim_box.position.z),
+				"%s's wheel rim under the line to the %s" % [id, dial.name])
+
+
+func _flame_colour(view: TractorView) -> Color:
+	var tongue := view._flame.get_child(0) as MeshInstance3D
+	return (tongue.material_override as StandardMaterial3D).albedo_color
 
 
 # Each class looks its own: every class of the career has a scheme, no two

@@ -11,6 +11,9 @@ on from) and a preview render, and the `.glb` the game loads to
 |---|---|---|
 | `rear_fender` | `rear_fender.py` | the Pro Stock tractors' rear fenders (`TractorView`, "molded"), with a flat inner deck out to the cage and a round tail lamp (slots `grille` and `tail_lamp`) |
 | `bonnet_classic`, `bonnet_modern`, `bonnet_curved` | `bonnets.py` | the Pro Stock models' bonnets (`TractorView`, `bonnet_model`): the eighties one's flat sheet over the open V8 and its grille of chrome bands, the square one, and the curved modern one with its lamps set into the nose |
+| `bonnet_round`, `bonnet_angular`, `bonnet_nineties` | `super_stock_bonnets.py` | the Super Stock models' bonnets (`TractorView`, `bonnet_model`): wider, closed all round; dark parts in the slot `gloss` |
+| `stack_slant`, `stack_flat` | `super_stock_parts.py` | a Super Stock's stacks (`TractorView`, `stack_cut`), a pair of open pipes, slot `stack` |
+| `weight_box`, `weight_box_end` | `super_stock_parts.py` | a Super Stock's weight box and its rounded left end (`TractorView`, `nose` "wide_box"; the right one mirrored, the ballast's plates between), slot `box`: black, stainless or the paint |
 | `tire_farm`, `tire_cut`, `tire_puller`, `tire_radial`, `tire_front` | `tires.py` | every tractor's tires: the rear tire with the tread as fitted (`rear_tire_tread`), the ribbed front tire (`TractorView`, scaled to each tire; the rims are drawn by the game). The puller and radial tires are slicks with V grooves cut in (a sawtooth: square driving face, rising floor). Each rear tire's lugs per half (a cut tire's grooves) are in its `lugs` custom property (glTF extras) |
 | `rear_plate` | `rear_plate.py` | the plate behind a Pro Stock's seat, under the molded fenders (`TractorView`, model's `shield`: its `shield` slot black or the paint), with a small badge |
 | `wheelie_bar`, `hitch` | `rear_end.py` | a Pro Stock's wheelie bar (uprights in the paint, black legs, slot `frame`, to small wheels) and hitch tower (side and back plates with holes, a drawbar and a hook) (`TractorView`, fitted to the data's hitch and wheelie bar) |
@@ -20,7 +23,7 @@ on from) and a preview render, and the `.glb` the game loads to
 | `rim_deep`, `rim_mag` | `rims.py` | the Pro Stock's polished rims (`TractorView`, `rims` "polished"): a deep rear rim, a five-spoke front one |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
-`chrome`, `lamp`, `aluminium`, `stainless`, `engine`, `frame`, `cage`), which the game replaces with its own, and empty nodes
+`chrome`, `lamp`, `aluminium`, `stainless`, `engine`, `frame`, `cage`, `gloss`, `stack`, `box`), which the game replaces with its own, and empty nodes
 named `socket_*` where it joins the tractor (`socket_axle`: the rear axle).
 Sizes in metres; x forward, y left, z up in Blender (glTF turns that into
 y up).

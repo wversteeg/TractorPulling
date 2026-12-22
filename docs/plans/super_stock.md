@@ -1,6 +1,6 @@
 # Plan: Super Stock, the career's last class
 
-Status: steps 1 to 4 are built; step 5, the look and the sound, is left.
+Status: steps 1 to 4 and step 5's look are built; its sound is left.
 The class's centre of gravity is 30 cm further forward than the Pro
 Stock's, on the same 400 kg of weights (owner, step 4). Remove this file once it
 is built (or move what is left to `docs/future_improvements.md`).
@@ -14,7 +14,7 @@ spin the tires more. Two things make it a class of its own:
 - **Boost in stages.** Up to three pressure stages, one feeding the next:
   little at the launch, then a surge as each stage comes in. The driver has
   to keep the engine up through the launch and be ready for the surge.
-- **Methanol.** No smoke, another sound, and an engine cooled by its own
+- **Methanol.** No black smoke, only a pale haze, another sound, and an engine cooled by its own
   fuel: the mixture takes the place of the water pump on the pit board.
 
 ## The class (rules, ETPC 2026 ch. 3 and 12)
@@ -122,6 +122,8 @@ follow P-44.
 
 ### 5. Game: the look and the sound
 
+Two PRs: the look (built) and then the sound.
+
 After the owner's five photos of European Super Stocks. The frame, cage and
 fenders are Pro Stock's; what differs:
 
@@ -152,7 +154,7 @@ fenders are Pro Stock's; what differs:
   heat and wear (step 2).
 - **K-x** The mixture on the pit board; turbo stages in the garage (step 4).
 - **C-x** Super Stock as the career's last class, promo and top (step 4).
-- **U-x** A methanol engine's smoke, flame and sound (step 5).
+- **U-x** A methanol engine's sound (step 5); its smoke and flame are in U-33 and U-37.
 
 ## Decided (owner)
 

@@ -94,7 +94,8 @@ public:
     /// stall_omega_rad_s, rated_omega_rad_s and high_idle_omega_rad_s. And
     /// where the clutch slips along the pedal's travel:
     /// clutch_full_grip_pedal and clutch_bite_pedal
-    /// (clutch::engagement_range). {} before setup().
+    /// (clutch::engagement_range); methanol, whether the engine burns it.
+    /// {} before setup().
     [[nodiscard]] godot::Dictionary get_dimensions() const;
     /// get_dimensions()'s keys that are the tractor's alone, for `as_given`
     /// (TractorPullEvent::get_tractor_dimensions()).

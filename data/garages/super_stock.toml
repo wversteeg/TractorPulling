@@ -153,28 +153,27 @@ levels = [
 
 # The dealer: a new class is a new tractor, bought when the class opens, as
 # one of these models (all pull alike). It takes all of what a career brings
-# up from the Pro Stock. The models wear the Pro Stock's bonnets until the
-# class has its own (docs/plans/super_stock.md, step 5).
+# up from the Pro Stock.
 [garage.dealer]
 paint_cost_eur = 1600
 
 [[garage.dealer.models]]
 name = "Titan Triple"
-style = "ps_curved"
+style = "st_round"
 cost_eur = 500000
-about = "Modern and tall: the hood rounding down in a big curve, three turbos hidden under it."
+about = "Modern and round: a tall dark nose with a band of lamps, three turbos hidden behind it."
 
 [[garage.dealer.models]]
 name = "Titan Edge"
-style = "ps_low"
+style = "st_angular"
 cost_eur = 500000
-about = "Modern and angular: an upright nose with its lamps, louvres down its sides."
+about = "Modern and angular: big lamps high in the corners, a ribbed grille, a stainless weight box."
 
 [[garage.dealer.models]]
 name = "Titan Nineties"
-style = "ps_square"
+style = "st_nineties"
 cost_eur = 500000
-about = "Square, from the nineties: a flat hood and an upright grille."
+about = "Square, from the nineties: a flat hood, a dark stripe and two flat-cut stacks."
 
 # The colours, the same at every dealer: the first comes with the tractor.
 [[garage.dealer.paints]]
