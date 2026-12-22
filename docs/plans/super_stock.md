@@ -117,8 +117,25 @@ follow P-44.
 
 ### 5. Game: the look and the sound
 
-- Three bonnets from the Blender scripts on Pro Stock's frame and cage, the
-  turbos showing behind an opened grille, a stainless firewall.
+After the owner's five photos of European Super Stocks. The frame, cage and
+fenders are Pro Stock's; what differs:
+
+- **A wider bonnet** (owner), for the 10.6 l engine and three big turbos,
+  closed all round: the turbos do not show. Tall and blunt at the nose, the
+  cowl level with the driver's chest, a few louvres or a mesh panel high on
+  the sides, lamps in the nose.
+- **Two short, wide, polished stacks** side by side through the hood, well
+  forward, cut off at a slant or flat, where Pro Stock has one huge one.
+- **The rear tires** clearly wider than Pro Stock's and nearly smooth, almost
+  as tall as the bonnet, on polished deep-dish rims.
+- **A weight box as wide as the bonnet or wider**, rounded at its ends, in the
+  paint, black or steel, close to the nose.
+- **The cage** in black or the paint; a stainless firewall ahead of the driver.
+- Three models from the Blender scripts: a modern rounded one with a dark
+  nose, a modern angular one, and a square one from the nineties. Our own
+  names and shapes, no maker's badges or team names.
+- In a pull the front wheels hang clear of the ground for long stretches: a
+  check on step 4's balance too.
 - Methanol: no black smoke, a haze of heat and a pale flame at full boost.
 - Sound: no diesel knock, a harder bark, and a whistle per stage that joins
   as the stage comes in. Screenshots per camera for your review.
