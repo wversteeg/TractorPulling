@@ -10,6 +10,7 @@
 #include "tp/core/turn/turn.hpp"
 #include "tp/core/vehicle/vehicle.hpp"
 
+#include <array>
 #include <cstdint>
 #include <optional>
 
@@ -138,6 +139,9 @@ struct Snapshot {
     bool engine_running = false;
     /// The turbo's boost, 0 (none) to 1 (full): engine::State::boost.
     double boost = 0.0;
+    /// Each turbo stage's own boost, 0 to 1, for an engine with several
+    /// (engine::State::stage_boost), for its whistle; 0 for one turbo.
+    std::array<double, engine::kMaxTurboStages> stage_boost{};
     /// The governor's fuel command, 0 to 1 (engine::Output::fuel): with
     /// the boost, how rich the engine burns, for its smoke.
     double fuel = 0.0;
