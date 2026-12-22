@@ -572,7 +572,10 @@ struct StagedBoost {
 // The boost of an engine's turbo stages at `fuel` and `omega_rad_s`, each
 // brought by `lag(boost now, target, time constant)` towards its target:
 // the share of the exhaust that drives it, times the boost of the stage
-// before, whose air it breathes and burns. The wastegate opens before the
+// before, whose air it breathes and burns. That one's boost already fell
+// with the fuel, and a turbine's energy is the fuel burnt in the air it
+// gets: so at part fuel each stage falls off faster than the one before
+// (fuel, fuel², fuel³), as meant. The wastegate opens before the
 // first stage that would take the pressure over its cap.
 template <class Lag>
 StagedBoost staged_boost(const Params& params, double fuel, double omega_rad_s,

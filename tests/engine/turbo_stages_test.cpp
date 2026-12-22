@@ -138,6 +138,20 @@ TEST(TurboStages, ComeInOneAfterTheOther) {
     EXPECT_EQ(slow.stage_boost[2], 0.0);
 }
 
+// A turbine's energy is the fuel burnt in the air it gets, and the stage
+// before gives less of that air at part fuel: so half fuel leaves the
+// stages a half, a quarter and an eighth of their boost.
+TEST(TurboStages, PartFuelCostsEachLaterStageMore) {
+    const Params p = three_stages();
+    const double half_fuel_rad_s = (p.rated_omega_rad_s + p.high_idle_omega_rad_s) / 2.0;
+    State state = initial_state(p);
+    hold(state, p, half_fuel_rad_s, 1.0, 20.0);
+    EXPECT_NEAR(predict(state, p, 1.0, kDt_s).output.fuel, 0.5, 1e-9);
+    EXPECT_NEAR(state.stage_boost[0], 0.5, 1e-6);
+    EXPECT_NEAR(state.stage_boost[1], 0.25, 1e-6);
+    EXPECT_NEAR(state.stage_boost[2], 0.125, 1e-6);
+}
+
 // More stages: more pressure in the end, but a longer wait for it, from the
 // start and again after the throttle was shut for a moment.
 TEST(TurboStages, MakeMoreBoostLater) {
@@ -238,6 +252,11 @@ TEST(TurboStages, TheirBoostIsHashedWhereThereIsAny) {
     a.stage_boost = {0.6, 0.3, 0.1};
     State b = a;
     b.stage_boost[2] = 0.2;
+    EXPECT_NE(hash_of(a), hash_of(b));
+
+    // Also while only a later stage still turns, the first at rest already.
+    a.stage_boost = {0.0, 0.0, 0.1};
+    b.stage_boost = {0.0, 0.0, 0.2};
     EXPECT_NE(hash_of(a), hash_of(b));
 
     State one = initial_state(one_stage());

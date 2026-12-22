@@ -70,6 +70,8 @@ off again, for the garage to sell them one at a time (step 4).
   where there is any, so no hash changes.
 - Tests: stages come in in order; more stages, more and later boost;
   lifting off costs a staged engine more time than a single turbo.
+- No shipped engine has stages until step 4: until then P-46 is checked on
+  test engines only.
 - Benchmark: the engine step, within the budget on CI's ARM runner.
 
 ### 2. Core: methanol (`tp::engine::ChargeAir`)

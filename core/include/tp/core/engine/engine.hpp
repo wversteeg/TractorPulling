@@ -5,6 +5,7 @@
 #include "tp/core/math/curve.hpp"
 #include "tp/core/units/conversions.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -434,7 +435,8 @@ constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     if (state.cooler_core_k != 0.0) {
         hash.add(state.cooler_core_k);
     }
-    if (state.stage_boost.front() != 0.0) {
+    // Any of them: after a lift the first may be at rest before the others.
+    if (std::ranges::any_of(state.stage_boost, [](double boost) { return boost != 0.0; })) {
         for (const double boost : state.stage_boost) {
             hash.add(boost);
         }
