@@ -74,11 +74,18 @@ skinparam classAttributeIconSize 0
       +turbo_torque_gain_per_bar
       +turbo_spool_omega_per_bar_rad_s
       +turbo_lag_s_per_bar
+      +later_stages : TurboStage[kMaxTurboStages - 1]
+      +later_stage_count : 0 one turbo
       +settings : SettingRanges
       +map : the custom map as set, 0 to 1
       +cylinders : int, for the sound
       +charge_air : optional<ChargeAir>
       +durability : optional<Durability>
+    }
+    class TurboStage <<struct>> {
+      +pressure_ratio
+      +boost_onset / full_boost_omega_rad_s
+      +time_constant_s
     }
     class ChargeAir <<struct>> {
       +ambient_k, atmosphere_pa
@@ -137,6 +144,7 @@ skinparam classAttributeIconSize 0
       +omega_rad_s : double
       +boost : double
       +running : bool
+      +stage_boost : double[kMaxTurboStages], 0 with one turbo
       +cooler_core_k : double, 0 without a charge air model\n  (hashed only when not 0)
     }
     class Input <<struct>> {
@@ -153,6 +161,7 @@ skinparam classAttributeIconSize 0
     class Prediction <<struct>> {
       +output : Output
       +boost_next : double
+      +stage_boost_next : double[kMaxTurboStages]
       +cooler_core_next_k : double
       +omega_rad_s, drive_torque_nm,
        dt_over_inertia, viscous_divisor
@@ -163,6 +172,7 @@ skinparam classAttributeIconSize 0
       +with_torque_scale(const Params&, scale) : optional<Params>
       +with_rated_speed(const Params&, rated_omega_rad_s) : optional<Params>
       +with_boost_pressure(const Params&, pressure_pa) : optional<Params>
+      +with_turbo_stages(const Params&, stages) : optional<Params>
       +with_map(const Params&, map) : optional<Params>
       +capped_full_boost_pa(const Params&) : double
       +charge_air_at(const ChargeAir&, pressure_ratio, core_k) : ChargeAirAt
@@ -181,6 +191,7 @@ skinparam classAttributeIconSize 0
     EngineFns ..> Prediction
     Params *-- Curve
     Params *-- ChargeAir
+    Params *-- TurboStage
     Params *-- Durability
     WearFns ..> Stress
     Params *-- SettingRanges
