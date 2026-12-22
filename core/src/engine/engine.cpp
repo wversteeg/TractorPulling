@@ -287,7 +287,7 @@ bool charge_air_valid(const ChargeAir& c, const Params& params) noexcept {
 
 // The settings' ranges and the wastegate's cap: none negative or not
 // finite, a tilt that leaves every torque positive, and water to set only
-// with the charge air it cools.
+// with the charge air it cools, not on methanol.
 bool settings_valid(const Params& params) noexcept {
     const SettingRanges& r = params.settings;
     const bool finite = std::isfinite(params.boost_cap_pa) && std::isfinite(r.fuel_curve_tilt) &&
@@ -306,8 +306,8 @@ bool settings_valid(const Params& params) noexcept {
         (r.wastegate_range > 0.0 && r.wastegate_range < 1.0 && params.full_boost_pressure_pa > 0.0);
     return finite && params.boost_cap_pa >= 0.0 && r.fuel_curve_tilt >= 0.0 &&
            r.fuel_curve_tilt < 1.0 && wastegate && r.water_max_kg_s >= 0.0 &&
-           (r.water_max_kg_s == 0.0 ||
-            (params.charge_air && r.water_max_kg_s >= params.charge_air->water_kg_s)) &&
+           (r.water_max_kg_s == 0.0 || (params.charge_air && !params.charge_air->methanol &&
+                                        r.water_max_kg_s >= params.charge_air->water_kg_s)) &&
            map && mixture;
 }
 

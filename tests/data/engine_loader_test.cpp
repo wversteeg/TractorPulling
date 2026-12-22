@@ -157,6 +157,9 @@ leanest_fuel_per_air = 0.18)";
     EXPECT_NE(spoilt("displacement_l", "water_kg_s = 0.02\ndisplacement_l")
                   .find("test.toml: engine.charge_air"),
               std::string::npos);
+    EXPECT_NE(spoilt("leanest_fuel_per_air = 0.18", "water_max_kg_s = 0.02")
+                  .find("test.toml: engine.settings"),
+              std::string::npos);
     EXPECT_NE(spoilt("leanest_fuel_per_air = 0.18", "leanest_fuel_per_air = 0.4")
                   .find("test.toml: engine.settings"),
               std::string::npos);

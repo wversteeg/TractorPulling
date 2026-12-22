@@ -68,6 +68,9 @@ TEST(Methanol, IsValidated) {
     EXPECT_EQ(validate(lean), std::nullopt);
     lean.settings.leanest_fuel_per_air = 0.31;
     EXPECT_EQ(validate(lean), ParamError::kSettingsInvalid) << "richer than its own";
+    Params pump = methanol_engine();
+    pump.settings.water_max_kg_s = 0.02;
+    EXPECT_EQ(validate(pump), ParamError::kSettingsInvalid) << "no water to set";
     Params diesel = reference_params();
     diesel.settings.leanest_fuel_per_air = 0.18;
     EXPECT_EQ(validate(diesel), ParamError::kSettingsInvalid);
