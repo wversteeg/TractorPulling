@@ -40,8 +40,9 @@
 # value when left out:
 # - bonnet_model: a bonnet made in Blender (tools/models/bonnets.py) in
 #   place of the hood built in code: "modern", "curved" or "classic"
-#   (Pro Stock), "round", "angular" or "nineties" (Super Stock; assets/models/bonnet_<name>.glb), fitted to the hood's size (its
-#   `hood` shape then unused);
+#   (Pro Stock), "round", "angular" or "nineties" (Super Stock;
+#   assets/models/bonnet_<name>.glb), fitted to the hood's size (its `hood`
+#   shape then unused);
 # - hood_reach: how far the hood reaches past the front axle [m] (0.3);
 # - hood_width: the hood this much wider (1.0);
 # - seat: "low", the driver set down between the rear wheels, the cage

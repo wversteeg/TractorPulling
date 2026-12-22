@@ -450,6 +450,8 @@ var _smoke := CPUParticles3D.new()
 # The flame at the stack's top, shown while the engine pulls hard enough
 # (_show_flame()); and whether this engine can make one.
 var _flame := Node3D.new()
+var _flame_outer := StandardMaterial3D.new()
+var _flame_inner := StandardMaterial3D.new()
 var _flaming_engine := false
 var _flicker := RandomNumberGenerator.new()
 # What the driver sits in (the floor, the seat, the cage, the controls,
@@ -2108,16 +2110,18 @@ static func flame_strength(fuel: float, boost: float, flaming_engine: bool) -> f
 
 
 # The flame at the stack's top (`at`, the body's space), narrower than the
-# stack (`radius_m`; FLAME_OUTER_WIDTH, FLAME_INNER_WIDTH of it): a red outer tongue round a yellow core, both lit by
-# themselves, pointing up; hidden until the engine pulls hard.
+# stack (`radius_m`; FLAME_OUTER_WIDTH, FLAME_INNER_WIDTH of it): an outer
+# tongue round a core, in the fuel's colours (_colour_flame()), both lit
+# by themselves, pointing up; hidden until the engine pulls hard.
 # One tongue at each of the `outlets`, from `at`.
 func _add_flame(at: Vector3, radius_m: float,
 		outlets := PackedVector3Array([Vector3.ZERO])) -> void:
 	_flame.name = "Flame"
 	_flame.position = at
 	_flame.visible = false
-	for width: float in [FLAME_OUTER_WIDTH, FLAME_INNER_WIDTH]:
-		var glow := StandardMaterial3D.new()
+	for layer: Array in [[_flame_outer, FLAME_OUTER_WIDTH], [_flame_inner, FLAME_INNER_WIDTH]]:
+		var glow: StandardMaterial3D = layer[0]
+		var width: float = layer[1]
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		glow.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -2127,7 +2131,6 @@ func _add_flame(at: Vector3, radius_m: float,
 			var tongue := Art.instance(Art.cylinder_mesh(0.0, radius_m * width, 1.0, 12), glow)
 			tongue.position = outlet + Vector3(0.0, 0.5, 0.0)
 			tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			tongue.set_meta("inner", width == FLAME_INNER_WIDTH)
 			_flame.add_child(tongue)
 	_body.add_child(_flame)
 
@@ -2135,12 +2138,8 @@ func _add_flame(at: Vector3, radius_m: float,
 # The flame in its fuel's colours: diesel's red round yellow, methanol's
 # pale blue.
 func _colour_flame() -> void:
-	for tongue: Node in _flame.get_children():
-		var glow := (tongue as MeshInstance3D).material_override as StandardMaterial3D
-		if tongue.get_meta("inner"):
-			glow.albedo_color = METHANOL_FLAME_INNER if _methanol else FLAME_INNER
-		else:
-			glow.albedo_color = METHANOL_FLAME_OUTER if _methanol else FLAME_OUTER
+	_flame_outer.albedo_color = METHANOL_FLAME_OUTER if _methanol else FLAME_OUTER
+	_flame_inner.albedo_color = METHANOL_FLAME_INNER if _methanol else FLAME_INNER
 
 
 # The flame shown while the engine pulls hard (flame_strength()), its

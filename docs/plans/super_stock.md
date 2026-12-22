@@ -14,7 +14,7 @@ spin the tires more. Two things make it a class of its own:
 - **Boost in stages.** Up to three pressure stages, one feeding the next:
   little at the launch, then a surge as each stage comes in. The driver has
   to keep the engine up through the launch and be ready for the surge.
-- **Methanol.** No smoke, another sound, and an engine cooled by its own
+- **Methanol.** No black smoke, only a pale haze, another sound, and an engine cooled by its own
   fuel: the mixture takes the place of the water pump on the pit board.
 
 ## The class (rules, ETPC 2026 ch. 3 and 12)
