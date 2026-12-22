@@ -267,6 +267,11 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/frame.py
 .venv-models/bin/python tools/models/roll_cage.py
 .venv-models/bin/python tools/models/rims.py
+# The Super Stock's sound (tools/sounds): loops made from a model of the
+# engine, with numpy and scipy (pinned; never needed by the game or its
+# build), written to app/godot/assets/sounds
+python3 -m venv .venv-sounds && .venv-sounds/bin/pip install -r tools/sounds/requirements.txt
+.venv-sounds/bin/python tools/sounds/super_stock.py
 # The game exported (after the godot, godot-android-*, godot-windows and
 # godot-web builds; needs Godot's export templates, ANDROID_HOME and
 # JAVA_HOME): a debug APK, the Windows game and the web game in

@@ -268,7 +268,7 @@ std::int64_t TractorPullRun::get_dropped_ns() const {
 
 godot::Dictionary TractorPullRun::get_snapshot() const {
     godot::Dictionary out;
-    if (!session_) {
+    if (!session_ || !setup_) {
         return out;
     }
     const session::Snapshot s =
@@ -290,6 +290,15 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["engine_omega_rad_s"] = s.engine_omega_rad_s;
     out["engine_running"] = s.engine_running;
     out["boost"] = s.boost;
+    // One for each stage fitted; a single turbo's is the boost itself.
+    const std::size_t later_stages = setup_->tractor.engine.later_stage_count;
+    if (later_stages > 0) {
+        godot::PackedFloat64Array stages;
+        for (std::size_t i = 0; i <= later_stages; ++i) {
+            stages.push_back(s.stage_boost.at(i));
+        }
+        out["stage_boost"] = stages;
+    }
     out["fuel"] = s.fuel;
     out["gear"] = s.gear;
     out["lowest_gear"] = s.lowest_gear;
@@ -386,6 +395,7 @@ godot::Dictionary TractorPullRun::tractor_dimensions(const vehicle::Params& as_g
     out["engine_cylinders"] = engine.cylinders;
     // The engine's peak power, for how much smoke it makes [W].
     out["max_net_power_w"] = engine::max_net_power_w(engine);
+    out["turbo_stages"] = static_cast<std::int64_t>(engine.later_stage_count) + 1;
     // On methanol it burns without soot: a haze and a pale flame.
     out["methanol"] = engine.charge_air && engine.charge_air->methanol;
     const clutch::EngagementRange clutch = clutch::engagement_range(tractor.clutch);

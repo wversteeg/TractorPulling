@@ -36,6 +36,9 @@
 # and pulling at its rated speed with the throttle open. Two players loop
 # them, their pitch following the engine's speed and the throttle blending
 # from the one to the other.
+#
+# A methanol engine (a Super Stock's) sounds otherwise: from loops made
+# ahead, everywhere (EngineLoops).
 class_name EngineSound
 extends AudioStreamPlayer
 
@@ -217,6 +220,10 @@ var idle_loop := AudioStreamPlayer.new()
 var load_loop := AudioStreamPlayer.new()
 var _idle_loop_omega_rad_s := 1.0
 var _load_loop_omega_rad_s := 1.0
+# A methanol engine's sound, once there has been one (EngineLoops), and
+# whether this run's engine is one.
+var recorded: EngineLoops = null
+var methanol := false
 # The loops made so far, by engine (cylinders, idle and rated speed): made
 # once, as making them takes a moment on the web, not at every run.
 static var _loop_cache := {}
@@ -264,6 +271,12 @@ func configure(dimensions: Dictionary) -> void:
 	var boost_bar := float(dimensions.get("full_boost_bar", 0.0))
 	turbo_size = EngineSound.turbo_size_of(boost_bar)
 	full_boost_bar = boost_bar if boost_bar > 0.0 else TURBO_REFERENCE_BAR
+	methanol = dimensions.get("methanol", false)
+	if methanol:
+		if recorded == null:
+			recorded = EngineLoops.new()
+			add_child(recorded)
+		return
 	if loops:
 		_idle_loop_omega_rad_s = idle_omega_rad_s
 		_load_loop_omega_rad_s = rated_omega_rad_s
@@ -325,9 +338,19 @@ func show_snapshot(s: Dictionary) -> void:
 	_target_omega_rad_s = float(s.get("engine_omega_rad_s", 0.0))
 	_target_throttle = float(s.get("throttle", 0.0))
 	_target_boost = float(s.get("boost", 0.0))
+	if recorded != null:
+		recorded.show_snapshot(s if methanol and _target_running else {})
 
 
 func _process(delta: float) -> void:
+	if recorded != null:
+		recorded.advance(delta)
+	if methanol:
+		# The sound made as it runs is another engine's: silent.
+		stream_paused = true
+		idle_loop.stop()
+		load_loop.stop()
+		return
 	if loops:
 		_play_loops(delta)
 		return
