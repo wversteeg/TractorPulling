@@ -1,0 +1,118 @@
+# The Super Stock class's engine (ETPC 2026 ch. 3 and 12; docs/career.md,
+# "9. Super Stock"): a six of at most 10650 cm³ on its maker's own head,
+# on methanol, its turbos in up to three pressure stages, one feeding the
+# next. The rules set no power, no boost and no engine speed. The curve
+# below is the fully built engine on three stages and 10 bar, its own rich
+# mixture and its soft map, a game estimate: about 4100 hp (3050 kW); the
+# bigger turbos' 12 bar make about 4500 of it, the mixture set right and
+# the custom map the owner's 5000. The garage (garages/super_stock.toml)
+# starts it at about a third of that, on one stage.
+#
+# Methanol cools the air it is sprayed into far more than water does, so
+# there is no intercooler and no water pump: the crew sets the mixture.
+# As the Pro Stock's, no governor: full fuel to the engine's own top.
+# Speeds are in rpm and converted to rad/s on load.
+
+[engine]
+inertia_kg_m2 = 1.1      # a light pulling crankshaft and flywheel, bigger than the Pro Stock's
+idle_rpm = 1500
+rated_rpm = 6000         # full fuel to here: no governor, the pump's own top
+high_idle_rpm = 6200     # the pump runs out of fuel at the engine's own top
+max_high_idle_rpm = 6200 # the engine's own top: past it the valves float
+stall_rpm = 800
+cylinders = 6            # a six: for the engine's sound only
+
+[engine.friction]
+constant_nm = 35.0
+viscous_nm_per_1000_rpm = 11.0
+
+# The first stage: with the later ones the boost is the product of the
+# stages' pressure ratios, 10 bar of all three together (11 bar absolute),
+# so the first one's is 3.2 : 1. Hardly an engine without it.
+[engine.turbo]
+na_torque_fraction = 0.17
+time_constant_s = 0.7
+boost_onset_rpm = 2000
+full_boost_rpm = 3400
+full_boost_bar = 10.0         # above the atmosphere
+
+# A bigger first stage (the garage's boost_bar), and what a stage left out
+# (its turbo_stages) costs: per bar more boost, this share more torque at
+# full boost, the boost coming this much later and slower.
+[engine.turbo.bigger]
+torque_gain_per_bar = 0.05
+spool_rpm_per_bar = 60
+lag_s_per_bar = 0.03
+
+# The second and third stage: each breathes the air the one before it
+# compressed, so it gets going only on that one's boost.
+[[engine.turbo.stages]]
+pressure_ratio = 2.0
+boost_onset_rpm = 2600
+full_boost_rpm = 4200
+time_constant_s = 0.7
+
+[[engine.turbo.stages]]
+pressure_ratio = 1.7
+boost_onset_rpm = 3200
+full_boost_rpm = 4800
+time_constant_s = 0.7
+
+# The charge air (engine::ChargeAir): the compressors heat it, the methanol
+# evaporating in it cools it; no intercooler, so no core to warm.
+[engine.charge_air]
+ambient_c = 20.0
+atmosphere_pa = 101325.0
+compressor_efficiency = 0.74
+cooler_effectiveness = 0.0
+core_soak_share = 0.0
+core_time_constant_s = 15.0
+water_kg_s = 0.0
+displacement_l = 10.6
+volumetric_efficiency = 0.9
+water_cooling_max_k = 0.0
+drowned_torque_per_water = 0.0
+
+# As it comes the pump runs rich: cool and safe, but a fifth of the burn's
+# power lost. Leaner burns better until the hotter, thinner air costs more
+# than the burn gains, about halfway to the best burn on 12 bar; past that
+# it only wears the engine.
+[engine.charge_air.methanol]
+fuel_per_air = 0.30
+best_fuel_per_air = 0.20
+burn_loss = 0.75
+evaporating_share = 0.8       # the rest burns as drops
+
+# Full-load torque at full boost on three stages.
+[engine.torque_curve]
+rpm       = [1200, 1800, 2400, 2700, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100, 5400, 5700, 6000, 6300]
+torque_nm = [1230, 1930, 2790, 3240, 3690, 4140, 4550, 4880, 5170, 5330, 5370, 5330, 5250, 5120, 4920, 4590]
+
+# What the teams turn before a pull (vehicle::Tuning): the rivals', and
+# tp_pull's; the player's come from the garage. The fuel curve up to 15 %
+# to either end, the wastegate up to 40 % below the turbos', the mixture
+# down to the best burn.
+[engine.settings]
+fuel_curve_tilt = 0.15
+wastegate_range = 0.4
+leanest_fuel_per_air = 0.20
+
+# How it wears (engine::Durability), as the Pro Stock's 8.36 l scaled to its
+# boost, revs and heat: most of it the cylinder pressure, boost over 7 bar.
+# Charge air over 235 °C, a mixture leaner than pulls best, burns it up.
+[engine.durability]
+wear_per_full_load_s = 0.00032
+rev_limit_rpm = 5300
+wear_per_rev_share_s = 0.0069
+boost_limit_bar = 7.0
+wear_per_bar_s = 0.0013
+heat_limit_c = 235.0
+wear_per_k_s = 0.0001
+break_per_wear = 13.0
+map_wear_gain = 1.0
+map_break_per_wear = 5.0
+# Only for the risk shown before a pull, never in the simulation: a
+# typical pull wears it this much apart from its boost (revs mostly) ...
+typical_pull_wear = 0.013
+# ... and runs this long at full boost.
+typical_boost_s = 5.5

@@ -1,0 +1,20 @@
+# The Super Stock tractor's driveline with the final drive it comes with
+# (garages/super_stock.toml, the final drive choice), lower than the
+# pulling one: about 65 to 97 km/h at the wheel in the pulling gears at
+# 6000 rpm, enough for the engine as bought, which a tall drive bogs; a
+# built one runs out of gears here (super_stock_pulling.toml). Otherwise
+# as that one.
+
+[driveline]
+final_drive_ratio = 20.5       # bevel gear and the hubs' planetaries together
+efficiency = 0.90              # all meshes, applied in the direction power flows
+input_inertia_kg_m2 = 0.06      # clutch disc, input shaft, countershaft
+output_inertia_kg_m2 = 5.0     # final drive and axle; wheels belong to the tires
+
+[driveline.gearbox]
+ratios = [4.0, 2.4, 1.35, 1.18, 1.03, 0.90]   # 1st and 2nd to manoeuvre, 3rd to 6th to pull
+reverse = 3.85
+
+[driveline.drag]                # churning and bearings, on the input shaft
+constant_nm = 2.3
+viscous_nm_per_1000_rpm = 0.53
