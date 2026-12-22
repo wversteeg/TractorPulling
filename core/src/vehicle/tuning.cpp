@@ -51,6 +51,11 @@ engine::Params tuned_engine(const engine::Params& params, const Tuning& tuning) 
     if (out.charge_air && tuning.water > 0.0) {
         out.charge_air->water_kg_s = water_flow_kg_s(params, tuning.water);
     }
+    const double leanest = params.settings.leanest_fuel_per_air;
+    if (out.charge_air && out.charge_air->methanol && leanest > 0.0 && tuning.mixture > 0.0) {
+        double& fuel_per_air = out.charge_air->methanol->fuel_per_air;
+        fuel_per_air += std::min(tuning.mixture, 1.0) * (leanest - fuel_per_air);
+    }
     // The map last, on the curve as tilted.
     if (std::optional<engine::Params> mapped = engine::with_map(out, tuning.map)) {
         out = *mapped;

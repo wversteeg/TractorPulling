@@ -112,6 +112,56 @@ time_constant_s = 0.9)";
         << "four stages";
 }
 
+// Methanol takes the water's place: with it the charge air needs none of
+// the water's values, and refuses a water pump.
+TEST(EngineLoader, ReadsMethanol) {
+    const std::string section = R"(full_boost_rpm = 1600
+full_boost_bar = 9.0
+
+[engine.charge_air]
+ambient_c = 20.0
+atmosphere_pa = 101325.0
+compressor_efficiency = 0.72
+cooler_effectiveness = 0.0
+core_soak_share = 0.0
+core_time_constant_s = 15.0
+displacement_l = 10.6
+volumetric_efficiency = 0.9
+
+[engine.charge_air.methanol]
+fuel_per_air = 0.30
+best_fuel_per_air = 0.20
+burn_loss = 0.75
+evaporating_share = 0.8
+
+[engine.settings]
+leanest_fuel_per_air = 0.18)";
+    const auto read = parse_engine(with("full_boost_rpm = 1600", section), "test.toml");
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    const auto methanol =
+        read.value().charge_air.value_or(engine::ChargeAir{}).methanol.value_or(engine::Methanol{});
+    EXPECT_DOUBLE_EQ(methanol.fuel_per_air, 0.30);
+    EXPECT_DOUBLE_EQ(methanol.curve_fuel_per_air, 0.30);
+    EXPECT_DOUBLE_EQ(methanol.best_fuel_per_air, 0.20);
+    EXPECT_DOUBLE_EQ(methanol.burn_loss, 0.75);
+    EXPECT_DOUBLE_EQ(methanol.evaporating_share, 0.8);
+    EXPECT_DOUBLE_EQ(read.value().settings.leanest_fuel_per_air, 0.18);
+
+    const auto spoilt = [&](std::string_view from, std::string_view to) {
+        std::string text = section;
+        text.replace(text.find(from), from.size(), to);
+        return error_of(with("full_boost_rpm = 1600", text));
+    };
+    EXPECT_NE(spoilt("burn_loss = 0.75", "").find("engine.charge_air.methanol.burn_loss"),
+              std::string::npos);
+    EXPECT_NE(spoilt("displacement_l", "water_kg_s = 0.02\ndisplacement_l")
+                  .find("test.toml: engine.charge_air"),
+              std::string::npos);
+    EXPECT_NE(spoilt("leanest_fuel_per_air = 0.18", "leanest_fuel_per_air = 0.4")
+                  .find("test.toml: engine.settings"),
+              std::string::npos);
+}
+
 // The charge air is optional; read with its temperatures in °C, it needs
 // the turbo's pressure; the shipped Supersport 4.5 t engines have it.
 TEST(EngineLoader, ReadsTheChargeAir) {

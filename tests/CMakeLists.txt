@@ -17,6 +17,7 @@ add_executable(tp_core_tests
     engine/engine_test.cpp
     engine/engine_settings_test.cpp
     engine/turbo_stages_test.cpp
+    engine/methanol_test.cpp
     event/event_test.cpp
     field/field_test.cpp
     field/wear_test.cpp

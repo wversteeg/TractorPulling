@@ -111,6 +111,7 @@ package "tp::vehicle" {
     +hitch_height_m : double
     +fuel_curve, wastegate, water : double
     +map : double, the custom map
+    +mixture : double, on methanol
     --
     set by the puller before a pull
   }

@@ -824,6 +824,15 @@ Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
   speed and the stage before; the exhaust one turbine takes from another is
   not modelled.
 
+## Methanol (P-47)
+
+- **All of it at the end:** the fuel cools the air after the last compressor;
+  sprayed in between the stages too, as real teams may, it would also spare
+  the later compressors work.
+- **No knock:** a lean mixture only runs hot and wears the engine; it does not
+  detonate.
+- **Water with it:** the rules allow water injection on methanol; not offered.
+
 ## Engine settings (K-17 to K-19)
 
 Left out when the engine's settings were built (the Supersport 4.5 t

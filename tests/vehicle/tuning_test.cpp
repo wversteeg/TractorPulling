@@ -198,5 +198,36 @@ TEST(Tuning, TheCustomMapRaisesTheTorque) {
     EXPECT_EQ(tuned(params, set).engine.full_load_torque_nm.max_y(), own_nm);
 }
 
+// On methanol the puller sets the mixture from the engine's own, rich, to
+// the leanest it goes, held to that range.
+TEST(Tuning, TheMixtureRunsFromItsOwnToTheLeanest) {
+    Params params = with_engine_settings();
+    params.engine.settings.water_max_kg_s = 0.0;
+    engine::ChargeAir air = params.engine.charge_air.value_or(engine::ChargeAir{});
+    air.water_kg_s = 0.0;
+    air.methanol = engine::Methanol{.fuel_per_air = 0.30,
+                                    .curve_fuel_per_air = 0.30,
+                                    .best_fuel_per_air = 0.20,
+                                    .burn_loss = 0.75,
+                                    .evaporating_share = 0.8};
+    params.engine.charge_air = air;
+    const auto set_to = [&params](double share) {
+        Tuning set = as_built(params);
+        set.mixture = share;
+        return tuned(params, set)
+            .engine.charge_air.value_or(engine::ChargeAir{})
+            .methanol.value_or(engine::Methanol{});
+    };
+    ASSERT_EQ(validate(params), std::nullopt);
+    EXPECT_EQ(set_to(1.0).fuel_per_air, 0.30) << "not adjustable";
+    params.engine.settings.leanest_fuel_per_air = 0.20;
+    ASSERT_EQ(validate(params), std::nullopt);
+    EXPECT_EQ(set_to(0.0).fuel_per_air, 0.30);
+    EXPECT_NEAR(set_to(0.5).fuel_per_air, 0.25, 1e-12);
+    EXPECT_EQ(set_to(0.5).curve_fuel_per_air, 0.30) << "the curve stays its own mixture's";
+    EXPECT_NEAR(set_to(2.0).fuel_per_air, 0.20, 1e-12);
+    EXPECT_EQ(set_to(std::nan("")).fuel_per_air, 0.30);
+}
+
 }  // namespace
 }  // namespace tp::vehicle

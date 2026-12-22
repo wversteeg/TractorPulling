@@ -80,10 +80,13 @@ off again, for the garage to sell them one at a time (step 4).
   water has now, but its flow follows the air, not a fixed pump. At 1.1
   MJ/kg and several times the fuel per kilo of air it cools far more than
   the water does, so the engine needs no intercooler.
-- A new setting, the **mixture**: rich is cool and safe but drowns the burn,
-  lean gives more power until the charge air gets hot and the wear climbs.
-- `fuel = "methanol"` in the engine file, diesel by default, also tells the
-  game which smoke and sound to use. Diesel engines do not change.
+- A new setting, the **mixture**: rich is cool and safe but drowns the burn;
+  leaner gives more power until the hotter, thinner air and the wear cost
+  more than the burn gains.
+- `[engine.charge_air.methanol]` in the engine file makes it a methanol engine,
+  which also tells the game which smoke and sound to use. Diesels do not change.
+- The core takes the setting (`vehicle::Tuning::mixture`); the garage, pit
+  board, save, log and `tp_pull` get it in step 4, with the first engine on it.
 
 ### 3. Data: the tire (`data/tires/super_stock_rear.toml`)
 

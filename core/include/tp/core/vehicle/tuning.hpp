@@ -24,7 +24,9 @@ namespace tp::vehicle {
 /// and the water pump, from the engine's own flow (0) to the pump's most
 /// (1; engine::SettingRanges::water_max_kg_s), water_flow_kg_s(); and the
 /// custom map, from soft (0, as it comes) to the sharpest (1;
-/// engine::with_map). Shares, so a setting goes with the turbo and the
+/// engine::with_map); and on methanol the mixture, from the engine's own
+/// (0, rich) to its leanest (1; engine::SettingRanges::
+/// leanest_fuel_per_air). Shares, so a setting goes with the turbo and the
 /// pump: a bigger one bought later keeps it.
 struct Tuning {
     double ballast_position = 0.0;
@@ -34,6 +36,7 @@ struct Tuning {
     double wastegate = 0.0;
     double water = 0.0;
     double map = 0.0;
+    double mixture = 0.0;
 };
 
 /// The engine settings' steps, as a puller turns them (and a rival team
