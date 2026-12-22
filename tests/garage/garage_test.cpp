@@ -246,6 +246,12 @@ TEST(Garage, RefusesNonsense) {
     // An intercooler's tank before the free weight it takes its mass from.
     EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].part = Part::kCoolant; }),
               ParamError::kTankBeforeWeights);
+    // The turbo stages before the turbo whose pressure they share.
+    EXPECT_EQ(error_with([](Catalogue& c) {
+                  c.upgrades[0].part = Part::kTurboStages;
+                  c.upgrades[1].part = Part::kBoostPressure;
+              }),
+              ParamError::kStagesBeforeTurbo);
     // More free weight than the tractor has weights.
     EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[2].levels[3].value = 450.0; }),
               ParamError::kValueInvalid);
@@ -363,6 +369,54 @@ TEST(Garage, TheEngineSettingsPartsSetTheirRanges) {
     career.levels[8] = 0;
     tractor.engine.full_boost_pressure_pa = 0.0;
     EXPECT_FALSE(equipped(tractor, catalogue, career).has_value()) << "no turbo";
+}
+
+// The turbo stages part fits the first so many of the engine's, each more
+// boost and power than the last; a number the engine does not have, or half
+// a stage, is refused. The metering sets the leanest mixture, on methanol only.
+TEST(Garage, TheTurboStagesAndTheMixtureAreFitted) {
+    Catalogue catalogue = reference_catalogue();
+    catalogue.upgrades[6] = {.part = Part::kTurboStages,
+                             .levels = {{{.value = 1.0, .cost_eur = 0},
+                                         {.value = 2.0, .cost_eur = 9000},
+                                         {.value = 3.0, .cost_eur = 9000}}},
+                             .level_count = 3};
+    catalogue.upgrades[7] = {
+        .part = Part::kMixture,
+        .levels = {{{.value = 0.0, .cost_eur = 0}, {.value = 0.2, .cost_eur = 6000}}},
+        .level_count = 2};
+    catalogue.count = 8;
+    vehicle::Params tractor = kTractor;
+    engine::Params& e = tractor.engine;
+    e.full_boost_pressure_pa = units::bar_to_pa(6.0);
+    e.turbo_torque_gain_per_bar = 0.08;
+    const engine::TurboStage stage{.pressure_ratio = 1.6,
+                                   .boost_onset_omega_rad_s = units::rpm_to_rad_s(1100.0),
+                                   .full_boost_omega_rad_s = units::rpm_to_rad_s(1800.0),
+                                   .time_constant_s = 0.8};
+    e.later_stages = {stage, stage};
+    e.later_stage_count = 2;
+    Career career = new_career(catalogue);
+    double last_pa = 0.0;
+    double last_w = 0.0;
+    for (int level = 0; level < 3; ++level) {
+        career.levels[6] = level;
+        const std::optional<vehicle::Params> fitted = equipped(tractor, catalogue, career);
+        ASSERT_TRUE(fitted.has_value()) << level;
+        const engine::Params on = fitted.value_or(tractor).engine;
+        EXPECT_EQ(on.later_stage_count, static_cast<std::size_t>(level));
+        EXPECT_GT(on.full_boost_pressure_pa, last_pa);
+        EXPECT_GT(engine::max_net_power_w(on), last_w);
+        last_pa = on.full_boost_pressure_pa;
+        last_w = engine::max_net_power_w(on);
+    }
+    for (const double wrong : {0.0, 1.5, 4.0}) {
+        Catalogue bad = catalogue;
+        bad.upgrades[6].levels[2].value = wrong;
+        EXPECT_FALSE(equipped(tractor, bad, career).has_value()) << wrong;
+    }
+    career.levels[7] = 1;
+    EXPECT_FALSE(equipped(tractor, catalogue, career).has_value()) << "a diesel";
 }
 
 // Custom map tuning sets how much torque the sharpest map adds; as it

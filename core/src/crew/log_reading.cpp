@@ -67,21 +67,69 @@ void add(Reading& reading, Sight sight, const Stretch& stretch, Advice advice) n
         Mark{.sight = sight, .from_m = stretch.from_m, .to_m = stretch.to_m, .advice = advice};
 }
 
+// The burn drowned by water that does not evaporate.
+void read_water(Reading& reading, std::span<const session::LogSample> samples,
+                const LogContext& context, const ReadingParams& params) noexcept {
+    const Seen drowned = seen(samples, params.launch_m, [&](const session::LogSample& s) {
+        return static_cast<double>(s.drowned_share) < params.drowned_share;
+    });
+    if (drowned.stretch && drowned.total_m >= params.drowned_min_m) {
+        add(reading, Sight::kDrowned, *drowned.stretch,
+            context.water_adjustable && context.water > kAtTheEnd ? Advice::kLessWater
+                                                                  : Advice::kNone);
+    }
+}
+
+// On methanol: a burn off its best while richer than it, or charge air
+// hotter than the engine stands (or a burn off its best while leaner).
+void read_mixture(Reading& reading, std::span<const session::LogSample> samples,
+                  const LogContext& context, const ReadingParams& params) noexcept {
+    const Seen rich = seen(samples, params.launch_m, [&](const session::LogSample& s) {
+        return static_cast<double>(s.drowned_share) < params.rich_share;
+    });
+    if (context.richer_than_best && rich.stretch && rich.total_m >= params.rich_min_m) {
+        add(reading, Sight::kTooRich, *rich.stretch,
+            context.mixture_adjustable && context.mixture < 1.0 - kAtTheEnd ? Advice::kLeaner
+                                                                            : Advice::kNone);
+    }
+    const Seen hot = seen(samples, params.launch_m, [&](const session::LogSample& s) {
+        const bool too_hot = context.heat_limit_k > 0.0 &&
+                             static_cast<double>(s.charge_air_k) > context.heat_limit_k;
+        const bool past_its_best =
+            !context.richer_than_best && static_cast<double>(s.drowned_share) < params.rich_share;
+        return too_hot || past_its_best;
+    });
+    if (hot.stretch && hot.total_m >= params.lean_min_m) {
+        add(reading, Sight::kTooLean, *hot.stretch,
+            context.mixture_adjustable && context.mixture > kAtTheEnd ? Advice::kRicher
+                                                                      : Advice::kNone);
+    }
+}
+
 }  // namespace
 
 std::optional<ReadingError> validate(const ReadingParams& p) noexcept {
-    const std::array values = {
-        p.launch_m,      p.bog_speed_share,      p.bog_min_m,           p.drowned_share,
-        p.drowned_min_m, p.governor_speed_share, p.governor_pull_share, p.governor_min_m};
+    const std::array values = {p.launch_m,
+                               p.bog_speed_share,
+                               p.bog_min_m,
+                               p.drowned_share,
+                               p.drowned_min_m,
+                               p.rich_share,
+                               p.rich_min_m,
+                               p.lean_min_m,
+                               p.governor_speed_share,
+                               p.governor_pull_share,
+                               p.governor_min_m};
     if (!std::ranges::all_of(values, [](double v) { return std::isfinite(v); })) {
         return ReadingError::kNotFinite;
     }
     if (!share_valid(p.bog_speed_share) || !share_valid(p.drowned_share) ||
-        !share_valid(p.governor_speed_share) || !share_valid(p.governor_pull_share)) {
+        !share_valid(p.rich_share) || !share_valid(p.governor_speed_share) ||
+        !share_valid(p.governor_pull_share)) {
         return ReadingError::kShareInvalid;
     }
-    if (p.launch_m < 0.0 || p.bog_min_m <= 0.0 || p.drowned_min_m <= 0.0 ||
-        p.governor_min_m <= 0.0) {
+    if (p.launch_m < 0.0 || p.bog_min_m <= 0.0 || p.drowned_min_m <= 0.0 || p.rich_min_m <= 0.0 ||
+        p.lean_min_m <= 0.0 || p.governor_min_m <= 0.0) {
         return ReadingError::kDistanceInvalid;
     }
     if (p.bog_speed_share >= p.governor_speed_share) {
@@ -91,13 +139,21 @@ std::optional<ReadingError> validate(const ReadingParams& p) noexcept {
 }
 
 LogContext log_context(const engine::Params& engine, const vehicle::Tuning& tuning) noexcept {
+    const engine::ChargeAir air = engine.charge_air.value_or(engine::ChargeAir{});
+    const bool adjustable = air.methanol && engine.settings.leanest_fuel_per_air > 0.0;
     return {
         .rated_omega_rad_s = engine.rated_omega_rad_s,
         .torque_peak_omega_rad_s = engine::torque_peak_omega_rad_s(engine),
         .fuel_curve_adjustable = engine.settings.fuel_curve_tilt > 0.0,
         .fuel_curve = tuning.fuel_curve,
         .water_adjustable = engine.charge_air.has_value() && engine.settings.water_max_kg_s > 0.0,
-        .water = tuning.water};
+        .water = tuning.water,
+        .methanol = air.methanol.has_value(),
+        .mixture_adjustable = adjustable,
+        .mixture = tuning.mixture,
+        .richer_than_best =
+            air.methanol && air.methanol->fuel_per_air > air.methanol->best_fuel_per_air,
+        .heat_limit_k = engine.durability ? engine.durability->heat_limit_k : 0.0};
 }
 
 Reading read_log(std::span<const session::LogSample> samples, const LogContext& context,
@@ -116,13 +172,10 @@ Reading read_log(std::span<const session::LogSample> samples, const LogContext& 
     if (bog.stretch && bog.total_m >= params.bog_min_m) {
         add(out, Sight::kBog, *bog.stretch, bog_advice(context));
     }
-    const Seen drowned = seen(samples, params.launch_m, [&](const session::LogSample& s) {
-        return static_cast<double>(s.drowned_share) < params.drowned_share;
-    });
-    if (drowned.stretch && drowned.total_m >= params.drowned_min_m) {
-        add(out, Sight::kDrowned, *drowned.stretch,
-            context.water_adjustable && context.water > kAtTheEnd ? Advice::kLessWater
-                                                                  : Advice::kNone);
+    if (context.methanol) {
+        read_mixture(out, samples, context, params);
+    } else {
+        read_water(out, samples, context, params);
     }
     // At the governor for most of the pull beyond the launch.
     const double governor_rad_s = params.governor_speed_share * context.rated_omega_rad_s;

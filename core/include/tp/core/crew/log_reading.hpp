@@ -28,6 +28,13 @@ enum class Sight : std::uint8_t {
     /// The engine at its governor nearly all the pull: it has revs to
     /// spare.
     kAtTheGovernor,
+    /// On methanol, more fuel than burns well (session::LogSample::
+    /// drowned_share): the mixture too rich.
+    kTooRich,
+    /// On methanol, the charge air hotter than the engine stands
+    /// (engine::Durability::heat_limit_k), or a burn past its best: the
+    /// mixture too lean.
+    kTooLean,
 };
 
 /// What the crew chief says to try, only a setting the engine has and is
@@ -40,6 +47,9 @@ enum class Advice : std::uint8_t {
     kFuelCurveTopEnd,
     /// Less water (vehicle::Tuning::water).
     kLessWater,
+    /// A leaner mixture (vehicle::Tuning::mixture), or a richer one.
+    kLeaner,
+    kRicher,
     /// A lower gear: the fuel curve is at its low end, or fixed.
     kLowerGear,
 };
@@ -60,6 +70,14 @@ struct ReadingParams {
     /// `drowned_min_m`.
     double drowned_share = 0.0;
     double drowned_min_m = 0.0;
+    /// On methanol the burn below this share: too rich a mixture; for at
+    /// least `rich_min_m`. Lower than the water's: the mixture that pulls
+    /// best is a little rich, as the fuel cools the air.
+    double rich_share = 0.0;
+    double rich_min_m = 0.0;
+    /// On methanol the charge air over the engine's limit, or the burn
+    /// below rich_share past its best, for at least this far: too lean.
+    double lean_min_m = 0.0;
     /// Revs at or above this share of the rated speed: at the governor; for
     /// at least `governor_pull_share` of the distance pulled beyond the
     /// launch, at least `governor_min_m` of it.
@@ -94,10 +112,19 @@ struct LogContext {
     bool water_adjustable = false;
     /// 0 (the engine's own flow) to 1 (the pump's most).
     double water = 0.0;
+    /// On methanol the burn and the heat are the mixture's, not the water's.
+    bool methanol = false;
+    bool mixture_adjustable = false;
+    /// 0 (the engine's own, rich) to 1 (its leanest).
+    double mixture = 0.0;
+    /// Whether the mixture as set is richer than the one that burns best.
+    bool richer_than_best = false;
+    /// Charge air hotter than this wears the engine; 0 if not known [K].
+    double heat_limit_k = 0.0;
 };
 
-/// The context of a pull on `engine` (as fitted or as tuned, which the
-/// torque peak comes from), set as `tuning` says.
+/// The context of a pull on `engine` (as tuned: the torque peak and the
+/// mixture are read from it), set as `tuning` says.
 [[nodiscard]] LogContext log_context(const engine::Params& engine,
                                      const vehicle::Tuning& tuning) noexcept;
 
@@ -111,7 +138,7 @@ struct Mark {
 };
 
 /// At most one mark of each sight.
-inline constexpr std::size_t kMaxMarks = 3;
+inline constexpr std::size_t kMaxMarks = 5;
 
 struct Reading {
     std::array<Mark, kMaxMarks> marks{};

@@ -20,6 +20,15 @@ bog_min_m = 12.0
 drowned_share = 0.97
 drowned_min_m = 10.0
 
+# On methanol the mixture in the water's place. The burn under 90 % of the
+# fuel's power for 10 m: too rich (the best mixture is a little rich, as the
+# fuel cools the air). The charge air over the engine's own limit
+# ([engine.durability] heat_limit_c) for 10 m, or the burn as far past its
+# best: too lean.
+rich_share = 0.90
+rich_min_m = 10.0
+lean_min_m = 10.0
+
 # The revs at 97 % of the rated speed or more for 80 % of the pull beyond
 # the launch, at least 20 m of it: the engine sits at the governor.
 governor_speed_share = 0.97

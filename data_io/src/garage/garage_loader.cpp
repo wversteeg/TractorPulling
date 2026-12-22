@@ -34,7 +34,7 @@ struct PartName {
     bool value_optional = false;
 };
 
-constexpr std::array<PartName, 12> kParts = {{
+constexpr std::array<PartName, 14> kParts = {{
     {.key = "engine_torque", .part = garage::Part::kEngineTorque, .to_si = 1.0},
     // The tire's grade, numbered from 1 (its worst) in the file.
     {.key = "rear_tire_grade",
@@ -70,6 +70,13 @@ constexpr std::array<PartName, 12> kParts = {{
      .value_optional = true},
     // Custom map tuning: the sharpest map's torque gain, a share.
     {.key = "map_torque_gain", .part = garage::Part::kMap, .to_si = 1.0, .value_optional = true},
+    // The turbo stages fitted, a whole number from 1.
+    {.key = "turbo_stages", .part = garage::Part::kTurboStages, .to_si = 1.0},
+    // The leanest mixture the pump goes to, fuel per kg of air, on methanol.
+    {.key = "leanest_fuel_per_air",
+     .part = garage::Part::kMixture,
+     .to_si = 1.0,
+     .value_optional = true},
 }};
 
 std::optional<PartName> part_named(std::string_view name) {
@@ -421,6 +428,27 @@ std::optional<LoadError> read_choices(const toml::table& root, std::string_view 
     return std::nullopt;
 }
 
+// A part listed after one that builds on it: the garage fits them in the
+// file's order (garage::equipped).
+std::optional<LoadError> order_error(garage::Part part, std::span<const garage::Upgrade> before,
+                                     std::string_view source) {
+    const auto listed = [&](garage::Part other) {
+        return std::ranges::any_of(before,
+                                   [&](const garage::Upgrade& u) { return u.part == other; });
+    };
+    if (part == garage::Part::kBallastMass && listed(garage::Part::kCoolant)) {
+        return detail::make_error(source, "garage.upgrades.part",
+                                  "'ballast_kg' must be listed before 'coolant_c': the "
+                                  "intercooler's tank takes its mass from the free weights");
+    }
+    if (part == garage::Part::kBoostPressure && listed(garage::Part::kTurboStages)) {
+        return detail::make_error(source, "garage.upgrades.part",
+                                  "'boost_bar' must be listed before 'turbo_stages': it is the "
+                                  "pressure of all the stages together");
+    }
+    return std::nullopt;
+}
+
 // One upgrade, appended to `out`; the error if any.
 std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view source,
                                       GarageDefinition& out) {
@@ -491,12 +519,8 @@ std::optional<LoadError> read_upgrade(const toml::node& node, std::string_view s
                                       "' is listed twice (allowed only for different "
                                       "alternatives of one choice)");
     }
-    if (upgrade.part == garage::Part::kBallastMass &&
-        std::ranges::any_of(
-            before, [](const garage::Upgrade& u) { return u.part == garage::Part::kCoolant; })) {
-        return detail::make_error(source, "garage.upgrades.part",
-                                  "'ballast_kg' must be listed before 'coolant_c': the "
-                                  "intercooler's tank takes its mass from the free weights");
+    if (std::optional<LoadError> error = order_error(upgrade.part, before, source)) {
+        return error;
     }
     out.catalogue.upgrades[out.catalogue.count] = upgrade;
     ++out.catalogue.count;

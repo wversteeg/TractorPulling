@@ -386,7 +386,8 @@ inline constexpr double kMinDroop_rad_s = units::rpm_to_rad_s(25.0);
 /// the torque without boost kept. All of them gives `params` unchanged.
 /// Nothing if the engine does not have that many stages, takes no other
 /// turbo (turbo_torque_gain_per_bar 0) or the result is not a valid engine.
-/// Fit the stages before a bigger turbo (with_boost_pressure).
+/// Fit a bigger turbo (with_boost_pressure, all stages' pressure together)
+/// before taking stages off: it is a bigger first stage, which stays.
 [[nodiscard]] std::optional<Params> with_turbo_stages(const Params& params,
                                                       std::size_t stages) noexcept;
 
@@ -432,6 +433,12 @@ struct State {
     /// (`boost` is then all of them together); 0 for one turbo.
     std::array<double, kMaxTurboStages> stage_boost{};
 };
+
+/// The pressure behind each turbo stage above the atmosphere [Pa], in
+/// `state`: the last one fitted gives the whole boost. All 0 for an engine
+/// with one turbo.
+[[nodiscard]] std::array<double, kMaxTurboStages> stage_pressures_pa(const Params& params,
+                                                                     const State& state) noexcept;
 
 struct Input {
     /// Hand throttle position, clamped to [0, 1].

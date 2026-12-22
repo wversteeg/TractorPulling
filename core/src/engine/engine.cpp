@@ -158,6 +158,25 @@ std::optional<Params> with_turbo_stages(const Params& params, std::size_t stages
     return out;
 }
 
+std::array<double, kMaxTurboStages> stage_pressures_pa(const Params& params,
+                                                       const State& state) noexcept {
+    std::array<double, kMaxTurboStages> out{};
+    if (params.later_stage_count == 0) {
+        return out;
+    }
+    // The wastegate holds every stage to the pressure of all of them.
+    const double most_pa = state.boost * params.full_boost_pressure_pa;
+    double ratio = 1.0 + (state.stage_boost.front() * (first_stage_ratio(params) - 1.0));
+    const auto behind_pa = [&] { return std::min((ratio - 1.0) * atmosphere_pa(params), most_pa); };
+    out.front() = behind_pa();
+    std::size_t i = 1;
+    for (const TurboStage& stage : later_stages(params)) {
+        ratio *= 1.0 + (state.stage_boost.at(i) * (stage.pressure_ratio - 1.0));
+        out.at(i++) = behind_pa();
+    }
+    return out;
+}
+
 double torque_peak_omega_rad_s(const Params& params) noexcept {
     const auto points = params.full_load_torque_nm.points();
     const auto peak = std::ranges::max_element(

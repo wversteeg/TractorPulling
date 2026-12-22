@@ -13,7 +13,7 @@ namespace tp::garage {
 namespace {
 
 // `tractor` with the range of the engine setting `part` (kFuelCurve,
-// kWastegate, kWaterPump or kMap) set to `value`; nothing if the engine cannot
+// kWastegate, kWaterPump, kMap or kMixture) set to `value`; nothing if the engine cannot
 // take it (engine::validate).
 std::optional<vehicle::Params> with_setting_range(const vehicle::Params& tractor, Part part,
                                                   double value) noexcept {
@@ -25,6 +25,8 @@ std::optional<vehicle::Params> with_setting_range(const vehicle::Params& tractor
         ranges.wastegate_range = value;
     } else if (part == Part::kMap) {
         ranges.map_torque_gain = value;
+    } else if (part == Part::kMixture) {
+        ranges.leanest_fuel_per_air = value;
     } else {
         ranges.water_max_kg_s = value;
     }
@@ -42,6 +44,23 @@ std::optional<tire::Params> tire_at_grade(const tire::Params& tire, double value
         return std::nullopt;
     }
     return tire::with_grade(tire, static_cast<std::size_t>(value));
+}
+
+// `tractor` with the first `value` of its engine's turbo stages; nothing if
+// it is not a whole number or the engine has no such stages.
+std::optional<vehicle::Params> with_stages(const vehicle::Params& tractor, double value) noexcept {
+    if (value != std::floor(value) || value < 1.0 ||
+        value > static_cast<double>(engine::kMaxTurboStages)) {
+        return std::nullopt;
+    }
+    const std::optional<engine::Params> engine =
+        engine::with_turbo_stages(tractor.engine, static_cast<std::size_t>(value));
+    if (!engine) {
+        return std::nullopt;
+    }
+    vehicle::Params out = tractor;
+    out.engine = *engine;
+    return out;
 }
 
 // `tractor` with `part` set to `value`; nothing if it cannot be.
@@ -104,6 +123,8 @@ std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part pa
             out.engine = *engine;
             break;
         }
+        case Part::kTurboStages:
+            return with_stages(tractor, value);
         case Part::kCoolant: {
             if (value == 0.0) {
                 break;
@@ -125,6 +146,7 @@ std::optional<vehicle::Params> with_part(const vehicle::Params& tractor, Part pa
         case Part::kWastegate:
         case Part::kWaterPump:
         case Part::kMap:
+        case Part::kMixture:
             return with_setting_range(tractor, part, value);
     }
     return out;
@@ -224,6 +246,11 @@ std::optional<ParamError> upgrade_error(const Catalogue& catalogue, std::size_t 
     if (upgrade.part == Part::kBallastMass &&
         std::ranges::any_of(before, [](const Upgrade& u) { return u.part == Part::kCoolant; })) {
         return ParamError::kTankBeforeWeights;
+    }
+    if (upgrade.part == Part::kBoostPressure && std::ranges::any_of(before, [](const Upgrade& u) {
+            return u.part == Part::kTurboStages;
+        })) {
+        return ParamError::kStagesBeforeTurbo;
     }
     return std::nullopt;
 }
