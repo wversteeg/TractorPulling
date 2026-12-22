@@ -40,10 +40,10 @@ CYLINDERS = 6
 # its pitch is 1 [rpm].
 CYCLES = 96
 REFERENCE_RPM = 3000
-# Samples a cycle in the files: 44.1 kHz at 6000 rpm; twice that for the slow
-# loops, which are played slowed down.
-SAMPLES_PER_CYCLE = 882
-SLOW_RPM = 3000
+# Samples a cycle in every file: 44.1 kHz at REFERENCE_RPM. One rate for all:
+# the mixer rounds each file's step by its rate and pitch, so files of other
+# rates would slowly slide off the shared crank angle.
+SAMPLES_PER_CYCLE = 1764
 
 # name: throttle, pressure in the manifold [atmospheres], speeds [rpm].
 STATES = {
@@ -248,11 +248,10 @@ def main():
         made[key] = np.tanh(DRIVE * x * level / (power + 3e-3) ** LEVELLING)
     peak = max(np.abs(x).max() for x in made.values())
     for (state, rpm), x in made.items():
-        finer = 2 if rpm < SLOW_RPM else 1
         # A Fourier resampling: exact for a periodic sound, seam and all.
-        x = signal.resample(x, CYCLES * SAMPLES_PER_CYCLE * finer, axis=1)
+        x = signal.resample(x, CYCLES * SAMPLES_PER_CYCLE, axis=1)
         x = np.clip(x * PEAK / peak, -1, 1)
-        write(f"{state}_{rpm}", x, SAMPLES_PER_CYCLE * finer * REFERENCE_RPM // 120)
+        write(f"{state}_{rpm}", x, SAMPLES_PER_CYCLE * REFERENCE_RPM // 120)
         print(f"{state}_{rpm}: rms {np.sqrt((x ** 2).mean()):.3f}, peak {np.abs(x).max():.2f}, "
               f"octaves {np.round(octave_levels_db(made[state, rpm].mean(0))).astype(int)}")
     tone = whistle(pull_db, DRIVE * level * PEAK / peak)

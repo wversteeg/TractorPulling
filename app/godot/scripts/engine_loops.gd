@@ -3,7 +3,7 @@
 # under full boost, each at several engine speeds, and a turbo's whistle.
 #
 # Every engine loop holds the same cycles of the engine, firing for firing,
-# in the same time. They all play all the time at one pitch, the engine's
+# in the same time and at the same rate. They all play all the time at one pitch, the engine's
 # speed, started together: so all are always at the same crank angle, and
 # the loops blended between (the two nearest speeds of each state) add up
 # instead of beating against each other. The louder or quieter of them

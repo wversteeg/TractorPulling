@@ -1416,8 +1416,8 @@ func _check_open_stack() -> void:
 			"a bigger boost pops and roars more: %.4f against %.4f" % [pro, farm])
 
 
-# A methanol engine's sound: loops made ahead, all of the same length so
-# that one pitch keeps them at the same crank angle; the throttle and the
+# A methanol engine's sound: loops made ahead, every one there, all of the
+# same length and rate so that one pitch keeps them at the same crank angle; the throttle and the
 # boost choose the state heard, the engine's speed the pitch and the loops;
 # each stage's whistle comes in with its own boost and spins down slowly.
 func _check_engine_loops() -> void:
@@ -1427,13 +1427,19 @@ func _check_engine_loops() -> void:
 			"full_boost_bar": 10.0, "methanol": true, "turbo_stages": 3})
 	var loops := sound.recorded
 	var length_s := 0.0
+	var rate_hz := 0
 	var alike := true
 	for i in loops.players().size() - EngineLoops.STAGE_HZ.size():
 		var wav := loops.players()[i].stream as AudioStreamWAV
+		if wav == null:
+			_expect(false, "engine loop %d is missing" % i)
+			continue
 		length_s = wav.get_length() if i == 0 else length_s
+		rate_hz = wav.mix_rate if i == 0 else rate_hz
 		alike = alike and wav.loop_mode == AudioStreamWAV.LOOP_FORWARD \
-				and absf(wav.get_length() - length_s) < 1e-6
-	_expect(alike and length_s > 1.0, "the engine's loops all as long: %.2f s" % length_s)
+				and absf(wav.get_length() - length_s) < 1e-6 and wav.mix_rate == rate_hz
+	_expect(alike and length_s > 1.0, "the engine's loops all as long, at one rate: %.2f s, %d Hz" % [
+			length_s, rate_hz])
 	for rpm: float in [500.0, 1500.0, 2000.0, 3500.0, 6000.0, 7000.0]:
 		var weights := EngineLoops.speed_weights(EngineLoops.SPEEDS_RPM[EngineLoops.BOOST], rpm)
 		var sum := 0.0
