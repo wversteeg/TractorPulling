@@ -451,7 +451,7 @@ from its dealer, and only the money carries over. For testing a class, the
 settings' "Start" picks the rung a new career starts on.
 
 The tractor path holds the standard class, Sport 2.5 t, Sport 4.5 t,
-Supersport 3.6 t, Supersport 4.5 t and Pro Stock.
+Supersport 3.6 t, Supersport 4.5 t, Pro Stock and Super Stock.
 A new class is a new tractor: Sport's (`data/tractors/sport_2500.toml`) is smaller, pulls
 under a roll bar instead of a cab, in tall close gears with a powershift
 (see docs/career.md, "How the Sport classes pull"), and its engine
@@ -489,9 +489,13 @@ built for pulling: 3500 kg, the driver and engine set low, the weights at
 4.0 m on a long frame, one 8.36 l two-valve engine without a governor, revving to 5400 rpm,
 of about 2500 hp fully built on its stock turbo and 3000 hp on the top one, cut radials drawn nearly smooth, and a flame out of its huge stack when
 it pulls hard (`data/garages/pro_stock.toml`); at its top level the crew chief reads
-the log without saying what to try. Supersport 3.4 t, Limited Super Stock
-and Super Stock follow, a class at a time, each with its NTTO and ETPC
-rules.
+the log without saying what to try. Super Stock's
+(`data/tractors/super_stock.toml`), the last class, is a Pro Stock with
+its weight 30 cm further forward for a 10.6 l engine on methanol and up
+to three turbo stages: about 1350 hp new, up to 4900 hp fully built
+(`data/garages/super_stock.toml`). The mixture, rich to lean, is set on
+the Engine screen in the water's place. Supersport 3.4 t and Limited
+Super Stock are left out for now.
 
 ### Playing a run from a game
 

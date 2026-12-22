@@ -1,6 +1,8 @@
 # Plan: Super Stock, the career's last class
 
-Status: the owner answered the open questions; step 1 in progress. Remove this file once it
+Status: steps 1 to 4 are built; step 5, the look and the sound, is left.
+The class's centre of gravity is 30 cm further forward than the Pro
+Stock's, on the same 400 kg of weights (owner, step 4). Remove this file once it
 is built (or move what is left to `docs/future_improvements.md`).
 
 ## Why

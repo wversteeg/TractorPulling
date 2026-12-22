@@ -29,6 +29,8 @@ package "tp::garage" {
     kWastegate
     kWaterPump
     kMap
+    kTurboStages (listed after kBoostPressure)
+    kMixture
   }
   class Level <<struct>> {
     +value : double
