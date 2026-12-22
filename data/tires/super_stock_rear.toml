@@ -1,0 +1,112 @@
+# The Super Stock tractor's rear tire: a 30.5L-32 puller tire cut for the
+# class (ETPC 2026 ch. 3: at most 30.5" or 800/65 wide on a 32" rim, 788 mm
+# of tread and 5400 mm round at 0.7 bar; docs/career.md). The Supersport's
+# puller tire (supersport_puller_rear.toml) is the same size but over that
+# round: this one's crown and bars are cut down until it is within it,
+# measured unloaded (1.71 m across: the 32" rim's 0.406 m radius and a
+# 0.449 m section).
+#
+# As wide as the rules let it be, against the Pro Stock radial's 650 mm
+# (pro_stock_radial_rear.toml): it floats better on a soft track (Brixius'
+# mobility number) and at the class's wheel speed it grips more, on every
+# track (tests/data/super_stock_tire_test.cpp). Its bars are a puller
+# tire's: they need to spin to bite, so turning slowly it is the radial
+# that holds. The class has the power to spin them: 90 to 120 km/h at the
+# wheel over a 35 to 55 km/h tractor.
+# The garage and the rivals choose one of its grades (at the end).
+[tire]
+grade = 6                          # the fitted one of its grades ([[tire.grades]], from 1)
+tread = "puller"                   # the pattern drawn (the grip is in [tire.traction])
+radius_m = 0.795                   # rolling radius, loaded: 0.855 m unloaded, 5.37 m round
+section_width_m = 0.78
+section_height_m = 0.449           # cut down to the rules' round
+deflection_m = 0.06                # sidewall deflection at working load
+wheel_inertia_kg_m2 = 55.0         # wheel, rim and tire about the axle: heavier than the radial's, cut lighter than the Supersport's
+min_reference_speed_m_s = 0.5      # keeps the slip ratio defined at rest
+
+[tire.traction]
+mobility_rate = 0.10               # how fast grip reaches the limit with Bn
+slip_rate = 8.0                    # grip builds with slip: a puller tire bites spinning
+# As the Supersport's puller tire (tp::tire::TractionCurve): turning
+# slowly it has slow_spin_grip of its grip, the grip building over a tread
+# slip speed of about spin_speed_m_s and easing towards fast_spin_grip over
+# fall_speed_m_s on a loose or crumbling track. Its bars, cut lower and
+# sharper for the class's speed, hold on longer spun fast. They cut into
+# any track, however hard (no lug bearing, tp::tire::lug_grip).
+slow_spin_grip = 0.55
+fast_spin_grip = 0.5
+fall_speed_m_s = 75
+spin_speed_m_s = 9
+# Pressed harder than its share of the tractor at rest (the chain pulling
+# down at the hitch, the weights back), the tire grips less per unit of
+# load (tp::tire::TractionCurve::load_sensitivity).
+load_sensitivity = 0.3
+reference_load_n = 12900.0          # where the sensitivity starts: about one tire's share at rest of a 3500 kg tractor
+
+# The inflation pressure the puller sets before a pull (see
+# tp::tire::Pressure): lower deflects the tire more, for a bigger footprint
+# that grips better on soft ground, but lets the lugs squirm, which costs
+# grip on firm ground; harder than the reference only shrinks the
+# footprint. deflection_m above is at the reference pressure.
+[tire.pressure]
+reference_bar = 0.4                # a puller tire: about 0.25 to 0.35 bar on a loose or wet track, 0.40 to 0.55 on a hard, dry one
+min_bar = 0.25
+max_bar = 0.6
+lug_squirm = 0.5                   # traction limit lost per unit of extra deflection / section height
+# A soft carcass's lugs fold the more the faster they are spun: the squirm
+# costs lug_squirm's share at this slip speed, less turning slowly and more
+# spun fast [m/s].
+squirm_speed_m_s = 5.0
+# The carcass's rolling losses per unit of deflection over the section
+# height, against the reference's: soft it flexes and rolls harder, hard it
+# rolls easier, which counts on firm ground.
+carcass_loss = 0.12
+
+# Side grip (see tp::tire::Cornering). Starting values to tune: a big lugged
+# tire builds side force a little more slowly than the front tires and
+# holds a bit more of its load sideways. Traction uses up side grip, and a
+# spinning tire has almost none.
+[tire.cornering]
+stiffness_per_rad = 4.0            # side force per unit of load per rad of slip angle
+limit = 0.8                        # side force per unit of load at most
+mobility_rate = 0.1                # as for traction: soft ground grips less
+relaxation_length_m = 0.80         # about the tire's radius
+
+# The bars throw the soil back rather than scoop it down: spinning on the
+# spot it digs in more slowly than a farm tire, but at its wheel speed a
+# stalled tractor still digs a hole in moments (tp::tire::Digging).
+[tire.digging]
+rate = 0.002                       # m of depth per m of slip, standing
+escape_speed_m_s = 1.0             # moving faster than about this, it hardly digs
+
+[[tire.grades]]
+name = "Used Super Stock tires"
+limit = 1.5
+
+[[tire.grades]]
+name = "Super Stock tires, good bars"
+limit = 1.55
+
+[[tire.grades]]
+name = "New 30.5L-32 tires, cut to the class"
+limit = 1.6
+
+[[tire.grades]]
+name = "Bars sharpened"
+limit = 1.65
+
+[[tire.grades]]
+name = "Bars hand cut by a specialist"
+limit = 1.7
+
+[[tire.grades]]
+name = "Bars cut for the class's speed"
+limit = 1.75
+
+[[tire.grades]]
+name = "A matched pair, cut by the specialist"
+limit = 1.79
+
+[[tire.grades]]
+name = "A matched pair, cut for each track"
+limit = 1.83
