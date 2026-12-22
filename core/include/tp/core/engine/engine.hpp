@@ -5,6 +5,8 @@
 #include "tp/core/math/curve.hpp"
 #include "tp/core/units/conversions.hpp"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 
@@ -22,6 +24,8 @@ namespace tp::engine {
 ///
 /// The turbo is a first-order lag. Without boost the engine makes
 /// `na_torque_fraction` of full-load torque; boost raises that towards 1.
+/// Turbos in stages (TurboStage) are each such a lag, driven by the exhaust
+/// and by the boost of the stage before; their pressure ratios multiply.
 ///
 /// The charge air (optional, ChargeAir): the compressor heats the air it
 /// boosts; water injected before it evaporates in the hot, compressed air
@@ -166,6 +170,23 @@ struct Durability {
     double typical_boost_s = 0.0;
 };
 
+/// The most pressure stages of turbos an engine may have in series.
+inline constexpr std::size_t kMaxTurboStages = 3;
+
+/// A turbo stage after the first, breathing the air the stage before it
+/// has compressed: the pressures multiply, and it gets going only on that
+/// stage's boost, so the boost comes in one stage after the other.
+struct TurboStage {
+    /// Its outlet over its inlet pressure at full boost, above 1.
+    double pressure_ratio = 0.0;
+    /// The exhaust starts to drive it at this speed, and drives it fully
+    /// from this one (with the stage before it at its full boost) [rad/s].
+    double boost_onset_omega_rad_s = 0.0;
+    double full_boost_omega_rad_s = 0.0;
+    /// Its spool time constant [s].
+    double time_constant_s = 0.0;
+};
+
 struct Params {
     /// Full-load torque at full boost [N·m] against engine speed [rad/s].
     math::Curve full_load_torque_nm;
@@ -212,6 +233,12 @@ struct Params {
     /// ... and its time constant grows by this [s per bar]: a bigger
     /// turbine is heavier and needs more exhaust to get going.
     double turbo_lag_s_per_bar = 0.0;
+    /// The turbo stages after the first, which is the turbo above. With any,
+    /// full_boost_pressure_pa is the boost of all stages together (so the
+    /// first stage's ratio is what the later ones leave of it), and a
+    /// bigger turbo is a bigger first stage. None: one turbo.
+    std::array<TurboStage, kMaxTurboStages - 1> later_stages{};
+    std::size_t later_stage_count = 0;
     /// The wastegate's cap on the boost, above the atmosphere [Pa]: the
     /// boost rises with the revs as the turbo's own and stops at it, so a
     /// lower cap flattens the top, not the onset or the lag; 0, or at or
@@ -254,6 +281,9 @@ enum class ParamError : std::uint8_t {
     kBoostRangeInvalid,
     kBoostPressureNegative,
     kTurboUpgradeNegative,
+    /// Too many turbo stages, one with a value out of its range, stages
+    /// without a boost pressure, or no pressure left for the first.
+    kTurboStagesInvalid,
     kCylindersOutOfRange,
     kTorqueCurveNegative,
     kTorqueCurveDoesNotCoverRange,
@@ -316,6 +346,16 @@ inline constexpr double kMinDroop_rad_s = units::rpm_to_rad_s(25.0);
 [[nodiscard]] std::optional<Params> with_boost_pressure(const Params& params,
                                                         double pressure_pa) noexcept;
 
+/// The engine with the first `stages` of its turbo stages fitted, the
+/// others taken off: their pressure gone from the full boost, and the
+/// full-load curve scaled down by turbo_torque_gain_per_bar per bar less,
+/// the torque without boost kept. All of them gives `params` unchanged.
+/// Nothing if the engine does not have that many stages, takes no other
+/// turbo (turbo_torque_gain_per_bar 0) or the result is not a valid engine.
+/// Fit the stages before a bigger turbo (with_boost_pressure).
+[[nodiscard]] std::optional<Params> with_turbo_stages(const Params& params,
+                                                      std::size_t stages) noexcept;
+
 /// The speed of the full-load curve's highest point, the first if several
 /// [rad/s]: the low end of the band a pulling engine works in. Below it the
 /// torque falls as the engine slows, so a loaded engine falls on to a stall.
@@ -354,6 +394,9 @@ struct State {
     /// The intercooler's core (ChargeAir) [K]; 0 for an engine without a
     /// charge air model.
     double cooler_core_k = 0.0;
+    /// Each turbo stage's own boost, 0 to 1, for an engine with several
+    /// (`boost` is then all of them together); 0 for one turbo.
+    std::array<double, kMaxTurboStages> stage_boost{};
 };
 
 struct Input {
@@ -381,14 +424,20 @@ struct Output {
 };
 
 /// Feeds every field of `state` into `hash`, for replay and determinism tests.
-/// The intercooler's core only for an engine with a charge air model, so
-/// every other engine's hash stays as it was.
+/// The intercooler's core only for an engine with a charge air model, and
+/// the turbo stages' boost only where there is any, so every other engine's
+/// hash stays as it was.
 constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(state.omega_rad_s);
     hash.add(state.boost);
     hash.add(state.running);
     if (state.cooler_core_k != 0.0) {
         hash.add(state.cooler_core_k);
+    }
+    if (state.stage_boost.front() != 0.0) {
+        for (const double boost : state.stage_boost) {
+            hash.add(boost);
+        }
     }
 }
 
@@ -399,6 +448,8 @@ struct Prediction {
     Output output;
     /// Turbo boost at the end of the step.
     double boost_next = 0.0;
+    /// Each turbo stage's at the end of the step (State::stage_boost).
+    std::array<double, kMaxTurboStages> stage_boost_next{};
     /// The intercooler's core at the end of the step [K].
     double cooler_core_next_k = 0.0;
     // Terms of the semi-implicit speed update, kept so advance() reproduces

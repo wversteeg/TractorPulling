@@ -805,8 +805,6 @@ Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
   setting's risk (low, medium, high) next to it, from the wear each step
   would add on the same pull. The settings are in the core (K-17); the pit
   board gets them with the Supersport plan's step 4b, the risk with them.
-- **A failure during the pull:** an engine breaks only after a pull (its
-  distance counts); one that dies on the track could come later.
 - **Exhaust temperature, water and the turbo:** the heat stress is the
   charge air over its limit; an exhaust-temperature estimate, wear from
   too little water at high boost and a turbo that fails are deferred to
@@ -816,6 +814,15 @@ Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
   `new_engine_from` of its wear lasts, and pay nothing; a team's
   budget (or a driver style that runs its engine harder) could set how far
   it goes.
+
+## Turbo stages (P-46)
+
+- **Heat stage by stage:** the compressors' heat is worked out from the
+  whole pressure ratio at once; in series each compresses the hotter air of
+  the one before, which at 10 bar heats it a few per cent more.
+- **What drives a stage:** each turbine takes its exhaust by the engine's
+  speed and the stage before; the exhaust one turbine takes from another is
+  not modelled.
 
 ## Engine settings (K-17 to K-19)
 

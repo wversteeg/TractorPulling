@@ -72,6 +72,46 @@ TEST(EngineLoader, TheFullBoostPressureIsOptional) {
     EXPECT_EQ(result.value().full_boost_pressure_pa, 0.0);
 }
 
+// The turbo stages after the first are optional, in rpm in the file.
+TEST(EngineLoader, ReadsTheTurboStages) {
+    const auto plain = parse_engine(kValidEngine, "test.toml");
+    ASSERT_TRUE(plain.ok()) << plain.error().message;
+    EXPECT_EQ(plain.value().later_stage_count, 0U);
+    const std::string stages = R"(full_boost_rpm = 1600
+full_boost_bar = 5.0
+
+[[engine.turbo.stages]]
+pressure_ratio = 2.0
+boost_onset_rpm = 1200
+full_boost_rpm = 1900
+time_constant_s = 0.9)";
+    const auto read = parse_engine(with("full_boost_rpm = 1600", stages), "test.toml");
+    ASSERT_TRUE(read.ok()) << read.error().message;
+    ASSERT_EQ(read.value().later_stage_count, 1U);
+    const engine::TurboStage stage = read.value().later_stages.front();
+    EXPECT_DOUBLE_EQ(stage.pressure_ratio, 2.0);
+    EXPECT_DOUBLE_EQ(stage.boost_onset_omega_rad_s, units::rpm_to_rad_s(1200.0));
+    EXPECT_DOUBLE_EQ(stage.full_boost_omega_rad_s, units::rpm_to_rad_s(1900.0));
+    EXPECT_DOUBLE_EQ(stage.time_constant_s, 0.9);
+
+    const auto spoilt = [&](std::string_view from, std::string_view to) {
+        std::string text = stages;
+        text.replace(text.find(from), from.size(), to);
+        return error_of(with("full_boost_rpm = 1600", text));
+    };
+    const std::string field = "test.toml: engine.turbo.stages";
+    EXPECT_NE(spoilt("time_constant_s = 0.9", "").find(field), std::string::npos);
+    EXPECT_NE(spoilt("pressure_ratio = 2.0", "pressure_ratio = 0.9").find(field),
+              std::string::npos);
+    EXPECT_NE(spoilt("full_boost_bar = 5.0", "").find(field), std::string::npos);
+    const std::string stage_text = stages.substr(stages.find("\n[["));
+    EXPECT_NE(
+        error_of(with("full_boost_rpm = 1600", stages + "\n" + stage_text + "\n" + stage_text))
+            .find(field),
+        std::string::npos)
+        << "four stages";
+}
+
 // The charge air is optional; read with its temperatures in °C, it needs
 // the turbo's pressure; the shipped Supersport 4.5 t engines have it.
 TEST(EngineLoader, ReadsTheChargeAir) {

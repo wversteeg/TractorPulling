@@ -60,6 +60,11 @@ FieldError describe(engine::ParamError error) {
             return {"engine.turbo.bigger",
                     "torque_gain_per_bar, spool_rpm_per_bar and lag_s_per_bar must not be "
                     "negative"};
+        case ParamError::kTurboStagesInvalid:
+            return {"engine.turbo.stages",
+                    "every stage needs pressure_ratio above 1, 0 <= boost_onset_rpm < "
+                    "full_boost_rpm and time_constant_s above 0, and turbo.full_boost_bar more "
+                    "than the stages make together"};
         case ParamError::kCylindersOutOfRange:
             return {"engine.cylinders", "must be a whole number from 0 to 16"};
         case ParamError::kTorqueCurveNegative:
@@ -87,6 +92,41 @@ FieldError describe(engine::ParamError error) {
                     "below 1"};
     }
     return {"engine", "invalid"};
+}
+
+// The turbo stages after the first (optional, [[engine.turbo.stages]], in
+// the air's order; the first is [engine.turbo] itself).
+void read_stages(const toml::table& root, detail::Reader& reader, engine::Params& params) {
+    const toml::node_view<const toml::node> node = root.at_path("engine.turbo.stages");
+    if (!node) {
+        return;
+    }
+    const toml::array* stages = node.as_array();
+    if (stages == nullptr || stages->empty() || stages->size() > params.later_stages.size()) {
+        reader.fail("engine.turbo.stages", "must list the 1 or 2 stages after the first");
+        return;
+    }
+    for (std::size_t i = 0; i < stages->size(); ++i) {
+        const toml::table* stage = (*stages)[i].as_table();
+        const auto value = [&](std::string_view key) {
+            return stage != nullptr ? stage->at_path(key).value<double>() : std::nullopt;
+        };
+        const std::optional<double> ratio = value("pressure_ratio");
+        const std::optional<double> onset_rpm = value("boost_onset_rpm");
+        const std::optional<double> full_rpm = value("full_boost_rpm");
+        const std::optional<double> time_constant_s = value("time_constant_s");
+        if (!ratio || !onset_rpm || !full_rpm || !time_constant_s) {
+            reader.fail("engine.turbo.stages",
+                        "every stage needs its pressure_ratio, boost_onset_rpm, full_boost_rpm "
+                        "and time_constant_s");
+            return;
+        }
+        params.later_stages.at(i) = {.pressure_ratio = *ratio,
+                                     .boost_onset_omega_rad_s = rpm_to_rad_s(*onset_rpm),
+                                     .full_boost_omega_rad_s = rpm_to_rad_s(*full_rpm),
+                                     .time_constant_s = *time_constant_s};
+    }
+    params.later_stage_count = stages->size();
 }
 
 Result<engine::Params> read_engine(const toml::table& root, std::string_view source) {
@@ -208,7 +248,7 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
             ? static_cast<int>(cylinders)
             : -1;
 
-    const engine::Params params{
+    engine::Params params{
         .full_load_torque_nm = *torque_curve,
         .inertia_kg_m2 = inertia_kg_m2,
         .idle_omega_rad_s = rpm_to_rad_s(idle_rpm),
@@ -231,6 +271,10 @@ Result<engine::Params> read_engine(const toml::table& root, std::string_view sou
         .charge_air = charge_air,
         .durability = durability,
     };
+    read_stages(root, reader, params);
+    if (const std::optional<LoadError>& error = reader.error()) {
+        return *error;
+    }
     if (const auto error = engine::validate(params)) {
         const FieldError field_error = describe(*error);
         return detail::make_error(source, field_error.field, field_error.reason);

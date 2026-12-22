@@ -98,6 +98,66 @@ std::optional<Params> with_boost_pressure(const Params& params, double pressure_
     return out;
 }
 
+namespace {
+
+// The pressure the boost is above [Pa]: the charge air model's, or a
+// standard atmosphere without one.
+double atmosphere_pa(const Params& params) noexcept {
+    constexpr double kStandardAtmosphere_pa = 101325.0;
+    return params.charge_air ? params.charge_air->atmosphere_pa : kStandardAtmosphere_pa;
+}
+
+std::span<const TurboStage> later_stages(const Params& params) noexcept {
+    return std::span{params.later_stages}.first(params.later_stage_count);
+}
+
+// All stages' outlet pressure at full boost over the atmosphere.
+double full_pressure_ratio(const Params& params) noexcept {
+    return 1.0 + (params.full_boost_pressure_pa / atmosphere_pa(params));
+}
+
+// The first stage's: what the later ones leave of all of them.
+double first_stage_ratio(const Params& params) noexcept {
+    double ratio = full_pressure_ratio(params);
+    for (const TurboStage& stage : later_stages(params)) {
+        ratio /= stage.pressure_ratio;
+    }
+    return ratio;
+}
+
+}  // namespace
+
+std::optional<Params> with_turbo_stages(const Params& params, std::size_t stages) noexcept {
+    if (stages < 1 || stages > params.later_stage_count + 1) {
+        return std::nullopt;
+    }
+    if (stages == params.later_stage_count + 1) {
+        return params;
+    }
+    double ratio = full_pressure_ratio(params);
+    for (const TurboStage& off : later_stages(params).subspan(stages - 1)) {
+        ratio /= off.pressure_ratio;
+    }
+    const double pressure_pa = (ratio - 1.0) * atmosphere_pa(params);
+    const double less_bar = units::pa_to_bar(params.full_boost_pressure_pa - pressure_pa);
+    const double share = 1.0 - (params.turbo_torque_gain_per_bar * less_bar);
+    if (params.turbo_torque_gain_per_bar <= 0.0 || share <= 0.0) {
+        return std::nullopt;
+    }
+    std::optional<Params> out = with_torque_scale(params, share);
+    if (!out) {
+        return std::nullopt;
+    }
+    out->na_torque_fraction = params.na_torque_fraction / share;
+    out->full_boost_pressure_pa = pressure_pa;
+    out->later_stage_count = stages - 1;
+    std::ranges::fill(std::span{out->later_stages}.subspan(stages - 1), TurboStage{});
+    if (validate(*out)) {
+        return std::nullopt;
+    }
+    return out;
+}
+
 double torque_peak_omega_rad_s(const Params& params) noexcept {
     const auto points = params.full_load_torque_nm.points();
     const auto peak = std::ranges::max_element(
@@ -227,6 +287,25 @@ bool settings_valid(const Params& params) noexcept {
            map;
 }
 
+// Every stage compresses, spools over a range of speeds and lags; the first
+// keeps some of the pressure. Checked after the charge air's atmosphere.
+bool stages_valid(const Params& params) noexcept {
+    if (params.later_stage_count == 0) {
+        return true;
+    }
+    if (params.later_stage_count > params.later_stages.size() ||
+        params.full_boost_pressure_pa <= 0.0) {
+        return false;
+    }
+    const bool each = std::ranges::all_of(later_stages(params), [](const TurboStage& s) {
+        return std::isfinite(s.pressure_ratio) && s.pressure_ratio > 1.0 &&
+               std::isfinite(s.full_boost_omega_rad_s) && s.boost_onset_omega_rad_s >= 0.0 &&
+               s.boost_onset_omega_rad_s < s.full_boost_omega_rad_s &&
+               std::isfinite(s.time_constant_s) && s.time_constant_s > 0.0;
+    });
+    return each && first_stage_ratio(params) > 1.0;
+}
+
 // The turbo's own values, and its charge air's.
 std::optional<ParamError> turbo_error(const Params& params) noexcept {
     if (params.turbo_time_constant_s <= 0.0) {
@@ -245,6 +324,9 @@ std::optional<ParamError> turbo_error(const Params& params) noexcept {
     }
     if (params.charge_air && !charge_air_valid(*params.charge_air, params)) {
         return ParamError::kChargeAirInvalid;
+    }
+    if (!stages_valid(params)) {
+        return ParamError::kTurboStagesInvalid;
     }
     if (!settings_valid(params)) {
         return ParamError::kSettingsInvalid;
@@ -463,12 +545,75 @@ double governor_fuel(const Params& params, double throttle, double omega_rad_s) 
                       0.0, 1.0);
 }
 
-// Exhaust energy available to spin the turbo, 0 to 1, rising linearly with
-// engine speed between boost onset and full boost.
+// Exhaust energy available to spin a turbo, 0 to 1, rising linearly with
+// engine speed between its boost onset and full boost.
+double exhaust_energy(double onset_rad_s, double full_rad_s, double omega_rad_s) noexcept {
+    return std::clamp((omega_rad_s - onset_rad_s) / (full_rad_s - onset_rad_s), 0.0, 1.0);
+}
 double exhaust_energy(const Params& params, double omega_rad_s) noexcept {
-    return std::clamp((omega_rad_s - params.boost_onset_omega_rad_s) /
-                          (params.full_boost_omega_rad_s - params.boost_onset_omega_rad_s),
-                      0.0, 1.0);
+    return exhaust_energy(params.boost_onset_omega_rad_s, params.full_boost_omega_rad_s,
+                          omega_rad_s);
+}
+
+// The first-order lag of a turbo towards `target` in its implicit (backward
+// Euler) form: stable for any dt, with basic arithmetic only, as exp() is
+// not guaranteed to be bit-identical across platforms' math libraries.
+double spooled(double boost, double target, double time_constant_s, double dt_s) noexcept {
+    const double next = boost + (target - boost) * dt_s / (time_constant_s + dt_s);
+    return next < kBoostAtRest ? 0.0 : next;
+}
+
+struct StagedBoost {
+    /// All stages together (State::boost).
+    double total = 0.0;
+    std::array<double, kMaxTurboStages> stage{};
+};
+
+// The boost of an engine's turbo stages at `fuel` and `omega_rad_s`, each
+// brought by `lag(boost now, target, time constant)` towards its target:
+// the share of the exhaust that drives it, times the boost of the stage
+// before, whose air it breathes and burns. The wastegate opens before the
+// first stage that would take the pressure over its cap.
+template <class Lag>
+StagedBoost staged_boost(const Params& params, double fuel, double omega_rad_s,
+                         const std::array<double, kMaxTurboStages>& now, Lag lag) noexcept {
+    const double cap = boost_cap_share(params);
+    const double most_ratio = 1.0 + (cap * (full_pressure_ratio(params) - 1.0));
+    StagedBoost out;
+    double ratio = 1.0;
+    double fed = 1.0;
+    const auto add = [&](std::size_t i, const TurboStage& stage) {
+        const double gain = stage.pressure_ratio - 1.0;
+        const double held = std::clamp(((most_ratio / ratio) - 1.0) / gain, 0.0, 1.0);
+        const double driven = fuel * fed *
+                              exhaust_energy(stage.boost_onset_omega_rad_s,
+                                             stage.full_boost_omega_rad_s, omega_rad_s);
+        fed = lag(now.at(i), std::min(driven, held), stage.time_constant_s);
+        out.stage.at(i) = fed;
+        ratio *= 1.0 + (gain * fed);
+    };
+    add(0, {.pressure_ratio = first_stage_ratio(params),
+            .boost_onset_omega_rad_s = params.boost_onset_omega_rad_s,
+            .full_boost_omega_rad_s = params.full_boost_omega_rad_s,
+            .time_constant_s = params.turbo_time_constant_s});
+    std::size_t i = 1;
+    for (const TurboStage& stage : later_stages(params)) {
+        add(i++, stage);
+    }
+    // A stage still slowing down as the ones before it come up may pass the
+    // cap for a moment: the wastegate holds that too.
+    out.total = std::min((ratio - 1.0) / (full_pressure_ratio(params) - 1.0), cap);
+    return out;
+}
+
+// The boost held at `fuel` and `omega_rad_s` once every turbo has settled.
+double settled_boost(const Params& params, double fuel, double omega_rad_s) noexcept {
+    if (params.later_stage_count == 0) {
+        return std::min(fuel * exhaust_energy(params, omega_rad_s), boost_cap_share(params));
+    }
+    return staged_boost(params, fuel, omega_rad_s, {},
+                        [](double, double target, double) { return target; })
+        .total;
 }
 
 // Samples for max_net_power_w(): under 0.5 rpm apart over a typical range.
@@ -512,8 +657,7 @@ double full_throttle_net_torque_nm(const Params& params, double omega_rad_s) noe
 
 double settled_net_torque_nm(const Params& params, double omega_rad_s) noexcept {
     const double fuel = governor_fuel(params, 1.0, omega_rad_s);
-    const double boost =
-        std::min(fuel * exhaust_energy(params, omega_rad_s), boost_cap_share(params));
+    const double boost = settled_boost(params, fuel, omega_rad_s);
     const double boost_factor =
         params.na_torque_fraction + ((1.0 - params.na_torque_fraction) * boost);
     double combustion_nm = fuel * params.full_load_torque_nm.evaluate(omega_rad_s) * boost_factor;
@@ -558,15 +702,17 @@ Prediction predict(const State& state, const Params& params, double throttle,
     Prediction p;
     p.output.fuel = state.running ? governor_fuel(params, throttle, omega_rad_s) : 0.0;
 
-    // Implicit (backward Euler) form of the first-order lag. It is stable for
-    // any dt and uses only basic arithmetic: exp() is not guaranteed to be
-    // bit-identical across platforms' math libraries.
-    const double boost_target =
-        std::min(p.output.fuel * exhaust_energy(params, omega_rad_s), boost_cap_share(params));
-    p.boost_next =
-        state.boost + (boost_target - state.boost) * dt_s / (params.turbo_time_constant_s + dt_s);
-    if (p.boost_next < kBoostAtRest) {
-        p.boost_next = 0.0;
+    if (params.later_stage_count == 0) {
+        p.boost_next = spooled(state.boost, settled_boost(params, p.output.fuel, omega_rad_s),
+                               params.turbo_time_constant_s, dt_s);
+    } else {
+        const StagedBoost staged =
+            staged_boost(params, p.output.fuel, omega_rad_s, state.stage_boost,
+                         [dt_s](double boost, double target, double time_constant_s) {
+                             return spooled(boost, target, time_constant_s, dt_s);
+                         });
+        p.boost_next = staged.total;
+        p.stage_boost_next = staged.stage;
     }
 
     const double boost_factor =
@@ -620,6 +766,7 @@ coupling::ShaftPrediction shaft_prediction(const Prediction& p) noexcept {
 void advance(State& state, const Params& params, const Prediction& p,
              double load_torque_nm) noexcept {
     state.boost = p.boost_next;
+    state.stage_boost = p.stage_boost_next;
     if (params.charge_air) {
         state.cooler_core_k = p.cooler_core_next_k;
     }

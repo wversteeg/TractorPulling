@@ -20,6 +20,9 @@ end
 Predict -> Exh : (params, omega)
 Exh --> Predict : 0..1, rising from boost onset to full boost
 Predict -> Predict : boost_next = boost + (fuel * exhaust - boost) * dt / (tau + dt)\n(implicit lag, no exp())
+opt turbo stages after the first
+  Predict -> Predict : each stage lags so in turn, its target times the\nboost_next of the stage before, held to the wastegate's cap;\nboost_next from the product of their pressure ratios
+end
 Predict -> Curve : evaluate(omega)
 Curve --> Predict : full-load torque [N·m]
 Predict -> Predict : combustion = fuel * full_load * (na + (1 - na) * boost_next)\ndrive = combustion - friction_constant
@@ -30,7 +33,7 @@ opt coupled to another shaft
 end
 
 Caller -> Advance : advance(state, params, prediction, load_torque_nm)
-Advance -> Advance : boost = boost_next
+Advance -> Advance : boost = boost_next (and each stage's)
 Advance -> Advance : omega' = (omega + dt/I * (drive - load)) / (1 + dt/I * viscous)\n(semi-implicit Euler)
 Advance -> Advance : omega = max(omega', 0)
 opt running and omega < stall speed

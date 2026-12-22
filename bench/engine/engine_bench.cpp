@@ -60,4 +60,41 @@ void BM_EngineStepWithChargeAir(benchmark::State& state) {
 }
 BENCHMARK(BM_EngineStepWithChargeAir);
 
+// The same with two more turbo stages behind the first: a lag and a few
+// divisions each.
+void BM_EngineStepWithTurboStages(benchmark::State& state) {
+    const auto loaded =
+        tp::data::load_engine(std::string{TP_DATA_DIR} + "/engines/supersport_4500_9l.toml");
+    if (!loaded) {
+        state.SkipWithError(loaded.error().message);
+        return;
+    }
+    tp::engine::Params params = loaded.value();
+    const tp::engine::TurboStage stage{
+        .pressure_ratio = 1.3,
+        .boost_onset_omega_rad_s = params.boost_onset_omega_rad_s,
+        .full_boost_omega_rad_s = params.full_boost_omega_rad_s,
+        .time_constant_s = params.turbo_time_constant_s,
+    };
+    params.later_stages = {stage, stage};
+    params.later_stage_count = params.later_stages.size();
+    if (tp::engine::validate(params)) {
+        state.SkipWithError("invalid stages");
+        return;
+    }
+    tp::engine::State engine = tp::engine::initial_state(params);
+    engine.omega_rad_s = kBuilt_rad_s;
+    engine.boost = 1.0;
+    engine.stage_boost = {1.0, 1.0, 1.0};
+    const tp::engine::Input input{.throttle = 1.0, .load_torque_nm = kBuiltLoad_nm};
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(tp::engine::step(engine, params, input, kDt_s));
+        benchmark::ClobberMemory();
+    }
+    if (!engine.running) {
+        state.SkipWithError("engine stalled: the benchmark would time a stopped engine");
+    }
+}
+BENCHMARK(BM_EngineStepWithTurboStages);
+
 }  // namespace
