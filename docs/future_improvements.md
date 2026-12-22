@@ -679,6 +679,9 @@ for the big features; they are repeated at the end for completeness.
   bonnets, front weight block and the plate behind its seat, and every
   tractor's tires, are models so far; the rest of the tractors and the
   sled (its wheels too) are still built in code.
+- **Heat over a Super Stock's stacks.** Methanol's haze is drawn as thin
+  pale puffs; the air shimmering over the stacks would need a shader that
+  bends the picture behind it, dear on a phone.
 - **Tires that give sideways and squirm (U-38).** The tires are drawn
   squashed by their load and pressure, flat under the axle; they do not
   lean over under side force when steering, nor do their lugs squirm in

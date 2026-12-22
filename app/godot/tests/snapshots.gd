@@ -48,7 +48,9 @@ var _camera: Camera3D = null
 
 
 func _initialize() -> void:
-	_size_px = root.size
+	# The window itself: at the start the root viewport may not have its
+	# size yet.
+	_size_px = DisplayServer.window_get_size()
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2:
 		push_error("usage: -- <shot list> <out dir> [shot ...]")

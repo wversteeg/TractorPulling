@@ -40,7 +40,7 @@
 # value when left out:
 # - bonnet_model: a bonnet made in Blender (tools/models/bonnets.py) in
 #   place of the hood built in code: "modern", "curved" or "classic"
-#   (assets/models/bonnet_<name>.glb), fitted to the hood's size (its
+#   (Pro Stock), "round", "angular" or "nineties" (Super Stock; assets/models/bonnet_<name>.glb), fitted to the hood's size (its
 #   `hood` shape then unused);
 # - hood_reach: how far the hood reaches past the front axle [m] (0.3);
 # - hood_width: the hood this much wider (1.0);
@@ -50,7 +50,13 @@
 #   (tools/models/rear_end.py); built in code otherwise;
 # - stack "huge": one big pipe out of the hood ahead of the cage;
 #   stack_ahead: how far ahead of the rear axle it stands [m] (1.4);
-# - nose "block": a weight block (the Blender model), its weights on its sides.
+# - nose "block": a weight block (the Blender model), its weights on its sides;
+#   "wide_box": a Super Stock's (tools/models/super_stock_parts.py), rounded
+#   ends outside its weights, in its box_finish: "black", "stainless" or
+#   "paint";
+# - stack "pair": two short wide pipes side by side, their tops cut
+#   (stack_cut) "slant" or "flat";
+# - firewall "stainless": the housing behind the bonnet, in the paint otherwise.
 class_name TractorModels
 extends RefCounted
 
@@ -156,6 +162,35 @@ const STYLES := {
 			"stack_top_m": 2.55, "fenders": "molded", "rear_end": "model", "shield": "paint",
 			"nose": "block", "rims": "polished", "beacon": false, "roof_lamps": false,
 			"grille_lamps": true, "chrome": false},
+	# The Super Stocks, after the owner's photos: the Pro Stock's layout with
+	# a wider bonnet closed over the three turbos, two short wide stacks
+	# side by side well forward, a weight box as wide as the front wheels
+	# with rounded ends, and a stainless firewall. A round one with a dark
+	# nose, an angular one, and a flat, square one from the nineties.
+	"st_round": {"body": REBUILT, "layout": "pro_stock", "bonnet_model": "round",
+			"bonnet_top_m": 2.0, "bonnet_width_m": 1.1, "hood": "square", "hood_height": 1.0,
+			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "black",
+			"cab_height": 1.0, "roof": "flat", "stack": "pair", "stack_cut": "slant",
+			"stack_ahead": 2.75, "stack_top_m": 2.32, "fenders": "molded", "rear_end": "model",
+			"shield": "paint", "nose": "wide_box", "box_finish": "black", "firewall": "stainless",
+			"rims": "polished", "beacon": false, "roof_lamps": false, "grille_lamps": true,
+			"chrome": false},
+	"st_angular": {"body": REBUILT, "layout": "pro_stock", "bonnet_model": "angular",
+			"bonnet_top_m": 1.98, "bonnet_width_m": 1.12, "hood": "square", "hood_height": 1.0,
+			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "paint",
+			"cab_height": 1.0, "roof": "flat", "stack": "pair", "stack_cut": "slant",
+			"stack_ahead": 2.6, "stack_top_m": 2.3, "fenders": "molded", "rear_end": "model",
+			"shield": "paint", "nose": "wide_box", "box_finish": "stainless", "firewall": "stainless",
+			"rims": "polished", "beacon": false, "roof_lamps": false, "grille_lamps": true,
+			"chrome": true},
+	"st_nineties": {"body": REBUILT, "layout": "pro_stock", "bonnet_model": "nineties",
+			"bonnet_top_m": 1.92, "bonnet_width_m": 1.06, "hood": "square", "hood_height": 1.0,
+			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "paint",
+			"cab_height": 1.0, "roof": "flat", "stack": "pair", "stack_cut": "flat",
+			"stack_ahead": 2.8, "stack_top_m": 2.12, "fenders": "molded", "rear_end": "model",
+			"shield": "black", "nose": "wide_box", "box_finish": "black", "firewall": "stainless",
+			"rims": "polished", "beacon": false, "roof_lamps": false, "grille_lamps": true,
+			"chrome": true},
 }
 
 

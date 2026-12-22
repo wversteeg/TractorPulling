@@ -386,6 +386,8 @@ godot::Dictionary TractorPullRun::tractor_dimensions(const vehicle::Params& as_g
     out["engine_cylinders"] = engine.cylinders;
     // The engine's peak power, for how much smoke it makes [W].
     out["max_net_power_w"] = engine::max_net_power_w(engine);
+    // On methanol it burns without soot: a haze and a pale flame.
+    out["methanol"] = engine.charge_air && engine.charge_air->methanol;
     const clutch::EngagementRange clutch = clutch::engagement_range(tractor.clutch);
     out["clutch_full_grip_pedal"] = clutch.full_grip_pedal;
     out["clutch_bite_pedal"] = clutch.bite_pedal;

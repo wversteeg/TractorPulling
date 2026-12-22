@@ -75,6 +75,18 @@ def cage() -> bpy.types.Material:
     return material("cage", (0.05, 0.05, 0.05), 0.4, 0.4)
 
 
+def gloss() -> bpy.types.Material:
+    return material("gloss", (0.02, 0.02, 0.022), 0.2, 0.2)
+
+
+def stack() -> bpy.types.Material:
+    return material("stack", (0.58, 0.58, 0.61), 0.24, 1.0)
+
+
+def box_finish() -> bpy.types.Material:
+    return material("box", (0.05, 0.05, 0.05), 0.4, 0.3)
+
+
 def link(obj: bpy.types.Object) -> bpy.types.Object:
     bpy.context.collection.objects.link(obj)
     return obj

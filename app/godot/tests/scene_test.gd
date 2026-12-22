@@ -778,7 +778,9 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			right += 1
 		if at.x < block_box.position.x:
 			left += 1
-		beside = beside and absf(at.x - box_middle_x) > block_box.size.x / 2.0 \
+		var plate_box := _box_of(p)
+		beside = beside and plate_box.size.x < plate_box.size.z \
+				and absf(at.x - box_middle_x) > block_box.size.x / 2.0 \
 				and at.z > block_box.position.z and at.z < block_box.end.z
 	_expect(plates.size() >= 2 and left > 0 and right > 0 and beside,
 			"the Pro Stock's weights hung on the box's sides: %d" % plates.size())
@@ -830,6 +832,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
 	pro._show_flame(1.0, 1.0, false)
 	_expect(not pro.flame_showing(), "no flame from a stopped engine")
+	_check_super_stock(pro, d)
 	pro.free()
 	_expect(farm.find_child("Helmet", true, false) == null, "no helmet in a farm cab")
 	_expect(farm.find_children("*", "Label3D", true, false).is_empty(),
@@ -840,12 +843,14 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		var style: Dictionary = TractorModels.STYLES[id]
 		_expect(style["body"] != TractorModels.REBUILT or style["cab"] == "cell",
 				"a full roll cage round the seat, no cab: %s" % id)
-	# The Sport and Supersport classes allow one turbo, one stage: every
-	# pulling or rebuilt model has one stack.
+	# The Sport and Supersport classes allow one turbo, one stage, and the
+	# Pro Stock one turbo: every pulling or rebuilt model has one stack but
+	# the Super Stock's, with three turbos, which have two.
 	for id: String in TractorModels.STYLES:
 		var style: Dictionary = TractorModels.STYLES[id]
-		_expect(not TractorModels.on_pulling_frame(style) or style["stack"] != "twin",
-				"one stack off the single turbo: %s" % id)
+		_expect(not TractorModels.on_pulling_frame(style)
+				or (style["stack"] in ["twin", "pair"]) == id.begins_with("st_"),
+				"one stack off the single turbo, two off the Super Stock's three: %s" % id)
 	# Short fenders on pulling tractors only, some of them; the Standard
 	# class's farm tractors keep their full ones.
 	var short := PackedStringArray()
@@ -855,6 +860,72 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(short.size() >= 2 and Array(short).all(func(id: String) -> bool:
 			return TractorModels.on_pulling_frame(TractorModels.STYLES[id])),
 			"short fenders on pulling tractors only: %s" % short)
+
+
+# The Super Stock's models, drawn on the Pro Stock's test tractor (`d`): each
+# bonnet a model of its own, wider than every Pro Stock's; two stacks side
+# by side out of it; the weight box's rounded ends outside its plates, moving
+# out with them; a haze and a pale flame on methanol, black smoke and a red
+# one on diesel.
+func _check_super_stock(view: TractorView, d: Dictionary) -> void:
+	var styles := Array(TractorModels.STYLES.keys()).filter(
+			func(id: String) -> bool: return id.begins_with("st_"))
+	_expect(styles.size() == 3, "three Super Stock models: %s" % [styles])
+	var pro_width_m := 0.0
+	for id: String in TractorModels.STYLES:
+		if id.begins_with("ps_"):
+			pro_width_m = maxf(pro_width_m, float(TractorModels.STYLES[id]["bonnet_width_m"]))
+	var ballast := d.duplicate()
+	ballast["ballast_mass_kg"] = 400.0
+	ballast["ballast_position"] = 1.0
+	var bare := d.duplicate()
+	bare["ballast_mass_kg"] = 0.0
+	for id: String in styles:
+		view.look.style_id = id
+		view.build(bare)
+		var bonnet_box := _box_of(view.find_child("ModelBonnet", true, false))
+		_expect(bonnet_box.size.x > pro_width_m + 0.05,
+				"%s's bonnet wider than a Pro Stock's: %.2f m" % [id, bonnet_box.size.x])
+		var left := _box_of(view.find_child("StackLeft", true, false))
+		var right := _box_of(view.find_child("StackRight", true, false))
+		_expect(left.end.x < right.position.x and left.end.y > bonnet_box.end.y
+				and left.position.y < bonnet_box.end.y
+				and left.position.z > bonnet_box.position.z,
+				"%s's two stacks side by side out of its bonnet: %s, %s" % [id, left, right])
+		var middle := _box_of(view.find_child("Bumper", true, false))
+		var empty_m := middle.size.x
+		_expect(empty_m > bonnet_box.size.x,
+				"%s's weight box wider than its bonnet: %.2f m" % [id, empty_m])
+		view.build(ballast)
+		var full_m := _box_of(view.find_child("Bumper", true, false)).size.x
+		var plates := view.front_weights_node().get_children().filter(
+				func(p: Node) -> bool: return not p.is_queued_for_deletion())
+		_expect(is_equal_approx(full_m, empty_m + TractorView.PLATE_PITCH_M * plates.size())
+				and plates.size() >= 8,
+				"%s's box ends outside its %d plates: %.2f m, empty %.2f m" % [
+				id, plates.size(), full_m, empty_m])
+	var hard := {"throttle": 1.0, "fuel": 1.0, "boost": 1.0, "engine_running": true,
+			"engine_omega_rad_s": 600.0}
+	var on_methanol := d.duplicate()
+	on_methanol["methanol"] = true
+	view.build(on_methanol)
+	view._show_smoke(hard)
+	var haze := view._smoke.color
+	var pale := _flame_colour(view)
+	view.build(d)
+	view._show_smoke(hard)
+	var black := view._smoke.color
+	var red := _flame_colour(view)
+	_expect(haze.v > 0.8 and haze.a < 0.2 and black.v < 0.2 and black.a > 0.8,
+			"methanol blows a thin pale haze, diesel black smoke: %s, %s" % [haze, black])
+	_expect(pale.b > pale.r and red.r > red.b,
+			"methanol's flame pale blue, diesel's red: %s, %s" % [pale, red])
+	_expect(view._flame.get_child_count() == 4, "a flame out of both stacks")
+
+
+func _flame_colour(view: TractorView) -> Color:
+	var tongue := view._flame.get_child(0) as MeshInstance3D
+	return (tongue.material_override as StandardMaterial3D).albedo_color
 
 
 # Each class looks its own: every class of the career has a scheme, no two

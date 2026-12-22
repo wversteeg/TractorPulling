@@ -175,6 +175,19 @@ const MODEL_TIRE := "res://assets/models/tire_%s.glb"
 const TIRE_SHADER := preload("res://shaders/tire.gdshader")
 # A Pro Stock's front weight block (tools/models/weight_block.py).
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
+# A Super Stock's parts (tools/models/super_stock_parts.py): its stacks by
+# their cut ("slant" or "flat"), its wide weight box and the box's rounded
+# end (the left one; the right one mirrored).
+const MODEL_STACK := "res://assets/models/stack_%s.glb"
+const WIDE_BOX := "res://assets/models/weight_box.glb"
+const WIDE_BOX_END := "res://assets/models/weight_box_end.glb"
+const WIDE_BOX_END_WIDTH_M := 0.17
+# The pair of stacks: a pipe's width, and each one's middle this far off
+# the tractor's [m].
+const PAIR_STACK_WIDTH_M := 0.2
+const PAIR_STACK_ASIDE_M := 0.14
+# How far a slant-cut pipe's flame starts below its top [m].
+const PAIR_SLANT_SINK_M := 0.09
 # The plate behind a Pro Stock's seat (tools/models/rear_plate.py).
 const REAR_PLATE := "res://assets/models/rear_plate.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
@@ -219,6 +232,7 @@ const CELL_CLEAR_OF_FENDER_M := 0.02
 const PRO_COCKPIT_AHEAD_M := 0.25
 const PRO_BONNET_BACK_M := 1.4
 const PRO_BONNET_BOTTOM_M := 0.95
+const PRO_BONNET_SINK_M := 0.008
 # The frame runs back between the rear tires, as narrow as their gap
 # leaves it.
 const PRO_FRAME_BACK_M := 0.15
@@ -391,6 +405,14 @@ const FLAME_OUTER := Color(1.0, 0.28, 0.05, 0.85)
 const FLAME_INNER := Color(1.0, 0.78, 0.25, 0.95)
 const FLAME_OUTER_WIDTH := 0.75
 const FLAME_INNER_WIDTH := 0.4
+# Methanol burns without soot, so its stacks blow only a thin pale haze
+# (this thick at full fuel) of fewer puffs, and its flame is pale and
+# bluish.
+const HAZE := Color(0.86, 0.88, 0.92)
+const HAZE_THICK := 0.12
+const HAZE_PUFFS := 0.4
+const METHANOL_FLAME_OUTER := Color(0.42, 0.6, 1.0, 0.4)
+const METHANOL_FLAME_INNER := Color(1.0, 0.86, 0.66, 0.6)
 # Speed from which the rolling tires raise dust [m/s].
 const DUST_FROM_SPEED_M_S := 0.3
 
@@ -470,6 +492,11 @@ var _weight_block := false
 var _cell_half_width_m := CELL_HALF_WIDTH_M
 # A Pro Stock's layout ("layout" "pro_stock"): its own front, cockpit and cage.
 var _pro_stock := false
+# A Super Stock's weight box ("nose" "wide_box"): its rounded ends, left and
+# right, outside the ballast's plates (_show_weights()).
+var _box_ends: Array[Node3D] = []
+# Whether the engine burns methanol: a haze for smoke, a pale flame.
+var _methanol := false
 # The rear tires' tread drawn (TREADS).
 var _tread := "cut"
 var _rear_radius_m := 1.0
@@ -525,6 +552,8 @@ func build(d: Dictionary) -> void:
 		_built_for = built_for
 		_build_body(d)
 	_show_weights(d)
+	_methanol = bool(d.get("methanol", false))
+	_colour_flame()
 	_size_smoke(TractorView.smoke_size_of(float(d.get("max_net_power_w", 0.0))))
 	_flaming_engine = TractorView.can_flame(float(d.get("max_net_power_w", 0.0)))
 	_flicker.seed = FLAME_FLICKER_SEED
@@ -609,7 +638,8 @@ func _build_body(d: Dictionary) -> void:
 	_hood_top_m = HOOD_TOP_M * float(_style["hood_height"])
 	_frame_past_hood_m = RACK_PAST_HOOD_M if _style.get("nose", "bumper") == "rack" \
 			else FRAME_PAST_HOOD_M
-	_weight_box = _style.get("nose", "bumper") in ["box", "block"]
+	_box_ends.clear()
+	_weight_box = _style.get("nose", "bumper") in ["box", "block", "wide_box"]
 	_weight_block = _style.get("nose", "bumper") == "block"
 	_cell_half_width_m = CELL_HALF_WIDTH_M
 	if _style.get("fenders", "") == "molded":
@@ -705,11 +735,13 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 	var bottom_m := PRO_BONNET_BOTTOM_M - _axle_height_m
 	var top_m := float(_style["bonnet_top_m"]) - _axle_height_m
 	var width_m := float(_style["bonnet_width_m"])
+	# Sunk a little into the frame, so their faces do not lie in one plane.
+	var bonnet_bottom_m := bottom_m - PRO_BONNET_SINK_M
 	var bonnet := _fitted_model(MODEL_BONNET % _style["bonnet_model"],
-			front_m - PRO_BONNET_BACK_M, width_m, top_m - bottom_m)
+			front_m - PRO_BONNET_BACK_M, width_m, top_m - bonnet_bottom_m)
 	bonnet.name = "ModelBonnet"
 	bonnet.position = TrackSpace.point((PRO_BONNET_BACK_M + front_m) / 2.0, 0.0,
-			(top_m + bottom_m) / 2.0)
+			(top_m + bonnet_bottom_m) / 2.0)
 	_body.add_child(bonnet)
 	var frame_bottom_m := PRO_FRAME_BOTTOM_M - _axle_height_m
 	var frame := _fitted_model(PRO_FRAME, front_m - PRO_FRAME_BACK_M,
@@ -719,8 +751,17 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 	frame.position = TrackSpace.point((PRO_FRAME_BACK_M + front_m) / 2.0, 0.0,
 			(bottom_m + frame_bottom_m) / 2.0)
 	_body.add_child(frame)
-	var box := _fitted_model(WEIGHT_BLOCK, PRO_BOX_LENGTH_M, width_m + PRO_BOX_WIDER_M,
-			PRO_BOX_HEIGHT_M)
+	var wide: bool = _style["nose"] == "wide_box"
+	var box := _fitted_model(WIDE_BOX if wide else WEIGHT_BLOCK, PRO_BOX_LENGTH_M,
+			width_m + PRO_BOX_WIDER_M, PRO_BOX_HEIGHT_M)
+	if wide:
+		for side: float in [1.0, -1.0]:
+			var end := _fitted_model(WIDE_BOX_END, PRO_BOX_LENGTH_M, WIDE_BOX_END_WIDTH_M,
+					PRO_BOX_HEIGHT_M)
+			end.name = "BoxEndLeft" if side > 0.0 else "BoxEndRight"
+			end.scale.x = side
+			box.add_child(end)
+			_box_ends.append(end)
 	box.name = "Bumper"
 	box.position = TrackSpace.point(front_m + PRO_BOX_LENGTH_M / 2.0, 0.0,
 			PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - _axle_height_m)
@@ -729,7 +770,8 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 	var housing_top_m := top_m - PRO_HOUSING_BELOW_TOP_M
 	var housing := Art.instance(Art.rounded_box(Vector3(PRO_HOUSING_WIDTH_M,
 			housing_top_m - bottom_m, PRO_BONNET_BACK_M - PRO_HOUSING_BACK_M + 0.02), 0.09,
-			Vector3.AXIS_Z), Art.metal_paint(look.paint))
+			Vector3.AXIS_Z), Art.stainless() if _style.get("firewall", "") == "stainless"
+			else Art.metal_paint(look.paint))
 	housing.name = "DashHousing"
 	housing.position = TrackSpace.point((PRO_HOUSING_BACK_M + PRO_BONNET_BACK_M) / 2.0, 0.0,
 			(housing_top_m + bottom_m) / 2.0)
@@ -898,6 +940,17 @@ func _model_material(slot: String) -> Material:
 			return Art.material(TIRE, 0.9)
 		"frame":
 			return Art.material(FRAME, 0.5, 0.3)
+		"gloss":
+			return Art.paint(BONNET_DARK, 0.25)
+		"stack":
+			return Art.material(STACK_METAL, STACK_ROUGHNESS, 1.0)
+		"box":
+			match String(_style.get("box_finish", "black")):
+				"stainless":
+					return Art.stainless()
+				"paint":
+					return Art.metal_paint(look.paint)
+			return Art.paint(BONNET_DARK, 0.35)
 		"tail_lamp":
 			return _lamp(TAIL_LAMP, 1.2)
 		"shield":
@@ -1810,17 +1863,24 @@ func _show_weights(d: Dictionary) -> void:
 			child.queue_free()
 	var mass_kg: float = d["ballast_mass_kg"]
 	var position_share: float = d["ballast_position"]
-	if mass_kg <= 0.0:
-		return
 	# Each end gets its share of the mass, in plates or discs of their size.
 	# Rounded up, so a little weight at an end still shows.
-	var plates := mini(ceili(position_share * mass_kg / PLATE_KG - WEIGHT_COUNT_TOLERANCE), MAX_PLATES)
+	var plates := clampi(ceili(position_share * mass_kg / PLATE_KG - WEIGHT_COUNT_TOLERANCE), 0,
+			MAX_PLATES)
+	# A wide weight box's rounded ends close it outside its plates.
+	for i in _box_ends.size():
+		var side := 1.0 if i == 0 else -1.0
+		var on_side := floori((plates + 1 - i) / 2.0)
+		_box_ends[i].position = TrackSpace.point(0.0, side * ((float(_style["bonnet_width_m"])
+				+ PRO_BOX_WIDER_M + WIDE_BOX_END_WIDTH_M) / 2.0 + PLATE_PITCH_M * on_side), 0.0)
+	if mass_kg <= 0.0:
+		return
 	if _pro_stock:
 		# A Pro Stock's weight box: dark plates hung on its sides, one side
-		# then the other, its stainless front left clear.
+		# then the other, its front left clear.
 		var half_width_m := (float(_style["bonnet_width_m"]) + PRO_BOX_WIDER_M) / 2.0
-		var size := Vector3(PRO_BOX_LENGTH_M * SIDE_PLATE_LENGTH,
-				PRO_BOX_HEIGHT_M * SIDE_PLATE_HEIGHT, PLATE_THICK_M)
+		var size := Vector3(PLATE_THICK_M, PRO_BOX_HEIGHT_M * SIDE_PLATE_HEIGHT,
+				PRO_BOX_LENGTH_M * SIDE_PLATE_LENGTH)
 		for i in plates:
 			var side := 1.0 if i % 2 == 0 else -1.0
 			var k := floori(i / 2.0)
@@ -1880,6 +1940,10 @@ func _show_weights(d: Dictionary) -> void:
 # cab's front corner (side). Twin stacks smoke from the left one.
 func _add_smoke(wheelbase_m: float) -> void:
 	var kind: String = _style["stack"]
+	if kind == "pair":
+		_add_stack_pair()
+		_add_puffs()
+		return
 	var x_m := wheelbase_m - 0.55
 	# Out of the hood's top: a bigger bonnet's as much higher, and thicker.
 	var base_m := (bonnet_top_m() - (BONNET_TOP_M - HOOD_TOP_M)) \
@@ -1936,6 +2000,35 @@ func _add_smoke(wheelbase_m: float) -> void:
 	var out: Vector3 = places[0]
 	_smoke.position = TrackSpace.point(out.x, out.y, out.z + length_m / 2.0)
 	_add_flame(TrackSpace.point(out.x, out.y, out.z + length_m / 2.0), radius_m)
+	_add_puffs()
+
+
+# A Super Stock's exhaust: two short, wide, polished pipes side by side up
+# out of the bonnet, their tops cut as the model has them ("stack_cut");
+# smoke and flames out of both.
+func _add_stack_pair() -> void:
+	var x_m := float(_style["stack_ahead"])
+	var top_m := float(_style["stack_top_m"]) - _axle_height_m
+	var bottom_m := PRO_BONNET_BOTTOM_M - _axle_height_m
+	var outlets := PackedVector3Array()
+	for side: float in [1.0, -1.0]:
+		var stack := _fitted_model(MODEL_STACK % _style["stack_cut"], PAIR_STACK_WIDTH_M,
+				PAIR_STACK_WIDTH_M, top_m - bottom_m)
+		stack.name = "StackLeft" if side > 0.0 else "StackRight"
+		stack.position = TrackSpace.point(x_m, side * PAIR_STACK_ASIDE_M,
+				(top_m + bottom_m) / 2.0)
+		_body.add_child(stack)
+		outlets.append(TrackSpace.point(0.0, side * PAIR_STACK_ASIDE_M, 0.0))
+	_smoke.position = TrackSpace.point(x_m, 0.0, top_m)
+	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	_smoke.emission_points = outlets
+	# From inside a slanted pipe, its back edge lower.
+	var sunk_m := PAIR_SLANT_SINK_M if _style["stack_cut"] == "slant" else 0.0
+	_add_flame(TrackSpace.point(x_m, 0.0, top_m - sunk_m), PAIR_STACK_WIDTH_M / 2.0, outlets)
+
+
+# The smoke's puffs, wherever the stack has put them.
+func _add_puffs() -> void:
 	_smoke.amount = SMOKE_PUFFS
 	_smoke.lifetime = 2.2
 	_smoke.emitting = false
@@ -1973,7 +2066,8 @@ func _add_smoke(wheelbase_m: float) -> void:
 # as many more puffs, each bigger and blown out faster as its square root.
 # Set again with the engine (upgrades change it), the body built or not.
 func _size_smoke(size: float) -> void:
-	var puffs := roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE))
+	var puffs := roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
+			* (HAZE_PUFFS if _methanol else 1.0))
 	if is_equal_approx(size, smoke_size) and _smoke.amount == puffs:
 		return
 	smoke_size = size
@@ -2014,25 +2108,37 @@ static func flame_strength(fuel: float, boost: float, flaming_engine: bool) -> f
 # The flame at the stack's top (`at`, the body's space), narrower than the
 # stack (`radius_m`; FLAME_OUTER_WIDTH, FLAME_INNER_WIDTH of it): a red outer tongue round a yellow core, both lit by
 # themselves, pointing up; hidden until the engine pulls hard.
-func _add_flame(at: Vector3, radius_m: float) -> void:
+# One tongue at each of the `outlets`, from `at`.
+func _add_flame(at: Vector3, radius_m: float,
+		outlets := PackedVector3Array([Vector3.ZERO])) -> void:
 	_flame.name = "Flame"
 	_flame.position = at
 	_flame.visible = false
-	for layer: Array in [[FLAME_OUTER, FLAME_OUTER_WIDTH], [FLAME_INNER, FLAME_INNER_WIDTH]]:
-		var colour: Color = layer[0]
-		var width: float = layer[1]
+	for width: float in [FLAME_OUTER_WIDTH, FLAME_INNER_WIDTH]:
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glow.albedo_color = colour
 		glow.cull_mode = BaseMaterial3D.CULL_DISABLED
 		# A cone of unit height, its base on the stack's top: scaled by
 		# _show_flame() to the flame's length.
-		var tongue := Art.instance(Art.cylinder_mesh(0.0, radius_m * width, 1.0, 12), glow)
-		tongue.position = Vector3(0.0, 0.5, 0.0)
-		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_flame.add_child(tongue)
+		for outlet in outlets:
+			var tongue := Art.instance(Art.cylinder_mesh(0.0, radius_m * width, 1.0, 12), glow)
+			tongue.position = outlet + Vector3(0.0, 0.5, 0.0)
+			tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tongue.set_meta("inner", width == FLAME_INNER_WIDTH)
+			_flame.add_child(tongue)
 	_body.add_child(_flame)
+
+
+# The flame in its fuel's colours: diesel's red round yellow, methanol's
+# pale blue.
+func _colour_flame() -> void:
+	for tongue: Node in _flame.get_children():
+		var glow := (tongue as MeshInstance3D).material_override as StandardMaterial3D
+		if tongue.get_meta("inner"):
+			glow.albedo_color = METHANOL_FLAME_INNER if _methanol else FLAME_INNER
+		else:
+			glow.albedo_color = METHANOL_FLAME_OUTER if _methanol else FLAME_OUTER
 
 
 # The flame shown while the engine pulls hard (flame_strength()), its
@@ -2267,7 +2373,8 @@ func _show_smoke(s: Dictionary) -> void:
 	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
-	_smoke.color = Color(TractorView.smoke_colour(black), thick)
+	_smoke.color = Color(HAZE, HAZE_THICK * fuel) if _methanol \
+			else Color(TractorView.smoke_colour(black), thick)
 	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * pow(smoke_size, SMOKE_PRESSURE_POWER)
 	_show_flame(fuel, float(s.get("boost", 0.0)), running)
 
