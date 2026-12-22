@@ -268,7 +268,7 @@ std::int64_t TractorPullRun::get_dropped_ns() const {
 
 godot::Dictionary TractorPullRun::get_snapshot() const {
     godot::Dictionary out;
-    if (!session_) {
+    if (!session_ || !setup_) {
         return out;
     }
     const session::Snapshot s =
