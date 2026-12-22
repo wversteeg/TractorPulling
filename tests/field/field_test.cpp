@@ -217,7 +217,8 @@ Tier tier(int count, std::optional<Range> torque_scale,
     return {.count = count,
             .torque_scale = torque_scale,
             .tire_grades = tire_grades,
-            .track_reading = track_reading};
+            .track_reading = track_reading,
+            .boost_pressure_pa = std::nullopt};
 }
 
 // The lowest torque scale the test's field of twelve draws puller `i` at:
@@ -475,6 +476,48 @@ TEST(Field, TurbosVary) {
     v.boost_pressure_pa = {.low = units::bar_to_pa(1.5), .high = units::bar_to_pa(2.0)};
     EXPECT_EQ(validate(reference(), v, ntto_standard_3500(), 15), ParamError::kBoostOutOfRange)
         << "an engine that takes no other turbo";
+}
+
+// A tier's own boost range is its pullers' turbos; everyone else, and
+// every other value drawn, is as without it. A tier may set one only where
+// the field does.
+TEST(Field, ATierMayRunItsOwnTurbos) {
+    Puller turbo = reference();
+    turbo.tractor.engine.full_boost_pressure_pa = units::bar_to_pa(1.5);
+    turbo.tractor.engine.turbo_torque_gain_per_bar = 0.1;
+    Variation v = kVariation;
+    v.boost_pressure_pa = {.low = units::bar_to_pa(1.5), .high = units::bar_to_pa(1.6)};
+    const Range top{.low = units::bar_to_pa(1.9), .high = units::bar_to_pa(2.0)};
+    constexpr int kCount = 12;
+    const std::optional<Field> flat = generate(turbo, v, ntto_standard_3500(), kCount, 5);
+    v.tiers[0] = tier(4, {});
+    v.tiers[0].boost_pressure_pa = top;
+    v.tier_count = 1;
+    const std::optional<Field> tiered = generate(turbo, v, ntto_standard_3500(), kCount, 5);
+    if (!flat || !tiered) {
+        FAIL() << "the field was refused";
+        return;
+    }
+    for (int i = 0; i < kCount; ++i) {
+        const Puller& p = tiered->pullers.at(static_cast<std::size_t>(i));
+        const Puller& same = flat->pullers.at(static_cast<std::size_t>(i));
+        const double pa = p.tractor.engine.full_boost_pressure_pa;
+        if (i >= kCount - 4) {
+            EXPECT_GE(pa, top.low) << i;
+            EXPECT_LE(pa, top.high) << i;
+        } else {
+            EXPECT_EQ(pa, same.tractor.engine.full_boost_pressure_pa) << i;
+        }
+        EXPECT_EQ(p.tractor.chassis.mass_kg, same.tractor.chassis.mass_kg) << i;
+        EXPECT_EQ(p.track_reading, same.track_reading) << i;
+    }
+    v.tiers[0].boost_pressure_pa = Range{};
+    EXPECT_EQ(validate(turbo, v, ntto_standard_3500(), 15), ParamError::kTiers)
+        << "a boost set to nothing";
+    v.tiers[0].boost_pressure_pa = top;
+    v.boost_pressure_pa = {};
+    EXPECT_EQ(validate(turbo, v, ntto_standard_3500(), 15), ParamError::kTiers)
+        << "a boost where the field sets none";
 }
 
 // A heavier tractor keeps its balance: the pitch inertia scales with the

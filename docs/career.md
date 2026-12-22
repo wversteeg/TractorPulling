@@ -660,7 +660,12 @@ each a season with its own field of rivals, on the class's one tractor:
   top three there, still on the 9.0 l; at top 60 % is at the back, about
   75 % in the low to middle range (now and then on the podium at an
   event, even a win on the watered start), and a nearly or fully built
-  tractor wins. Its garage costs about € 316,000, all of it paid in the
+  tractor wins most events. Three front runners at top, fully built or
+  nearly (the best tires, a 6.2 to 7 bar turbo), are about a metre behind
+  a fully built player set up right, who wins about 8 events in 10; the
+  weights or the gear one step wrong costs 1 to 4 m and often the win
+  (owner: before, it won nearly every one, 3 m ahead and more). Its
+  garage costs about € 316,000, all of it paid in the
   class (nothing carries from the 3.6 t): both engines (the 8.36 l
   € 28,000, dearer than any upgrade, as it comes built as far as the
   9.0 l less three stages) and their builds, both tires and their grip,
@@ -788,7 +793,7 @@ are in the tool's output):
 | Sport 2.5 t | 10, 2 | 7, 2, 1 |
 | Sport 4.5 t | 8, 1 | 6, 3, 1 |
 | Supersport 3.6 t | 10, 1 | 8, 1, 1 |
-| Supersport 4.5 t | 9, 2 | 11, 8, 1 |
+| Supersport 4.5 t | 8, 2 | 11, 8, 1 |
 | Pro Stock | 9, 2 | 10, 5, 1 |
 | Super Stock (played alone, from € 90,000) | 10, 6 | 12, 11, 1 |
 
@@ -796,7 +801,7 @@ Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones; its second promo season ends
-in the top two (seed 1 the same: the Supersport 4.5 t 7th then 2nd,
+in the top two (seed 1 the same, but for the Supersport 4.5 t, 8th then 4th,
 promoted 52 to 53 % built; the Super Stock 10th then 2nd,
 then 12, 2, 1 at top, promoted 48 to 53 % built). At top the title comes in the third season
 (seed 1: the Sport 4.5 t 8, 3, 1, the Supersport 3.6 t 8, 5, 1, the Pro

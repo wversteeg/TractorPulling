@@ -111,6 +111,7 @@ package "tp::field" {
     +torque_scale : optional<Range> (unset the field's)
     +tire_grades : optional<GradeRange> (unset the field's)
     +track_reading : optional<Range> (unset the field's)
+    +boost_pressure_pa : optional<Range> [Pa] (unset the field's)
   }
   class Field <<struct>> {
     +pullers : array<Puller, 32>

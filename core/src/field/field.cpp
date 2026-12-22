@@ -311,6 +311,9 @@ Variation with_tier(const Variation& variation, const Tier& tier) noexcept {
     if (tier.track_reading) {
         out.track_reading = *tier.track_reading;
     }
+    if (tier.boost_pressure_pa) {
+        out.boost_pressure_pa = *tier.boost_pressure_pa;
+    }
     return out;
 }
 
@@ -325,6 +328,13 @@ std::optional<ParamError> tiers_error(const Puller& reference, const Variation& 
     for (std::size_t t = 0; t < variation.tier_count; ++t) {
         const Tier& tier = variation.tiers.at(t);
         if (tier.count < 1 || tier.count > event::kMaxPullers) {
+            return ParamError::kTiers;
+        }
+        // The boost is drawn only where the ranges set one: a tier alone
+        // setting it would shift the next pullers' draws, and one set to
+        // nothing would too.
+        if (tier.boost_pressure_pa &&
+            (variation.boost_pressure_pa.high <= 0.0 || tier.boost_pressure_pa->high <= 0.0)) {
             return ParamError::kTiers;
         }
         const Variation tiered = with_tier(variation, tier);

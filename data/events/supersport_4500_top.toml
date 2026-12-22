@@ -40,7 +40,7 @@ spin_ease_slip = 0.75
 # promo's on torque (so a new top tractor is not last all season), but the
 # top rivals' tires are better and their turbos at least as big, so
 # promo's winning tractor starts at the back and climbs; a fully built one
-# wins.
+# wins most events from the front runners (the tiers below).
 # Each driver picks a gear between `gears` for the day's track, the best
 # one as often as their track_reading says (tests/data/
 # rival_difficulty_test.cpp checks where the player's tractor finishes).
@@ -65,6 +65,18 @@ downshift_share = [0.0, 0.0]           # no powershift
 pull_to_pull_grip_share = 0.01         # +- 1 % grip
 pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
 pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled\'s pan ploughs
+
+# A few front runners, each a fully built tractor or nearly: the best
+# tires and the top turbo, which the field's wide draws hardly ever put
+# together. A fully built player set up right pulls about a metre further
+# than the best of them and wins most events (about 8 in 10); weights or a
+# gear one step wrong cost 1 to 4 m, and often the win (owner).
+[[event.field.tiers]]
+count = 3                               # the front runners
+torque_scale = [0.94, 1.0]
+tire_grades = [9, 9]
+boost_bar = [6.2, 7.0]
+track_reading = [0.85, 1.0]
 
 # The NTTO's competition rules and the sled operator's rule of thumb.
 [event.rules]
