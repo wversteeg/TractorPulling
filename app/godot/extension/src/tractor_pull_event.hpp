@@ -301,12 +301,14 @@ public:
     /// settings: {fuel_curve, fuel_curve_share (-1 low end to 1 top end),
     /// fuel_curve_tilt, wastegate, wastegate_share, full_boost_bar,
     /// boost_cap_bar, min_boost_cap_bar, water, water_share, water_g_s,
-    /// own_water_g_s, max_water_g_s, map, map_share (0 soft to 1 the
+    /// own_water_g_s, max_water_g_s, methanol (whether it runs on it),
+    /// mixture, mixture_share, fuel_per_air (as set), own_fuel_per_air,
+    /// leanest_fuel_per_air (kg per kg of air), map, map_share (0 soft to 1 the
     /// sharpest), map_torque_gain (the sharpest's, a share), map_gain_share
     /// (as set), break_chance_soft, break_chance (a typical pull's chance
     /// of breaking the engine at its wear now, on the soft map and as set:
     /// engine::estimated_break_chance, 0 to 1)}; `fuel_curve`, `wastegate`,
-    /// `water` and `map` say whether the engine has them (garage parts); with any,
+    /// `water`, `mixture` and `map` say whether the engine has them (garage parts); with any,
     /// engine_dyno {as_built, set, peak_rpm, band_from_rpm, rated_rpm}: the
     /// engine as it comes and as set, each {points, hp} as
     /// get_upgrade_dyno()'s; the torque peak as set (the crew chief reads a
@@ -315,10 +317,12 @@ public:
     /// season.
     [[nodiscard]] godot::Dictionary get_tuning() const;
     /// Sets the player's engine (vehicle::Tuning): the fuel curve from -1
-    /// to 1, the wastegate's and the water pump's shares and the custom map
-    /// from 0 to 1, each clamped (a value that is not finite changes
-    /// nothing). Kept for the season even while the engine lacks the part.
-    void set_engine_tuning(double fuel_curve, double wastegate, double water, double map = 0.0);
+    /// to 1, the wastegate's and the water pump's shares, the custom map and
+    /// the mixture (0 rich to 1 its leanest) from 0 to 1, each clamped (a
+    /// value that is not finite changes nothing). Kept for the season even
+    /// while the engine lacks the part.
+    void set_engine_tuning(double fuel_curve, double wastegate, double water, double map = 0.0,
+                           double mixture = 0.0);
     /// Sets the player's tuning, each held to its range (a value that is not
     /// finite changes nothing); their next pulls and practice pulls are on
     /// the tuned tractor. `hitch_m` 0 (the default) puts the hitch in its

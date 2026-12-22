@@ -550,6 +550,19 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     out["engine_omega_rad_s"] = channel(&session::LogSample::engine_omega_rad_s);
     out["engine_power_w"] = channel(&session::LogSample::engine_power_w);
     out["boost_pa"] = channel(&session::LogSample::boost_pa);
+    // The pressure behind each turbo stage, for an engine with several.
+    out["stages"] = static_cast<std::int64_t>(setup_->tractor.engine.later_stage_count) + 1;
+    if (setup_->tractor.engine.later_stage_count > 0) {
+        for (std::size_t stage = 0; stage < engine::kMaxTurboStages; ++stage) {
+            godot::PackedFloat32Array values;
+            values.resize(size);
+            for (std::int64_t i = 0; i < size; ++i) {
+                values.set(i, static_cast<double>(
+                                  samples[static_cast<std::size_t>(i)].stage_pa.at(stage)));
+            }
+            out[godot::vformat("stage_%d_pa", static_cast<std::int64_t>(stage) + 1)] = values;
+        }
+    }
     out["charge_air_k"] = channel(&session::LogSample::charge_air_k);
     out["drowned_share"] = channel(&session::LogSample::drowned_share);
     out["pull_wear"] = channel(&session::LogSample::pull_wear);
@@ -570,12 +583,16 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     out["tractor_weight_n"] = setup_->tractor.chassis.mass_kg * units::kStandardGravity_m_s2;
     out["engine_wears"] = setup_->tractor.engine.durability.has_value();
     // What the crew chief needs to read it (read_log()); the game adds the
-    // settings the pull was on (fuel_curve, water).
+    // settings the pull was on (fuel_curve, water, mixture).
     const crew::LogContext context = crew::log_context(setup_->tractor.engine, vehicle::Tuning{});
     out["rated_omega_rad_s"] = context.rated_omega_rad_s;
     out["torque_peak_omega_rad_s"] = context.torque_peak_omega_rad_s;
     out["fuel_curve_adjustable"] = context.fuel_curve_adjustable;
     out["water_adjustable"] = context.water_adjustable;
+    out["methanol"] = context.methanol;
+    out["mixture_adjustable"] = context.mixture_adjustable;
+    out["richer_than_best"] = context.richer_than_best;
+    out["heat_limit_k"] = context.heat_limit_k;
     return out;
 }
 
@@ -589,6 +606,10 @@ const char* sight_name(crew::Sight sight) {
             return "drowned";
         case crew::Sight::kAtTheGovernor:
             return "governor";
+        case crew::Sight::kTooRich:
+            return "rich";
+        case crew::Sight::kTooLean:
+            return "lean";
     }
     return "";
 }
@@ -603,6 +624,10 @@ const char* advice_name(crew::Advice advice) {
             return "top_end";
         case crew::Advice::kLessWater:
             return "less_water";
+        case crew::Advice::kLeaner:
+            return "leaner";
+        case crew::Advice::kRicher:
+            return "richer";
         case crew::Advice::kLowerGear:
             return "lower_gear";
     }
@@ -610,12 +635,15 @@ const char* advice_name(crew::Advice advice) {
 }
 
 // The samples of a log as get_pull_log() gives it, as far as the crew
-// chief reads them: the distance, the engine speed and the burn.
+// chief reads them: the distance, the engine speed, the burn and the charge
+// air.
 std::vector<session::LogSample> samples_of(const godot::Dictionary& log) {
     const godot::PackedFloat32Array pulled = log.get("pulled_m", godot::PackedFloat32Array());
     const godot::PackedFloat32Array omega =
         log.get("engine_omega_rad_s", godot::PackedFloat32Array());
     const godot::PackedFloat32Array drowned = log.get("drowned_share", godot::PackedFloat32Array());
+    const godot::PackedFloat32Array charge_air =
+        log.get("charge_air_k", godot::PackedFloat32Array());
     const std::int64_t size = std::min(pulled.size(), omega.size());
     std::vector<session::LogSample> out(static_cast<std::size_t>(std::max<std::int64_t>(size, 0)));
     for (std::int64_t i = 0; i < size; ++i) {
@@ -624,6 +652,7 @@ std::vector<session::LogSample> samples_of(const godot::Dictionary& log) {
         s.engine_omega_rad_s = omega[i];
         // An older saved log has no burn: not drowned.
         s.drowned_share = i < drowned.size() ? drowned[i] : 1.0F;
+        s.charge_air_k = i < charge_air.size() ? charge_air[i] : 0.0F;
     }
     return out;
 }
@@ -647,6 +676,11 @@ godot::Dictionary TractorPullRun::read_log(const godot::Dictionary& log,
         .fuel_curve = log.get("fuel_curve", 0.0),
         .water_adjustable = log.get("water_adjustable", false),
         .water = log.get("water", 0.0),
+        .methanol = log.get("methanol", false),
+        .mixture_adjustable = log.get("mixture_adjustable", false),
+        .mixture = log.get("mixture", 0.0),
+        .richer_than_best = log.get("richer_than_best", false),
+        .heat_limit_k = log.get("heat_limit_k", 0.0),
     };
     const std::vector<session::LogSample> samples = samples_of(log);
     const crew::Reading reading = crew::read_log(samples, context, params.value());
@@ -700,6 +734,22 @@ godot::Dictionary engine_of(const engine::Params& e) {
     out["turbo_spool_omega_per_bar_rad_s"] = e.turbo_spool_omega_per_bar_rad_s;
     out["turbo_lag_s_per_bar"] = e.turbo_lag_s_per_bar;
     out["cylinders"] = e.cylinders;
+    // The turbo stages after the first and the methanol's mixture, where the
+    // engine has them.
+    godot::Array stages;
+    for (std::size_t i = 0; i < e.later_stage_count; ++i) {
+        const engine::TurboStage& stage = e.later_stages.at(i);
+        godot::Dictionary s;
+        s["pressure_ratio"] = stage.pressure_ratio;
+        s["boost_onset_omega_rad_s"] = stage.boost_onset_omega_rad_s;
+        s["full_boost_omega_rad_s"] = stage.full_boost_omega_rad_s;
+        s["time_constant_s"] = stage.time_constant_s;
+        stages.push_back(s);
+    }
+    out["later_stages"] = stages;
+    if (e.charge_air && e.charge_air->methanol) {
+        out["fuel_per_air"] = e.charge_air->methanol->fuel_per_air;
+    }
     return out;
 }
 

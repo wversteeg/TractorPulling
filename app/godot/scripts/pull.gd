@@ -372,8 +372,8 @@ func _ready() -> void:
 		event.set_tuning(ballast_position, bar, hitch_m)
 		setup_screen.show_values(event.get_tuning()))
 	setup_screen.engine_changed.connect(func(fuel_curve: float, wastegate: float,
-			water: float, map: float) -> void:
-		event.set_engine_tuning(fuel_curve, wastegate, water, map)
+			water: float, map: float, mixture: float) -> void:
+		event.set_engine_tuning(fuel_curve, wastegate, water, map, mixture)
 		setup_screen.show_values(event.get_tuning()))
 	setup_screen.start_changed.connect(func(y_m: float) -> void: event.set_start(y_m))
 	setup_screen.sled_changed.connect(func(steps: int) -> void:
@@ -1500,10 +1500,11 @@ func _show_log() -> void:
 func _keep_pull_log() -> void:
 	_pull_log = run.get_pull_log()
 	var tuning := event.get_tuning()
-	# The settings as shares of their ranges (the "fuel_curve" and "water"
-	# keys of the tuning only say whether the engine has them).
+	# The settings as shares of their ranges (the "fuel_curve", "water" and
+	# "mixture" keys of the tuning only say whether the engine has them).
 	_pull_log["fuel_curve"] = float(tuning.get("fuel_curve_share", 0.0))
 	_pull_log["water"] = float(tuning.get("water_share", 0.0))
+	_pull_log["mixture"] = float(tuning.get("mixture_share", 0.0))
 	_pull_log["map"] = float(tuning.get("map_share", 0.0))
 	var key := LogStore.key(String(event.get_career().get("class_name", "")), _track_info())
 	_previous_pull_log = _logs_by_track.get(key, {})

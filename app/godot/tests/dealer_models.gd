@@ -14,7 +14,7 @@ extends SceneTree
 # Each class's first rung on the shipped career, for its dealer screen.
 const CAREER := "res://data/careers/tractor_path.toml"
 const RUNGS := {"standard_3500": 0, "sport_2500": 1, "sport_4500": 3, "supersport_3600": 6,
-		"supersport_4500": 7, "pro_stock": 9}
+		"supersport_4500": 7, "pro_stock": 9, "super_stock": 11}
 # Each class's tractor and sled, and the models its dealer sells.
 const CLASSES := [
 	["standard_3500", "res://data/tractors/farm_stock_light.toml",
@@ -31,6 +31,8 @@ const CLASSES := [
 			"res://data/sleds/supersport_4500.toml",
 			["ss_square", "ss_round", "ss_low", "ss_sloped", "ss_high"]],
 	["pro_stock", "res://data/tractors/pro_stock.toml", "res://data/sleds/pro_stock.toml",
+			["ps_square", "ps_low", "ps_curved"]],
+	["super_stock", "res://data/tractors/super_stock.toml", "res://data/sleds/super_stock.toml",
 			["ps_square", "ps_low", "ps_curved"]],
 ]
 # A colour for each picture in turn: paint, trim, rims.

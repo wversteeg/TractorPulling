@@ -106,6 +106,10 @@ const char* part_name(garage::Part part) {
             return "water_max_kg_s";
         case garage::Part::kMap:
             return "map_torque_gain";
+        case garage::Part::kTurboStages:
+            return "turbo_stages";
+        case garage::Part::kMixture:
+            return "leanest_fuel_per_air";
     }
     return "";
 }
@@ -615,7 +619,7 @@ godot::String TractorPullEvent::resume_season(const godot::String& season_path,
     set_tuning(saved.tuning.ballast_position, saved.tuning.rear_tire_pressure_bar,
                saved.tuning.hitch_height_m);
     set_engine_tuning(saved.tuning.fuel_curve, saved.tuning.wastegate, saved.tuning.water,
-                      saved.tuning.map);
+                      saved.tuning.map, saved.tuning.mixture);
     return {};
 }
 
@@ -807,6 +811,19 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
     out["own_water_g_s"] =
         tractor.engine.charge_air ? tractor.engine.charge_air->water_kg_s * kGramsPerKilogram : 0.0;
     out["max_water_g_s"] = ranges.water_max_kg_s * kGramsPerKilogram;
+    // The mixture on methanol, fuel per kg of air: as set, the engine's own
+    // (rich) and the leanest it goes.
+    const auto fuel_per_air = [](const engine::Params& engine) {
+        return engine.charge_air.value_or(engine::ChargeAir{})
+            .methanol.value_or(engine::Methanol{})
+            .fuel_per_air;
+    };
+    out["methanol"] = fuel_per_air(tractor.engine) > 0.0;
+    out["mixture"] = ranges.leanest_fuel_per_air > 0.0;
+    out["mixture_share"] = tuning_.mixture;
+    out["fuel_per_air"] = fuel_per_air(set.engine);
+    out["own_fuel_per_air"] = fuel_per_air(tractor.engine);
+    out["leanest_fuel_per_air"] = ranges.leanest_fuel_per_air;
     // The custom map: the torque it adds at the setting, and the chance
     // the event's typical pulls break the engine from its wear now, soft
     // and as set (engine::estimated_break_chance) at the boost as set, so
@@ -825,7 +842,8 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
         engine::estimated_break_chance(durability, wear, boost_pa, set.engine.map, pulls);
     // The engine card's dyno: as it comes, and as set.
     if (ranges.fuel_curve_tilt > 0.0 || ranges.wastegate_range > 0.0 ||
-        ranges.water_max_kg_s > 0.0 || ranges.map_torque_gain > 0.0) {
+        ranges.water_max_kg_s > 0.0 || ranges.map_torque_gain > 0.0 ||
+        ranges.leanest_fuel_per_air > 0.0) {
         godot::Dictionary engine_dyno;
         engine_dyno["as_built"] = dyno(tractor.engine);
         engine_dyno["set"] = dyno(set.engine);
@@ -842,9 +860,9 @@ godot::Dictionary TractorPullEvent::get_tuning() const {
 }
 
 void TractorPullEvent::set_engine_tuning(double fuel_curve, double wastegate, double water,
-                                         double map) {
+                                         double map, double mixture) {
     if (!season_ || !std::isfinite(fuel_curve) || !std::isfinite(wastegate) ||
-        !std::isfinite(water) || !std::isfinite(map)) {
+        !std::isfinite(water) || !std::isfinite(map) || !std::isfinite(mixture)) {
         return;
     }
     // Kept whatever the engine has, so a part bought later starts from the
@@ -853,6 +871,7 @@ void TractorPullEvent::set_engine_tuning(double fuel_curve, double wastegate, do
     tuning_.wastegate = std::clamp(wastegate, 0.0, 1.0);
     tuning_.water = std::clamp(water, 0.0, 1.0);
     tuning_.map = std::clamp(map, 0.0, 1.0);
+    tuning_.mixture = std::clamp(mixture, 0.0, 1.0);
 }
 
 void TractorPullEvent::set_tuning(double ballast_position, double pressure_bar, double hitch_m) {
@@ -1792,8 +1811,9 @@ void TractorPullEvent::_bind_methods() {
                          &TractorPullEvent::get_practice_sled, DEFVAL(godot::String()));
     ClassDB::bind_method(D_METHOD("set_practice_sled", "steps"),
                          &TractorPullEvent::set_practice_sled);
-    ClassDB::bind_method(D_METHOD("set_engine_tuning", "fuel_curve", "wastegate", "water", "map"),
-                         &TractorPullEvent::set_engine_tuning, DEFVAL(0.0));
+    ClassDB::bind_method(
+        D_METHOD("set_engine_tuning", "fuel_curve", "wastegate", "water", "map", "mixture"),
+        &TractorPullEvent::set_engine_tuning, DEFVAL(0.0), DEFVAL(0.0));
     ClassDB::bind_method(D_METHOD("set_tuning", "ballast_position", "pressure_bar", "hitch_m"),
                          &TractorPullEvent::set_tuning, DEFVAL(0.0));
 }

@@ -39,6 +39,9 @@ const TRACES := {
 	"throttle_pct": {"label": "Throttle", "colour": GarageArt.GREEN, "unit": "%"},
 	"clutch_pct": {"label": "Clutch in", "colour": GarageArt.BLUE_LIGHT, "unit": "%"},
 	"boost_bar": {"label": "Boost", "colour": GarageArt.ORANGE, "unit": "bar"},
+	"stage_1_bar": {"label": "After stage 1", "colour": GarageArt.BLUE_LIGHT, "unit": "bar"},
+	"stage_2_bar": {"label": "Stage 2", "colour": GarageArt.GREEN, "unit": "bar"},
+	"unburnt_pct": {"label": "Burn lost", "colour": GarageArt.BLUE_LIGHT, "unit": "%"},
 	"charge_c": {"label": "Charge air", "colour": GarageArt.RED, "unit": "°C"},
 	"drowned_pct": {"label": "Drowned", "colour": GarageArt.BLUE_LIGHT, "unit": "%"},
 	"gear": {"label": "Gear", "colour": GarageArt.ORANGE, "unit": ""},
@@ -49,7 +52,9 @@ const PAGES := [
 	{"name": "Speed", "left": ["wheel_kmh", "ground_kmh"], "right": ["slip_pct"]},
 	{"name": "Power", "left": ["engine_hp", "drawbar_hp"], "right": ["rpm"]},
 	{"name": "Weight", "left": ["front_pct", "rear_pct", "bar_pct"], "right": ["pitch_deg"]},
-	{"name": "Turbo", "left": ["boost_bar"], "right": ["charge_c"]},
+	# With turbo stages, the pressure behind each: a trace the log does not
+	# hold is left out (left_traces()).
+	{"name": "Turbo", "left": ["boost_bar", "stage_1_bar", "stage_2_bar"], "right": ["charge_c"]},
 	{"name": "Driver", "left": ["throttle_pct", "clutch_pct"], "right": ["gear"]},
 	# The wear the pull has added so far: where it climbs, the revs (or the
 	# boost and the heat on the Turbo page) wore the engine. Only for an
@@ -58,6 +63,9 @@ const PAGES := [
 	# The share of the fuel's power the water takes, drowned (white smoke),
 	# with the charge air: only for an engine with an adjustable water pump.
 	{"name": "Water", "left": ["drowned_pct"], "right": ["charge_c"], "water": true},
+	# The power the mixture costs off its best burn, with the heat a lean
+	# one lets through: only for an engine with an adjustable mixture.
+	{"name": "Mixture", "left": ["unburnt_pct"], "right": ["charge_c"], "mixture": true},
 ]
 const MARK_ALPHA := 0.14
 # Each mark of the crew chief's (TractorPullRun.read_log()): its word on
@@ -65,6 +73,8 @@ const MARK_ALPHA := 0.14
 const MARKS := {
 	"bog": {"label": "Bogging", "colour": GarageArt.RED},
 	"drowned": {"label": "White smoke", "colour": GarageArt.BLUE_LIGHT},
+	"rich": {"label": "Too rich", "colour": GarageArt.BLUE_LIGHT},
+	"lean": {"label": "Too lean", "colour": GarageArt.RED},
 	"governor": {"label": "At the governor", "colour": GarageArt.ORANGE},
 }
 
@@ -107,11 +117,21 @@ func set_by_time(on: bool) -> void:
 
 
 # Whether page `index` has anything to show for `data`: the Wear page only
-# for an engine that wears, the Water page for one with a water pump to set.
+# for an engine that wears, the Water page for one with a water pump to set,
+# the Mixture page for one with a mixture to set.
 static func shown(index: int, data: Dictionary) -> bool:
 	var p: Dictionary = PAGES[index]
 	return (not p.get("wears", false) or bool(data.get("engine_wears", false))) \
-			and (not p.get("water", false) or bool(data.get("water_adjustable", false)))
+			and (not p.get("water", false) or bool(data.get("water_adjustable", false))) \
+			and (not p.get("mixture", false) or bool(data.get("mixture_adjustable", false)))
+
+
+# A page's traces on the left axis that `data` holds: the pressure behind
+# a turbo stage only for an engine with more stages after it.
+static func left_traces(index: int, data: Dictionary) -> Array:
+	return (PAGES[index]["left"] as Array).filter(func(trace: String) -> bool:
+		return not trace.begins_with("stage_") \
+				or int(trace.get_slice("_", 1)) < int(data.get("stages", 1)))
 
 
 # How many samples the log has.
@@ -160,11 +180,15 @@ static func _value(data: Dictionary, trace: String, i: int, weight_n: float) -> 
 			return (1.0 - data["clutch_pedal"][i]) * PERCENT
 		"boost_bar":
 			return data["boost_pa"][i] / PA_PER_BAR
+		"stage_1_bar", "stage_2_bar":
+			var stage_pa: PackedFloat32Array = data.get(trace.replace("_bar", "_pa"),
+					PackedFloat32Array())
+			return stage_pa[i] / PA_PER_BAR if i < stage_pa.size() else 0.0
 		"charge_c":
 			var k: float = (data.get("charge_air_k", PackedFloat32Array()) as PackedFloat32Array)[i] \
 					if data.has("charge_air_k") else 0.0
 			return k - ZERO_CELSIUS_K if k > 0.0 else 0.0
-		"drowned_pct":
+		"drowned_pct", "unburnt_pct":
 			return (1.0 - (data["drowned_share"][i] if data.has("drowned_share") else 1.0)) * PERCENT
 		"gear":
 			return float((data["gear"] as PackedInt32Array)[i])
@@ -199,7 +223,7 @@ func reading() -> String:
 	var i := _index_at(_cursor)
 	var parts: Array[String] = ["%.1f m, %.2f s" % [_log["pulled_m"][i], _log["time_s"][i]]]
 	var p: Dictionary = PAGES[page]
-	for trace: String in (p["left"] as Array) + (p["right"] as Array):
+	for trace: String in left_traces(page, _log) + (p["right"] as Array):
 		var t: Dictionary = TRACES[trace]
 		var v := values(_log, trace)[i]
 		parts.append(("%s %s %s" % [t["label"], "%.0f" % v if absf(v) >= 10.0 else "%.1f" % v,
@@ -282,7 +306,7 @@ func _draw() -> void:
 	var area := _area()
 	var font := get_theme_default_font()
 	var p: Dictionary = PAGES[page]
-	var left: Array = p["left"]
+	var left := left_traces(page, _log)
 	var right: Array = p["right"]
 	var left_top := _top(left)
 	var right_top := _top(right)

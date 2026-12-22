@@ -63,6 +63,10 @@ const PIN_AT := {
 	# The Pro Stock's engine map, where the governor's pin goes: no class
 	# has both, a Pro Stock has no governor.
 	"map_torque_gain": Vector2(875, 170),
+	# The Super Stock's: its turbo stages beside its first turbo, and its
+	# methanol in the water pump's place (no class has both).
+	"turbo_stages": Vector2(555, 82),
+	"leanest_fuel_per_air": Vector2(570, 560),
 }
 const SKETCH_RECT := Rect2(150, 250, 830, 340)
 # What each part does, for its screen when there is no dyno to show.
@@ -78,6 +82,8 @@ const ABOUT := {
 	"fuel_curve_tilt": "An adjustable fuel pump: on the pit board, tilt the torque to the low end for a heavy track or to the top end for a fast one.",
 	"wastegate_range": "An adjustable wastegate: on the pit board, cap the boost to save the engine, at a cost in power.",
 	"water_max_kg_s": "An adjustable water pump: on the pit board, set the water into the charge air. The right flow cools it; too much drowns the engine.",
+	"turbo_stages": "Turbos one after the other: each stage feeds the next, so the boost climbs far higher, but it comes in stage by stage. Keep the revs up at the launch.",
+	"leanest_fuel_per_air": "Adjustable methanol metering: on the pit board, set the mixture. Rich keeps the engine cool; leaner burns better until the hot air costs more than it gains.",
 	"map_torque_gain": "Custom map tuning: on the pit board, set the engine's map sharper for more power, at a price: far more wear and a real risk of breaking it. The pit board shows the risk before each pull.",
 }
 
@@ -464,7 +470,7 @@ func _show_upgrade() -> void:
 	_line.show_levels(labels, line.get("costs", []), level, part == "rear_tire_grade", counts)
 	# The engine on the dyno; any other part described.
 	var dyno := {}
-	if event != null and part in ["engine_torque", "rated_rpm", "boost_bar"]:
+	if event != null and part in ["engine_torque", "rated_rpm", "boost_bar", "turbo_stages"]:
 		dyno = event.get_upgrade_dyno(view_index)
 	_dyno.visible = not dyno.is_empty()
 	_about.visible = dyno.is_empty()

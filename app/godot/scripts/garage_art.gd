@@ -32,7 +32,7 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 	match part:
 		"engine_torque", "fuel_curve_tilt":
 			_engine(ci, centre, s, w, colour)
-		"engine", "boost_bar", "wastegate_range":
+		"engine", "boost_bar", "wastegate_range", "turbo_stages":
 			_turbo(ci, centre, s, w, colour)
 		"rear_tire_grade", "rear_tire":
 			_tire(ci, centre, s, w, colour)
@@ -65,7 +65,7 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 			_lock(ci, centre, s, w, colour)
 		"save":
 			_floppy(ci, centre, s, w, colour)
-		"coolant_c", "water_max_kg_s":
+		"coolant_c", "water_max_kg_s", "leanest_fuel_per_air":
 			_drop(ci, centre, s, colour)
 		_:
 			ci.draw_arc(centre, s * 0.8, 0.0, TAU, 24, colour, w)
@@ -95,7 +95,7 @@ static func _floppy(ci: CanvasItem, c: Vector2, s: float, w: float, colour: Colo
 	ci.draw_line(p.call(-0.36, 0.46), p.call(0.36, 0.46), colour, w * 0.6)
 
 
-# A drop of water: the water-cooled intercooler.
+# A drop: the water-cooled intercooler's water, the methanol's metering.
 static func _drop(ci: CanvasItem, c: Vector2, s: float, colour: Color) -> void:
 	var points := PackedVector2Array([c + Vector2(0.0, -0.85) * s])
 	for i in 13:
