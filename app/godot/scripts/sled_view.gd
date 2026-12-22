@@ -143,9 +143,6 @@ const PAN_BEHIND_FACE_M := 0.05
 # the pan hinged at its front [m].
 const PAN_BACK_LIFT_M := 0.08
 const FRONT_GAP_M := 0.7
-# Where the close camera sees from: over the cab's front edge, this high
-# over its roof, as a TV camera on the sled [m].
-const CAMERA_MOUNT_UP_M := 0.35
 # The box rides this far above the rails [m].
 const BOX_LIFT_M := 0.12
 const RAIL_GAP_M := 1.2
@@ -200,9 +197,6 @@ var _transport_spin: Array[Node3D] = []
 var transport := 0.0
 var _transport_angle := 0.0
 var _hook := Marker3D.new()
-# Where the close camera sees from (CameraRig), on the sled: over the
-# cab's front edge, set as the cab is built.
-var _camera_mount_m := TrackSpace.point(-3.0, 0.0, 3.5)
 var _wheels := Node3D.new()
 var _lamp := MeshInstance3D.new()
 var _lamp_material := StandardMaterial3D.new()
@@ -775,7 +769,6 @@ func _build_cab(rail_z_m: float, box_rear_m: float) -> void:
 	var exhaust := Art.cylinder(0.07, stack_m, Color(0.75, 0.75, 0.78), 10, 0.25, 0.9)
 	exhaust.position = TrackSpace.point(cab_back_m + 0.2, -corner_y_m, stack_from_m + stack_m / 2.0)
 	add_child(exhaust)
-	_camera_mount_m = TrackSpace.point(cab_front_m, 0.0, deck_z_m + CANOPY_M + CAMERA_MOUNT_UP_M)
 	var mast_m := deck_z_m + CANOPY_M + 0.5 - stack_from_m
 	var mast := Art.cylinder(0.04, mast_m, STEEL, 8, 0.4, 0.6)
 	mast.position = TrackSpace.point(cab_back_m + 0.2, corner_y_m, stack_from_m + mast_m / 2.0)
@@ -820,12 +813,6 @@ static func pan_back_of(d: Dictionary) -> float:
 func hook_position() -> Vector3:
 	return _hook.global_position
 
-
-# Over the sled's cab, in the world: the close camera stands as far
-# behind the tractor (CameraRig.follow).
-func camera_mount() -> Vector3:
-	return transform * _camera_mount_m if not is_inside_tree() \
-			else global_transform * _camera_mount_m
 
 
 func show_snapshot(s: Dictionary, delta: float = 0.0) -> void:

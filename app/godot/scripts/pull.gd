@@ -813,7 +813,7 @@ func _build(error: String) -> bool:
 	_framing = Vector3.ZERO
 	_driving_back = false
 	cameras.follow(tractor_view.global_position, 0.0, false,
-			float(_snapshot.get("tractor_heading_rad", 0.0)), _close_behind())
+			float(_snapshot.get("tractor_heading_rad", 0.0)))
 	return true
 
 
@@ -967,7 +967,7 @@ func _process(delta: float) -> void:
 			float(_snapshot.get("hitch_to_hook_m", 0.0)),
 			float(_snapshot.get("sled_heading_rad", 0.0)))
 	cameras.set_reversing(int(_snapshot.get("gear", 0)) < 0)
-	cameras.follow(_camera_target(delta), delta, true, _follow_heading(), _close_behind())
+	cameras.follow(_camera_target(delta), delta, true, _follow_heading())
 
 
 # What the cameras follow: the tractor, or while the hitch meets the hook
@@ -1018,12 +1018,6 @@ static func driving_back(s: Dictionary, before: bool) -> bool:
 	if s.get("chain_hooked", true) or speed > DRIVING_BACK_M_S:
 		return false
 	return before or speed < -DRIVING_BACK_M_S
-
-
-# How far back the close camera stands: over the sled's canopy while it is
-# on the chain, else nothing (CameraRig.follow).
-func _close_behind() -> Vector3:
-	return sled_view.camera_mount() if _snapshot.get("chain_hooked", true) else Vector3.INF
 
 
 # The rivals' work, a slice at a time until the frame's budget is spent.
