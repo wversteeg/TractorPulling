@@ -7,12 +7,14 @@
 # 0.449 m section).
 #
 # As wide as the rules let it be, against the Pro Stock radial's 650 mm
-# (pro_stock_radial_rear.toml): it floats better on a soft track (Brixius'
-# mobility number) and at the class's wheel speed it grips more, on every
-# track (tests/data/super_stock_tire_test.cpp). Its bars are a puller
-# tire's: they need to spin to bite, so turning slowly it is the radial
-# that holds. The class has the power to spin them: 90 to 120 km/h at the
-# wheel over a 35 to 55 km/h tractor.
+# (pro_stock_radial_rear.toml), it floats better on a soft track (Brixius'
+# mobility number). Its bars are a puller tire's: they need to spin to
+# bite, so turning slowly it is the radial that holds. The class has the
+# power to spin them: 90 to 120 km/h at the wheel over a 35 to 55 km/h
+# tractor. At the same traction limit the two hold about the same at
+# 104 km/h and this one more at 120; that it holds more all through the
+# class's speeds is its grades', set 4 to 6 % over the radial's
+# (tests/data/super_stock_tire_test.cpp).
 # The garage and the rivals choose one of its grades (at the end).
 [tire]
 grade = 6                          # the fitted one of its grades ([[tire.grades]], from 1)
@@ -79,6 +81,7 @@ relaxation_length_m = 0.80         # about the tire's radius
 rate = 0.002                       # m of depth per m of slip, standing
 escape_speed_m_s = 1.0             # moving faster than about this, it hardly digs
 
+# Estimates, each 4 to 6 % over the radial's of the same rank.
 [[tire.grades]]
 name = "Used Super Stock tires"
 limit = 1.5

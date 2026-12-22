@@ -56,7 +56,7 @@ constexpr std::array<const char*, 5> kTracks = {"dry_hard_clay.toml", "firm_loam
                                                 "sandy_clay.toml"};
 
 // One rear tire's load in a pull, and the class's speeds halfway down the
-// track: the tractor at 43 km/h, the wheels at 105.
+// track: the tractor at 43 km/h, the wheels at 104.
 constexpr double kLoad_n = 20000.0;
 constexpr double kGround_m_s = 12.0;
 constexpr double kSpin_m_s = 17.0;
@@ -74,13 +74,14 @@ Params at_grade(const Params& tire, std::size_t grade) {
 }
 
 // The class's limits (ETPC 2026 ch. 3): at most 788 mm of tread and 5400 mm
-// round, measured unloaded at 0.7 bar (the loaded rolling radius and the
-// deflection). The Supersport's puller tire is over that round. Wider than
-// the Pro Stock's radial.
+// round, measured unloaded at 0.7 bar: the 32" rim and the full section.
+// The Supersport's puller tire is over that round. Wider than the Pro
+// Stock's radial.
 TEST(SuperStockTire, IsWithinTheClassLimits) {
     constexpr double kMostRound_m = 5.4;
+    constexpr double kRimRadius_m = 0.4064;
     const auto round_m = [](const Params& tire) {
-        return 2.0 * std::numbers::pi * (tire.size.radius_m + tire.size.deflection_m);
+        return 2.0 * std::numbers::pi * (kRimRadius_m + tire.size.section_height_m);
     };
     EXPECT_LE(super_stock().size.section_width_m, 0.788);
     EXPECT_LE(round_m(super_stock()), kMostRound_m);
@@ -89,7 +90,8 @@ TEST(SuperStockTire, IsWithinTheClassLimits) {
 }
 
 // At the class's wheel speed it holds more than the radial on every track,
-// worn against worn and best against best.
+// worn against worn and best against best. The edge is its grades', set for
+// the class: see AtTheSameLimitItGainsOnlySpunFast.
 TEST(SuperStockTire, HoldsMoreThanTheRadialAtTheClassesSpeed) {
     ASSERT_GT(super_stock().grades.count, 0U);
     const Params worst = at_grade(super_stock(), 0);
@@ -101,6 +103,29 @@ TEST(SuperStockTire, HoldsMoreThanTheRadialAtTheClassesSpeed) {
         EXPECT_GT(pull_n(worst, kSpin_m_s, ground), pull_n(radial_worst, kSpin_m_s, ground))
             << track;
         EXPECT_GT(pull_n(best, kSpin_m_s, ground), pull_n(radial_best, kSpin_m_s, ground)) << track;
+    }
+}
+
+// What the tire itself gives, both at the same traction limit: turning
+// slowly the radial holds more, at 104 km/h at the wheel they are about
+// even, and at 120 km/h, the class's fastest, it holds more on every track.
+TEST(SuperStockTire, AtTheSameLimitItGainsOnlySpunFast) {
+    constexpr double kLimit = 1.7;
+    constexpr double kSlow_m_s = 3.0;
+    constexpr double kFast_m_s = (120.0 / 3.6) - kGround_m_s;
+    constexpr double kAboutEven = 0.02;
+    Params ours = super_stock();
+    Params theirs = radial();
+    ours.traction.limit = kLimit;
+    theirs.traction.limit = kLimit;
+    for (const char* track : kTracks) {
+        const soil::Surface ground = start_of(track);
+        const auto against = [&](double slip_m_s) {
+            return pull_n(ours, slip_m_s, ground) / pull_n(theirs, slip_m_s, ground);
+        };
+        EXPECT_LT(against(kSlow_m_s), 0.9) << track;
+        EXPECT_NEAR(against(kSpin_m_s), 1.0, kAboutEven) << track;
+        EXPECT_GT(against(kFast_m_s), 1.0) << track;
     }
 }
 
