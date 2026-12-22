@@ -54,6 +54,9 @@ struct Tier {
     /// (the reference's or the alternate's).
     std::optional<GradeRange> tire_grades;
     std::optional<Range> track_reading;
+    /// The turbo's boost pressure [Pa] (Variation::boost_pressure_pa), only
+    /// in a field that sets one: the others' draws stay as they are.
+    std::optional<Range> boost_pressure_pa;
 };
 
 /// The most tiers a field is set in.
@@ -161,8 +164,8 @@ enum class ParamError : std::uint8_t {
     /// ranges and the class rules do not take, as the reference.
     kAlternate,
     /// The tiers (Variation::tiers): more than kMaxTiers, a tier without a
-    /// puller or with a range the field's checks refuse, or more pullers
-    /// in them than the field has.
+    /// puller or with a range the field's checks refuse, a boost where the
+    /// field sets none, or more pullers in them than the field has.
     kTiers,
 };
 

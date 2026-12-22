@@ -347,11 +347,18 @@ TEST(EventLoader, ReadsTheFieldsTiers) {
     EXPECT_EQ(v.tiers[0].torque_scale.value_or(field::Range{}).low, 0.98);
     EXPECT_EQ(v.tiers[0].tire_grades.value_or(field::GradeRange{}).lowest, 3) << "grade 4, from 1";
     EXPECT_EQ(v.tiers[0].track_reading.value_or(field::Range{}).low, 0.9);
+    EXPECT_FALSE(v.tiers[0].boost_pressure_pa.has_value()) << "the field's";
     EXPECT_EQ(v.tiers[1].count, 3);
     EXPECT_EQ(v.tiers[1].torque_scale.value_or(field::Range{}).high, 0.97);
     EXPECT_FALSE(v.tiers[1].tire_grades.has_value()) << "the field's";
     EXPECT_FALSE(v.tiers[1].track_reading.has_value()) << "the field's";
     EXPECT_EQ(tiered.value().game.guest_variation.tier_count, 0U);
+    const auto top = load_event(kEvent.parent_path() / "supersport_4500_top.toml");
+    ASSERT_TRUE(top.ok()) << top.error().message;
+    ASSERT_EQ(top.value().variation.tier_count, 1U);
+    EXPECT_EQ(top.value().variation.tiers[0].boost_pressure_pa.value_or(field::Range{}).high,
+              units::bar_to_pa(7.0))
+        << "the front runners' turbos, in bar";
     EXPECT_NE(error_of(with(kAnchor,
                             "tiers = [{count = 0, torque_scale = [0.98, 1.0]}]\n"
                             "pull_to_pull_grip_share = 0.01"))

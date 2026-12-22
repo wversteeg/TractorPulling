@@ -51,6 +51,50 @@ struct Gears {
     int highest = 0;
 };
 
+// Where `player`, its tractor set for `day`, ends at the season's next
+// event, picking its best gear before every pull.
+int played_place(const data::SeasonDefinition& d, LiveSeason& season, const Venue& day,
+                 Puller player, Gears gears) {
+    const data::EventDefinition& e = d.event;
+    if (!season.start_event(day, player.tractor)) {
+        throw std::runtime_error("the event was refused");
+    }
+    LiveEvent& event = *season.event();
+    for (int guard = 0; guard < 10'000; ++guard) {
+        switch (event.turn()) {
+            case LiveEvent::Turn::kRivals:
+                event.advance(kSlice);
+                break;
+            case LiveEvent::Turn::kPlayerPull: {
+                const track::Params& track = event.venue().track;
+                const int lowest = gears.lowest > 0 ? gears.lowest : e.variation.lowest_gear;
+                const int highest = gears.lowest > 0 ? gears.highest : e.variation.highest_gear;
+                const std::optional<GearTrial> trial = best_gear_trial(
+                    player, event.sled(), track, lowest, highest, event.pull_rules());
+                player.driver.gear = trial ? trial->gear : e.reference.driver.gear;
+                player.driver.throttle = trial ? trial->throttle : 1.0;
+                event.record_player(run_pull(player, event.sled(), track, event.pull_rules())
+                                        .value_or(run::Result{}),
+                                    player.driver.gear);
+                break;
+            }
+            case LiveEvent::Turn::kPlayerDecision:
+                event.decide_player(event.suggested_keep());
+                break;
+            case LiveEvent::Turn::kFinished:
+                for (const event::Standing& s : event.standings()) {
+                    if (s.puller == LiveSeason::kPlayer) {
+                        return s.place;
+                    }
+                }
+                throw std::runtime_error("the player has no place");
+            case LiveEvent::Turn::kFailed:
+                throw std::runtime_error("the event failed");
+        }
+    }
+    throw std::runtime_error("the event did not finish");
+}
+
 int place(const data::SeasonDefinition& d, const garage::Career& career, std::uint64_t seed,
           Gears gears = {}) {
     const data::EventDefinition& e = d.event;
@@ -88,43 +132,7 @@ int place(const data::SeasonDefinition& d, const garage::Career& career, std::ui
             }
         }
     }
-    if (!season->start_event(day, player.tractor)) {
-        throw std::runtime_error("the event was refused");
-    }
-    LiveEvent& event = *season->event();
-    for (int guard = 0; guard < 10'000; ++guard) {
-        switch (event.turn()) {
-            case LiveEvent::Turn::kRivals:
-                event.advance(kSlice);
-                break;
-            case LiveEvent::Turn::kPlayerPull: {
-                const track::Params& track = event.venue().track;
-                const int lowest = gears.lowest > 0 ? gears.lowest : e.variation.lowest_gear;
-                const int highest = gears.lowest > 0 ? gears.highest : e.variation.highest_gear;
-                const std::optional<GearTrial> trial = best_gear_trial(
-                    player, event.sled(), track, lowest, highest, event.pull_rules());
-                player.driver.gear = trial ? trial->gear : e.reference.driver.gear;
-                player.driver.throttle = trial ? trial->throttle : 1.0;
-                event.record_player(run_pull(player, event.sled(), track, event.pull_rules())
-                                        .value_or(run::Result{}),
-                                    player.driver.gear);
-                break;
-            }
-            case LiveEvent::Turn::kPlayerDecision:
-                event.decide_player(event.suggested_keep());
-                break;
-            case LiveEvent::Turn::kFinished:
-                for (const event::Standing& s : event.standings()) {
-                    if (s.puller == LiveSeason::kPlayer) {
-                        return s.place;
-                    }
-                }
-                throw std::runtime_error("the player has no place");
-            case LiveEvent::Turn::kFailed:
-                throw std::runtime_error("the event failed");
-        }
-    }
-    throw std::runtime_error("the event did not finish");
+    return played_place(d, *season, day, player, gears);
 }
 
 // Every part `steps` levels up from the start, or as far as it goes.
@@ -420,7 +428,7 @@ TEST(RivalDifficulty, ANewSupersport45TractorIsAtTheBackOfPromoAndSeventyPercent
                  kSupersportGears);
 }
 
-TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersport45TractorWinsAtTop) {
+TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersport45TractorIsOnThePodiumAtTop) {
     expect_level("supersport_4500_top.toml",
                  {{.share = 0.6, .places = {.best = 5, .worst = 15}},
                   // The intercooler's ice tank (bought by then: its three
@@ -429,9 +437,153 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltSupersport45TractorWinsAtTop) {
                   // and then, even a win on the watered start, wet only
                   // where a tractor gets its sled going.
                   {.share = 0.75, .places = {.best = 1, .worst = 14}},
-                  {.share = 0.9, .places = {.best = 1, .worst = 2}},
+                  // Behind the front runners now and then: they are nearly or
+                  // fully built.
+                  {.share = 0.9, .places = {.best = 1, .worst = 3}},
                   {.share = 1.0, .places = {.best = 1, .worst = 2}}},
                  kSupersportGears);
+}
+
+// `puller` with its gear, throttle, weights and engine set right for `sled`.
+Puller set_right(Puller puller, const sled::Params& sled, const track::Params& track,
+                 const run::Rules& rules) {
+    const auto trial = best_gear_trial(puller, sled, track, kSupersportGears.lowest,
+                                       kSupersportGears.highest, rules);
+    if (!trial) {
+        throw std::runtime_error("the gear trial was refused");
+    }
+    puller.track_reading = 1.0;
+    puller.driver.gear = trial->gear;
+    puller.driver.throttle = trial->throttle;
+    math::SplitMix64 unused{1};
+    const auto weighed = weights_for_the_day(puller, sled, track, rules, unused);
+    const auto set = weighed ? engine_for_the_day(*weighed, sled, track, rules, unused) : weighed;
+    if (!set) {
+        throw std::runtime_error("the day's setup was refused");
+    }
+    return *set;
+}
+
+double reached_m(const Puller& puller, const sled::Params& sled, const track::Params& track,
+                 const run::Rules& rules) {
+    const auto pull = run_pull(puller, sled, track, rules);
+    if (!pull) {
+        throw std::runtime_error("the pull was refused");
+    }
+    return pull->distance_m;
+}
+
+// How far the best of the field's first tier pulls `sled`, each set right.
+double front_runners_reach_m(const data::EventDefinition& e, std::uint64_t seed,
+                             const sled::Params& sled, const track::Params& track,
+                             const run::Rules& rules) {
+    const auto field = generate(e.reference, e.variation, e.class_rules, e.game.pullers, seed);
+    if (!field) {
+        throw std::runtime_error("the field was refused");
+    }
+    double best_m = 0.0;
+    for (int i = field->count - e.variation.tiers[0].count; i < field->count; ++i) {
+        const Puller rival =
+            set_right(field->pullers.at(static_cast<std::size_t>(i)), sled, track, rules);
+        best_m = std::max(best_m, reached_m(rival, sled, track, rules));
+    }
+    return best_m;
+}
+
+// The Supersport 4.5 t top's front runners leave a fully built player a
+// small lead (owner: it should win most events, a slightly wrong setup may
+// cost the win): on every track of the season, on a sled nobody full-pulls,
+// everyone set up right, the player is no more than 2.5 m ahead of
+// the best of them, and a gear too low puts it behind that one.
+TEST(RivalDifficulty, TheSupersport45TopsFrontRunnersPunishAWrongGear) {
+    constexpr double kMostLead_m = 2.5;
+    constexpr double kMostBehind_m = 0.5;
+    constexpr double kShortOfTheLine_m = 112.0;
+    constexpr int kSledSteps = 3;
+    constexpr int kMostSledSteps = 60;
+    const data::SeasonDefinition d = season_named("supersport_4500_top.toml");
+    const data::EventDefinition& e = d.event;
+    ASSERT_EQ(e.variation.tier_count, 1U);
+    const garage::Catalogue& catalogue = d.garage.catalogue;
+    const auto built = garage::equipped(e.reference.tractor, catalogue,
+                                        share_up(catalogue, 1.0, best_route(d, kSupersportGears)));
+    if (!built) {
+        FAIL() << "the fully built tractor was refused";
+    }
+    Puller player = e.reference;
+    player.tractor = *built;
+    std::set<std::tuple<double, double, double, double>> grounds;
+    for (const data::SeasonRound& round : d.rounds) {
+        const track::Params& ground = round.track.ground;
+        if (!grounds
+                 .insert({ground.soil.clay_fraction, ground.soil.moisture, ground.soil.compaction,
+                          ground.grip_scale})
+                 .second) {
+            continue;
+        }
+        const Venue venue = data::venue(e.sled, round.track);
+        const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.pull_off_full_pull_m);
+        sled::Params sled = venue.sled;
+        Puller right = set_right(player, sled, venue.track, rules);
+        double right_m = reached_m(right, sled, venue.track, rules);
+        for (int steps = kSledSteps; right_m >= kShortOfTheLine_m && steps <= kMostSledSteps;
+             steps += kSledSteps) {
+            sled = sled::heavier(venue.sled, steps);
+            right = set_right(player, sled, venue.track, rules);
+            right_m = reached_m(right, sled, venue.track, rules);
+        }
+        ASSERT_LT(right_m, kShortOfTheLine_m) << round.name << ": still a full pull";
+        ASSERT_GT(right.driver.gear, kSupersportGears.lowest) << round.name;
+        // Only the gear wrong: the throttle, weights and engine as set.
+        Puller low_gear = right;
+        --low_gear.driver.gear;
+        const double low_gear_m = reached_m(low_gear, sled, venue.track, rules);
+        for (const std::uint64_t seed : kSeeds) {
+            const double best_m = front_runners_reach_m(e, seed, sled, venue.track, rules);
+            EXPECT_LT(right_m - best_m, kMostLead_m) << round.name << ", seed " << seed;
+            EXPECT_GT(right_m - best_m, -kMostBehind_m) << round.name << ", seed " << seed;
+            EXPECT_LT(low_gear_m, best_m) << round.name << ", seed " << seed;
+        }
+    }
+}
+
+// A fully built player set up right wins most of the top's events, not all
+// (owner; about 8 in 10 over more seeds): every event of the season, each
+// on a field of its own.
+TEST(RivalDifficulty, AFullyBuiltSupersport45TractorWinsMostTopEventsNotAll) {
+    constexpr double kFewestWon = 0.6;
+    constexpr double kMostWon = 0.95;
+    const data::SeasonDefinition d = season_named("supersport_4500_top.toml");
+    const data::EventDefinition& e = d.event;
+    const garage::Catalogue& catalogue = d.garage.catalogue;
+    const auto built = garage::equipped(e.reference.tractor, catalogue,
+                                        share_up(catalogue, 1.0, best_route(d, kSupersportGears)));
+    if (!built) {
+        FAIL() << "the fully built tractor was refused";
+    }
+    int wins = 0;
+    int events = 0;
+    for (const std::uint64_t seed : {std::uint64_t{1}, std::uint64_t{2}}) {
+        for (std::size_t r = 0; r < d.rounds.size(); ++r) {
+            const std::optional<LiveSeason> created =
+                LiveSeason::create(e.rules, e.reference, e.variation, e.class_rules, e.pull_to_pull,
+                                   d.points, e.game.pullers, static_cast<int>(d.rounds.size()),
+                                   seed + (1000 * r), e.game.season_guests());
+            if (!created) {
+                FAIL() << "the season was refused";
+            }
+            const auto season = std::make_unique<LiveSeason>(*created);
+            const Venue day = data::venue(e.sled, d.rounds[r].track);
+            Puller player = season->player();
+            player.tractor = *built;
+            player = set_right(player, day.sled, day.track,
+                               trial_pull_rules(e.rules, day, e.rules.full_pull_m));
+            wins += played_place(d, *season, day, player, kSupersportGears) == 1 ? 1 : 0;
+            ++events;
+        }
+    }
+    EXPECT_GE(wins, kFewestWon * events) << wins << " of " << events;
+    EXPECT_LE(wins, kMostWon * events) << wins << " of " << events;
 }
 
 // The Pro Stock class's two levels, as the Supersport 4.5 t's: its own
