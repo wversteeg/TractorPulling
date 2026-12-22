@@ -16,6 +16,10 @@ const FIELDS_AT_LEAST := 8
 const VENUE_PAST_LANE_M := 24.0 + VenueView.RETURN_LANE_M
 const FRAMES := 600
 const TOLERANCE_M := 1e-4
+# How far ahead at most the track first shows over a Super Stock's bonnet [m].
+const TRACK_IN_SIGHT_M := 20.0
+# Its rear tire's height, unloaded (data/tires/super_stock_rear.toml) [m].
+const SUPER_STOCK_TIRE_M := 1.71
 # How far a Pro Stock's bonnet nose stands at least above its weight block.
 const NOSE_OVER_BLOCK_M := 0.05
 
@@ -886,6 +890,29 @@ func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 		var bonnet_box := _box_of(view.find_child("ModelBonnet", true, false))
 		_expect(bonnet_box.size.x > pro_width_m + 0.05,
 				"%s's bonnet wider than a Pro Stock's: %.2f m" % [id, bonnet_box.size.x])
+		# Low, for the track: about as high as the rear tires (within 6 cm),
+		# the driver's line over its highest edge, front and back, down to
+		# the ground within TRACK_IN_SIGHT_M; the dash under that line.
+		var ground_y := view.global_position.y
+		var eye := view.cab_camera().global_position
+		_expect(bonnet_box.end.y - ground_y < SUPER_STOCK_TIRE_M + 0.06,
+				"%s's bonnet about as high as its rear tires: %.2f m, %.2f m" % [
+				id, bonnet_box.end.y - ground_y, SUPER_STOCK_TIRE_M])
+		var down := (eye.y - bonnet_box.end.y) / (eye.z - bonnet_box.position.z)
+		_expect(down > 0.0 and (eye.y - ground_y) / down < TRACK_IN_SIGHT_M,
+				"%s's driver sees the track over the bonnet from %.0f m on" % [
+				id, (eye.y - ground_y) / down])
+		var dash_box := _box_of(view.find_child("Dashboard", true, false))
+		_expect(dash_box.end.y < _sightline_y(eye,
+				Vector2(bonnet_box.position.z, bonnet_box.end.y), dash_box.position.z),
+				"%s's dash under the line over the bonnet" % id)
+		var rim_box := _box_of(view._steering_wheel)
+		for dial: Node in view.find_child("Dashboard", true, false).find_children("*Dial", "",
+				true, false):
+			var dial_box := _box_of(dial)
+			_expect(rim_box.end.y < _sightline_y(eye,
+					Vector2(dial_box.get_center().z, dial_box.position.y), rim_box.position.z),
+					"%s's wheel rim under the line to the %s" % [id, dial.name])
 		var left := _box_of(view.find_child("StackLeft", true, false))
 		var right := _box_of(view.find_child("StackRight", true, false))
 		_expect(left.end.x < right.position.x and left.end.y > bonnet_box.end.y
