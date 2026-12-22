@@ -1,0 +1,88 @@
+# The Super Stock class, at promo (group II), its
+# first level in the career (docs/career.md). The class's rules, tractor,
+# sled and driver; the competition rules as the standard class's.
+
+[event]
+class = "../classes/ntto_super_stock.toml"
+tractor = "../tractors/super_stock.toml"   # the reference the field varies
+sled = "../sleds/super_stock_promo.toml"
+track = "../tracks/ideal_clay_sand.toml"
+pullers = 15
+seed = 2026
+
+# The reference driver, as the Pro Stock's: the revs held up on a slipping
+# clutch through the launch until every stage has come in, and the throttle
+# played against wheelspin past spin_ease_slip.
+[event.driver]
+gear = 5
+select_gear_s = 0.5
+launch_s = 3.0
+clutch_slip_in_s = 2.0
+downshift_share = 0.0                  # no powershift: one gear the whole pull
+launch_hold_share = 0.9
+launch_hold_max_s = 12.0
+launch_feather_share = 0.05       # the clutch worked smoothly about the hold
+spin_ease_slip = 0.75
+
+# The field: Super Stock tractors from about a new one to a little over half
+# of the class's garage (garages/super_stock.toml), wider apart than the Pro
+# Stock's, as the real class's results are. All on three stages: the
+# weaker ones' torque scale stands for the stages they lack. Each crew sets
+# its fuel curve and mixture for the day, the best one as often as its
+# track_reading says (tests/data/rival_difficulty_test.cpp checks where the
+# player's tractor finishes).
+[event.field]
+torque_scale = [0.38, 0.68]
+boost_bar = [8.0, 10.5]
+mass_kg = [3380.0, 3500.0]
+tire_grades = [3, 6]
+hitch_height_m = [0.44, 0.50]
+gears = [3, 6]
+clutch_slip_in_s = [2.0, 4.0]
+track_reading = [0.5, 0.9]
+downshift_share = [0.0, 0.0]           # no powershift
+pull_to_pull_grip_share = 0.01         # +- 1 % grip
+pull_to_pull_clutch_slip_in_s = 0.3    # +- 0.3 s
+pull_to_pull_pan_drag_share = 0.06     # +- 6 % drag: the spot the sled's pan ploughs
+
+# The NTTO's competition rules and the sled operator's rule of thumb.
+[event.rules]
+full_pull_m = 100.0
+extended_full_pull_lines_m = [110.0, 115.0, 120.0]  # the lines the operator may move it to (event::Rules)
+max_distance_m = 130.0           # a pull past the line stops here at the latest
+pull_off_full_pull_m = 120.0     # the full-pull line in a pull-off
+pull_off_places = 4              # full pulls, filled up with the best...
+qualifying_below_line_m = 20.0   # ...from 20 m short of the line on (80 m, or 90 m at 110 m)
+decide_after_pulls = 2           # the test puller decides after the 3rd pull
+repull_after_pulls = 5           # and re-pulls after the 6th
+sled_target_m = 91.0             # what the field's average should reach: the best come close to a full pull
+step_m = 8.0                     # rule of thumb: a sled step is worth about 8 m (learnt better on the day)
+max_steps_per_change = 4         # at most this many steps at once
+# The operator weighs a test pull by who pulled it (each tractor's gear
+# trials say how far it should get): the sled goes lighter when the
+# field's average would stop short of sled_target_m (the test pull plus how
+# much further the average gets), so a weak tractor's 80 m may be fine. The
+# average, not the strongest: a tractor far stronger than the rest (the
+# player's, built up) leaves the sled as the class needs it. A pull short of
+# 60 % of what the tractor should do is trouble with the tractor, and the next
+# puller tests. After a change, the next test changes the sled only if it
+# misses by more than a step.
+trouble_share = 0.6
+
+# The event in the game: the player and eleven scripted rivals, drawn from
+# the field as above, the season's competition; and at every event two
+# guests (bijschrijvers) from a pool of six, who pull at a few of the
+# season's events but are not in the competition: they take places at the
+# event (and its prize money), never championship points, and a guest who
+# would have made the pull-off among the competitors pulls off too
+# (event::Event).
+[event.game]
+pullers = 12
+rival_names = ["Bert", "Gerda", "Klaas", "Mirjam", "Harm", "Femke", "Arjen", "Tineke", "Roelof", "Esther", "Gert-Jan"]
+guests = 2
+guest_names = ["Jeroen", "Annemiek", "Kees", "Lieke", "Hendrik", "Marloes"]
+
+# The guests, from the field's weakest to a little over its best.
+[event.guests]
+torque_scale = [0.38, 0.80]
+tire_grades = [3, 6]

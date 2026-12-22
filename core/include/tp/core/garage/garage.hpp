@@ -84,6 +84,16 @@ enum class Part : std::uint8_t {
     /// Custom map tuning (engine::SettingRanges::map_torque_gain): how much
     /// torque the sharpest map adds, a share; 0 the map as it comes, fixed.
     kMap,
+    /// How many of the engine's turbo stages are fitted (a whole number from
+    /// 1; engine::with_turbo_stages): each one more boost, coming in after
+    /// the ones before it. List it after the turbo (kBoostPressure), whose
+    /// pressure is all stages' together: the bigger turbo is a bigger first
+    /// stage, and stays with the later ones off.
+    kTurboStages,
+    /// An adjustable mixture on methanol (engine::SettingRanges::
+    /// leanest_fuel_per_air): the leanest it goes, fuel per kg of air; 0
+    /// the engine's own, fixed.
+    kMixture,
 };
 
 struct Level {
@@ -301,6 +311,9 @@ enum class ParamError : std::uint8_t {
     /// weight (Part::kBallastMass): the tank takes its mass from the
     /// weights, so it must come after them.
     kTankBeforeWeights,
+    /// The turbo stages (Part::kTurboStages) listed before the turbo
+    /// (Part::kBoostPressure), whose pressure is all stages' together.
+    kStagesBeforeTurbo,
 };
 
 /// Whether, with every combination of the choices' alternatives fitted,

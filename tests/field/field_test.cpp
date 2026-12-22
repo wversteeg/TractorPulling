@@ -630,6 +630,46 @@ TEST(Driver, SetsTheEngineStepThatPullsFurthest) {
     }
 }
 
+// On methanol the mixture is set in the water's place; a tie goes to the
+// rich one it comes with, and the trials take a leaner one where it burns
+// better.
+TEST(Driver, SetsTheMixtureOnMethanol) {
+    Puller sharp = with_engine_settings();
+    sharp.track_reading = 1.0;
+    engine::Params& e = sharp.tractor.engine;
+    if (!e.charge_air) {
+        FAIL();
+    }
+    e.charge_air->water_kg_s = 0.0;
+    e.charge_air->cooler_effectiveness = 0.0;
+    e.charge_air->core_soak_share = 0.0;
+    e.charge_air->water_cooling_max_k = 0.0;
+    e.charge_air->drowned_torque_per_water = 0.0;
+    e.charge_air->methanol = engine::Methanol{.fuel_per_air = 0.30,
+                                              .curve_fuel_per_air = 0.30,
+                                              .best_fuel_per_air = 0.20,
+                                              .burn_loss = 0.75,
+                                              .evaporating_share = 0.8};
+    e.settings = {.leanest_fuel_per_air = 0.20};
+    ASSERT_EQ(vehicle::validate(sharp.tractor), std::nullopt);
+    for (const EngineSetting setting : kEngineSettings) {
+        EXPECT_EQ(sets_engine(sharp, setting), setting == EngineSetting::kMixture);
+    }
+    constexpr std::array<double, kMaxEngineSteps> kTie = {100.0, 100.0, 100.0, 100.0};
+    EXPECT_EQ(best_engine_step(kTie, sharp.tractor, EngineSetting::kMixture), 0U);
+    math::SplitMix64 random{6};
+    const sled::Params sled = sled::testing::reference_params();
+    const std::optional<Puller> set =
+        engine_for_the_day(sharp, sled, track::testing::reference_params(), kRules, random);
+    ASSERT_TRUE(set.has_value());
+    const auto fuel_per_air = [](const Puller& p) {
+        return p.tractor.engine.charge_air.value_or(engine::ChargeAir{})
+            .methanol.value_or(engine::Methanol{})
+            .fuel_per_air;
+    };
+    EXPECT_LT(fuel_per_air(set.value_or(sharp)), fuel_per_air(sharp));
+}
+
 // An engine without settings is left as it comes; one with them is set by
 // a coordinate search: with the settings before it as chosen, no other step
 // of the last one pulls the trial sled further than the one a sharp driver
@@ -652,8 +692,9 @@ TEST(Driver, SetsTheEngineForTheDay) {
     Puller sharp = with_engine_settings();
     sharp.track_reading = 1.0;
     ASSERT_EQ(vehicle::validate(sharp.tractor), std::nullopt);
+    // A diesel has no mixture to set.
     for (const EngineSetting setting : kEngineSettings) {
-        EXPECT_TRUE(sets_engine(sharp, setting));
+        EXPECT_EQ(sets_engine(sharp, setting), setting != EngineSetting::kMixture);
     }
     const std::optional<Puller> set = engine_for_the_day(sharp, sled, track, kRules, random);
     ASSERT_TRUE(set.has_value());

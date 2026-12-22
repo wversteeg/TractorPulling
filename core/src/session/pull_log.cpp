@@ -1,6 +1,10 @@
 #include "tp/core/session/pull_log.hpp"
 
+#include "tp/core/engine/engine.hpp"
 #include "tp/core/engine/wear.hpp"
+
+#include <algorithm>
+#include <array>
 
 namespace tp::session {
 
@@ -29,6 +33,9 @@ LogSample sample_of(const run::State& run, const pull::Model& model, const pull:
     const double omega_rad_s = tractor.engine.omega_rad_s;
     // Float is plenty for a log that is only read back.
     const auto f = [](double value) { return static_cast<float>(value); };
+    std::array<float, engine::kMaxTurboStages> stage_pa{};
+    std::ranges::transform(engine::stage_pressures_pa(params.engine, tractor.engine),
+                           stage_pa.begin(), f);
     return {
         .time_s = f(time_s),
         .pulled_m = f(pull.sled.position_m - model.sled_start_m()),
@@ -39,6 +46,7 @@ LogSample sample_of(const run::State& run, const pull::Model& model, const pull:
         .engine_power_w =
             f((engine.combustion_torque_nm - engine.friction_torque_nm) * omega_rad_s),
         .boost_pa = f(tractor.engine.boost * params.engine.full_boost_pressure_pa),
+        .stage_pa = stage_pa,
         .charge_air_k = f(engine.charge_air_k),
         .drowned_share = f(engine.drowned_share),
         .pull_wear =

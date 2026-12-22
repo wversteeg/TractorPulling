@@ -19,6 +19,9 @@ constexpr ReadingParams kParams{.launch_m = 5.0,
                                 .bog_min_m = 12.0,
                                 .drowned_share = 0.97,
                                 .drowned_min_m = 10.0,
+                                .rich_share = 0.9,
+                                .rich_min_m = 10.0,
+                                .lean_min_m = 10.0,
                                 .governor_speed_share = 0.97,
                                 .governor_pull_share = 0.8,
                                 .governor_min_m = 20.0};
@@ -184,6 +187,67 @@ TEST(LogReading, AboveTheTorquePeakTheEngineWorksBelowItItBogs) {
     EXPECT_EQ(read_log(pull(80, at(0.85), at(1.0)), context, kParams).count, 0U);
 }
 
+// On methanol the burn and the heat are the mixture's: a burn well off its
+// best while richer than it is too rich, charge air over the engine's limit
+// too lean, each with the way to turn it while there is any left.
+constexpr LogContext kMethanol{.rated_omega_rad_s = kRated_rad_s,
+                               .methanol = true,
+                               .mixture_adjustable = true,
+                               .mixture = 0.5,
+                               .richer_than_best = true,
+                               .heat_limit_k = 500.0};
+
+std::vector<session::LogSample> pull_at(double burn, float charge_air_k) {
+    std::vector<session::LogSample> out = pull(80, at(0.9), at(burn));
+    for (session::LogSample& s : out) {
+        s.charge_air_k = charge_air_k;
+    }
+    return out;
+}
+
+TEST(LogReading, ATooRichMixtureAsksForALeanerOneWhileThereIsAny) {
+    const auto rich = pull_at(0.81, 440.0F);
+    const std::optional<Mark> seen_rich =
+        mark_of(read_log(rich, kMethanol, kParams), Sight::kTooRich);
+    ASSERT_TRUE(seen_rich.has_value());
+    EXPECT_EQ(seen_rich.value_or(Mark{}).advice, Advice::kLeaner);
+    EXPECT_FALSE(mark_of(read_log(rich, kMethanol, kParams), Sight::kDrowned)) << "no water";
+    LogContext leanest = kMethanol;
+    leanest.mixture = 1.0;
+    LogContext fixed = kMethanol;
+    fixed.mixture_adjustable = false;
+    for (const LogContext& context : {leanest, fixed}) {
+        EXPECT_EQ(mark_of(read_log(rich, context, kParams), Sight::kTooRich)
+                      .value_or(Mark{.advice = Advice::kLowerGear})
+                      .advice,
+                  Advice::kNone);
+    }
+    // A little rich of the best burn, as pulls best: nothing to say.
+    EXPECT_EQ(read_log(pull_at(0.95, 480.0F), kMethanol, kParams).count, 0U);
+}
+
+TEST(LogReading, ATooLeanMixtureRunsHotAndAsksForARicherOne) {
+    const std::optional<Mark> hot =
+        mark_of(read_log(pull_at(0.99, 520.0F), kMethanol, kParams), Sight::kTooLean);
+    ASSERT_TRUE(hot.has_value());
+    EXPECT_EQ(hot.value_or(Mark{}).advice, Advice::kRicher);
+    // Past the best burn the burn falls off again: too lean too, not rich.
+    LogContext past = kMethanol;
+    past.richer_than_best = false;
+    const Reading r = read_log(pull_at(0.8, 440.0F), past, kParams);
+    EXPECT_TRUE(mark_of(r, Sight::kTooLean).has_value());
+    EXPECT_FALSE(mark_of(r, Sight::kTooRich).has_value());
+}
+
+// Rich and hot at once: one mark, and no advice to heat it further.
+TEST(LogReading, ARichMixtureThatRunsHotIsNotAlsoTooLean) {
+    const Reading r = read_log(pull_at(0.81, 520.0F), kMethanol, kParams);
+    EXPECT_EQ(r.count, 1U);
+    EXPECT_EQ(mark_of(r, Sight::kTooRich).value_or(Mark{.advice = Advice::kLeaner}).advice,
+              Advice::kNone);
+    EXPECT_FALSE(mark_of(r, Sight::kTooLean).has_value());
+}
+
 TEST(LogReading, TheContextComesFromTheEngineAndItsSettings) {
     engine::Params engine = engine::testing::reference_params();
     engine.settings = {};
@@ -203,6 +267,16 @@ TEST(LogReading, TheContextComesFromTheEngineAndItsSettings) {
     EXPECT_TRUE(set.water_adjustable);
     EXPECT_EQ(set.fuel_curve, -0.5);
     EXPECT_EQ(set.water, 0.25);
+    EXPECT_FALSE(set.methanol);
+    engine.charge_air->methanol = engine::Methanol{.fuel_per_air = 0.25, .best_fuel_per_air = 0.20};
+    engine.settings.leanest_fuel_per_air = 0.20;
+    engine.durability = engine::Durability{.heat_limit_k = 500.0};
+    const LogContext methanol = log_context(engine, {.mixture = 0.5});
+    EXPECT_TRUE(methanol.methanol);
+    EXPECT_TRUE(methanol.mixture_adjustable);
+    EXPECT_EQ(methanol.mixture, 0.5);
+    EXPECT_TRUE(methanol.richer_than_best);
+    EXPECT_EQ(methanol.heat_limit_k, 500.0);
 }
 
 TEST(LogReading, TheShippedValuesAreValidAndNonsenseIsNot) {

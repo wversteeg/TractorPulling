@@ -72,8 +72,8 @@ has: the Standard 3.5 t's models cost € 1,500, with € 2,500 to start,
 so they leave the € 1,000 the garage was balanced for; the Sport 2.5 t's
 € 40,000, the Sport 4.5 t's € 60,000, the Supersport 3.6 t's € 120,000,
 the Supersport 4.5 t's € 250,000 (the same rebuilt farm tractors as the
-3.6 t's, the class's biggest) and Pro Stock's € 400,000 (three models of
-its own: long, low hoods, the driver low between the rear wheels, one
+3.6 t's, the class's biggest), Pro Stock's € 400,000 and Super Stock's
+€ 500,000 (three models of their own: long, low hoods, the driver low between the rear wheels, one
 huge stack): about what such a tractor costs, more than a career brings
 up from the class below, so a player starts each new class broke and at
 the back (owner: not with ten upgrades bought at once), and the
@@ -546,6 +546,11 @@ ETPC 2026, chapter 3 and chapter 12:
   most 5400 mm round at 0.7 bar and 788 mm of tread.
 - Frame, hitch and roll cage as Pro Stock.
 
+In the game methanol only, no diesel (owner): a 10.6 l six on up to three
+stages and 12 bar, its centre of gravity 30 cm further forward than the
+Pro Stock's (owner: the bigger engine and its turbos), its weights the
+same 400 kg.
+
 ## Levels within a class (rules)
 
 The NTTO splits a class into levels, each its own competition:
@@ -714,6 +719,22 @@ each a season with its own field of rivals, on the class's one tractor:
   bar the whole track. On the dry hard clay it puts its power down,
   about 2500 kW through the middle of the track. At top the crew chief says only what they see (`crew_advice =
   false`).
+- Super Stock: the Pro Stock's chassis with its centre of gravity 30 cm
+  further forward (owner: 800 kg of movable weight is not real), one
+  10.6 l six on methanol, no governor, full fuel to its own top and down
+  the track at 5000 to 6000 rpm. New it has one turbo stage and about
+  1350 hp; the garage (about € 308,000) sells the second and third
+  stage, a bigger first turbo (10, 11, 12 bar over the three) and the
+  engine build, up to about 4500 hp rich and 4900 hp at its best mixture.
+  The further forward weight keeps the nose down under more pull, so on
+  the same sled a built one goes 4 to 10 m further than the best Pro
+  Stock on every track, with 0.47 slip on the dry hard clay to 0.73 on
+  the sandy clay. The mixture gives a built tractor little distance, as
+  its power is past its grip, but the leanest wears the engine about 1.4
+  times as fast. The prize money is set so a player is promoted about
+  half built and wins the title in the third top season, as in Pro Stock.
+  Its field is wider apart than Pro Stock's, as the real class's results
+  are.
 
 ## Upgrades (game choice)
 
@@ -769,13 +790,15 @@ are in the tool's output):
 | Supersport 3.6 t | 10, 1 | 8, 1, 1 |
 | Supersport 4.5 t | 9, 2 | 11, 8, 1 |
 | Pro Stock | 9, 2 | 10, 5, 1 |
+| Super Stock (played alone, from € 90,000) | 10, 6 | 12, 11, 1 |
 
 Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones; its second promo season ends
 in the top two (seed 1 the same: the Supersport 4.5 t 7th then 2nd,
-promoted 52 to 53 % built). At top the title comes in the third season
+promoted 52 to 53 % built; the Super Stock 10th then 2nd,
+then 12, 2, 1 at top, promoted 48 to 53 % built). At top the title comes in the third season
 (seed 1: the Sport 4.5 t 8, 3, 1, the Supersport 3.6 t 8, 5, 1, the Pro
 Stock 11, 6, 1; seed 0's Supersport 3.6 t is champion a season early, its
 wins paying the rest of the garage within its second top season), the garage about 90 % built after the second (88 to

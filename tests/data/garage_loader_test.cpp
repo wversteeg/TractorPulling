@@ -82,11 +82,12 @@ TEST(GarageLoader, ReadsWhetherTheTractorsHaveADataLogger) {
               std::string::npos);
     // Shipped: the Supersport 4.5 t, the class that reads its pulls'
     // logs (docs/career.md), the Supersport 3.6 t below it and Pro Stock
-    // above; none of the classes below those.
+    // and Super Stock above; none of the classes below those.
     for (const auto& [name, logger] :
          {std::pair{"standard_3500", false}, std::pair{"sport_2500", false},
           std::pair{"sport_4500", false}, std::pair{"supersport_3600", true},
-          std::pair{"supersport_4500", true}, std::pair{"pro_stock", true}}) {
+          std::pair{"supersport_4500", true}, std::pair{"pro_stock", true},
+          std::pair{"super_stock", true}}) {
         const std::filesystem::path file =
             std::filesystem::path{TP_DATA_DIR} / "garages" / (std::string{name} + ".toml");
         const auto shipped = load_garage(file.generic_string(), read_from_disk);
@@ -178,6 +179,35 @@ TEST(GarageLoader, ReadsTheEngineSettingsParts) {
     EXPECT_EQ(c.upgrades[4].levels[1].value, 0.03);
     EXPECT_EQ(c.upgrades[5].part, garage::Part::kMap);
     EXPECT_EQ(c.upgrades[5].levels[1].value, 0.1);
+}
+
+// The turbo stages, a whole number, and the methanol's metering, by the
+// leanest mixture it goes to (none: the engine's own, fixed); the stages
+// after the turbo whose pressure they share.
+TEST(GarageLoader, ReadsTheTurboStagesAndTheMixture) {
+    const std::string boost =
+        "\n[[garage.upgrades]]\npart = \"boost_bar\"\nname = \"Turbo\"\n"
+        "levels = [{ value = 10.0, cost_eur = 0, label = \"Stock\" }]\n";
+    const std::string stages =
+        "\n[[garage.upgrades]]\npart = \"turbo_stages\"\nname = \"Stages\"\n"
+        "levels = [{ value = 1, cost_eur = 0, label = \"One\" }, { value = 3, cost_eur = 10, "
+        "label = \"Three\" }]\n";
+    const std::string mixture =
+        "\n[[garage.upgrades]]\npart = \"leanest_fuel_per_air\"\nname = \"Metering\"\n"
+        "levels = [{ cost_eur = 0, label = \"Fixed\" }, { value = 0.2, cost_eur = 10, label = "
+        "\"Race\" }]\n";
+    const auto result = parse_garage(std::string{kGarage} + boost + stages + mixture, "g.toml");
+    ASSERT_TRUE(result.ok()) << result.error().message;
+    const garage::Catalogue& c = result.value().catalogue;
+    ASSERT_EQ(c.count, 5U);
+    EXPECT_EQ(c.upgrades[3].part, garage::Part::kTurboStages);
+    EXPECT_EQ(c.upgrades[3].levels[1].value, 3.0);
+    EXPECT_EQ(c.upgrades[4].part, garage::Part::kMixture);
+    EXPECT_EQ(c.upgrades[4].levels[0].value, 0.0);
+    EXPECT_EQ(c.upgrades[4].levels[1].value, 0.2);
+    EXPECT_NE(error_of(std::string{kGarage} + stages + boost)
+                  .find("'boost_bar' must be listed before 'turbo_stages'"),
+              std::string::npos);
 }
 
 TEST(GarageLoader, RefusesNonsense) {
@@ -589,15 +619,14 @@ new_engine_from = 0.55
     EXPECT_EQ(shipped.value().catalogue.maintenance.stage_count, 4U);
 }
 
-// Each class's dealer: five models (Pro Stock three, until the class has
-// its own looks), all the same price (they differ only in looks), eight
-// paints or more, and a paint job at most a fifth of a model.
+// Each class's dealer: five models (Pro Stock and Super Stock three), all the same price (they
+// differ only in looks), eight paints or more, and a paint job at most a fifth of a model.
 TEST(GarageLoader, ShippedDealersSellTheirModels) {
     constexpr std::int64_t kPaintShareOfCheapest = 5;
     for (const auto& [name, models] :
          {std::pair{"standard_3500", 5U}, std::pair{"sport_2500", 5U}, std::pair{"sport_4500", 5U},
           std::pair{"supersport_3600", 5U}, std::pair{"supersport_4500", 5U},
-          std::pair{"pro_stock", 3U}}) {
+          std::pair{"pro_stock", 3U}, std::pair{"super_stock", 3U}}) {
         const std::filesystem::path file =
             std::filesystem::path{TP_DATA_DIR} / "garages" / (std::string{name} + ".toml");
         const auto result = load_garage(file.generic_string(), read_from_disk);

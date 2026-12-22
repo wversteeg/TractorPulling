@@ -1,0 +1,243 @@
+# The garage for the Super Stock class (docs/career.md, "9. Super Stock"):
+# the class's own tractor (tractors/super_stock.toml), bought from its
+# dealer and built up to the class's limits. Nothing carries over from the
+# Pro Stock (docs/career.md, "No part moves across"). Each level sets the
+# part's value outright; each cost is from the level below, the stages
+# dearer as they go.
+#
+# What makes the class its own: the turbos come a stage at a time, and the
+# methanol's mixture takes the water pump's and the intercooler's place.
+# - Final drive: the one it comes with, for the engine as bought, or the
+#   pulling one, taller, for a built engine (drivelines/super_stock_*.toml).
+# - engine_torque: the engine's full-load torque as a share of its full
+#   curve on three stages and 10 bar (engines/super_stock_10l.toml).
+# - boost_bar: a bigger first stage, 10 to 12 bar of three stages together.
+# - turbo_stages: one stage as it comes, up to the rules' three. Listed
+#   after boost_bar, which is all three stages' pressure (garage::Part).
+# - rear_tire_grade: the cut tires' grade.
+# - ballast_kg: the free weight, up to the class's 3500 kg with the driver.
+# - hitch_height_m: the pulling hitch's top hole, up to the class's 0.5 m.
+# - fuel_curve_tilt, wastegate_range, leanest_fuel_per_air,
+#   map_torque_gain: the engine's settings, each fixed as it comes.
+#
+# The two levels of the class (promo, top; seasons/super_stock_*.toml)
+# share this garage.
+
+[garage]
+start_money_eur = 515000   # a career started here (testing): the tractor and a little to build with
+# Its tractors come with a data logger, as the Pro Stock's.
+data_logger = true
+
+[[garage.choices]]
+slot = "driveline"
+name = "Final drive"
+alternatives = [
+    { file = "../drivelines/super_stock_stock.toml", cost_eur = 0, label = "Stock final drive" },
+    { file = "../drivelines/super_stock_pulling.toml", cost_eur = 16000, label = "Pulling final drive" },
+]
+
+[[garage.upgrades]]
+part = "engine_torque"
+name = "Engine build"
+levels = [
+    { value = 0.56, cost_eur = 0, label = "As bought, on methanol" },
+    { value = 0.62, cost_eur = 5300, label = "Bigger injectors" },
+    { value = 0.68, cost_eur = 6200, label = "Pump timed" },
+    { value = 0.74, cost_eur = 7100, label = "Pulling manifold" },
+    { value = 0.80, cost_eur = 8000, label = "Pulling cam" },
+    { value = 0.86, cost_eur = 9000, label = "Head ported" },
+    { value = 0.91, cost_eur = 9900, label = "Billet head" },
+    { value = 0.96, cost_eur = 10800, label = "Billet crank and rods" },
+    { value = 1.0, cost_eur = 11700, label = "Fully built" },
+]
+
+# The first stage's turbo: the pressure of all three stages together with
+# it. With fewer stages fitted it makes its own share of that.
+[[garage.upgrades]]
+part = "boost_bar"
+name = "First stage turbo"
+levels = [
+    { value = 10.0, cost_eur = 0, label = "As it comes, 10 bar on three stages" },
+    { value = 11.0, cost_eur = 14000, label = "Bigger, 11 bar on three stages" },
+    { value = 12.0, cost_eur = 17000, label = "Top turbo, 12 bar on three stages" },
+]
+
+# The turbo stages, one feeding the next: each later one comes in after the
+# ones before it.
+[[garage.upgrades]]
+part = "turbo_stages"
+name = "Turbo stages"
+levels = [
+    { value = 1, cost_eur = 0, label = "One stage" },
+    { value = 2, cost_eur = 16000, label = "Two stages" },
+    { value = 3, cost_eur = 21000, label = "Three stages" },
+]
+
+# The cut 30.5L-32 tires (tires/super_stock_rear.toml), from a used pair to
+# a matched pair cut by a specialist, and last that pair with taller bars.
+[[garage.upgrades]]
+part = "rear_tire_grade"
+name = "Tire grip"
+levels = [
+    { value = 1, cost_eur = 0, label = "Used cut tires" },
+    { value = 2, cost_eur = 4000, label = "Tires with good bars" },
+    { value = 3, cost_eur = 5700, label = "New 30.5L-32 tires, cut" },
+    { value = 4, cost_eur = 7400, label = "Bars sharpened" },
+    { value = 5, cost_eur = 9200, label = "Bars hand cut by a specialist" },
+    { value = 6, cost_eur = 11500, label = "Bars cut for the class's speed" },
+    { value = 7, cost_eur = 14400, label = "A matched pair, cut by the specialist" },
+    { value = 8, cost_eur = 20000, label = "A matched pair, taller bars cut deep" },
+]
+
+[[garage.upgrades]]
+part = "ballast_kg"
+name = "Free weight"
+levels = [
+    { value = 0.0, cost_eur = 0, label = "All weights fixed at the back" },
+    { value = 100.0, cost_eur = 4000, label = "100 kg free to move" },
+    { value = 200.0, cost_eur = 5500, label = "200 kg free to move" },
+    { value = 300.0, cost_eur = 7000, label = "300 kg free to move" },
+    { value = 400.0, cost_eur = 8500, label = "All 400 kg free to move" },
+]
+
+# The engine's settings (docs/requirements.md, K-17 and K-25): each fixed
+# as it comes.
+[[garage.upgrades]]
+part = "fuel_curve_tilt"
+name = "Fuel pump"
+levels = [
+    { cost_eur = 0, label = "Fixed fuel curve" },
+    { value = 0.08, cost_eur = 4600, label = "Adjustable fuel pump" },
+    { value = 0.15, cost_eur = 6400, label = "Pulling pump, a wide range" },
+    { value = 0.30, cost_eur = 8300, label = "Race pump, to the extremes" },
+]
+
+[[garage.upgrades]]
+part = "wastegate_range"
+name = "Wastegate"
+levels = [
+    { cost_eur = 0, label = "Fixed wastegate" },
+    { value = 0.4, cost_eur = 3200, label = "Adjustable wastegate" },
+]
+
+# The mixture, fuel per kilo of air: 0.30 as it comes, rich; this is the
+# leanest each metering unit goes to.
+[[garage.upgrades]]
+part = "leanest_fuel_per_air"
+name = "Methanol metering"
+levels = [
+    { cost_eur = 0, label = "Fixed mixture, rich" },
+    { value = 0.26, cost_eur = 6000, label = "Adjustable mixture" },
+    { value = 0.20, cost_eur = 8000, label = "Race metering, to the leanest burn" },
+]
+
+# Custom map tuning (docs/requirements.md, K-21), as the Pro Stock's, but up
+# to 5 % more torque: the engine is nearer its limit already.
+[[garage.upgrades]]
+part = "map_torque_gain"
+name = "Engine map"
+levels = [
+    { cost_eur = 0, label = "Map as it comes" },
+    { value = 0.05, cost_eur = 9200, label = "Custom map tuning, up to 5 % more" },
+]
+
+[[garage.upgrades]]
+part = "hitch_height_m"
+name = "Pulling hitch"
+levels = [
+    { value = 0.40, cost_eur = 0, label = "Hitch as it comes, 0.40 m" },
+    { value = 0.44, cost_eur = 3000, label = "Hitch raised, 0.44 m" },
+    { value = 0.48, cost_eur = 4500, label = "Pulling hitch, 0.48 m" },
+    { value = 0.50, cost_eur = 6000, label = "Pulling hitch, 0.50 m" },
+]
+
+# The dealer: a new class is a new tractor, bought when the class opens, as
+# one of these models (all pull alike). It takes all of what a career brings
+# up from the Pro Stock. The models wear the Pro Stock's bonnets until the
+# class has its own (docs/plans/super_stock.md, step 5).
+[garage.dealer]
+paint_cost_eur = 1600
+
+[[garage.dealer.models]]
+name = "Titan Triple"
+style = "ps_curved"
+cost_eur = 500000
+about = "Modern and tall: the hood rounding down in a big curve, three turbos hidden under it."
+
+[[garage.dealer.models]]
+name = "Titan Edge"
+style = "ps_low"
+cost_eur = 500000
+about = "Modern and angular: an upright nose with its lamps, louvres down its sides."
+
+[[garage.dealer.models]]
+name = "Titan Nineties"
+style = "ps_square"
+cost_eur = 500000
+about = "Square, from the nineties: a flat hood and an upright grille."
+
+# The colours, the same at every dealer: the first comes with the tractor.
+[[garage.dealer.paints]]
+name = "Field red"
+paint = "#b3241c"
+trim = "#f2f0e8"
+rims = "#e8dcb4"
+
+[[garage.dealer.paints]]
+name = "Forest green"
+paint = "#1f5e2e"
+trim = "#f2d230"
+rims = "#f2d230"
+
+[[garage.dealer.paints]]
+name = "Lake blue"
+paint = "#1d4f9c"
+trim = "#f2f0e8"
+rims = "#d8d8dc"
+
+[[garage.dealer.paints]]
+name = "Harvest orange"
+paint = "#e3741c"
+trim = "#20201f"
+rims = "#20201f"
+
+[[garage.dealer.paints]]
+name = "Steel grey"
+paint = "#9aa0a6"
+trim = "#1c1c1e"
+rims = "#b3241c"
+
+[[garage.dealer.paints]]
+name = "Night black"
+paint = "#121214"
+trim = "#e0aa2a"
+rims = "#e0aa2a"
+
+[[garage.dealer.paints]]
+name = "Snow white"
+paint = "#f0efe9"
+trim = "#b3241c"
+rims = "#b3241c"
+
+[[garage.dealer.paints]]
+name = "Royal purple"
+paint = "#5c1a6e"
+trim = "#f2f0e8"
+rims = "#d8d8dc"
+
+# The engine wears (engines/super_stock_10l.toml: [engine.durability]) as the
+# Pro Stock's, and its upkeep works the same (garages/pro_stock.toml), each
+# stage a little dearer. The oil and filters are paid for at every event
+# (seasons/super_stock_*.toml: € 700 more a place).
+[garage.maintenance]
+rebuild_cost_eur = 15000
+new_engine_cost_eur = 15000
+stages = [
+    { name = "Oil and filters", takes_off = 0.50, cost_eur = 700 },
+    { name = "Valves and injectors", takes_off = 0.65, cost_eur = 1050 },
+    { name = "Head off: gaskets and liners", takes_off = 0.75, cost_eur = 2400 },
+    { name = "Overhaul: bearings, rings and pistons", takes_off = 0.85, cost_eur = 4800 },
+]
+maintain_from = 0.2
+rivals_stage = "Overhaul: bearings, rings and pistons"
+new_engine_from = 0.25

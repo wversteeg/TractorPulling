@@ -82,6 +82,8 @@ TEST(CareerSim, ASport45TractorGetsOffTheBottomOfItsFirstPromoSeason) {
 // the money (K-22), so the class starts from nothing either way.
 constexpr std::int64_t kIntoSupersport45_eur = 141910;
 constexpr std::int64_t kIntoProStock_eur = 82850;
+// The Super Stock's a round guess about as much, not the tool's.
+constexpr std::int64_t kIntoSuperStock_eur = 90000;
 // Their promo level is two seasons, and a player is promoted about half
 // built (owner): the rest of the garage is bought over the top seasons.
 // The band is loose: the seeds draw other fields than the tool's.
@@ -111,6 +113,10 @@ TEST(CareerSim, ASupersport45PlayerIsPromotedAboutHalfBuilt) {
 
 TEST(CareerSim, AProStockPlayerIsPromotedAboutHalfBuilt) {
     expect_promoted_about_half_built("pro_stock_promo.toml", kIntoProStock_eur);
+}
+
+TEST(CareerSim, ASuperStockPlayerIsPromotedAboutHalfBuilt) {
+    expect_promoted_about_half_built("super_stock_promo.toml", kIntoSuperStock_eur);
 }
 
 // The player's places over a season at each seed, all summed.

@@ -311,8 +311,10 @@ func _check_log(result: ResultScreen) -> void:
 			var p: Dictionary = LogChart.PAGES[i]
 			_expect(not screen.page_buttons[i].visible and (
 					p.get("wears", false) and not bool(data.get("engine_wears", true))
-					or p.get("water", false) and not bool(data.get("water_adjustable", true))),
-					"the Wear page only for an engine that wears, the Water page for one with a pump")
+					or p.get("water", false) and not bool(data.get("water_adjustable", true))
+					or p.get("mixture", false) and not bool(data.get("mixture_adjustable", true))),
+					"the Wear page only for an engine that wears, the Water page for one with a "
+					+ "pump, the Mixture page for one with a mixture to set")
 			continue
 		_tap(screen.page_buttons[i])
 		await _frames(1)
@@ -397,6 +399,32 @@ func _check_crew_reading() -> void:
 	var bad := TractorPullRun.read_log(governed, "res://data/crew/missing.toml")
 	_expect(String(bad.get("error", "")).contains("missing.toml"),
 			"a missing reading file names it: %s" % bad)
+	# On methanol: the charge air over the engine's limit all the way.
+	var hot := PackedFloat32Array()
+	hot.resize(81)
+	hot.fill(530.0)
+	var rich := PackedFloat32Array()
+	rich.resize(81)
+	rich.fill(0.99)
+	var lean := governed.duplicate(true)
+	lean.merge({"rated_omega_rad_s": 350.0, "fuel_curve_adjustable": false, "charge_air_k": hot,
+			"drowned_share": rich, "methanol": true, "mixture_adjustable": true, "mixture": 1.0,
+			"richer_than_best": false, "heat_limit_k": 508.0, "stages": 3, "stage_1_pa": hot,
+			"stage_2_pa": hot}, true)
+	var lean_marks: Array = TractorPullRun.read_log(lean, _pull.get("log_reading_path")) \
+			.get("marks", [])
+	_expect(lean_marks.size() == 1 and lean_marks[0]["sight"] == "lean"
+			and lean_marks[0]["advice"] == "richer"
+			and LogScreen.crew_words(lean_marks, true).contains("richer mixture"),
+			"the crew chief reads a lean mixture: %s" % [lean_marks])
+	var mixture_page := LogChart.PAGES.find_custom(
+			func(p: Dictionary) -> bool: return p["name"] == "Mixture")
+	var turbo_page := LogChart.PAGES.find_custom(
+			func(p: Dictionary) -> bool: return p["name"] == "Turbo")
+	_expect(LogChart.shown(mixture_page, lean) and not LogChart.shown(mixture_page, governed)
+			and LogChart.left_traces(turbo_page, lean).size() == 3
+			and LogChart.left_traces(turbo_page, governed).size() == 1,
+			"the Mixture page and each stage's pressure only for an engine that has them")
 	var words := LogScreen.crew_words([{"sight": "bog", "from_m": 51.2, "to_m": 69.0,
 			"advice": "low_end"}], true)
 	_expect(words.contains("51 m") and words.contains("low end"), "the bog in words: " + words)
@@ -1025,6 +1053,13 @@ func _check_garage_choice(event: TractorPullEvent, garage: GarageScreen) -> void
 			"map_torque_gain", "driveline"]:
 		taken[pro_stock[part]] = true
 	_expect(taken.size() == 11, "the Pro Stock's pins each in a place of its own")
+	# And the Super Stock's (garages/super_stock.toml).
+	taken.clear()
+	for part: String in ["engine_torque", "boost_bar", "turbo_stages", "rear_tire_grade",
+			"ballast_kg", "fuel_curve_tilt", "wastegate_range", "leanest_fuel_per_air",
+			"hitch_height_m", "map_torque_gain", "driveline"]:
+		taken[pro_stock[part]] = true
+	_expect(taken.size() == 11, "the Super Stock's pins each in a place of its own")
 	_tap(garage.choice_pins[0])
 	await _frames(2)
 	var buttons := garage.alternative_buttons
@@ -1191,9 +1226,30 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 			and SetupScreen.map_risk_words({"map": true, "map_share": 0.0,
 					"break_chance_soft": 0.003}) == "Risk of breaking it this event: under 1 %",
 			"the engine map in words")
+	# On methanol (the Super Stock's) the mixture is in the water's place, in
+	# steps of 0.01 kg of fuel per kg of air: 0.30 to 0.20.
+	var methanol := tuning.duplicate(true)
+	methanol.merge({"methanol": true, "mixture": true, "mixture_share": 0.5, "fuel_per_air": 0.25,
+			"own_fuel_per_air": 0.30, "leanest_fuel_per_air": 0.20}, true)
+	setup.show_setup("Engine", methanol, false, false)
+	_tap(setup.engine_button)
+	await _frames(2)
+	_expect(setup.mixture_slider.is_visible_in_tree() and not setup.water_slider.visible
+			and setup.mixture_slider.ticks.size() == 11
+			and setup._water_row[0].text == "MIXTURE"
+			and SetupScreen.mixture_words(methanol) == "4.0 : 1"
+			and SetupScreen.mixture_words({"methanol": true, "fuel_per_air": 0.30})
+					== "Fixed, rich (3.3 : 1)",
+			"the mixture's slider in the water's place: %d steps, %s"
+			% [setup.mixture_slider.ticks.size(), SetupScreen.mixture_words(methanol)])
+	await _shot("1b_engine_mixture")
+	_tap(setup.engine_button)
+	await _frames(2)
 	event.set_engine_tuning(0.0, 0.0, 0.0, 0.0)
 	setup.show_setup("Engine", event.get_tuning(), false, false)
 	await _frames(1)
+	_expect(not setup.mixture_slider.visible and setup._water_row[0].text == "WATER",
+			"the water's row again for a diesel")
 
 
 # The engine's health and maintenance: no card where the garage does not

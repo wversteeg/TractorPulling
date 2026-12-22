@@ -37,12 +37,16 @@ const CREW_SIZE := 19
 const SIGHT_WORDS := {
 	"bog": "The revs sag from %d m: the engine bogs.",
 	"drowned": "White smoke from %d m: the water drowns the burn.",
+	"rich": "Too rich from %d m: more methanol than burns well.",
+	"lean": "Too lean from %d m: the engine runs hot.",
 	"governor": "At the governor from %d m: revs to spare.",
 }
 const ADVICE_WORDS := {
 	"low_end": "Try the fuel curve towards the low end.",
 	"top_end": "Try the fuel curve towards the top end.",
 	"less_water": "Try less water.",
+	"leaner": "Try a leaner mixture.",
+	"richer": "Try a richer mixture.",
 	"lower_gear": "Try a lower gear.",
 }
 

@@ -600,6 +600,8 @@ std::size_t step_count(EngineSetting setting) noexcept {
             return vehicle::kFuelCurveSteps.size();
         case EngineSetting::kWater:
             return vehicle::kWaterSteps.size();
+        case EngineSetting::kMixture:
+            return vehicle::kMixtureSteps.size();
     }
     return 0;
 }
@@ -611,6 +613,8 @@ bool sets_engine(const Puller& puller, EngineSetting setting) noexcept {
             return engine.settings.fuel_curve_tilt > 0.0;
         case EngineSetting::kWater:
             return engine.settings.water_max_kg_s > 0.0 && engine.charge_air.has_value();
+        case EngineSetting::kMixture:
+            return engine.settings.leanest_fuel_per_air > 0.0;
     }
     return false;
 }
@@ -618,7 +622,8 @@ bool sets_engine(const Puller& puller, EngineSetting setting) noexcept {
 namespace {
 
 // A setting's step `step`, and the engine as it comes, in one measure: the
-// fuel curve's tilt, the water's flow [kg/s].
+// fuel curve's tilt, the water's flow [kg/s], the mixture's share of its
+// range.
 double step_value(const vehicle::Params& tractor, EngineSetting setting,
                   std::size_t step) noexcept {
     const std::size_t at = std::min(step, step_count(setting) - 1);
@@ -627,6 +632,8 @@ double step_value(const vehicle::Params& tractor, EngineSetting setting,
             return vehicle::kFuelCurveSteps.at(at);
         case EngineSetting::kWater:
             return vehicle::water_flow_kg_s(tractor.engine, vehicle::kWaterSteps.at(at));
+        case EngineSetting::kMixture:
+            return vehicle::kMixtureSteps.at(at);
     }
     return 0.0;
 }
@@ -648,6 +655,9 @@ vehicle::Tuning with_engine_step(const vehicle::Params& tractor, vehicle::Tuning
             break;
         case EngineSetting::kWater:
             tuning.water = vehicle::kWaterSteps.at(std::min(step, step_count(setting) - 1));
+            break;
+        case EngineSetting::kMixture:
+            tuning.mixture = step_value(tractor, setting, step);
             break;
     }
     return tuning;

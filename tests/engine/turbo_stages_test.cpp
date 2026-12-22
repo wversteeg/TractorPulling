@@ -235,6 +235,31 @@ TEST(TurboStages, FewerStagesLessBoostAndTorque) {
     EXPECT_FALSE(with_turbo_stages(no_gain, 1).has_value());
 }
 
+// The pressure behind each stage, for the data log: higher after each one
+// and the whole boost behind the last, capped with it by the wastegate; an
+// engine with one turbo has none to tell apart.
+TEST(TurboStages, ThePressureBehindEachStageEndsAtTheWholeBoost) {
+    Params p = three_stages();
+    for (const double cap_pa : {0.0, units::bar_to_pa(4.0)}) {
+        p.boost_cap_pa = cap_pa;
+        State state = initial_state(p);
+        for (int i = 0; i < 20; ++i) {
+            hold(state, p, p.rated_omega_rad_s, 1.0, 0.2);
+            const auto behind_pa = stage_pressures_pa(p, state);
+            EXPECT_GT(behind_pa[0], 0.0);
+            EXPECT_GE(behind_pa[1], behind_pa[0]);
+            EXPECT_GE(behind_pa[2], behind_pa[1]);
+            EXPECT_NEAR(behind_pa[2], boost_pa(state, p), 1.0);
+        }
+    }
+    const Params one = one_stage();
+    State state = initial_state(one);
+    hold(state, one, one.rated_omega_rad_s, 1.0, 5.0);
+    for (const double pa : stage_pressures_pa(one, state)) {
+        EXPECT_EQ(pa, 0.0);
+    }
+}
+
 // The stages are state: two engines alike but for one hash differently,
 // and an engine with one turbo hashes as if there were none.
 TEST(TurboStages, TheirBoostIsHashedWhereThereIsAny) {

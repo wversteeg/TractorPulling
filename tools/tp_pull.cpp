@@ -259,6 +259,9 @@ struct PullOptions {
     std::optional<double> water_g_s;
     /// The custom map, 0 (soft) to 1 (the sharpest).
     std::optional<double> map;
+    /// The mixture on methanol, 0 (the engine's own, rich) to 1 (its
+    /// leanest).
+    std::optional<double> mixture;
     /// run: shift down under load (the gearbox's powershift step, the
     /// clutch in) once the sled pulls the engine below this share of its
     /// rated speed, after the launch; as the scripted pullers do.
@@ -283,7 +286,7 @@ struct PullOptions {
 };
 
 // The tractor with `tuning` and the engine as --fuel-curve, --boost,
-// --water and --map set it; nothing (with a message) for a setting outside its range
+// --water, --map and --mixture set it; nothing (with a message) for a setting outside its range
 // or one the engine does not have.
 std::optional<tp::vehicle::Params> tune_engine(const tp::vehicle::Params& tractor,
                                                const PullOptions& options,
@@ -335,6 +338,13 @@ std::optional<tp::vehicle::Params> tune_engine(const tp::vehicle::Params& tracto
             return std::nullopt;
         }
         tuning.map = *options.map;
+    }
+    if (options.mixture) {
+        if (ranges.leanest_fuel_per_air <= 0.0) {
+            std::cerr << "--mixture: this engine has no mixture to set\n";
+            return std::nullopt;
+        }
+        tuning.mixture = *options.mixture;
     }
     return tp::vehicle::tuned(tractor, tuning);
 }
@@ -574,6 +584,7 @@ struct RunOutcome {
 // shows.
 void write_log_header(std::ostream& log) {
     log << "round,time_s,distance_m,ground_kmh,wheel_kmh,slip_pct,engine_rpm,engine_hp,boost_bar,"
+           "stage_1_bar,stage_2_bar,stage_3_bar,"
            "charge_air_c,burn_pct,"
            "chain_kn,drawbar_hp,front_load_kn,rear_load_kn,wheelie_bar_kn,pitch_deg,throttle,"
            "clutch_pedal,gear,pull_wear_pct\n";
@@ -588,7 +599,9 @@ void write_log(const tp::session::PullLog& pull_log, int round, std::ostream& lo
             << d(s.wheel_speed_m_s) * kMetersPerSecondToKmh << ',' << d(s.slip_ratio) * kPercent
             << ',' << rad_s_to_rpm(d(s.engine_omega_rad_s)) << ','
             << tp::units::w_to_metric_hp(d(s.engine_power_w)) << ','
-            << tp::units::pa_to_bar(d(s.boost_pa)) << ','
+            << tp::units::pa_to_bar(d(s.boost_pa)) << ',' << tp::units::pa_to_bar(d(s.stage_pa[0]))
+            << ',' << tp::units::pa_to_bar(d(s.stage_pa[1])) << ','
+            << tp::units::pa_to_bar(d(s.stage_pa[2])) << ','
             << (s.charge_air_k > 0.0F ? d(s.charge_air_k) - tp::units::kZeroCelsius_k : 0.0) << ','
             << d(s.drowned_share) * kPercent << ',' << d(s.chain_tension_n) / kNewtonsPerKilonewton
             << ',' << tp::units::w_to_metric_hp(d(s.drawbar_power_w)) << ','
@@ -1203,7 +1216,8 @@ Parsed parse_share(std::string_view value, std::optional<double>& share) {
     return Parsed::kOk;
 }
 
-// The engine's settings: --fuel-curve, --boost, --water and --map.
+// The engine's settings: --fuel-curve, --boost, --water, --map and
+// --mixture.
 Parsed parse_engine_option(std::string_view arg, std::string_view value, PullOptions& pull) {
     if (arg == "--fuel-curve") {
         const auto curve = parse_number<double>(value);
@@ -1213,12 +1227,12 @@ Parsed parse_engine_option(std::string_view arg, std::string_view value, PullOpt
         pull.fuel_curve = curve;
         return Parsed::kOk;
     }
-    if (arg == "--map") {
-        const auto map = parse_number<double>(value);
-        if (!map || *map < 0.0 || *map > 1.0) {
+    if (arg == "--map" || arg == "--mixture") {
+        const auto share = parse_number<double>(value);
+        if (!share || *share < 0.0 || *share > 1.0) {
             return Parsed::kInvalid;
         }
-        pull.map = map;
+        (arg == "--map" ? pull.map : pull.mixture) = share;
         return Parsed::kOk;
     }
     if (arg == "--boost" || arg == "--water") {
@@ -1371,6 +1385,7 @@ int usage() {
                  "                    [--steer-deg A] [--brake-left P] [--brake-right P]\n"
                  "                    [--ballast B] [--pressure BAR] [--hitch M]\n"
                  "                    [--fuel-curve C] [--boost BAR] [--water G] [--map M]\n"
+                 "                    [--mixture X]\n"
                  "                    [-o <out.csv>]\n"
                  "       tp_pull run <tractor.toml> <sled.toml> <track.toml> [--gear N]\n"
                  "                   [--dump] [--steer-deg A] [--brake-left P] [--brake-right P]\n"
@@ -1378,12 +1393,13 @@ int usage() {
                  "                   [--hash] [--ballast B] [--pressure BAR] [--hitch M]\n"
                  "                   [--downshift S] [--launch-hold S] [--start-y M]\n"
                  "                   [--fuel-curve C] [--boost BAR] [--water G] [--map M]\n"
+                 "                   [--mixture X]\n"
                  "                   [--wear W --break-draw D] [--log <log.csv>] [-o <out.csv>]\n"
                  "       tp_pull compare-tracks <tractor.toml> <sled.toml> <track.toml>...\n"
                  "                              [--gear N] [--dump] [--ballast B]\n"
                  "                              [--pressure BAR] [--hitch M]\n"
                  "                              [--fuel-curve C] [--boost BAR] [--water G]\n"
-                 "                              [--map M]\n"
+                 "                              [--map M] [--mixture X]\n"
                  "       tp_pull event <event.toml> [--seed N] [--hash]\n"
                  "       tp_pull season <season.toml> [--seed N]\n"
                  "       tp_pull career <career.toml> [--seed N] [--class NAME [--money "

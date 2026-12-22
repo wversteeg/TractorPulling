@@ -301,7 +301,7 @@ TEST(ProStockRuns, TheEngineMakesAbout2500HpAnd3000OnTheTopTurbo) {
     EXPECT_NEAR(units::w_to_metric_hp(engine::max_net_power_w(*top)), 3000.0, kWithin_hp);
 }
 
-// The flame out of the stack is for a built Pro Stock alone: the game
+// The flame out of the stack is for a built Pro Stock (and up) alone: the game
 // draws one from an engine of more than 1.62 MW (TractorView's
 // FLAME_FROM_POWER_W, kept equal), which the Pro Stock's engines pass on
 // their stock turbo and no Supersport 4.5 t engine reaches on its top one.

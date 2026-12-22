@@ -15,6 +15,9 @@ bog_speed_share = 0.8
 bog_min_m = 12.0
 drowned_share = 0.97
 drowned_min_m = 10.0
+rich_share = 0.9
+rich_min_m = 11.0
+lean_min_m = 9.0
 governor_speed_share = 0.97
 governor_pull_share = 0.8
 governor_min_m = 20.0
@@ -53,6 +56,9 @@ TEST(LogReadingLoader, ReadsEveryValue) {
     EXPECT_EQ(p.bog_min_m, 12.0);
     EXPECT_EQ(p.drowned_share, 0.97);
     EXPECT_EQ(p.drowned_min_m, 10.0);
+    EXPECT_EQ(p.rich_share, 0.9);
+    EXPECT_EQ(p.rich_min_m, 11.0);
+    EXPECT_EQ(p.lean_min_m, 9.0);
     EXPECT_EQ(p.governor_speed_share, 0.97);
     EXPECT_EQ(p.governor_pull_share, 0.8);
     EXPECT_EQ(p.governor_min_m, 20.0);
@@ -67,6 +73,8 @@ TEST(LogReadingLoader, NamesTheFileAndFieldOfAnError) {
     EXPECT_NE(error_of(with("launch_m = 5.0", "launch_m = -5.0")).find("launch_m"),
               std::string::npos);
     EXPECT_NE(error_of(with("drowned_share = 0.97", "drowned_share = 2.0")).find("share"),
+              std::string::npos);
+    EXPECT_NE(error_of(with("rich_share = 0.9\n", "")).find("log_reading.rich_share"),
               std::string::npos);
 }
 

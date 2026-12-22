@@ -1,0 +1,12 @@
+# The Super Stock tractor's clutch: a certified pulling clutch (ETPC 2026
+# ch. 3), holding about half as much again as the engine's peak torque on
+# its biggest turbos with the mixture and the map set for power
+# (engines/super_stock_10l.toml), as the other classes' clutches do.
+
+[clutch]
+static_torque_capacity_nm = 11000.0
+kinetic_ratio = 0.8                 # sliding friction / static friction
+
+[clutch.engagement]
+pedal    = [0.0, 0.3, 0.45, 0.55, 0.7, 1.0]
+fraction = [1.0, 1.0, 0.6,  0.15, 0.0, 0.0]

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tp/core/engine/engine.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/vehicle/vehicle.hpp"
@@ -35,13 +36,17 @@ struct LogSample {
     /// The turbo's boost above the atmosphere [Pa]: 0 for an engine whose
     /// full boost pressure is not known.
     float boost_pa = 0.0F;
+    /// The pressure behind each turbo stage above the atmosphere [Pa]
+    /// (engine::stage_pressures_pa): 0 for an engine with one turbo.
+    std::array<float, engine::kMaxTurboStages> stage_pa{};
     /// The charge air behind the intercooler [K]: 0 for an engine without
     /// a charge air model (engine::ChargeAir).
     float charge_air_k = 0.0F;
     /// The share of the engine's torque the water left it
     /// (engine::Output::drowned_share): 1 for a dry burn, less where more
     /// water reaches the cylinders than evaporates (white smoke at the
-    /// exhaust); 1 without a charge air model.
+    /// exhaust), or on methanol where the mixture is off its best; 1
+    /// without a charge air model.
     float drowned_share = 1.0F;
     /// The wear the pull has added to the engine so far, of its life (0 to
     /// 1; engine::wear_of the stress so far): its slope shows where the

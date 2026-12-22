@@ -403,6 +403,9 @@ std::optional<LoadError> tuning_error(const vehicle::Tuning& tuning, std::string
     if (!std::isfinite(tuning.map) || tuning.map < 0.0 || tuning.map > 1.0) {
         return detail::make_error(source, "tuning.map", "must be from 0 to 1");
     }
+    if (!std::isfinite(tuning.mixture) || tuning.mixture < 0.0 || tuning.mixture > 1.0) {
+        return detail::make_error(source, "tuning.mixture", "must be from 0 to 1");
+    }
     return std::nullopt;
 }
 
@@ -423,6 +426,8 @@ std::optional<LoadError> read_later_tuning(detail::Reader& reader, std::int64_t 
     tuning.water = reader.number("tuning.water");
     // The custom map: optional, a save from before it on the soft map.
     tuning.map = reader.optional_number("tuning.map").value_or(0.0);
+    // The mixture likewise: a save from before methanol on the engine's own.
+    tuning.mixture = reader.optional_number("tuning.mixture").value_or(0.0);
     return reader.error();
 }
 
@@ -553,6 +558,7 @@ std::string write_season_save(const SeasonSave& save) {
     out += "wastegate = " + exact(save.tuning.wastegate) + "\n";
     out += "water = " + exact(save.tuning.water) + "\n";
     out += "map = " + exact(save.tuning.map) + "\n";
+    out += "mixture = " + exact(save.tuning.mixture) + "\n";
     const SavedCareer career = save.career.value_or(SavedCareer{});
     out += "\n[career]\n";
     out += "money_eur = " + std::to_string(career.money_eur) + "\n";

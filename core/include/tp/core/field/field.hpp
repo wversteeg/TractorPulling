@@ -301,13 +301,14 @@ inline constexpr int kWeightsSteps = 4;
 /// the others as already set. Not the wastegate: a cap on the boost only
 /// takes power (it saves the engine, engine::Durability), so a team
 /// pulling for distance leaves it open.
-enum class EngineSetting : std::uint8_t { kFuelCurve, kWater };
-inline constexpr std::array<EngineSetting, 2> kEngineSettings = {EngineSetting::kFuelCurve,
-                                                                 EngineSetting::kWater};
-/// The most steps a setting has (vehicle::kWaterSteps).
+enum class EngineSetting : std::uint8_t { kFuelCurve, kWater, kMixture };
+inline constexpr std::array<EngineSetting, 3> kEngineSettings = {
+    EngineSetting::kFuelCurve, EngineSetting::kWater, EngineSetting::kMixture};
+/// The most steps a setting has (vehicle::kWaterSteps, kMixtureSteps).
 inline constexpr std::size_t kMaxEngineSteps = 4;
 
-/// How many steps `setting` has (vehicle::kFuelCurveSteps, kWaterSteps).
+/// How many steps `setting` has (vehicle::kFuelCurveSteps, kWaterSteps,
+/// kMixtureSteps).
 [[nodiscard]] std::size_t step_count(EngineSetting setting) noexcept;
 
 /// Whether `puller`'s engine has `setting` to turn (engine::SettingRanges).
@@ -321,7 +322,7 @@ inline constexpr std::size_t kMaxEngineSteps = 4;
 /// The best of a setting's steps' `reached_m` (one trial pull per step,
 /// the first `step_count` of them): the furthest; on a tie (full pulls)
 /// the one nearest the engine as it comes on `tractor` (the fuel curve
-/// even, the water nearest the pump's own flow).
+/// even, the water nearest the pump's own flow, the mixture its own).
 [[nodiscard]] std::size_t best_engine_step(const std::array<double, kMaxEngineSteps>& reached_m,
                                            const vehicle::Params& tractor,
                                            EngineSetting setting) noexcept;

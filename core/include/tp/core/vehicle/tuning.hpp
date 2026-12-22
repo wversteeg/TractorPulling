@@ -42,10 +42,12 @@ struct Tuning {
 /// The engine settings' steps, as a puller turns them (and a rival team
 /// tries them, field::engine_for_the_day()): the fuel curve's tilt; the
 /// share of the wastegate's range taken off the turbo's full boost; the
-/// water from the engine's own flow to the pump's most, the own flow one.
+/// water from the engine's own flow to the pump's most, the own flow one;
+/// the mixture from the engine's own, rich, to its leanest.
 inline constexpr std::array<double, 3> kFuelCurveSteps = {-1.0, 0.0, 1.0};
 inline constexpr std::array<double, 3> kWastegateSteps = {0.0, 0.5, 1.0};
 inline constexpr std::array<double, 4> kWaterSteps = {0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0};
+inline constexpr std::array<double, 4> kMixtureSteps = {0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0};
 
 /// The water flow the pump's setting `share` (Tuning::water, held to 0 to
 /// 1) sets on `engine` [kg/s]: from its own flow at 0 to the pump's most
