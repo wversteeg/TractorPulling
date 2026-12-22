@@ -240,7 +240,7 @@ double burn_share(const Methanol& m, double fuel_per_air) noexcept {
     return std::max(1.0 - (m.burn_loss * off * off), 0.0);
 }
 
-// Mixtures above 0, and a burn left at the one the curve was taken at.
+// Mixtures above 0, and a burn left at the one set and the curve's.
 bool methanol_valid(const ChargeAir& c) noexcept {
     if (!c.methanol) {
         return true;
@@ -250,7 +250,7 @@ bool methanol_valid(const ChargeAir& c) noexcept {
     return c.water_kg_s == 0.0 && positive(m.fuel_per_air) && positive(m.curve_fuel_per_air) &&
            positive(m.best_fuel_per_air) && std::isfinite(m.burn_loss) && m.burn_loss >= 0.0 &&
            m.evaporating_share >= 0.0 && m.evaporating_share <= 1.0 &&
-           burn_share(m, m.curve_fuel_per_air) > 0.0;
+           burn_share(m, m.curve_fuel_per_air) > 0.0 && burn_share(m, m.fuel_per_air) > 0.0;
 }
 
 // A charge air model needs the turbo's pressure, and its own values in range.
@@ -294,10 +294,12 @@ bool settings_valid(const Params& params) noexcept {
                         std::isfinite(r.wastegate_range) && std::isfinite(r.water_max_kg_s) &&
                         std::isfinite(r.map_torque_gain) && std::isfinite(params.map) &&
                         std::isfinite(r.leanest_fuel_per_air);
+    // A burn left at the leanest too, and so at every mixture up to it.
     const bool mixture =
         r.leanest_fuel_per_air == 0.0 ||
         (r.leanest_fuel_per_air > 0.0 && params.charge_air && params.charge_air->methanol &&
-         r.leanest_fuel_per_air <= params.charge_air->methanol->fuel_per_air);
+         r.leanest_fuel_per_air <= params.charge_air->methanol->fuel_per_air &&
+         burn_share(*params.charge_air->methanol, r.leanest_fuel_per_air) > 0.0);
     const bool map = r.map_torque_gain >= 0.0 && r.map_torque_gain < 1.0 && params.map >= 0.0 &&
                      params.map <= 1.0;
     // A wastegate needs a turbo's pressure to cap, and leaves some boost.

@@ -18,8 +18,9 @@ namespace tp::engine {
 /// compressed air, as injected water does, but there is far more of it, and
 /// its flow follows the air at any speed and boost. So such an engine needs
 /// neither water nor an intercooler. The mixture is a trade: rich cools the
-/// air most (denser air, less wear) but the fuel beyond what burns best
-/// slows the burn; lean burns better, in hotter, thinner air.
+/// air most (denser air, less wear), but off the mixture that burns best,
+/// to either side, the burn makes less; lean of it the air is hotter and
+/// thinner too.
 struct Methanol {
     /// The mixture as set, fuel per kg of air [kg/kg], and the one the
     /// full-load curve was taken at, as the engine comes.

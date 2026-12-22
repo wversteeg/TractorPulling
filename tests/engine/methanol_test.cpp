@@ -68,6 +68,18 @@ TEST(Methanol, IsValidated) {
     EXPECT_EQ(validate(lean), std::nullopt);
     lean.settings.leanest_fuel_per_air = 0.31;
     EXPECT_EQ(validate(lean), ParamError::kSettingsInvalid) << "richer than its own";
+    // No burn left at a twentieth of the best mixture with this loss.
+    if (lean.charge_air && lean.charge_air->methanol) {
+        lean.charge_air->methanol->burn_loss = 1.2;
+    }
+    lean.settings.leanest_fuel_per_air = 0.01;
+    EXPECT_EQ(validate(lean), ParamError::kSettingsInvalid) << "no torque at its leanest";
+    EXPECT_EQ(error_with([](ChargeAir& c) {
+                  c.methanol->burn_loss = 1.2;
+                  c.methanol->fuel_per_air = 0.01;
+              }),
+              expected)
+        << "no torque at the mixture set";
     Params pump = methanol_engine();
     pump.settings.water_max_kg_s = 0.02;
     EXPECT_EQ(validate(pump), ParamError::kSettingsInvalid) << "no water to set";
@@ -125,6 +137,28 @@ TEST(Methanol, TheBestMixtureIsBetweenRichAndLean) {
 TEST(Methanol, LittleBoostWantsItLean) {
     EXPECT_GT(at_boost(methanol_engine(kBest), 0.05).combustion_torque_nm,
               at_boost(methanol_engine(0.25), 0.05).combustion_torque_nm);
+}
+
+// Past the fuel map's limit the hot air costs torque by its rate, on top
+// of the thinner air: a lean mixture passes it where the engine's own does
+// not.
+TEST(Methanol, ALeanMixturePassesTheMapsLimit) {
+    constexpr double kDerate_per_k = 0.002;
+    const auto air_k = [](double fuel_per_air) {
+        return at_boost(methanol_engine(fuel_per_air), 1.0).charge_air_k;
+    };
+    const double limit_k = 0.5 * (air_k(kOwn) + air_k(0.20));
+    // The torque with the limit over that without.
+    const auto kept = [limit_k](double fuel_per_air) {
+        Params p = methanol_engine(fuel_per_air);
+        const double free_nm = at_boost(p, 1.0).combustion_torque_nm;
+        p.charge_air->map_limit_k = limit_k;
+        p.charge_air->map_derate_per_k = kDerate_per_k;
+        EXPECT_EQ(validate(p), std::nullopt);
+        return at_boost(p, 1.0).combustion_torque_nm / free_nm;
+    };
+    EXPECT_DOUBLE_EQ(kept(kOwn), 1.0);
+    EXPECT_NEAR(kept(0.20), 1.0 - (kDerate_per_k * (air_k(0.20) - limit_k)), 1e-9);
 }
 
 // The hotter air wears the engine more.

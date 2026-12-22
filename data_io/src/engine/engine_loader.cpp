@@ -91,7 +91,8 @@ FieldError describe(engine::ParamError error) {
                     "needs every value finite and not negative, fuel_curve_tilt and "
                     "wastegate_range below 1, turbo.full_boost_bar with a wastegate_range, "
                     "water_max_kg_s 0 without [engine.charge_air] or on methanol, map_torque_gain "
-                    "below 1 and leanest_fuel_per_air no more than methanol's fuel_per_air"};
+                    "below 1 and leanest_fuel_per_air 0 without methanol, else no more than its "
+                    "fuel_per_air and leaving some torque"};
     }
     return {"engine", "invalid"};
 }

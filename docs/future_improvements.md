@@ -829,6 +829,12 @@ Supersport 4.5 t first; Pro Stock and Super Stock are to reuse the model):
 - **All of it at the end:** the fuel cools the air after the last compressor;
   sprayed in between the stages too, as real teams may, it would also spare
   the later compressors work.
+- **Never below the outside air:** the cooling stops at the ambient
+  temperature, though real methanol can take the charge below it. So at
+  moderate boost rich and lean differ in the burn only.
+- **No room taken:** the methanol's vapour displaces no air.
+- **A burn alike to both sides:** the torque falls off the best mixture as
+  much rich as lean; really it is flat on the rich side and steep on the lean.
 - **No knock:** a lean mixture only runs hot and wears the engine; it does not
   detonate.
 - **Water with it:** the rules allow water injection on methanol; not offered.
