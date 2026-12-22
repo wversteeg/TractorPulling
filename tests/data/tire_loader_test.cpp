@@ -156,7 +156,8 @@ TEST(TireLoader, TheTreadIsAFarmTiresUnlessNamed) {
 
 // Each shipped rear tire is drawn as what it is: the standard class's
 // farm tire, the Sport classes' cut farm tires, the Supersport's modified
-// farm tire and its puller tire, and the Pro Stock's cut radial.
+// farm tire and its puller tire, the Pro Stock's cut radial and the Super
+// Stock's puller tire.
 TEST(TireLoader, ShippedTiresNameTheirTread) {
     for (const auto& [file, tread] :
          {std::pair{"pulling_rear.toml", tire::Tread::kFarm},
@@ -164,7 +165,8 @@ TEST(TireLoader, ShippedTiresNameTheirTread) {
           std::pair{"sport_4500_rear.toml", tire::Tread::kCut},
           std::pair{"supersport_farm_rear.toml", tire::Tread::kFarm},
           std::pair{"supersport_puller_rear.toml", tire::Tread::kPuller},
-          std::pair{"pro_stock_radial_rear.toml", tire::Tread::kRadial}}) {
+          std::pair{"pro_stock_radial_rear.toml", tire::Tread::kRadial},
+          std::pair{"super_stock_rear.toml", tire::Tread::kPuller}}) {
         const auto result = load_tire(std::string{TP_DATA_DIR} + "/tires/" + file);
         ASSERT_TRUE(result.ok()) << result.error().message;
         EXPECT_EQ(result.value().tread, tread) << file;
@@ -177,7 +179,7 @@ TEST(TireLoader, ShippedTiresNameTheirTread) {
 TEST(TireLoader, TheShearBiteComesFromTheTread) {
     for (const char* file : {"pulling_rear.toml", "sport_rear.toml", "sport_4500_rear.toml",
                              "supersport_farm_rear.toml", "supersport_puller_rear.toml",
-                             "pro_stock_radial_rear.toml"}) {
+                             "pro_stock_radial_rear.toml", "super_stock_rear.toml"}) {
         const auto result = load_tire(std::string{TP_DATA_DIR} + "/tires/" + file);
         ASSERT_TRUE(result.ok()) << result.error().message;
         EXPECT_EQ(result.value().traction.shear_bite, tire::tread_shear_bite(result.value().tread))

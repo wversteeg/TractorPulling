@@ -170,8 +170,9 @@ TEST(ShippedTracks, SharpTreadsGripMostOnTheDryHardClayFarmLugsLess) {
         const char* file;
         double load_n;
     };
-    for (const Rear& sharp : {Rear{"supersport_puller_rear.toml", 17000.0},
-                              Rear{"pro_stock_radial_rear.toml", 20000.0}}) {
+    for (const Rear& sharp :
+         {Rear{"supersport_puller_rear.toml", 17000.0}, Rear{"pro_stock_radial_rear.toml", 20000.0},
+          Rear{"super_stock_rear.toml", 20000.0}}) {
         const double dry = bite_on(sharp.file, sharp.load_n, "dry_hard_clay.toml");
         for (const char* other : {"firm_loam.toml", "covered_heavy_clay.toml",
                                   "ideal_clay_sand.toml", "sandy_clay.toml"}) {

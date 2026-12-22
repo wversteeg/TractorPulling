@@ -92,6 +92,7 @@ if(TP_BUILD_DATA_IO)
         data/tire_choice_test.cpp
         data/tire_grades_test.cpp
         data/radial_tire_test.cpp
+        data/super_stock_tire_test.cpp
         data/pro_stock_runs_test.cpp
         data/brake_steering_runs_test.cpp
         data/wheelie_runs_test.cpp
