@@ -553,7 +553,7 @@ godot::Dictionary TractorPullRun::get_pull_log() const {
     // The pressure behind each turbo stage, for an engine with several.
     out["stages"] = static_cast<std::int64_t>(setup_->tractor.engine.later_stage_count) + 1;
     if (setup_->tractor.engine.later_stage_count > 0) {
-        for (std::size_t stage = 0; stage < engine::kMaxTurboStages; ++stage) {
+        for (std::size_t stage = 0; stage <= setup_->tractor.engine.later_stage_count; ++stage) {
             godot::PackedFloat32Array values;
             values.resize(size);
             for (std::int64_t i = 0; i < size; ++i) {

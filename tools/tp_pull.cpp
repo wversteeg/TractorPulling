@@ -1385,7 +1385,7 @@ int usage() {
                  "                    [--steer-deg A] [--brake-left P] [--brake-right P]\n"
                  "                    [--ballast B] [--pressure BAR] [--hitch M]\n"
                  "                    [--fuel-curve C] [--boost BAR] [--water G] [--map M]\n"
-                 "                   [--mixture X]\n"
+                 "                    [--mixture X]\n"
                  "                    [-o <out.csv>]\n"
                  "       tp_pull run <tractor.toml> <sled.toml> <track.toml> [--gear N]\n"
                  "                   [--dump] [--steer-deg A] [--brake-left P] [--brake-right P]\n"

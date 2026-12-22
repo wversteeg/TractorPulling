@@ -82,16 +82,14 @@ void read_water(Reading& reading, std::span<const session::LogSample> samples,
 
 // On methanol: a burn off its best while richer than it, or charge air
 // hotter than the engine stands (or a burn off its best while leaner).
+// Never both, as they ask for opposite settings: a rich engine that runs
+// hot is still too rich, but gets no advice to go leaner, which would heat
+// it more.
 void read_mixture(Reading& reading, std::span<const session::LogSample> samples,
                   const LogContext& context, const ReadingParams& params) noexcept {
     const Seen rich = seen(samples, params.launch_m, [&](const session::LogSample& s) {
         return static_cast<double>(s.drowned_share) < params.rich_share;
     });
-    if (context.richer_than_best && rich.stretch && rich.total_m >= params.rich_min_m) {
-        add(reading, Sight::kTooRich, *rich.stretch,
-            context.mixture_adjustable && context.mixture < 1.0 - kAtTheEnd ? Advice::kLeaner
-                                                                            : Advice::kNone);
-    }
     const Seen hot = seen(samples, params.launch_m, [&](const session::LogSample& s) {
         const bool too_hot = context.heat_limit_k > 0.0 &&
                              static_cast<double>(s.charge_air_k) > context.heat_limit_k;
@@ -99,7 +97,15 @@ void read_mixture(Reading& reading, std::span<const session::LogSample> samples,
             !context.richer_than_best && static_cast<double>(s.drowned_share) < params.rich_share;
         return too_hot || past_its_best;
     });
-    if (hot.stretch && hot.total_m >= params.lean_min_m) {
+    const bool runs_hot = hot.stretch && hot.total_m >= params.lean_min_m;
+    if (context.richer_than_best && rich.stretch && rich.total_m >= params.rich_min_m) {
+        const bool can_go_leaner =
+            context.mixture_adjustable && context.mixture < 1.0 - kAtTheEnd && !runs_hot;
+        add(reading, Sight::kTooRich, *rich.stretch,
+            can_go_leaner ? Advice::kLeaner : Advice::kNone);
+        return;
+    }
+    if (hot.stretch && runs_hot) {
         add(reading, Sight::kTooLean, *hot.stretch,
             context.mixture_adjustable && context.mixture > kAtTheEnd ? Advice::kRicher
                                                                       : Advice::kNone);

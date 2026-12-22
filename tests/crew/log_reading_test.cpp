@@ -239,6 +239,15 @@ TEST(LogReading, ATooLeanMixtureRunsHotAndAsksForARicherOne) {
     EXPECT_FALSE(mark_of(r, Sight::kTooRich).has_value());
 }
 
+// Rich and hot at once: one mark, and no advice to heat it further.
+TEST(LogReading, ARichMixtureThatRunsHotIsNotAlsoTooLean) {
+    const Reading r = read_log(pull_at(0.81, 520.0F), kMethanol, kParams);
+    EXPECT_EQ(r.count, 1U);
+    EXPECT_EQ(mark_of(r, Sight::kTooRich).value_or(Mark{.advice = Advice::kLeaner}).advice,
+              Advice::kNone);
+    EXPECT_FALSE(mark_of(r, Sight::kTooLean).has_value());
+}
+
 TEST(LogReading, TheContextComesFromTheEngineAndItsSettings) {
     engine::Params engine = engine::testing::reference_params();
     engine.settings = {};
