@@ -231,7 +231,9 @@ const CELL_CLEAR_OF_FENDER_M := 0.02
 # ground or ahead of the rear axle].
 const PRO_COCKPIT_AHEAD_M := 0.25
 const PRO_BONNET_BACK_M := 1.4
-const PRO_BONNET_BOTTOM_M := 0.95
+# Low, so that the bonnet's top stands about as high as the rear tires and
+# the driver sees the track over it.
+const PRO_BONNET_BOTTOM_M := 0.76
 const PRO_BONNET_SINK_M := 0.008
 # The frame runs back between the rear tires, as narrow as their gap
 # leaves it.
@@ -241,11 +243,8 @@ const PRO_FRAME_BOTTOM_M := 0.4
 const PRO_FRAME_WIDER_M := 0.02
 const PRO_BOX_LENGTH_M := 0.485
 const PRO_BOX_WIDER_M := 0.04
-const PRO_BOX_BOTTOM_M := 0.42
-const PRO_BOX_HEIGHT_M := 0.48
-# A Super Stock's, under its lower bonnet.
-const WIDE_BOX_BOTTOM_M := 0.35
-const WIDE_BOX_HEIGHT_M := 0.42
+const PRO_BOX_BOTTOM_M := 0.35
+const PRO_BOX_HEIGHT_M := 0.4
 # The cage model's size (tools/models/roll_cage.py): a pod from behind the
 # seat to just ahead of the wheel, its middle this far ahead of the back
 # hoop's feet; its tube.
@@ -264,11 +263,11 @@ const PRO_DRIVER_SCALE := 1.03
 const PRO_HOUSING_BACK_M := 0.92
 const PRO_HOUSING_WIDTH_M := 0.74
 const PRO_HOUSING_BELOW_TOP_M := 0.08
-const PRO_WHEEL_AT := Vector3(0.42, 0.0, 1.0)
+const PRO_WHEEL_AT := Vector3(0.42, 0.0, 0.85)
 const PRO_WHEEL_TILT_RAD := 1.15
 # The dash low enough that the driver looks over it and the bonnet down
 # the track, the wheel low enough that its rim leaves the dials in sight.
-const PRO_DASH_UP_M := 1.2
+const PRO_DASH_UP_M := 1.03
 const PRO_DASH_TILT_RAD := 0.12
 const PRO_FRAME := "res://assets/models/frame.glb"
 const PRO_CAGE := "res://assets/models/roll_cage.glb"
@@ -495,11 +494,6 @@ var _weight_block := false
 var _cell_half_width_m := CELL_HALF_WIDTH_M
 # A Pro Stock's layout ("layout" "pro_stock"): its own front, cockpit and cage.
 var _pro_stock := false
-# Its bonnet's bottom, on the frame's top, and its weight box [m, above the
-# ground]: the model's.
-var _bonnet_bottom_m := PRO_BONNET_BOTTOM_M
-var _box_bottom_m := PRO_BOX_BOTTOM_M
-var _box_height_m := PRO_BOX_HEIGHT_M
 # A Super Stock's weight box ("nose" "wide_box"): its rounded ends, left and
 # right, outside the ballast's plates (_show_weights()).
 var _box_ends: Array[Node3D] = []
@@ -647,10 +641,6 @@ func _build_body(d: Dictionary) -> void:
 	_frame_past_hood_m = RACK_PAST_HOOD_M if _style.get("nose", "bumper") == "rack" \
 			else FRAME_PAST_HOOD_M
 	_box_ends.clear()
-	_bonnet_bottom_m = float(_style.get("bonnet_bottom_m", PRO_BONNET_BOTTOM_M))
-	var wide_box: bool = _style.get("nose", "") == "wide_box"
-	_box_bottom_m = WIDE_BOX_BOTTOM_M if wide_box else PRO_BOX_BOTTOM_M
-	_box_height_m = WIDE_BOX_HEIGHT_M if wide_box else PRO_BOX_HEIGHT_M
 	_weight_box = _style.get("nose", "bumper") in ["box", "block", "wide_box"]
 	_weight_block = _style.get("nose", "bumper") == "block"
 	_cell_half_width_m = CELL_HALF_WIDTH_M
@@ -702,7 +692,7 @@ func _build_body(d: Dictionary) -> void:
 	if _pro_stock:
 		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m
 				+ PRO_BOX_LENGTH_M / 2.0, 0.0,
-				_box_bottom_m + _box_height_m / 2.0 - axle_height_m)
+				PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - axle_height_m)
 	elif pulling:
 		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m
 				+ _frame_past_hood_m + _bumper_depth_m / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M, 0.0,
@@ -744,7 +734,7 @@ func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: floa
 # weight box ahead of it ("Bumper"), low.
 func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 	var front_m := wheelbase_m + _hood_reach_m
-	var bottom_m := _bonnet_bottom_m - _axle_height_m
+	var bottom_m := PRO_BONNET_BOTTOM_M - _axle_height_m
 	var top_m := float(_style["bonnet_top_m"]) - _axle_height_m
 	var width_m := float(_style["bonnet_width_m"])
 	# Sunk a little into the frame, so their faces do not lie in one plane.
@@ -765,18 +755,18 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 	_body.add_child(frame)
 	var wide: bool = _style["nose"] == "wide_box"
 	var box := _fitted_model(WIDE_BOX if wide else WEIGHT_BLOCK, PRO_BOX_LENGTH_M,
-			width_m + PRO_BOX_WIDER_M, _box_height_m)
+			width_m + PRO_BOX_WIDER_M, PRO_BOX_HEIGHT_M)
 	if wide:
 		for side: float in [1.0, -1.0]:
 			var end := _fitted_model(WIDE_BOX_END, PRO_BOX_LENGTH_M, WIDE_BOX_END_WIDTH_M,
-					_box_height_m)
+					PRO_BOX_HEIGHT_M)
 			end.name = "BoxEndLeft" if side > 0.0 else "BoxEndRight"
 			end.scale.x = side
 			box.add_child(end)
 			_box_ends.append(end)
 	box.name = "Bumper"
 	box.position = TrackSpace.point(front_m + PRO_BOX_LENGTH_M / 2.0, 0.0,
-			_box_bottom_m + _box_height_m / 2.0 - _axle_height_m)
+			PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - _axle_height_m)
 	_body.add_child(box)
 	# The housing behind the bonnet the steering column comes out of.
 	var housing_top_m := top_m - PRO_HOUSING_BELOW_TOP_M
@@ -1455,7 +1445,7 @@ func _add_seat_and_driver(racing: bool) -> void:
 func _add_steering_wheel() -> void:
 	var mount := Node3D.new()
 	var at := PRO_WHEEL_AT if _pro_stock else WHEEL_AT
-	mount.position = TrackSpace.point(at.x, at.y, at.z - float(_style.get("wheel_drop_m", 0.0)))
+	mount.position = TrackSpace.point(at.x, at.y, at.z)
 	mount.rotation.x = PRO_WHEEL_TILT_RAD if _pro_stock else WHEEL_TILT_RAD
 	_cockpit.add_child(mount)
 	var column_m := 0.5
@@ -1490,7 +1480,7 @@ func _add_dashboard() -> void:
 	if _pro_stock:
 		# On the housing's face, just above the wheel, nearly upright.
 		panel.position = TrackSpace.point(PRO_HOUSING_BACK_M - PRO_COCKPIT_AHEAD_M
-				- DASH_SIZE.z / 2.0, 0.0, PRO_DASH_UP_M - float(_style.get("dash_drop_m", 0.0)))
+				- DASH_SIZE.z / 2.0, 0.0, PRO_DASH_UP_M)
 		panel.rotation.x = -PRO_DASH_TILT_RAD
 	_cockpit.add_child(panel)
 	var board := Art.box(DASH_SIZE, FRAME, 0.7)
@@ -1891,7 +1881,7 @@ func _show_weights(d: Dictionary) -> void:
 		# A Pro Stock's weight box: dark plates hung on its sides, one side
 		# then the other, its front left clear.
 		var half_width_m := (float(_style["bonnet_width_m"]) + PRO_BOX_WIDER_M) / 2.0
-		var size := Vector3(PLATE_THICK_M, _box_height_m * SIDE_PLATE_HEIGHT,
+		var size := Vector3(PLATE_THICK_M, PRO_BOX_HEIGHT_M * SIDE_PLATE_HEIGHT,
 				PRO_BOX_LENGTH_M * SIDE_PLATE_LENGTH)
 		for i in plates:
 			var side := 1.0 if i % 2 == 0 else -1.0
@@ -1964,7 +1954,7 @@ func _add_smoke(wheelbase_m: float) -> void:
 		# A Pro Stock's: up out of the engine under the bonnet, its top as
 		# high as the model has it.
 		x_m = float(_style["stack_ahead"])
-		base_m = _bonnet_bottom_m - _axle_height_m
+		base_m = PRO_BONNET_BOTTOM_M - _axle_height_m
 	elif kind == "huge":
 		# A Pro Stock's: one big pipe straight up out of the hood ahead of
 		# the cage, where the model has it.
@@ -1978,7 +1968,7 @@ func _add_smoke(wheelbase_m: float) -> void:
 	if kind == "fat":
 		length_m *= FAT_STACK_LENGTH
 	elif kind == "huge" and _pro_stock:
-		length_m = float(_style["stack_top_m"]) - _bonnet_bottom_m
+		length_m = float(_style["stack_top_m"]) - PRO_BONNET_BOTTOM_M
 	elif kind == "huge":
 		length_m *= HUGE_STACK_LENGTH
 		if _style.has("bonnet_model"):
@@ -2021,7 +2011,7 @@ func _add_smoke(wheelbase_m: float) -> void:
 func _add_stack_pair() -> void:
 	var x_m := float(_style["stack_ahead"])
 	var top_m := float(_style["stack_top_m"]) - _axle_height_m
-	var bottom_m := _bonnet_bottom_m - _axle_height_m
+	var bottom_m := PRO_BONNET_BOTTOM_M - _axle_height_m
 	var outlets := PackedVector3Array()
 	for side: float in [1.0, -1.0]:
 		var stack := _fitted_model(MODEL_STACK % _style["stack_cut"], PAIR_STACK_WIDTH_M,
