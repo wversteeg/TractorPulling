@@ -65,8 +65,12 @@ struct Rules {
     /// step is worth [m]. They learn better from each change they make.
     double step_m = 0.0;
     /// Most steps the operator changes the sled by at once, after a test
-    /// pull; up to twice as many for the first pull-off, more for the next.
+    /// pull; a further pull-off's sled takes at least as many.
     int max_steps_per_change = 0;
+    /// Most steps heavier the first pull-off's sled is made, there being
+    /// time for it after the main round: after full pulls with the line as
+    /// far out as the pull-off's, fewer on a nearer line.
+    int first_pull_off_max_steps = 0;
     /// A test pull short of this share of what its puller was expected to
     /// reach says the tractor had trouble, not that the sled is too heavy:
     /// the sled stays, and the next puller tests it. None: off.

@@ -23,6 +23,7 @@ package "tp::event" {
     +sled_target_m : double, 90
     +step_m : double, 5 (the rule of thumb)
     +max_steps_per_change : int, 4
+    +first_pull_off_max_steps : int, 8 (4 in the light classes)
   }
   class Pull <<struct>> {
     +puller : int
@@ -116,7 +117,7 @@ note bottom of Event
   test puller may keep an unchanged or lighter sled's pull: decides after pull +2,
   re-pulls after pull +5 (the 6th);
   pull-off: full pulls, filled to 4 from 90 m; sled heavier the further out the
-  main round's line was (1 step at 100 m, 8 at 120 m) and by the full pulls past 4; again among those who full-pull again;
+  main round's line was (1 step at 100 m, the class's most at 120 m) and by the full pulls past 4; again among those who full-pull again;
   disqualified (a tire on the chalk): 0 m, behind every pull that counts;
   a disqualified test pull leaves the sled and does not count: the next
   puller tests it, and the test puller pulls again where a re-pull goes

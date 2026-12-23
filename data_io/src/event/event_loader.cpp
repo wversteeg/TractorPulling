@@ -45,7 +45,8 @@ FieldError describe(event::ParamError error) {
         case ParamError::kStepNotPositive:
             return {"event.rules.step_m", "must be > 0"};
         case ParamError::kMaxStepsNotPositive:
-            return {"event.rules.max_steps_per_change", "must be >= 1"};
+            return {"event.rules.max_steps_per_change",
+                    "must be >= 1, as must first_pull_off_max_steps"};
         case ParamError::kOperatorJudgementOutOfRange:
             return {"event.rules.trouble_share", "must be 0 <= trouble_share < 1"};
         case ParamError::kSled:
@@ -344,6 +345,8 @@ Result<EventDefinition> read_event(const toml::table& root, std::string_view sou
         .step_m = reader.number("event.rules.step_m"),
         .max_steps_per_change =
             static_cast<int>(reader.integer("event.rules.max_steps_per_change")),
+        .first_pull_off_max_steps =
+            static_cast<int>(reader.integer("event.rules.first_pull_off_max_steps")),
         .trouble_share = reader.optional_number("event.rules.trouble_share"),
     };
     const std::size_t extended_lines = read_extended_lines(reader, rules);

@@ -31,6 +31,7 @@ constexpr Rules kRules{.full_pull_m = 100.0,
                        .sled_target_m = 90.0,
                        .step_m = 5.0,
                        .max_steps_per_change = 4,
+                       .first_pull_off_max_steps = 8,
                        .trouble_share = std::nullopt};
 
 std::vector<int> in_order(int count) {
@@ -117,6 +118,8 @@ TEST(EventRules, RejectsNonsense) {
     EXPECT_EQ(with([](Rules& r) { r.repull_after_pulls = 2; }), ParamError::kTurnsOutOfOrder);
     EXPECT_EQ(with([](Rules& r) { r.step_m = 0.0; }), ParamError::kStepNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.max_steps_per_change = 0; }), ParamError::kMaxStepsNotPositive);
+    EXPECT_EQ(with([](Rules& r) { r.first_pull_off_max_steps = 0; }),
+              ParamError::kMaxStepsNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = 1.0; }),
               ParamError::kOperatorJudgementOutOfRange);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = std::nan(""); }),
@@ -1088,7 +1091,7 @@ FirstPullOff first_pull_off(double test_m, int full_pulls) {
 // A full pull was stopped at the line and shows no margin; the line does.
 // On the 100 m line the pull-off is on the sled nearly as it was, with its
 // line at 120 m; the further out the main round's line already was, the
-// heavier its sled, up to twice the most at once.
+// heavier its sled, up to the class's most.
 TEST(Event, TheFirstPullOffIsTheHeavierTheFurtherOutTheLineWas) {
     constexpr int kFullPulls = 3;
     const auto expect = [](double test_m, double line_m, int steps) {
@@ -1109,7 +1112,7 @@ TEST(Event, TheFirstPullOffIsHeavierForMoreFullPullsThanPlaces) {
     EXPECT_EQ(first_pull_off(95.0, places).steps, 1);
     EXPECT_EQ(first_pull_off(95.0, places + 3).steps, 3);
     EXPECT_EQ(first_pull_off(101.0, places + 3).steps, 7);
-    EXPECT_EQ(first_pull_off(112.0, places + 3).steps, 2 * kRules.max_steps_per_change);
+    EXPECT_EQ(first_pull_off(112.0, places + 3).steps, kRules.first_pull_off_max_steps);
     EXPECT_EQ(first_pull_off(112.0, 0).steps, 1);
 }
 

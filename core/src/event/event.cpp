@@ -68,10 +68,6 @@ sled::Params lighter(const sled::Params& sled, int steps, double step_m, double 
     return out;
 }
 
-// The first pull-off's sled is made heavier by at most this many times what
-// the operator changes at once: there is time for it after the main round.
-constexpr int kFirstPullOffChanges = 2;
-
 // Whether two settings of a sled pull alike to `end_m`: the same box,
 // knives and push-down, a push-down past `end_m` as none.
 bool pulls_alike(const sled::Params& a, const sled::Params& b, double end_m) noexcept {
@@ -143,7 +139,7 @@ std::optional<ParamError> validate(const Rules& rules) noexcept {
     if (rules.step_m <= 0.0) {
         return ParamError::kStepNotPositive;
     }
-    if (rules.max_steps_per_change < 1) {
+    if (rules.max_steps_per_change < 1 || rules.first_pull_off_max_steps < 1) {
         return ParamError::kMaxStepsNotPositive;
     }
     const double trouble = rules.trouble_share.value_or(0.0);
@@ -719,7 +715,7 @@ int Event::first_pull_off_steps(int full_pulls) const noexcept {
     // as it is; the nearer the line already was, the heavier the sled must
     // get to do it. So must it when more full pulls than there are places
     // showed it too light for the field.
-    const int most = kFirstPullOffChanges * rules_.max_steps_per_change;
+    const int most = rules_.first_pull_off_max_steps;
     const double widest_m = pull_off_line_m() - rules_.full_pull_m;
     const double moved_out = widest_m > 0.0 ? (line_m_ - rules_.full_pull_m) / widest_m : 1.0;
     const int for_the_line = static_cast<int>(std::lround(moved_out * most));
