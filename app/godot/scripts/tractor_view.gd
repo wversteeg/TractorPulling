@@ -108,6 +108,8 @@ const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 const MODEL_TIRE := "res://assets/models/tire_%s.glb"
 # The tires squashed on the ground (shaders/tire.gdshader).
 const TIRE_SHADER := preload("res://shaders/tire.gdshader")
+const HEAT_SHIMMER := preload("res://shaders/heat_shimmer.gdshader")
+const SMOKE_COLUMN := preload("res://shaders/smoke_column.gdshader")
 # A Pro Stock's front weight block (tools/models/weight_block.py).
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 # A Super Stock's parts (tools/models/super_stock_parts.py): its stacks by
@@ -242,6 +244,18 @@ const FARM_ENGINE_BACK_M := 0.5
 const FARM_ENGINE_PAST_AXLE_M := 0.1
 const FARM_ENGINE_HEIGHT_M := 0.55
 const FARM_ENGINE_UP_M := 0.05
+const FARM_FRAME := "res://assets/models/farm_frame.glb"
+# How far behind the rear axle its posts stand, and its box along the track
+# (the model's, about the posts) [m].
+const FARM_FRAME_BEHIND_M := 0.42
+const FARM_FRAME_LENGTH_M := 0.2
+# How far its top stands over where the style's cab roof would be, clear of
+# the driver's head [m].
+const FARM_FRAME_OVER_M := 0.2
+# Every tractor's front axle: its box along the track
+# and up (the model's, about the wheels' middles) [m].
+const FRONT_AXLE := "res://assets/models/front_axle.glb"
+const FRONT_AXLE_BOX_M := 0.2
 const FARM_CAB := "res://assets/models/farm_cab_%s.glb"
 const FARM_FENDER := "res://assets/models/farm_fender_%s.glb"
 const FARM_REAR_RIM := "res://assets/models/farm_rim_rear.glb"
@@ -404,9 +418,6 @@ const SMOKE_SIZE_MAX := 5.5
 # The puffs stop growing in number from this size on (the phone's budget);
 # bigger engines' puffs are only bigger and blown out faster.
 const SMOKE_PUFFS_MOST_SIZE := 3.5
-# The size from which an engine's full fuel smokes jet black (soot()): a
-# Supersport's already; bigger engines' smoke is only more of it.
-const SOOT_FULL_SIZE := 3.5
 # How black the smoke burns (soot, 0 to 1) at full fuel: a pulling
 # engine's full fuel is rich, so mostly black already; blacker still
 # while the turbo lags behind the fuel (too little air) and as the load
@@ -416,15 +427,90 @@ const SOOT_FULL_SIZE := 3.5
 const SOOT_BASE := 0.7
 const SOOT_RICH := 0.6
 const SOOT_LUGGING := 0.4
-# Soot is the fuel burnt in all, not its share: an engine of the reference
-# power (the farm stock class's) burns little, so its smoke stays grey
-# (this share of the soot); a Supersport's and bigger (SOOT_FULL_SIZE)
-# all of it. Between them as the smoke's size (smoke_size_of()).
+# How black a class burns goes with its smoke (TractorLook.smoke): the
+# club's farm tractors (little smoke) only this share of the soot, so
+# their smoke stays grey; the Pro Stock's (1) all of it, jet black; each
+# class between them by its smoke.
 const SOOT_SMALL_ENGINE := 0.25
+# A class's smoke (TractorLook.smoke) also sets how many puffs: the least
+# smoking class's this share of the engine's, the Pro Stock's all; each
+# puff smaller by SMOKE_SMALLEST_PUFF at the least; both as the square of
+# the smoke, so the Pro Stock's column stands out from the classes below
+# it [share].
+const SMOKE_FEWEST_PUFFS := 0.3
+const SMOKE_SMALLEST_PUFF := 0.5
+# A puff's size out of the stack, before it grows (SMOKE_SMALLEST_PUFF,
+# the engine's size): big enough that the puffs run together [m].
+const SMOKE_PUFF_M := 1.0
+# The Pro Stock's column (TractorLook.smoke 1) has this many times the
+# puffs of the engine's size; the classes below it fewer, as the square of
+# their smoke (SMOKE_FEWEST_PUFFS the least).
+const SMOKE_MOST_PUFFS := 1.8
+# The heaviest smoker (the Pro Stock) denser still than the class below it:
+# this many more puffs, each this much bigger (smaller: its cloud is dense,
+# not huge), both fading in as the fourth power of the class's smoke, so a
+# Supersport's hardly changes [share].
+const SMOKE_HEAVIEST_PUFFS := 0.4
+const SMOKE_HEAVIEST_GROW := -0.1
+# A light smoker's puffs spread and drift and are gone soon; a heavy one's
+# leave the stack fast in a narrow column that the air slows (damping) so
+# the puffs pile up, opaque, and hang longer; between them as the square of
+# the class's smoke [s, deg, m/s²].
+const SMOKE_LIFETIME_S := 2.2
+const SMOKE_COLUMN_LIFETIME_S := 3.2
+const SMOKE_SPREAD_DEG := 12.0
+const SMOKE_COLUMN_SPREAD_DEG := 4.0
+const SMOKE_DAMPING := 0.6
+const SMOKE_COLUMN_DAMPING := 6.0
+# A heavy smoker's puffs leave the top of its pillar (SMOKE_PILLAR_*) this
+# many times as hard as a light smoker's leave its stack [share].
+const SMOKE_COLUMN_PUSH := 1.0
+# A heavy smoker's puff where it leaves the pillar, as a share of its size,
+# so it starts as wide as the pillar's top; how far it spreads by the end
+# of its life; and how thick it still is halfway [share].
+const SMOKE_COLUMN_FOOT := 0.5
+const SMOKE_COLUMN_SPREADS := 3.0
+const SMOKE_COLUMN_THICK := 1.0
+# ... and still at four fifths of its life, before it clears [share].
+const SMOKE_COLUMN_LATE := 0.6
+# A heavy smoker blows a solid black pillar straight out of its stack, as
+# wide as the pipe, high into the air before it spreads into a cloud: the
+# Pro Stock's this high, a class below it as the square of its smoke, none
+# under SMOKE_PILLAR_FROM (the square); as wide at its top. It leans back
+# as the tractor drives on, the smoke leaving the stack at about
+# SMOKE_PILLAR_EXIT_M_S. It grows with the fuel from SMOKE_PILLAR_FROM_FUEL
+# (none below it, idling in the bay) to its full height from
+# SMOKE_PILLAR_FULL_FUEL, solid black whatever the fuel; a
+# shorter class's pillar is narrower too, by its share of the height
+# [m, share, m/s].
+const SMOKE_PILLAR_M := 6.0
+const SMOKE_PILLAR_FROM := 0.15
+const SMOKE_PILLAR_TOP_M := 3.2
+const SMOKE_PILLAR_EXIT_M_S := 30.0
+const SMOKE_PILLAR_FROM_FUEL := 0.3
+const SMOKE_PILLAR_FULL_FUEL := 0.6
+# The pillar thins out from this share of its reach up (the shader's
+# fade_from), and the puffs leave all along that part of it, so the one
+# runs into the other [share].
+const SMOKE_PILLAR_FADE_FROM := 0.6
+# A stack's radius until the model has set it [m].
+const DEFAULT_STACK_RADIUS_M := 0.06
+# The smoke rises warm out of the stack (SMOKE_RISE) and drifts with a
+# light wind across the track, standing in for the air's drag towards
+# it (SMOKE_WIND, the same breeze as the dust's) [m/s²].
+const SMOKE_RISE := 0.6
+const SMOKE_WIND := Vector3(0.35, 0.0, 0.25)
+# The heat over the stack: the air shimmers (the scene behind it bent a
+# little, at the high graphics level only: it reads the screen back), in
+# a column this wide and tall, the more with more fuel; out of every
+# engine, the methanol one too, which shows nothing else [m, share].
+const SHIMMER_WIDTH_M := 0.45
+const SHIMMER_HEIGHT_M := 1.2
+const SHIMMER_IDLE := 0.25
 # A bigger engine blows its smoke out harder, so higher: the puffs leave
 # the stack this much faster per unit of the smoke's size (as a power of
 # it), a pulling engine's column standing high over the track.
-const SMOKE_PRESSURE_POWER := 1.0
+const SMOKE_PRESSURE_POWER := 0.6
 # The smoke's colour from clean (light grey, little fuel) to sooty (jet
 # black, as a pulling engine on full fuel blows); and below this fuel the
 # stack shows nothing. Each puff thins out (to clear) as it rises, its
@@ -449,12 +535,8 @@ const FLAME_OUTER := Color(1.0, 0.28, 0.05, 0.85)
 const FLAME_INNER := Color(1.0, 0.78, 0.25, 0.95)
 const FLAME_OUTER_WIDTH := 0.75
 const FLAME_INNER_WIDTH := 0.4
-# Methanol burns without soot, so its stacks blow only a thin pale haze
-# (this thick at full fuel) of fewer puffs, and its flame is pale and
-# bluish.
-const HAZE := Color(0.86, 0.88, 0.92)
-const HAZE_THICK := 0.12
-const HAZE_PUFFS := 0.4
+# Methanol burns without soot, so its stacks blow no smoke at all (only
+# the heat's shimmer), and its flame is pale and bluish.
 const METHANOL_FLAME_OUTER := Color(0.42, 0.6, 1.0, 0.4)
 const METHANOL_FLAME_INNER := Color(1.0, 0.86, 0.66, 0.6)
 
@@ -482,11 +564,30 @@ var _wheelbase_m := 0.0
 var _rear_deflection_m := 0.0
 var _front_deflection_m := 0.0
 var _front_right_steer := Node3D.new()
+# The front axle's moving parts (_steer_axle()), its arms' length [m] and
+# how the model was scaled to the track.
+var _steer_arms: Array[Node3D] = []
+var _tie_rod: Node3D
+var _steer_arm_m := 0.0
+var _axle_scale := Vector3.ONE
 var _front_left := Node3D.new()
 var _front_right := Node3D.new()
 var _front_weights := Node3D.new()
 var _rear_weights := Node3D.new()
 var _smoke := CPUParticles3D.new()
+# The heat's shimmer over the stack (SHIMMER_*), and its material.
+var _shimmer := MeshInstance3D.new()
+var _shimmer_material: ShaderMaterial
+# The heavy smoker's pillar (SMOKE_PILLAR_*): leaning about its foot at the
+# stack's top, its height (0: none), and the pipe's radius [m].
+var _pillar_foot := Node3D.new()
+var _pillar := MeshInstance3D.new()
+var _pillar_material: ShaderMaterial
+var _pillar_m := 0.0
+var _pillar_top_m := SMOKE_PILLAR_TOP_M
+var _stack_radius_m := DEFAULT_STACK_RADIUS_M
+# Where the puffs leave the stack's top, in the body [m].
+var _stack_out := Vector3.ZERO
 # The flame at the stack's top, shown while the engine pulls hard enough
 # (_show_flame()); and whether this engine can make one.
 var _flame := Node3D.new()
@@ -547,6 +648,11 @@ var _rated_rad_s := 230.0
 # How much more smoke than the reference engine's this one makes
 # (smoke_size_of()).
 var smoke_size := 1.0
+# How much this tractor smokes, 0 (none) to 1 (TractorLook.smoke; none on
+# methanol), as its class's look has it.
+var smoke_level := TractorLook.DEFAULT_SMOKE
+# How hard the stack blows its puffs out, times the reference engine's.
+var _smoke_push := 1.0
 # Whether the engine has a turbo (a full boost): only then can it lag
 # behind the fuel.
 var _turbo := true
@@ -574,7 +680,8 @@ func _notification(what: int) -> void:
 func _free_loose_parts() -> void:
 	for part: Node in [_body, _hitch, _rear_left, _rear_right, _front_left_steer,
 			_front_right_steer, _front_left, _front_right, _front_weights, _rear_weights,
-			_smoke, _flame, _steering_wheel, _rev_needle, _boost_needle]:
+			_smoke, _shimmer, _pillar_foot, _pillar, _flame, _steering_wheel, _rev_needle,
+			_boost_needle]:
 		if part.get_parent() == null:
 			part.free()
 
@@ -634,11 +741,21 @@ func _take_down() -> void:
 	_rear_right = Node3D.new()
 	_front_left_steer = Node3D.new()
 	_front_right_steer = Node3D.new()
+	_steer_arms.clear()
+	_tie_rod = null
 	_front_left = Node3D.new()
 	_front_right = Node3D.new()
 	_front_weights = Node3D.new()
 	_rear_weights = Node3D.new()
 	_smoke = CPUParticles3D.new()
+	_shimmer = MeshInstance3D.new()
+	_shimmer_material = null
+	_pillar_foot = Node3D.new()
+	_pillar = MeshInstance3D.new()
+	_pillar_material = null
+	_pillar_m = 0.0
+	_stack_out = Vector3.ZERO
+	_stack_radius_m = DEFAULT_STACK_RADIUS_M
 	_flame = Node3D.new()
 	_cockpit = _body
 	_dirt.clear()
@@ -785,12 +902,21 @@ func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: floa
 		engine.position = TrackSpace.point(0.5 + (wheelbase_m - 0.4) / 2.0, 0.0, 0.05)
 		_body.add_child(engine)
 	var front_z_m := _front_radius_m - axle_height_m
-	var beam := Art.box(Vector3(front_track_m - 0.25, 0.14, 0.18), IRON, 0.5, 0.3)
-	beam.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m)
-	_body.add_child(beam)
-	var pivot := Art.box(Vector3(0.3, 0.3, 0.4), IRON)
-	pivot.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m + 0.2)
-	_body.add_child(pivot)
+	var axle := _fitted_model(FRONT_AXLE, FRONT_AXLE_BOX_M, front_track_m, FRONT_AXLE_BOX_M)
+	axle.name = "FrontAxle"
+	axle.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m)
+	_body.add_child(axle)
+	var left: Node3D = axle.find_child("SteerArmLeft", true, false)
+	var right: Node3D = axle.find_child("SteerArmRight", true, false)
+	_tie_rod = axle.find_child("TieRod", true, false)
+	if left == null or right == null or _tie_rod == null:
+		push_error("the front axle's model has no steering arms or tie rod")
+		_tie_rod = null
+		return
+	_steer_arms = [left, right]
+	_axle_scale = left.get_parent_node_3d().scale
+	_steer_arm_m = -_tie_rod.position.x * _axle_scale.x
+	_steer_axle(0.0)
 
 
 # A Pro Stock's front, the models made in Blender: its bonnet from the
@@ -1027,7 +1153,7 @@ func _add_cab(rear_track_m: float) -> void:
 		"cab":
 			_add_cab_frame(half_width_m)
 		"canopy", "open":
-			_add_frame_posts(half_width_m, cab == "canopy")
+			_add_safety_frame(half_width_m, cab == "canopy")
 		"cage", "roll_bar":
 			_add_sport_cage(cab == "roll_bar")
 		"cell":
@@ -1039,27 +1165,24 @@ func _add_cab(rear_track_m: float) -> void:
 	_add_seat_and_driver(cab != "cab" and (_pulling_look or cab == "roll_bar"))
 
 
-# A farm tractor's safety frame: two square posts behind the seat joined
-# at the top, in black; with a canopy, a flat roof over the seat in the
-# trim.
-func _add_frame_posts(half_width_m: float, canopy: bool) -> void:
-	var x_m := -0.42
-	var height_m := _cab_roof_m - CAB_FLOOR_M
-	for side: float in [-1.0, 1.0]:
-		var post := Art.box(Vector3(0.08, height_m, 0.08), FRAME, 0.4)
-		post.position = TrackSpace.point(x_m, side * (half_width_m - 0.05),
-				CAB_FLOOR_M + height_m / 2.0)
-		_cockpit.add_child(post)
-	var beam := Art.box(Vector3(2.0 * half_width_m, 0.08, 0.08), FRAME, 0.4)
-	beam.position = TrackSpace.point(x_m, 0.0, _cab_roof_m)
-	_cockpit.add_child(beam)
+# A farm tractor's safety frame, made in Blender: a bent tube behind the
+# seat, braced and clamped to the axle housing, in black; with a canopy, a
+# flat roof over the seat in the trim.
+func _add_safety_frame(half_width_m: float, canopy: bool) -> void:
+	var x_m := -FARM_FRAME_BEHIND_M
+	var top_m := _cab_roof_m + FARM_FRAME_OVER_M
+	var height_m := top_m - CAB_FLOOR_M
+	var hoop := _fitted_model(FARM_FRAME, FARM_FRAME_LENGTH_M, 2.0 * half_width_m, height_m)
+	hoop.name = "SafetyFrame"
+	hoop.position = TrackSpace.point(x_m, 0.0, CAB_FLOOR_M + height_m / 2.0)
+	_cockpit.add_child(hoop)
 	if canopy:
 		var roof := Art.instance(Art.rounded_box(Vector3(2.0 * half_width_m + 0.1, 0.06, 1.2), 0.03,
 				Vector3.AXIS_Z), Art.metal_paint(look.trim))
 		roof.name = "CabRoof"
-		roof.position = TrackSpace.point(x_m + 0.5, 0.0, _cab_roof_m + 0.05)
+		roof.position = TrackSpace.point(x_m + 0.5, 0.0, top_m + 0.05)
 		_cockpit.add_child(roof)
-		_add_roof_extras(x_m + 0.5, half_width_m, _cab_roof_m + 0.08)
+		_add_roof_extras(x_m + 0.5, half_width_m, top_m + 0.08)
 
 
 # A Sport driver's roll cage or roll bar, made in Blender (tools/models/
@@ -1173,17 +1296,14 @@ func _add_seat_and_driver(racing: bool) -> void:
 			_cockpit.add_child(wing)
 	_add_dashboard()
 	_add_steering_wheel()
-	# The driver in blue overalls, seated: People face +z, the tractor -z
+	# The driver in overalls, seated, a puller on a pulling frame in a
+	# helmet, as the rules ask: People face +z, the tractor -z
 	# (TrackSpace's x); their hips 0.42 m behind their feet, on the seat.
-	var driver := People.one(true, look.driver_shirt)
-	driver.name = "Driver"
+	var driver := People.driver(look.driver_shirt, _pro_stock, _pulling_look, look.trim, look.paint)
 	driver.rotation.y = PI
 	driver.position = TrackSpace.point(DRIVER_FEET_AT.x, DRIVER_FEET_AT.y, DRIVER_FEET_AT.z)
 	driver.scale = Vector3.ONE * grow
 	_cockpit.add_child(driver)
-	if _pulling_look:
-		# A puller on a pulling frame wears a helmet, as the rules ask.
-		driver.add_child(People.helmet(look.trim))
 
 
 # The steering wheel on its column, tilted back towards the driver: a rim,
@@ -1390,8 +1510,9 @@ func _shield_back_m() -> float:
 func fender_underside_m(x_m: float) -> float:
 	var scale := _rear_radius_m / MOLDED_FENDER_TIRE_RADIUS_M
 	if _style["fenders"] == "squared":
-		return scale * remap(x_m / scale, SQUARED_FENDER_BACK_M.x, SQUARED_FENDER_TOP_M.x,
-				SQUARED_FENDER_BACK_M.y, SQUARED_FENDER_TOP_M.y)
+		# Up its back slope, then the flat top.
+		return scale * minf(SQUARED_FENDER_TOP_M.y, remap(x_m / scale, SQUARED_FENDER_BACK_M.x,
+				SQUARED_FENDER_TOP_M.x, SQUARED_FENDER_BACK_M.y, SQUARED_FENDER_TOP_M.y))
 	var deg := MOLDED_FENDER_FROM_DEG
 	var radius_m := 0.0
 	# Where the arc stands above x_m: a few steps settle the angle, the
@@ -1636,7 +1757,8 @@ func _show_weights(d: Dictionary) -> void:
 
 # `count` weights at the rear, where pullers bolt them: stacked behind the
 # axle first, then under the belly, then on the sides just ahead of the
-# rear wheels (a Supersport's there first). The simulation has them all as one point just behind the axle.
+# rear wheels (a Supersport's there first). The simulation has them all as
+# one point just behind the axle.
 func _show_rear_weights(count: int) -> void:
 	if count <= 0:
 		return
@@ -1668,7 +1790,7 @@ func _show_rear_weights(count: int) -> void:
 		_add_rear_weight(i, Vector3(BEHIND_SIZE_M.x, BEHIND_SIZE_M.y, PLATE_THICK_M),
 				[Vector3(behind_m - (i + 0.5) * PLATE_PITCH_M, 0.0,
 				bottom_m + BEHIND_SIZE_M.y / 2.0)])
-	for i in count - ahead - behind:
+	for i in mini(count - ahead - behind, MAX_BELLY):
 		_add_rear_weight(i, BELLY_SIZE_M, [Vector3(BELLY_FROM_M + (i + 0.5) * BELLY_PITCH_M, 0.0,
 				belly_m - BELLY_SIZE_M.y / 2.0)])
 	var ahead_m := _weights_ahead_m()
@@ -1790,6 +1912,7 @@ func _add_smoke(wheelbase_m: float) -> void:
 	var out: Vector3 = places[0]
 	_smoke.position = TrackSpace.point(out.x, out.y, out.z + length_m / 2.0)
 	_add_flame(TrackSpace.point(out.x, out.y, out.z + length_m / 2.0), radius_m)
+	_stack_radius_m = radius_m
 	_add_puffs()
 
 
@@ -1820,14 +1943,14 @@ func _add_stack_pair() -> void:
 # The smoke's puffs, wherever the stack has put them.
 func _add_puffs() -> void:
 	_smoke.amount = Graphics.particles(SMOKE_PUFFS)
-	_smoke.lifetime = 2.2
+	_smoke.lifetime = SMOKE_LIFETIME_S
 	_smoke.emitting = false
 	_smoke.local_coords = false
 	_smoke.direction = Vector3.UP
-	_smoke.spread = 12.0
+	_smoke.spread = SMOKE_SPREAD_DEG
 	_smoke.initial_velocity_min = 1.5
 	_smoke.initial_velocity_max = 2.5
-	_smoke.gravity = Vector3(0.0, 0.6, 0.0)
+	_smoke.gravity = SMOKE_WIND + Vector3(0.0, SMOKE_RISE, 0.0)
 	_smoke.scale_amount_min = 0.7
 	_smoke.scale_amount_max = 1.1
 	# Each puff turns a little as it rises, so the column does not repeat.
@@ -1835,37 +1958,119 @@ func _add_puffs() -> void:
 	_smoke.angle_max = 360.0
 	_smoke.angular_velocity_min = -40.0
 	_smoke.angular_velocity_max = 40.0
-	_smoke.damping_min = 0.6
-	_smoke.damping_max = 1.2
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.35))
-	grow.add_point(Vector2(0.3, 1.4))
-	grow.add_point(Vector2(1.0, 3.8))
-	_smoke.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-	fade.add_point(0.08, Color.WHITE)
-	fade.add_point(0.5, Color(1.0, 1.0, 1.0, 0.7))
-	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
-	_smoke.color_ramp = fade
-	_smoke.mesh = Art.puff_mesh(0.7)
+	_smoke.damping_min = SMOKE_DAMPING
+	_smoke.damping_max = 2.0 * SMOKE_DAMPING
+	_shape_puffs(0.0)
+	_smoke.mesh = Art.puff_mesh(SMOKE_PUFF_M)
 	_body.add_child(_smoke)
+	_stack_out = _smoke.position
+	_add_shimmer()
+	_add_pillar()
+
+
+# The heavy smoker's pillar out of the stack's top, sized by _size_smoke().
+func _add_pillar() -> void:
+	_pillar_foot.name = "SmokePillar"
+	_pillar_foot.position = _stack_out
+	_pillar.mesh = QuadMesh.new()
+	_pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pillar_material = ShaderMaterial.new()
+	_pillar_material.shader = SMOKE_COLUMN
+	_pillar.material_override = _pillar_material
+	_pillar.visible = false
+	_pillar_foot.add_child(_pillar)
+	_body.add_child(_pillar_foot)
+
+
+# The heat's shimmer: a column of air over the stack's top (where the smoke
+# leaves it) that bends the scene behind it.
+func _add_shimmer() -> void:
+	var quad := QuadMesh.new()
+	# Over both of a pair of stacks.
+	var wide_m := 2.0 * absf(_smoke.emission_points[0].x) if not _smoke.emission_points.is_empty() \
+			else 0.0
+	quad.size = Vector2(SHIMMER_WIDTH_M + wide_m, SHIMMER_HEIGHT_M)
+	_shimmer.mesh = quad
+	_shimmer.name = "Shimmer"
+	_shimmer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shimmer_material = ShaderMaterial.new()
+	_shimmer_material.shader = HEAT_SHIMMER
+	# Drawn before the smoke and the flame (which sit in its column), so its
+	# copy of the screen (taken after the opaque pass) never covers them.
+	_shimmer_material.render_priority = Material.RENDER_PRIORITY_MIN
+	_shimmer.material_override = _shimmer_material
+	_shimmer.position = _smoke.position + Vector3(0.0, SHIMMER_HEIGHT_M / 2.0, 0.0)
+	_shimmer.visible = false
+	_body.add_child(_shimmer)
 
 
 # The smoke for an engine `size` times the reference's (smoke_size_of()):
 # as many more puffs, each bigger and blown out faster as its square root.
 # Set again with the engine (upgrades change it), the body built or not.
 func _size_smoke(size: float) -> void:
-	var puffs := Graphics.particles(roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
-			* (HAZE_PUFFS if _methanol else 1.0)))
-	if is_equal_approx(size, smoke_size) and _smoke.amount == puffs:
+	var level := 0.0 if _methanol else clampf(look.smoke, 0.0, 1.0)
+	var dense := level * level
+	var heaviest := dense * dense
+	# CPUParticles3D needs at least one puff; none smokes by not emitting.
+	var puffs := maxi(Graphics.particles(roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
+			* lerpf(SMOKE_FEWEST_PUFFS, SMOKE_MOST_PUFFS, dense)
+			* (1.0 + SMOKE_HEAVIEST_PUFFS * heaviest))), 1)
+	if is_equal_approx(size, smoke_size) and is_equal_approx(level, smoke_level) \
+			and _smoke.amount == puffs:
 		return
 	smoke_size = size
+	smoke_level = level
 	_smoke.amount = puffs
-	var grow := sqrt(size)
+	var grow := sqrt(size) * lerpf(SMOKE_SMALLEST_PUFF, 1.0, dense) \
+			* (1.0 + SMOKE_HEAVIEST_GROW * heaviest)
 	_smoke.scale_amount_min = 0.7 * grow
 	_smoke.scale_amount_max = 1.1 * grow
-	_smoke.initial_velocity_min = 1.5 * pow(size, SMOKE_PRESSURE_POWER)
+	_smoke_push = pow(size, SMOKE_PRESSURE_POWER) * lerpf(1.0, SMOKE_COLUMN_PUSH, dense)
+	_smoke.initial_velocity_min = 1.5 * _smoke_push
+	# A heavy smoker's column: straight up out of the stack, the air slowing
+	# its puffs so they pile up into one opaque column that hangs longer.
+	_smoke.lifetime = lerpf(SMOKE_LIFETIME_S, SMOKE_COLUMN_LIFETIME_S, dense)
+	_smoke.spread = lerpf(SMOKE_SPREAD_DEG, SMOKE_COLUMN_SPREAD_DEG, dense)
+	_smoke.damping_min = lerpf(SMOKE_DAMPING, SMOKE_COLUMN_DAMPING, dense)
+	_smoke.damping_max = 2.0 * _smoke.damping_min
+	_shape_puffs(dense)
+	_size_pillar(dense)
+
+
+# The pillar for a smoker as dense as `dense` (the square of its class's
+# smoke): none for the lighter classes.
+func _size_pillar(dense: float) -> void:
+	_pillar_m = SMOKE_PILLAR_M * dense if dense >= SMOKE_PILLAR_FROM else 0.0
+	if _pillar_material == null or _pillar_m <= 0.0:
+		return
+	var quad := _pillar.mesh as QuadMesh
+	_pillar_top_m = SMOKE_PILLAR_TOP_M * _pillar_m / SMOKE_PILLAR_M
+	quad.size = Vector2(_pillar_top_m, _pillar_m)
+	_pillar.position = Vector3(0.0, _pillar_m / 2.0, 0.0)
+	_pillar_material.set_shader_parameter("foot", 2.0 * _stack_radius_m / _pillar_top_m)
+	_pillar_material.set_shader_parameter("fade_from", SMOKE_PILLAR_FADE_FROM)
+
+
+# How each puff grows and thins out over its life, for a smoker as dense
+# as `dense` (the square of TractorLook.smoke). Billowing: each puff swells
+# out of the stack and keeps growing, so the puffs run together into one
+# cloud. A light smoker's puffs fade in and thin out soon; a heavy one's
+# leave the stack opaque, as narrow as its pipe, and stay thick until they
+# have spread into a cloud many times wider (SMOKE_COLUMN_*).
+func _shape_puffs(dense: float) -> void:
+	var grow := Curve.new()
+	grow.max_value = SMOKE_COLUMN_SPREADS
+	grow.add_point(Vector2(0.0, lerpf(0.4, SMOKE_COLUMN_FOOT, dense)))
+	grow.add_point(Vector2(0.25, 1.8))
+	grow.add_point(Vector2(1.0, lerpf(5.0, SMOKE_COLUMN_SPREADS, dense)))
+	_smoke.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.5 * dense))
+	fade.add_point(0.08, Color.WHITE)
+	fade.add_point(0.5, Color(1.0, 1.0, 1.0, lerpf(0.7, SMOKE_COLUMN_THICK, dense)))
+	fade.add_point(0.8, Color(1.0, 1.0, 1.0, lerpf(0.25, SMOKE_COLUMN_LATE, dense)))
+	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
+	_smoke.color_ramp = fade
 
 
 # How much more smoke than the reference engine's an engine of
@@ -1944,22 +2149,53 @@ func stack_top() -> Vector3:
 	return _flame.position
 
 
+# The pillar as high as the fuel blows it, leaning back with the tractor's
+# speed; the puffs leave from its top, or from the stack without one.
+func _show_pillar(fuel: float, speed_m_s: float, colour: Color) -> void:
+	var reach := smoothstep(SMOKE_PILLAR_FROM_FUEL, SMOKE_PILLAR_FULL_FUEL, clampf(fuel, 0.0, 1.0))
+	_pillar.visible = _smoke.emitting and _pillar_m > 0.0 and _pillar_material != null \
+			and reach > 0.0
+	if not _pillar.visible:
+		_smoke.position = _stack_out
+		_smoke.basis = Basis.IDENTITY
+		_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT \
+				if _smoke.emission_points.is_empty() else CPUParticles3D.EMISSION_SHAPE_POINTS
+		return
+	_pillar_foot.rotation.x = atan2(maxf(speed_m_s, 0.0), SMOKE_PILLAR_EXIT_M_S)
+	_pillar_material.set_shader_parameter("reach", reach)
+	_pillar_material.set_shader_parameter("colour", Color(colour, 1.0))
+	# The puffs leave all along the pillar's thinning part, as wide as it is
+	# there.
+	var low_m := SMOKE_PILLAR_FADE_FROM * reach * _pillar_m
+	var high_m := reach * _pillar_m
+	_smoke.basis = _pillar_foot.basis
+	_smoke.position = _stack_out + _pillar_foot.basis * Vector3(0.0, (low_m + high_m) / 2.0, 0.0)
+	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_smoke.emission_box_extents = Vector3(_pillar_top_m / 4.0, (high_m - low_m) / 2.0,
+			_pillar_top_m / 4.0)
+
+
+# How high the smoke's pillar stands at full fuel, 0 without one (for the
+# tests).
+func pillar_m() -> float:
+	return _pillar_m
+
+
 # Whether the flame shows (for the tests).
 func flame_showing() -> bool:
 	return _flame.visible
 
 
 # How black the smoke is, 0 (clean) to 1: the fuel burnt (its share, `fuel`,
-# of an engine `size` times the reference's, smoke_size_of()), the more so
+# by a class that smokes as `smoke`, TractorLook.smoke), the more so
 # with too little boost for it (an engine with a `turbo` only: one without
 # never had more air to wait for) and the engine lugging (0 to 1, from its
-# rated speed down to the stall). A small engine's smoke stays grey, a big
-# pulling engine's goes jet black.
+# rated speed down to the stall). The club's smoke stays grey, the Pro
+# Stock's goes jet black.
 static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true,
-		size: float = SOOT_FULL_SIZE) -> float:
+		smoke: float = 1.0) -> float:
 	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
-	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0,
-			clampf(inverse_lerp(1.0, SOOT_FULL_SIZE, size), 0.0, 1.0))
+	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0, clampf(smoke, 0.0, 1.0))
 	var worse := SOOT_RICH * lagging + SOOT_LUGGING * clampf(lugging, 0.0, 1.0)
 	return clampf(fuel, 0.0, 1.0) * (SOOT_BASE + (1.0 - SOOT_BASE) * worse) * engine
 
@@ -2044,7 +2280,7 @@ func cab_camera() -> Camera3D:
 				DRIVER_FEET_AT.x + (EYES_AHEAD_M - DRIVER_FEET_AT.x) * grow, 0.0,
 				DRIVER_FEET_AT.z + (EYES_UP_M - DRIVER_FEET_AT.z) * grow)
 		_cab_camera.rotation.x = -EYES_DOWN_RAD
-		# From inside the driver's helmet: not drawn.
+		# From inside the driver's head and helmet: not drawn.
 		_cab_camera.set_cull_mask_value(People.HELMET_LAYER, false)
 		_cockpit.add_child(_cab_camera)
 	return _cab_camera
@@ -2055,6 +2291,18 @@ func hitch_position() -> Vector3:
 	return _hitch.global_position
 
 
+# The front axle's arms turned about their kingpins with the wheels, the tie
+# rod between their ends carried along. The model is stretched to the
+# track: the arms are not, so they turn as far as the wheels do.
+func _steer_axle(steering_rad: float) -> void:
+	if _tie_rod == null:
+		return
+	for arm in _steer_arms:
+		arm.basis = Basis.from_scale(_axle_scale.inverse()) * Basis(Vector3.UP, steering_rad)
+	_tie_rod.position.x = -_steer_arm_m * cos(steering_rad) / _axle_scale.x
+	_tie_rod.position.z = _steer_arm_m * sin(steering_rad) / _axle_scale.z
+
+
 func show_snapshot(s: Dictionary, delta: float) -> void:
 	position = TrackSpace.point(s["tractor_x_m"], s["tractor_y_m"], 0.0)
 	rotation.y = s["tractor_heading_rad"]
@@ -2062,6 +2310,7 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	var steering: float = s["steering_rad"]
 	_front_left_steer.rotation.y = steering
 	_front_right_steer.rotation.y = steering
+	_steer_axle(steering)
 	show_cockpit(s)
 	# Rolling forward turns a wheel about -x (TrackSpace): the angle grows
 	# with the wheel's speed, and the front wheels roll with the ground.
@@ -2102,13 +2351,18 @@ func _show_smoke(s: Dictionary) -> void:
 	var running: bool = s["engine_running"]
 	var omega: float = s["engine_omega_rad_s"]
 	var lugging := clampf((_rated_rad_s - omega) / maxf(_rated_rad_s - _stall_rad_s, 1.0), 0.0, 1.0)
-	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo, smoke_size)
-	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
+	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo,
+			smoke_level)
+	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL and smoke_level > 0.0
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
-	_smoke.color = Color(HAZE, HAZE_THICK * fuel) if _methanol \
-			else Color(TractorView.smoke_colour(black), thick)
-	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * pow(smoke_size, SMOKE_PRESSURE_POWER)
+	_smoke.color = Color(TractorView.smoke_colour(black), thick)
+	_shimmer.visible = running and Graphics.level == Graphics.Level.HIGH \
+			and _shimmer_material != null
+	if _shimmer.visible:
+		_shimmer_material.set_shader_parameter("strength", lerpf(SHIMMER_IDLE, 1.0, fuel))
+	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * _smoke_push
+	_show_pillar(fuel, float(s.get("tractor_speed_m_s", 0.0)), _smoke.color)
 	_show_flame(fuel, float(s.get("boost", 0.0)), running)
 
 

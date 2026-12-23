@@ -32,6 +32,7 @@ const DARKER := 0.4
 # when the class is not known, as on a scripted run.
 const FARM_CLASS := "Standard 3.5 t"
 const PULLING_CLASS := "Sport 2.5 t"
+const DEFAULT_SMOKE := 0.3
 
 var name := ""
 # The body: the hood or bonnet, the fenders; its darker shade.
@@ -51,20 +52,28 @@ var rival_styles: Array[String] = []
 # The loops made ahead the class's engine sounds from (EngineLoops.ENGINES),
 # "" for the sound made as it runs.
 var sound := ""
+# How much the class smokes, 0 (none: a methanol engine's, the Super
+# Stock's) to 1 (the Pro Stock's big black column): the club's farm
+# tractors a little grey smoke, each class up a bit more. A class without
+# its own look smokes as DEFAULT_SMOKE.
+var smoke := DEFAULT_SMOKE
 
 
 # The schemes by the class's name, as the career names it.
 static func schemes() -> Dictionary:
 	var standard := TractorLook.new()
 	standard.name = "Standard 3.5 t"
+	standard.smoke = 0.15
 	var sport_2500 := TractorLook.new()
 	sport_2500.name = "Sport 2.5 t"
+	sport_2500.smoke = 0.3
 	sport_2500.paint = Color(0.08, 0.3, 0.72)
 	sport_2500.paint_dark = sport_2500.paint.darkened(DARKER)
 	sport_2500.rim = Color(0.92, 0.92, 0.94)
 	sport_2500.driver_shirt = Color(0.88, 0.88, 0.9)
 	var sport_4500 := TractorLook.new()
 	sport_4500.name = "Sport 4.5 t"
+	sport_4500.smoke = 0.45
 	sport_4500.paint = Color(0.07, 0.07, 0.08)
 	sport_4500.paint_dark = Color(0.2, 0.2, 0.22)
 	sport_4500.trim = Color(0.92, 0.7, 0.15)
@@ -72,6 +81,7 @@ static func schemes() -> Dictionary:
 	sport_4500.driver_shirt = Color(0.8, 0.12, 0.1)
 	var supersport_3600 := TractorLook.new()
 	supersport_3600.name = "Supersport 3.6 t"
+	supersport_3600.smoke = 0.6
 	supersport_3600.paint = Color(0.93, 0.93, 0.91)
 	supersport_3600.paint_dark = Color(0.62, 0.62, 0.6)
 	supersport_3600.trim = Color(0.78, 0.1, 0.09)
@@ -82,6 +92,7 @@ static func schemes() -> Dictionary:
 	supersport_3600.style_id = "ss_eighties"
 	var supersport_4500 := TractorLook.new()
 	supersport_4500.name = "Supersport 4.5 t"
+	supersport_4500.smoke = 0.75
 	supersport_4500.paint = Color(0.89, 0.42, 0.08)
 	supersport_4500.paint_dark = supersport_4500.paint.darkened(DARKER)
 	supersport_4500.trim = Color(0.22, 0.23, 0.25)
@@ -92,6 +103,7 @@ static func schemes() -> Dictionary:
 	supersport_4500.style_id = "ss_modern"
 	var pro_stock := TractorLook.new()
 	pro_stock.name = "Pro Stock"
+	pro_stock.smoke = 1.0
 	pro_stock.paint = Color(0.12, 0.42, 0.2)
 	pro_stock.paint_dark = pro_stock.paint.darkened(DARKER)
 	pro_stock.trim = Color(0.78, 0.79, 0.8)
@@ -103,6 +115,7 @@ static func schemes() -> Dictionary:
 	pro_stock.sound = EngineLoops.PRO_STOCK
 	var super_stock := TractorLook.new()
 	super_stock.name = "Super Stock"
+	super_stock.smoke = 0.0
 	super_stock.paint = Color(0.72, 0.08, 0.1)
 	super_stock.paint_dark = super_stock.paint.darkened(DARKER)
 	super_stock.trim = Color(0.78, 0.79, 0.8)
@@ -138,6 +151,7 @@ func rival(i: int) -> TractorLook:
 	other.paint = paints[i % paints.size()]
 	other.paint_dark = other.paint.darkened(DARKER)
 	other.trim = trim
+	other.smoke = smoke
 	other.rim = rim
 	other.number = RIVAL_NUMBERS[i % RIVAL_NUMBERS.size()]
 	other.driver_shirt = RIVAL_SHIRTS[i % RIVAL_SHIRTS.size()]
@@ -159,6 +173,8 @@ func painted(paint_colour: Color, trim_colour: Color, rim_colour: Color) -> Trac
 	out.number = number
 	out.driver_shirt = driver_shirt
 	out.style_id = style_id
+	out.smoke = smoke
+	out.sound = sound
 	return out
 
 

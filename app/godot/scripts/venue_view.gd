@@ -914,7 +914,7 @@ func _add_grandstand(lane_m: float) -> void:
 						y_m - 0.15, z_m)))
 				colours.append(_shirt())
 			x_m += SEAT_EVERY_M
-	add_child(_crowd(seats, colours, true))
+	_add_crowd(seats, colours, true)
 
 	# A roof on posts over the stand, and flags along its front.
 	var back_y_m := base_y_m + stand_rows * ROW_DEPTH_M + 0.3
@@ -997,13 +997,13 @@ func _add_standing_crowd(length_m: float, lane_m: float, side: float) -> void:
 						x_m + _random.randf_range(-0.3, 0.3), y_m, BANK_HEIGHT_M - 0.05)))
 				colours.append(_shirt())
 			x_m += STANDING_EVERY_M
-	add_child(_crowd(people, colours, false))
+	_add_crowd(people, colours, false)
 
 
-# A crowd in one MultiMesh: each person's shirt and skin ride in its
-# custom data (crowd.gdshader).
-func _crowd(transforms: Array[Transform3D], shirts: Array[Color],
-		seated: bool) -> MultiMeshInstance3D:
+# A crowd in a MultiMesh for each of its models, the people dealt out over
+# them in turn: each one's shirt and skin ride in its custom data
+# (crowd.gdshader).
+func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bool) -> void:
 	# One moving crowd material for both crowds, so one call stirs them.
 	if _crowd_material == null:
 		_crowd_material = ShaderMaterial.new()
@@ -1011,16 +1011,18 @@ func _crowd(transforms: Array[Transform3D], shirts: Array[Color],
 		_crowd_material.set_shader_parameter("excitement", CALM)
 	for transform in transforms:
 		_crowd_at.append(Vector2(-transform.origin.z, -transform.origin.x))
-	var custom: Array[Color] = []
-	# White per copy: the vertex colour must reach the shader unchanged,
-	# and a MultiMesh without colours can zero it.
-	var white: Array[Color] = []
-	for shirt in shirts:
-		custom.append(Color(shirt.r, shirt.g, shirt.b, _random.randf()))
-		white.append(Color.WHITE)
-	var person := People.seated() if seated else People.standing()
-	var crowd := Art.many(person, transforms, _crowd_material, white, custom)
-	return _quiet(crowd) as MultiMeshInstance3D
+	var models := People.crowd(seated)
+	for k in models.size():
+		var places: Array[Transform3D] = []
+		var custom: Array[Color] = []
+		# White per copy: the vertex colour must reach the shader unchanged,
+		# and a MultiMesh without colours can zero it.
+		var white: Array[Color] = []
+		for i in range(k, transforms.size(), models.size()):
+			places.append(transforms[i])
+			custom.append(Color(shirts[i].r, shirts[i].g, shirts[i].b, _random.randf()))
+			white.append(Color.WHITE)
+		add_child(_quiet(Art.many(models[k], places, _crowd_material, white, custom)))
 
 
 func _shirt() -> Color:

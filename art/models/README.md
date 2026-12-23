@@ -30,6 +30,8 @@ on from) and a preview render, and the `.glb` the game loads to
 | `farm_engine`, `farm_exhaust` | `farm_parts.py` | the farm tractors' gearbox and engine under the hood, and the exhaust with its silencer (`TractorView`) |
 | `farm_cab_flat`, `farm_cab_round` | `farm_parts.py` | every closed cab (`TractorView`, `FarmCab`; the style's `roof`): the frame, glass, back wall, mirrors and roof meshes of their own |
 | `farm_fender_round`, `farm_fender_flat` | `farm_parts.py` | the farm tractors' right rear fender (`TractorView`; the left one mirrored) |
+| `farm_frame` | `farm_parts.py` | the safety frame of the farm tractor without a cab (`TractorView`, `SafetyFrame`; `cab` "open") |
+| `front_axle` | `farm_parts.py` | every tractor's front axle (`TractorView`, `FrontAxle`): the steering arms and the tie rod meshes of their own, moved with the wheels |
 | `farm_rim_rear`, `farm_rim_front` | `farm_parts.py` | the farm tractors' steel rims, slot `rim` (`TractorView`) |
 | `sport_hood_sixties`, `sport_hood_seventies`, `sport_hood_wedge`, `sport_hood_boxy`, `sport_hood_nineties`, `sport_hood_modern` | `sport_hoods.py` | the Sport classes' hoods (`TractorView`, `ModelBonnet`; the style's `hood`), the first two open at the sides |
 | `sport_engine`, `sport_frame`, `sport_bumper`, `sport_stack` | `sport_parts.py` | the Sport classes' engine with its headers and turbo, the frame (slot `rail`: the style's `rail`), the bumper and the straight stack (`TractorView`) |
@@ -38,6 +40,10 @@ on from) and a preview render, and the `.glb` the game loads to
 | `sled_pan`, `sled_knives`, `sled_front`, `sled_wing`, `sled_mast` | `sled_front.py` | the sled's pan and the knives under it, the push plate with the hook, the left folding fender (the right one mirrored) and the mast (`SledView`) |
 | `sled_body`, `sled_cover`, `sled_rear`, `sled_engine`, `sled_ram`, `sled_box` | `sled_body.py` | the sled's beam and belly, the left tandem's cover, the rear section, the engine's top, a push-down cylinder and the weight box (`SledView`; the slabs are drawn by the game) |
 | `sled_cab`, `sled_wheel`, `sled_small_wheel` | `sled_cab.py` | the sled operator's cab, the tandem's wheel and the transport wheel, tire and rim (`SledView`) |
+| `person_standing`, `person_seated`, each also `_cap` | `people.py` | the crowd (`People.crowd`), a MultiMesh for each: at most 760 triangles |
+| `official`, `official_arm`, `official_hand` | `people.py` | the flag official, the arm they wave and the hand round the flag's pole, which turns with it (`Flagman`) |
+| `operator` | `people.py` | the sled's operator (`People.operator`) |
+| `driver`, `driver_pro`, `driver_head`, `driver_helmet` | `people.py` | the driver, their hands on the farm and Sport tractors' steering wheel or the lower one of the Supersport, Pro Stock and Super Stock, and their head in a cap or their helmet (`People.driver`) |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
 `chrome`, `lamp`, `aluminium`, `stainless`, `engine`, `frame`, `cage`, `gloss`, `stack`, `box`, `trim`, `iron`, `rim`, `glass`, `amber`; the sled's

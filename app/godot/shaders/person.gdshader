@@ -1,5 +1,5 @@
 // One person (People): the vertex colour's alpha says what each part is,
-// 0 the shirt, 0.5 skin, 1 a fixed colour (jeans, shoes, hair).
+// 0 the shirt, 0.5 skin, more a fixed colour (trousers, shoes, hair).
 shader_type spatial;
 
 uniform vec4 shirt : source_color = vec4(0.2, 0.4, 0.8, 1.0);

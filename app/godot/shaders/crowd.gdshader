@@ -20,6 +20,8 @@ vec3 to_linear(vec3 c) {
 
 varying vec4 part;
 varying vec4 person;
+// How light this one's trousers are, times the model's.
+varying float trousers;
 
 float random(float seed) {
 	return fract(sin(seed * 12.9898) * 43758.5453);
@@ -37,6 +39,7 @@ void vertex() {
 	VERTEX.x += sin(TIME * 1.3 + phase) * 0.03 * VERTEX.y;
 	part = COLOR;
 	person = INSTANCE_CUSTOM;
+	trousers = mix(0.4, 2.0, random(id + 11.0));
 }
 
 void fragment() {
@@ -45,6 +48,8 @@ void fragment() {
 		colour = person.rgb;
 	} else if (part.a < 0.75) {
 		colour = mix(FAIR, DARK, person.a);
+	} else if (part.a < 0.9) {
+		colour *= trousers;
 	}
 	ALBEDO = to_linear(colour);
 	ROUGHNESS = 0.85;
