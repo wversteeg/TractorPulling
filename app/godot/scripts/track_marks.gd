@@ -1,6 +1,9 @@
 # What a pull leaves in the clay: the rear tires' ruts, printed with their
-# lugs, and behind the sled the wide band its pan smooths over them, both
-# in the track's own shades. Each
+# lugs, and behind the sled the wide band it leaves, both in the track's own
+# shades. A sled with knives under its pan leaves the band ploughed: a
+# furrow behind each knife, the loosened dirt between them darker (damper,
+# from below), and clods the knives broke loose lying on it (in 3D, fewer at
+# the low graphics level). Without knives the pan only smooths it. Each
 # mark is a strip of quads along the points the snapshot passes, a new
 # point every STEP_M, in chunks so that a new point redraws only the last.
 # Cleared for every pull (the track is prepared again between pulls).
@@ -11,6 +14,23 @@ extends Node3D
 # churned and in shadow; the band near its light one, pressed smooth.
 const RUT_DARKER := 0.42
 const SMOOTHED_DARKER := 0.04
+# The ploughed texture's shades are scaled by this, the band's colour
+# lightened to match, so the lips can come out lighter than the dirt.
+const PLOUGHED_SCALE := 0.8
+const PLOUGHED_LIGHTER := 0.15
+# The clods: this many dropped each time the band gets a point (every
+# STEP_M), scaled by Graphics.particles; their size; how far either side of
+# a furrow they fall, as a share of the gap between the furrows [m].
+const CLODS_PER_POINT := 7
+const CLOD_SMALLEST_M := 0.025
+const CLOD_LARGEST_M := 0.09
+const CLOD_SPREAD := 0.7
+# Clods vary this much in shade, darker or lighter.
+const CLOD_SHADE_SPREAD := 0.12
+# The dirt the knives turn up is damper than the surface: its dark shade
+# this much richer and darker.
+const LOOSENED_SATURATION := 1.3
+const LOOSENED_VALUE := 0.9
 # A new point every this far [m], and at most this many a mark (a pull
 # past 130 m stops adding: the track ends there).
 const STEP_M := 0.2
@@ -26,6 +46,7 @@ const BAND_LIFT_M := 0.008
 # A lug print every this far along a rut [m], and the band's streaks.
 const LUG_PITCH_M := 0.3
 const BAND_REPEAT_M := 2.0
+const MARK_SPECULAR := 0.12
 
 
 class Mark:
@@ -99,6 +120,12 @@ var _pan_back_m := 1.0
 var _built := false
 var _rut_material := _material(_rut_texture(), Color.WHITE, 0)
 var _band_material := _material(_band_texture(), Color.WHITE, 1)
+var _knives := 0
+var _clods := MultiMeshInstance3D.new()
+var _clod_colour := Color.WHITE
+# The same clods every pull of the same run: visual only, but replays and
+# snapshots stay alike.
+var _random := RandomNumberGenerator.new()
 
 
 func build(d: Dictionary) -> void:
@@ -116,13 +143,33 @@ func build(d: Dictionary) -> void:
 		for rut: Mark in [_left_rut, _right_rut]:
 			add_child(_strip(rut, _rut_material))
 		add_child(_strip(_band, _band_material))
+		_clods.name = "Clods"
+		_clods.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_clods.multimesh = MultiMesh.new()
+		_clods.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		_clods.multimesh.use_colors = true
+		_clods.multimesh.mesh = _clod_mesh()
+		var clay := StandardMaterial3D.new()
+		clay.vertex_color_use_as_albedo = true
+		clay.roughness = 0.95
+		_clods.material_override = clay
+		add_child(_clods)
+	_knives = int(d.get("knives", 0))
+	_band_material.albedo_texture = _band_texture(_knives)
 	var shades := VenueView.track_colours(
 			float(d.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION)),
 			float(d.get("moisture", VenueView.DEFAULT_MOISTURE)))
 	_rut_material.albedo_color = shades[0].darkened(RUT_DARKER)
-	_band_material.albedo_color = shades[1].darkened(SMOOTHED_DARKER)
+	_clod_colour = Color.from_hsv(shades[0].h, minf(shades[0].s * LOOSENED_SATURATION, 1.0),
+			shades[0].v * LOOSENED_VALUE)
+	_band_material.albedo_color = _clod_colour.lightened(PLOUGHED_LIGHTER) if _knives > 0 \
+			else shades[1].darkened(SMOOTHED_DARKER)
 	for mark: Mark in [_left_rut, _right_rut, _band]:
 		mark.clear()
+	var per_point := Graphics.particles(CLODS_PER_POINT) if _knives > 0 else 0
+	_clods.multimesh.instance_count = MAX_POINTS * per_point
+	_clods.multimesh.visible_instance_count = 0
+	_random.seed = 2026
 
 
 func show_snapshot(s: Dictionary) -> void:
@@ -137,8 +184,47 @@ func show_snapshot(s: Dictionary) -> void:
 	var sled_heading: float = s["sled_heading_rad"]
 	var forward := Vector2(cos(sled_heading), sin(sled_heading))
 	# The pan smooths what it slides over, from its back edge.
-	_band.add(Vector2(s["sled_x_m"], s["sled_y_m"]) + forward * _pan_back_m,
-			Vector2(-sin(sled_heading), cos(sled_heading)))
+	var sled_left := Vector2(-sin(sled_heading), cos(sled_heading))
+	var at := Vector2(s["sled_x_m"], s["sled_y_m"]) + forward * _pan_back_m
+	# The knives cut while the pan slides, its back lifted or not (they
+	# reach deeper than it lifts them).
+	if _band.add(at, sled_left):
+		_drop_clods(at, sled_left, sled_heading)
+
+
+# Clods the knives broke loose, behind the pan's back edge at `at`: each by
+# a furrow, across the step the band just took.
+func _drop_clods(at: Vector2, left: Vector2, heading: float) -> void:
+	var multimesh := _clods.multimesh
+	var gap_m := SledView.WIDTH_M / maxi(_knives, 1)
+	var behind := Vector2(-cos(heading), -sin(heading))
+	var count := multimesh.instance_count / MAX_POINTS
+	for i in count:
+		var index := multimesh.visible_instance_count
+		if index >= multimesh.instance_count:
+			return
+		var furrow := _random.randi_range(0, _knives - 1)
+		var across_m := (furrow + 0.5) * gap_m - SledView.WIDTH_M / 2.0 \
+				+ _random.randf_range(-0.5, 0.5) * CLOD_SPREAD * gap_m
+		var p := at + left * across_m + behind * _random.randf_range(0.0, STEP_M)
+		# Mostly small crumbs, a few big clods.
+		var size_m := lerpf(CLOD_SMALLEST_M, CLOD_LARGEST_M, pow(_random.randf(), 2.0))
+		# Flattened lumps, lying any way round.
+		var basis := Basis(Vector3.UP, _random.randf_range(0.0, TAU)) \
+				* Basis(Vector3.RIGHT, _random.randf_range(-0.6, 0.6)) \
+				* Basis.from_scale(Vector3(size_m, size_m * _random.randf_range(0.35, 0.6),
+					size_m * _random.randf_range(0.6, 1.0)))
+		multimesh.set_instance_transform(index, Transform3D(basis,
+				TrackSpace.point(p.x, p.y, CLAY_TOP_M + BAND_LIFT_M + size_m * 0.2)))
+		var shade := _random.randf_range(-CLOD_SHADE_SPREAD, CLOD_SHADE_SPREAD)
+		multimesh.set_instance_color(index, _clod_colour.lightened(shade) if shade > 0.0
+				else _clod_colour.darkened(-shade))
+		multimesh.visible_instance_count = index + 1
+
+
+# How many clods lie on the track.
+func clod_count() -> int:
+	return _clods.multimesh.visible_instance_count
 
 
 # The ruts' colour and the band's.
@@ -165,6 +251,8 @@ static func _material(texture: Texture2D, colour: Color, priority: int) -> Stand
 	m.albedo_color = colour
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = 0.9
+	# Dirt barely reflects the sky, as the clay under it (TRACK_SHADER).
+	m.metallic_specular = MARK_SPECULAR
 	m.render_priority = priority
 	return m
 
@@ -185,8 +273,22 @@ static func _rut_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
-# The smoothed band: even, with faint streaks along it, soft at its edges.
-static func _band_texture() -> ImageTexture:
+# A clod: a faceted lump, one unit across.
+static func _clod_mesh() -> Mesh:
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 5
+	ball.rings = 2
+	return ball
+
+
+# The band behind `knives` knives: a dark furrow behind each, the loosened
+# dirt between them lumpy; without knives the pan's smoothed band, even,
+# with faint streaks along it. Soft at its edges.
+static func _band_texture(knives: int = 0) -> ImageTexture:
+	if knives > 0:
+		return _ploughed_texture(knives)
 	var size := Vector2i(64, 16)
 	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for y in size.y:
@@ -195,4 +297,30 @@ static func _band_texture() -> ImageTexture:
 			var edge := clampf(minf(u, 1.0 - u) / 0.06, 0.0, 1.0)
 			var streak := 0.93 + 0.07 * sin(u * 61.0) * sin(u * 23.0 + 1.0)
 			image.set_pixel(x, y, Color(streak, streak, streak, 0.9 * edge))
+	return ImageTexture.create_from_image(image)
+
+
+static func _ploughed_texture(knives: int) -> ImageTexture:
+	var size := Vector2i(256, 64)
+	var noise := FastNoiseLite.new()
+	noise.seed = 31
+	noise.frequency = 0.08
+	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	for y in size.y:
+		for x in size.x:
+			var u := (float(x) + 0.5) / size.x
+			var edge := clampf(minf(u, 1.0 - u) / 0.04, 0.0, 1.0)
+			# Across one furrow's share: 0 at the knife, 0.5 halfway to the next.
+			var from_knife := absf(fposmod(u * knives, 1.0) - 0.5)
+			# Each furrow a little wider or narrower along its way.
+			var width := 0.12 * (1.0 + 0.5 * noise.get_noise_2d(float(x) * 0.2, float(y) * 3.0))
+			var groove := 1.0 - 0.32 * clampf(1.0 - from_knife / width, 0.0, 1.0)
+			# The dirt thrown up along each furrow's lips, lighter.
+			var lip := 0.12 * clampf(1.0 - absf(from_knife - 0.16) / 0.06, 0.0, 1.0)
+			# Lumps, seamless along the band (the texture repeats).
+			var lump := 0.3 * noise.get_noise_3d(float(x),
+					cos(TAU * y / size.y) * size.y / TAU, sin(TAU * y / size.y) * size.y / TAU)
+			# Scaled to leave room for the lips above the band's colour.
+			var shade := clampf(PLOUGHED_SCALE * (groove + lip + lump), 0.0, 1.0)
+			image.set_pixel(x, y, Color(shade, shade, shade, 0.95 * edge))
 	return ImageTexture.create_from_image(image)

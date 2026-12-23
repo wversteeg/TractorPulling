@@ -197,6 +197,13 @@ func _check() -> void:
 	_expect(counts.x >= fewest and counts.x <= most and counts.y == counts.x
 			and counts.z >= fewest and counts.z <= most,
 			"the marks: %s points, %d to %d a mark" % [counts, fewest, most])
+	# The knives (the default sled has some) broke clods loose behind it, a
+	# few at each of the band's points, none past its points' share.
+	var knives := int(dimensions.get("knives", 0))
+	_expect(knives == 0 or (marks.clod_count() > counts.z
+			and marks.clod_count() <= counts.z * Graphics.particles(TrackMarks.CLODS_PER_POINT)),
+			"the knives' clods: %d on %d band points, %d knives" % [
+				marks.clod_count(), counts.z, knives])
 
 	# The weights drawn for their mass at each end: 45 kg suitcase weights,
 	# 70 kg wheel weights a hub, rounded up so a little weight still shows.
@@ -380,11 +387,19 @@ func _check_clay(venue: VenueView, dimensions: Dictionary) -> void:
 	claylike["clay_fraction"] = 0.8
 	marks.build(claylike)
 	var clay := marks.colours()
+	var smooth := claylike.duplicate()
+	smooth["knives"] = 0
+	marks.build(smooth)
+	var smoothed := marks.colours()
 	marks.free()
 	_expect(clay[0].get_luminance() < VenueView.track_colours(0.8, 0.15)[0].get_luminance()
 			and sand[0].get_luminance() > clay[0].get_luminance()
 			and clay[1].get_luminance() > clay[0].get_luminance(),
 			"the marks in the track's shades: %s on sand, %s on clay" % [sand, clay])
+	_expect(int(claylike.get("knives", 0)) == 0
+			or smoothed[1].get_luminance() > clay[1].get_luminance(),
+			"behind knives the band loosened, darker than a pan's smoothed one: %s, %s" % [
+				clay[1], smoothed[1]])
 
 
 # Past the track's end: a pile of dirt across the track from 130 to 140 m
