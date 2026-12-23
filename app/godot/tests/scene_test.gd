@@ -708,7 +708,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(dimensions.get("rear_tire_tread", "") == "farm",
 			"the farm tractor's tires drawn as farm tires: %s" % dimensions.get("rear_tire_tread"))
 	_expect(farm.find_child("Hood", true, false) != null, "the farm tractor's hood")
-	_expect(farm.find_child("Bonnet", true, false) == null, "no pulling bonnet on a farm tractor")
+	_expect(farm.find_child("SportFrame", true, false) == null, "no pulling frame on a farm tractor")
 	var pulling := TractorView.new()
 	root.add_child(pulling)
 	var d := dimensions.duplicate()
@@ -716,10 +716,25 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	d["ballast_position"] = 1.0
 	pulling.build(d)
 	_expect(pulling.pulling_look(), "a roll-bar tractor drawn as a pulling tractor")
-	for part: String in ["Bonnet", "Bumper", "RimDisc", "Helmet"]:
+	for part: String in ["ModelBonnet", "Bumper", "SportFrame", "SportEngine", "RollBar",
+			"DashColumn", "Helmet"]:
 		_expect(pulling.find_child(part, true, false) != null, "the pulling tractor's %s" % part)
-	_expect(pulling.find_child("Hood", true, false) == null, "no farm hood on a pulling tractor")
+	_expect(pulling.find_child("RimDisc", true, false) == null, "no flat disc over a deep rim")
 	_expect(pulling.weight_counts().x > 0, "the weights forward hang on the pulling tractor")
+	var painted := pulling.front_weights_node().get_children().filter(
+			func(plate: Node) -> bool: return not plate.is_queued_for_deletion())
+	var back := d.duplicate()
+	back["ballast_position"] = 0.0
+	pulling.build(back)
+	for weight: Node in pulling.rear_weights_node().get_children():
+		if not weight.is_queued_for_deletion() and not weight.has_meta("bracket"):
+			painted.append_array(weight.get_children())
+	_expect(painted.size() > pulling.weight_counts().y - 1 and painted.all(
+			func(plate: Node) -> bool:
+				var paint := (plate as MeshInstance3D).material_override as StandardMaterial3D
+				return paint != null and paint.albedo_color in [pulling.look.paint,
+						pulling.look.paint_dark]),
+			"a Sport tractor's weights in its paint, front and rear")
 	# Every model but the Pro and Super Stocks', whose own tractor is checked
 	# with them.
 	var own_style: String = pulling.look.style_id
@@ -729,7 +744,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			_check_rear_weights(pulling, d)
 	pulling.look.style_id = own_style
 	pulling.build(d)
-	var bumper := pulling.find_child("Bumper", true, false) as MeshInstance3D
+	var bumper := pulling.find_child("Bumper", true, false) as Node3D
 	var weights := pulling.front_weights_position()
 	# Along the track is -z (TrackSpace.point).
 	var bumper_front_m := -bumper.global_position.z + TractorView.BUMPER_DEPTH_M / 2.0
@@ -748,7 +763,6 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(rebuilt.pulling_look(), "a rebuilt tractor drawn on a pulling frame")
 	for part: String in ["Hood", "Bumper", "RimDisc", "Cell", "Helmet"]:
 		_expect(rebuilt.find_child(part, true, false) != null, "the rebuilt tractor's %s" % part)
-	_expect(rebuilt.find_child("Bonnet", true, false) == null, "no pulling bonnet when rebuilt")
 	var rack := rebuilt.find_child("Bumper", true, false) as MeshInstance3D
 	var rack_front_m := -rack.global_position.z
 	_expect(-rack.global_position.z + TractorView.BUMPER_DEPTH_M / 2.0 > bumper_front_m,
@@ -831,7 +845,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(pro.find_children("Rim", "", true, false).size() == 4,
 			"the Pro Stock's polished rims, the models, on all four wheels")
 	for path: String in [TractorView.REAR_RIM, TractorView.FRONT_RIM,
-			TractorView.FARM_REAR_RIM, TractorView.FARM_FRONT_RIM]:
+			TractorView.FARM_REAR_RIM, TractorView.FARM_FRONT_RIM,
+			TractorView.SPORT_PART % "rim_rear", TractorView.SPORT_PART % "rim_front"]:
 		var through := _see_through(path)
 		_expect(through == 0, "%s is closed from both sides: %d lines of sight through it"
 				% [path.get_file(), through])
@@ -1048,7 +1063,7 @@ func _check_headroom(d: Dictionary) -> void:
 	for id: String in TractorModels.STYLES:
 		var style: Dictionary = TractorModels.STYLES[id]
 		# A Pro Stock's cage and driver are checked with it.
-		if not style["cab"] in ["cab", "canopy", "cage", "cell"] \
+		if not style["cab"] in ["cab", "canopy", "cage", "cell", "roll_bar"] \
 				or style.get("layout", "") == "pro_stock":
 			continue
 		var view := TractorView.new()
@@ -1065,6 +1080,14 @@ func _check_headroom(d: Dictionary) -> void:
 			least_m = CELL_HEADROOM_M
 			roof_y = _box_of(view.find_child("Cell", true, false)).end.y \
 					- 2.0 * TractorView.ROLL_BAR_TUBE_M
+		elif style["cab"] == "cage":
+			least_m = CELL_HEADROOM_M
+			roof_y = _box_of(view.find_child("SportCage", true, false)).end.y \
+					- 2.0 * TractorView.ROLL_BAR_TUBE_M
+		elif style["cab"] == "roll_bar":
+			# Behind the driver, not over them: only higher than the helmet.
+			least_m = 0.0
+			roof_y = _box_of(view.find_child("RollBar", true, false)).end.y
 		else:
 			roof_y = _box_of(view.find_child("CabRoof", true, false)).position.y
 		_expect(roof_y - head_y > least_m,
@@ -1088,7 +1111,7 @@ func _check_farm_models(d: Dictionary) -> void:
 		view.look = TractorLook.for_class("Standard 3.5 t", "cab")
 		view.look.style_id = id
 		view.build(d)
-		for part: String in ["FarmEngine", "FarmFenderLeft", "FarmFenderRight", "DashColumn"]:
+		for part: String in ["FarmEngine", "ModelFenderLeft", "ModelFenderRight", "DashColumn"]:
 			_expect(view.find_child(part, true, false) != null, "%s: its %s" % [id, part])
 		_expect(view.find_children("Rim", "", true, false).size() == 4, "%s: four steel rims" % id)
 		_expect(view.find_children("FarmExhaust*", "", true, false).size() >= 1
@@ -1112,6 +1135,52 @@ func _check_farm_models(d: Dictionary) -> void:
 					hood_bottom_m])
 		view.free()
 	_expect(hoods.size() == 5, "each farm model a hood of its own: %s" % [hoods])
+
+
+# The Sport classes' tractors, each built from the models made in Blender on
+# a tractor of either class's wheelbase: a farm hood of its own standing on the
+# frame, the engine inside a closed one and showing under an open one, the
+# frame out to the bumper, deep rims, low fenders, one straight stack.
+func _check_sport_models(dimensions: Dictionary) -> void:
+	for wheelbase_m: float in [2.2, 2.75]:
+		var hoods := {}
+		for id: String in TractorModels.STYLES:
+			var style: Dictionary = TractorModels.STYLES[id]
+			if style["body"] != TractorModels.SPORT:
+				continue
+			hoods[style["hood"]] = id
+			var d := dimensions.duplicate()
+			d["protection"] = "roll_bar"
+			d["wheelbase_m"] = wheelbase_m
+			var view := TractorView.new()
+			root.add_child(view)
+			view.look = TractorLook.for_class("Sport 2.5 t", "roll_bar")
+			view.look.style_id = id
+			view.build(d)
+			var named := "%s, %.2f m" % [id, wheelbase_m]
+			for part: String in ["ModelFenderLeft", "ModelFenderRight", "DashColumn"]:
+				_expect(view.find_child(part, true, false) != null, "%s: its %s" % [named, part])
+			_expect(view.find_children("Rim", "", true, false).size() == 4
+					and view.find_children("SportStack*", "", true, false).size() == 1,
+					"%s: four rims, one stack" % named)
+			var hood := _box_of(view.find_child("ModelBonnet", true, false))
+			var frame := _box_of(view.find_child("SportFrame", true, false))
+			var engine := _box_of(view.find_child("SportEngine", true, false))
+			var bumper := _box_of(view.find_child("Bumper", true, false))
+			_expect(absf(hood.position.y - _box_of(view.find_child("WeightMount", true, false)).end.y)
+					< 0.03,
+					"%s: its hood (from %.2f m) on the frame (to %.2f m)" % [named, hood.position.y,
+					_box_of(view.find_child("WeightMount", true, false)).end.y])
+			_expect(engine.end.y < hood.end.y and engine.position.z > hood.position.z
+					and engine.end.z < hood.end.z,
+					"%s: its engine under the hood: %s, %s" % [named, engine, hood])
+			if not style["hood"] in TractorView.SPORT_OPEN_HOODS:
+				_expect(engine.position.x > hood.position.x and engine.end.x < hood.end.x,
+						"%s: its engine inside the closed hood: %s, %s" % [named, engine, hood])
+			_expect(bumper.position.z < hood.position.z and bumper.end.z > frame.position.z - 0.01,
+					"%s: its bumper on the frame's end, ahead of the nose" % named)
+			view.free()
+		_expect(hoods.size() == 6, "six hoods for the Sport classes: %s" % [hoods])
 
 
 # The Super Stock's models, drawn on the Pro Stock's test tractor (`d`): each
@@ -1250,6 +1319,7 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 			"the farm cab's back window above its back wall")
 
 	_check_farm_models(dimensions)
+	_check_sport_models(dimensions)
 	_check_headroom(dimensions)
 
 	# One view, built as one class and then another.
@@ -1262,7 +1332,7 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 	pulling["protection"] = "roll_bar"
 	view.look = TractorLook.for_class("Sport 4.5 t", "roll_bar")
 	view.build(pulling)
-	_expect(view.pulling_look() and view.find_child("Hood", true, false) == null
+	_expect(view.pulling_look() and view.find_child("FarmEngine", true, false) == null
 			and view.find_child("CabRoof", true, false) == null,
 			"built again as a pulling tractor, nothing of the farm one left")
 	_expect(view.rev_red_ticks == ticks, "the dashboard drawn once: %d ticks" % view.rev_red_ticks)
@@ -1757,11 +1827,14 @@ func _check_engine_loops() -> void:
 	run.call(6000.0, 1.0, [1.0, 1.0, 1.0], 1.0)
 	_expect(loops.state_level(EngineLoops.BOOST) > 0.9 and loops.state_level(EngineLoops.OPEN) < 0.01
 			and loops.wheel_speed(2) > 0.95, "full boost: its loops, every stage whistling")
+	# One player for all the loops, so one pitch keeps them together without
+	# locking the mixer (on Android a buffer of silence each time).
 	var pitch := loops.players()[0].pitch_scale
-	var alike := true
-	for i in loops.players().size() - loops.stage_count():
-		alike = alike and loops.players()[i].pitch_scale == pitch
-	_expect(alike and absf(pitch - 2.0) < 0.01, "every engine loop at the engine's pitch: %.2f" % pitch)
+	var together := loops.players()[0].stream as AudioStreamSynchronized
+	_expect(together != null and together.stream_count == loops.loops().size()
+			and loops.players().size() == 1 + loops.stage_count() and absf(pitch - 2.0) < 0.01,
+			"every engine loop in one stream at the engine's pitch: %.2f" % pitch)
+	_check_loops_apart(loops)
 	run.call(1500.0, 0.0, [0.0, 0.0, 0.0], 0.5)
 	var after := loops.wheel_speed(0)
 	_expect(after > 0.6 and after < 0.95, "the turbos spin down slowly: %.2f" % after)
@@ -1791,14 +1864,35 @@ func _check_engine_loops() -> void:
 	sound.queue_free()
 
 
+# The web's way, tried here: a player for each loop, all at one pitch, each
+# as loud as `together` has it in its one stream.
+func _check_loops_apart(together: EngineLoops) -> void:
+	var apart := EngineLoops.new(together.engine_name, true)
+	_pull.add_child(apart)
+	apart.show_snapshot({"engine_running": true, "engine_omega_rad_s": 6000.0 * TAU / 60.0,
+			"throttle": 1.0, "boost": 1.0, "stage_boost": PackedFloat64Array([1.0, 1.0, 1.0])})
+	for i in 60:
+		apart.advance(1.0 / 60.0)
+	var stream := together.players()[0].stream as AudioStreamSynchronized
+	var alike := apart.players().size() == apart.loops().size() + apart.stage_count()
+	for i in apart.loops().size():
+		var player := apart.players()[i]
+		alike = alike and player.playing and player.stream == apart.loops()[i] \
+				and absf(player.pitch_scale - 2.0) < 0.01 \
+				and absf(db_to_linear(player.volume_db)
+				- db_to_linear(stream.get_sync_stream_volume(i))) < 0.01
+	_expect(alike, "the web's loops, each its own player: at one pitch, as loud")
+	apart.queue_free()
+
+
 # An engine's loops: all there, looping, as long and at one rate, so they
 # stay at the same crank angle; and at any speed blended level.
 func _check_loops_alike(loops: EngineLoops) -> void:
 	var length_s := 0.0
 	var rate_hz := 0
 	var alike := true
-	for i in loops.players().size() - loops.stage_count():
-		var wav := loops.players()[i].stream as AudioStreamWAV
+	for i in loops.loops().size():
+		var wav := loops.loops()[i] as AudioStreamWAV
 		if wav == null:
 			_expect(false, "%s: engine loop %d is missing" % [loops.engine_name, i])
 			continue
