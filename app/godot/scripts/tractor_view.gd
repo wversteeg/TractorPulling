@@ -34,8 +34,8 @@ const DIRT := Color(0.45, 0.31, 0.19)
 const DUST := Color(0.66, 0.54, 0.42)
 # The dark of a pulling tractor's frame and grille, and the usual width of
 # its weight box or rack [m].
-const BONNET_DARK := Color(0.08, 0.08, 0.09)
-const BONNET_WIDTH_M := 0.72
+const PULLER_DARK := Color(0.08, 0.08, 0.09)
+const NOSE_WIDTH_M := 0.72
 # Its front frame: two black rails under the bonnet out past the front
 # axle to a bumper, where the weights hang [m].
 const FRAME_RAIL_M := Vector2(0.1, 0.16)
@@ -100,7 +100,7 @@ const BEACON_RADIUS_M := 0.07
 const WORK_LAMP_M := Vector3(0.12, 0.08, 0.06)
 # A pulling tractor's roll bar: a hoop behind the seat, clear of the
 # driver's helmet, above the rear axle and behind it [m].
-const ROLL_BAR_TOP_M := 1.86
+const SPORT_ROLL_BAR_TOP_M := 1.86
 const ROLL_BAR_BEHIND_M := 0.36
 const ROLL_BAR_TUBE_M := 0.035
 # A Supersport driver's cell: its half width (just wider than the seat),
@@ -313,11 +313,10 @@ const SPORT_OPEN_HOODS: Array[String] = ["sixties", "seventies"]
 const SPORT_CLOSED_ENGINE_WIDTH_M := 0.33
 const SPORT_SUMP_BELOW_M := 0.05
 const SPORT_ENGINE_UP_SHARE := 0.6
-# The roll bar over its braces, and the cage: long and wide [m]; the cage's
-# middle, ahead of the rear axle [m].
+# The roll bar over its braces, and the cage: long and wide [m]. The cage
+# stands centred over the rear axle, round the seat.
 const SPORT_ROLL_BAR_M := Vector2(0.44, 0.9)
 const SPORT_CAGE_M := Vector2(0.72, 0.72)
-const SPORT_CAGE_MIDDLE_M := 0.0
 const SPORT_REAR_RIM_SHARE := 0.64
 const SPORT_FRONT_RIM_SHARE := 0.6
 # The width of the tire the low fenders are made over [m].
@@ -1049,7 +1048,7 @@ func _model_material(slot: String) -> Material:
 		"frame":
 			return Art.material(FRAME, 0.5, 0.3)
 		"gloss":
-			return Art.paint(BONNET_DARK, 0.25)
+			return Art.paint(PULLER_DARK, 0.25)
 		"stack":
 			return Art.material(STACK_METAL, STACK_ROUGHNESS, 1.0)
 		"box":
@@ -1058,7 +1057,7 @@ func _model_material(slot: String) -> Material:
 					return Art.stainless()
 				"paint":
 					return Art.metal_paint(look.paint)
-			return Art.paint(BONNET_DARK, 0.35)
+			return Art.paint(PULLER_DARK, 0.35)
 		"tail_lamp":
 			return _lamp(TAIL_LAMP, 1.2)
 		"shield":
@@ -1078,7 +1077,7 @@ func _model_material(slot: String) -> Material:
 					return Art.metal_paint(look.paint)
 				"trim":
 					return Art.metal_paint(look.trim)
-			return Art.material(BONNET_DARK, 0.5, 0.3)
+			return Art.material(PULLER_DARK, 0.5, 0.3)
 		"cage":
 			match String(_style.get("cell", "black")):
 				"chrome":
@@ -1147,7 +1146,7 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 		rails_apart_m = HOOD_WIDTH_M * _hood_scale * _hood_width - rail_size.x
 	for side: float in [-1.0, 1.0]:
 		var rail := Art.instance(Art.rounded_box(rail_size, 0.03, Vector3.AXIS_Z),
-				Art.material(BONNET_DARK, 0.5, 0.3))
+				Art.material(PULLER_DARK, 0.5, 0.3))
 		rail.name = "FrameRailLeft" if side > 0.0 else "FrameRailRight"
 		rail.position = TrackSpace.point((from_m + to_m) / 2.0, side * rails_apart_m / 2.0,
 				rail_z_m)
@@ -1161,7 +1160,7 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 		# to the box's size, no lamp (as on the owner's photos); its weights
 		# hang on its sides (_show_weights()).
 		var block := _weight_block
-		var size := Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
+		var size := Vector3(NOSE_WIDTH_M * _body_scale + BOX_WIDER_M,
 				BOX_HEIGHT_M * _body_scale, BOX_DEPTH_M)
 		if block:
 			bumper = _fitted_model(WEIGHT_BLOCK, BOX_DEPTH_M, size.x, size.y)
@@ -1170,15 +1169,15 @@ func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
 					Art.metal_paint(look.trim))
 		bumper.position = TrackSpace.point(to_m, 0.0, z_m + BOX_HEIGHT_M * _body_scale * BOX_RISE)
 		for row in (0 if block else 2):
-			var slot := Art.box(Vector3(BONNET_WIDTH_M * _body_scale * 0.7, 0.04, 0.02),
-					BONNET_DARK, 0.6)
+			var slot := Art.box(Vector3(NOSE_WIDTH_M * _body_scale * 0.7, 0.04, 0.02),
+					PULLER_DARK, 0.6)
 			slot.position = TrackSpace.point(to_m + BOX_DEPTH_M / 2.0 + 0.005, 0.0,
 					z_m + BOX_HEIGHT_M * _body_scale * (0.42 - 0.22 * row))
 			_body.add_child(slot)
 	else:
-		bumper = Art.instance(Art.rounded_box(Vector3(BONNET_WIDTH_M * _body_scale + 0.1,
+		bumper = Art.instance(Art.rounded_box(Vector3(NOSE_WIDTH_M * _body_scale + 0.1,
 				0.18 * _body_scale, BUMPER_DEPTH_M), 0.05,
-				Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.5, 0.3))
+				Vector3.AXIS_Z), Art.material(PULLER_DARK, 0.5, 0.3))
 		bumper.position = TrackSpace.point(to_m, 0.0, z_m)
 	bumper.name = "Bumper"
 	_body.add_child(bumper)
@@ -1206,6 +1205,9 @@ func _add_cab(rear_track_m: float) -> void:
 				_add_model_cage()
 			else:
 				_add_cell()
+		_:
+			push_error("no cab, cage or roll bar called %s" % cab)
+			_add_sport_cage(true)
 	# A pulling tractor's high-backed seat, but in a closed cab.
 	_add_seat_and_driver(cab != "cab" and (_pulling_look or cab == "roll_bar"))
 
@@ -1294,14 +1296,14 @@ func _add_tube(parent: Node3D, from: Vector3, to: Vector3, radius_m: float,
 # A Sport driver's roll cage or roll bar, made in Blender (tools/models/
 # sport_parts.py), from the floor up, its tubes in the style's finish.
 func _add_sport_cage(bar: bool) -> void:
-	var top_m := CAB_FLOOR_M + ((ROLL_BAR_TOP_M if bar else CAB_ROOF_M) - CAB_FLOOR_M) \
+	var top_m := CAB_FLOOR_M + ((SPORT_ROLL_BAR_TOP_M if bar else CAB_ROOF_M) - CAB_FLOOR_M) \
 			* float(_style["cab_height"])
 	var size := SPORT_ROLL_BAR_M if bar else SPORT_CAGE_M
 	var model := _fitted_model(SPORT_PART % ("roll_bar" if bar else "cage"), size.x, size.y,
 			top_m - CAB_FLOOR_M)
 	model.name = "RollBar" if bar else "SportCage"
 	# The roll bar's posts stand at its front, its braces behind them.
-	var middle_m := -(ROLL_BAR_BEHIND_M + size.x / 2.0) if bar else SPORT_CAGE_MIDDLE_M
+	var middle_m := -(ROLL_BAR_BEHIND_M + size.x / 2.0) if bar else 0.0
 	model.position = TrackSpace.point(middle_m, 0.0, (top_m + CAB_FLOOR_M) / 2.0)
 	_cockpit.add_child(model)
 
@@ -1913,7 +1915,7 @@ func _show_weights(d: Dictionary) -> void:
 		for i in plates:
 			var side := 1.0 if i % 2 == 0 else -1.0
 			var k := floori(i / 2.0)
-			var plate := Art.box(size, BONNET_DARK.lightened(0.06 * (k % 2)), 0.5, 0.3)
+			var plate := Art.box(size, PULLER_DARK.lightened(0.06 * (k % 2)), 0.5, 0.3)
 			plate.position = TrackSpace.point(0.0, side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
 					0.0)
 			_front_weights.add_child(plate)
@@ -1922,12 +1924,12 @@ func _show_weights(d: Dictionary) -> void:
 		# the owner's photos, one side then the other; its front stays
 		# clear. The block's middle lies behind this node, at its rise.
 		var height_m := BOX_HEIGHT_M * _body_scale
-		var half_width_m := (BONNET_WIDTH_M * _body_scale + BOX_WIDER_M) / 2.0
+		var half_width_m := (NOSE_WIDTH_M * _body_scale + BOX_WIDER_M) / 2.0
 		for i in plates:
 			var side := 1.0 if i % 2 == 0 else -1.0
 			var k := floori(i / 2.0)
 			var plate := Art.box(Vector3(PLATE_THICK_M, height_m * SIDE_PLATE_HEIGHT,
-					BOX_DEPTH_M * SIDE_PLATE_LENGTH), BONNET_DARK.lightened(0.06 * (k % 2)), 0.5)
+					BOX_DEPTH_M * SIDE_PLATE_LENGTH), PULLER_DARK.lightened(0.06 * (k % 2)), 0.5)
 			plate.position = TrackSpace.point(-(BOX_DEPTH_M / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M),
 					side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
 					height_m * (BOX_RISE - 0.03))
@@ -1935,7 +1937,7 @@ func _show_weights(d: Dictionary) -> void:
 	elif _weight_box:
 		# A weight box: its plates are the box's own, its shape and paint,
 		# stacked onto its front; no suitcase weights, no bracket.
-		var size := Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
+		var size := Vector3(NOSE_WIDTH_M * _body_scale + BOX_WIDER_M,
 				BOX_HEIGHT_M * _body_scale, PLATE_THICK_M)
 		for i in plates:
 			var slab := Art.instance(_box_mesh(size), Art.paint(look.trim if i % 2 == 0
@@ -2005,7 +2007,7 @@ func _add_rear_weight(index: int, size: Vector3, at_m: Array[Vector3]) -> void:
 	var weight := Node3D.new()
 	var colour := WEIGHT if index % 2 == 0 else WEIGHT.darkened(0.2)
 	if _weight_box or _pro_stock:
-		colour = BONNET_DARK.lightened(0.06 * (index % 2))
+		colour = PULLER_DARK.lightened(0.06 * (index % 2))
 	for at in at_m:
 		var plate := Art.box(size, colour, 0.5, 0.3)
 		plate.position = TrackSpace.point(at.x, at.y, at.z)

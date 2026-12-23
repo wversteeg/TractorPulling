@@ -1123,7 +1123,7 @@ func _check_sport_models(dimensions: Dictionary) -> void:
 			_expect(absf(hood.position.y - _box_of(view.find_child("WeightMount", true, false)).end.y)
 					< 0.03,
 					"%s: its hood (from %.2f m) on the frame (to %.2f m)" % [named, hood.position.y,
-					frame.end.y])
+					_box_of(view.find_child("WeightMount", true, false)).end.y])
 			_expect(engine.end.y < hood.end.y and engine.position.z > hood.position.z
 					and engine.end.z < hood.end.z,
 					"%s: its engine under the hood: %s, %s" % [named, engine, hood])
