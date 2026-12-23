@@ -30,6 +30,8 @@ on from) and a preview render, and the `.glb` the game loads to
 | `farm_engine`, `farm_exhaust` | `farm_parts.py` | the farm tractors' gearbox and engine under the hood, and the exhaust with its silencer (`TractorView`) |
 | `farm_cab_flat`, `farm_cab_round` | `farm_parts.py` | every closed cab (`TractorView`, `FarmCab`; the style's `roof`): the frame, glass, back wall, mirrors and roof meshes of their own |
 | `farm_fender_round`, `farm_fender_flat` | `farm_parts.py` | the farm tractors' right rear fender (`TractorView`; the left one mirrored) |
+| `farm_frame` | `farm_parts.py` | the safety frame of the farm tractor without a cab (`TractorView`, `SafetyFrame`; `cab` "open") |
+| `front_axle` | `farm_parts.py` | every tractor's front axle (`TractorView`, `FrontAxle`): the steering arms and the tie rod meshes of their own, moved with the wheels |
 | `farm_rim_rear`, `farm_rim_front` | `farm_parts.py` | the farm tractors' steel rims, slot `rim` (`TractorView`) |
 | `sport_hood_sixties`, `sport_hood_seventies`, `sport_hood_wedge`, `sport_hood_boxy`, `sport_hood_nineties`, `sport_hood_modern` | `sport_hoods.py` | the Sport classes' hoods (`TractorView`, `ModelBonnet`; the style's `hood`), the first two open at the sides |
 | `sport_engine`, `sport_frame`, `sport_bumper`, `sport_stack` | `sport_parts.py` | the Sport classes' engine with its headers and turbo, the frame (slot `rail`: the style's `rail`), the bumper and the straight stack (`TractorView`) |
