@@ -273,7 +273,9 @@ godot::String TractorPullRun::set_solids(const godot::Array& solids, const godot
     }
     for (std::int64_t i = 0; i < parked.size(); ++i) {
         const godot::Vector3 at = parked[i];
-        fits = add(pull::parked(setup.tractor, at.x, at.y, at.z)) && fits;
+        fits = add(pull::parked(setup.tractor, static_cast<double>(at.x), static_cast<double>(at.y),
+                                static_cast<double>(at.z))) &&
+               fits;
     }
     if (!fits) {
         return "too many solids round the track";
