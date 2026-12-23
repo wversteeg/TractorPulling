@@ -193,7 +193,6 @@ package "GDScript (app/godot/scripts)" {
     +{static} set_high_quality(on) : the materials made follow
     +{static} puff_mesh(size_m) : QuadMesh
     +{static} torus_across(radius_m, thickness_m) : Mesh
-    +{static} tire(spin, radius_m, width_m, colour)
     +{static} rim(spin, radius_m, width_m, outward, bolts, colour)
     +{static} append_coloured(tool, mesh, at, colour)
   }

@@ -429,29 +429,9 @@ static func torus_across(radius_m: float, thickness_m: float) -> Mesh:
 	return tool.commit()
 
 
-# A tire's carcass: the tread as a cylinder, the shoulders rounded by a
-# torus at each edge, and a lighter band on the sidewall where the
-# lettering sits.
-static func tire(spin: Node3D, radius_m: float, width_m: float, colour: Color) -> void:
-	var shoulder_m := minf(0.1, width_m * 0.22)
-	spin.add_child(axle_cylinder(radius_m, width_m - shoulder_m, colour, 36, 0.9))
-	for edge: float in [-1.0, 1.0]:
-		var shoulder := instance(torus_across(radius_m - shoulder_m * 0.5, shoulder_m * 0.5),
-				material(colour, 0.9))
-		shoulder.position = TrackSpace.point(0.0, edge * (width_m - shoulder_m) / 2.0, 0.0)
-		spin.add_child(shoulder)
-		var wall := axle_cylinder(radius_m - shoulder_m * 0.4, 0.01, colour, 36, 0.9)
-		wall.position = TrackSpace.point(0.0, edge * (width_m / 2.0 - 0.005), 0.0)
-		spin.add_child(wall)
-		var band := instance(torus_across(radius_m * 0.86, 0.012),
-				material(colour.lightened(0.18), 0.7))
-		band.position = TrackSpace.point(0.0, edge * width_m / 2.0, 0.0)
-		spin.add_child(band)
-
-
 # A steel rim seen from outside: the dished face a shade darker, its lip,
 # the centre disc, the bolt circle and the hub cap. All of it stands just
-# outboard of the tire's sidewall (Art.tire), which would hide it.
+# outboard of the tire's sidewall, which would hide it.
 static func rim(spin: Node3D, radius_m: float, width_m: float, outward: float, bolts: int,
 		colour: Color) -> void:
 	var face_m := outward * (width_m / 2.0 + RIM_PROUD_M)
