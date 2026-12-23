@@ -190,6 +190,10 @@ const SIZES := {
 const SAND := Color(0.72, 0.57, 0.33)
 const CLAY := Color(0.5, 0.3, 0.19)
 const WET_DARKENING := 1.6
+# A track's soil when nothing says otherwise (a scripted run): its clay's
+# share and its moisture.
+const DEFAULT_CLAY_FRACTION := 0.4
+const DEFAULT_MOISTURE := 0.15
 const TRACK_LIGHTER := 0.25
 # The floodlights at each time of day: masts this far apart down both
 # sides (none in the day), their spotlights' energy and reach, and whether
@@ -305,7 +309,8 @@ var _test_pull := false
 var _best_m := -1.0
 var _lane_m := 12.0
 # The event's look (set_look()) and the one the venue was built for.
-var _look := {"size": "club", "time": "day", "clay_fraction": 0.4, "moisture": 0.15}
+var _look := {"size": "club", "time": "day", "clay_fraction": DEFAULT_CLAY_FRACTION,
+	"moisture": DEFAULT_MOISTURE}
 var _built_look := {}
 # A full pull's show: the flames and fireworks, made with the banner.
 var _show: Array[CPUParticles3D] = []
@@ -411,8 +416,8 @@ func set_look(event: Dictionary) -> void:
 		"size": event.get("size", "club") if SIZES.has(event.get("size", "")) else "club",
 		"time": event.get("time", "day") if event.get("time", "") in ["day", "sunset", "evening"]
 				else "day",
-		"clay_fraction": float(track.get("clay_fraction", 0.4)),
-		"moisture": float(track.get("moisture", 0.15)),
+		"clay_fraction": float(track.get("clay_fraction", DEFAULT_CLAY_FRACTION)),
+		"moisture": float(track.get("moisture", DEFAULT_MOISTURE)),
 	}
 
 
@@ -579,42 +584,44 @@ func _add_ground(length_m: float, lane_m: float, behind_start_m: float) -> void:
 	var shades := track_colours(float(_look["clay_fraction"]), float(_look["moisture"]))
 	var strip_width_m := lane_m + 2.0 * CLAY_PAST_LANE_M
 	var shaded := Graphics.level >= Graphics.Level.MEDIUM
-	var clay_material := _clay_shader(shades, lane_m) if shaded else null
 	# In pieces down the track: a renderer lights each mesh with only its
 	# nearest few lights, so one long strip would miss most floodlights.
-	# Each piece carries on the texture where the last one stopped (the
-	# shader by the world's position, the plain material by its offset).
+	# Each piece carries on the texture where the last one stopped: its
+	# material is told where the piece lies on the track.
 	var end_m := length_m + OVERRUN_M
 	var pieces := ceili(strip_length_m / CLAY_PIECE_M)
 	var piece_m := strip_length_m / pieces
 	var clay := PlaneMesh.new()
 	clay.size = Vector2(strip_width_m, piece_m)
 	var windrow := _windrow_mesh(piece_m)
-	var windrow_material: Material = clay_material if shaded \
-			else Art.material(shades[1].lightened(0.08), 0.95)
+	var plain_windrow := Art.material(shades[1].lightened(0.08), 0.95)
 	for i in pieces:
-		var surface: Material = clay_material if shaded \
+		var along_m := end_m - (i + 0.5) * piece_m
+		var surface: Material = _clay_shader(shades, lane_m, Vector2(along_m, 0.0)) if shaded \
 				else _plain_clay(shades, strip_width_m, piece_m, i)
 		var strip := Art.instance(clay, surface)
 		strip.name = "Clay"
-		strip.position = TrackSpace.point(end_m - (i + 0.5) * piece_m, 0.0, -0.03)
+		strip.position = TrackSpace.point(along_m, 0.0, -0.03)
 		_quiet(strip)
 		# Readable names (Clay, Clay2, ...), for the tests.
 		add_child(strip, true)
 		for side: float in [-1.0, 1.0]:
-			var edge := Art.instance(windrow, windrow_material)
+			var across_m := side * (strip_width_m / 2.0 - WINDROW_OVER_CLAY_M
+					+ WINDROW_WIDTH_M / 2.0)
+			var edge := Art.instance(windrow, _clay_shader(shades, lane_m,
+					Vector2(along_m, across_m)) if shaded else plain_windrow)
 			edge.name = "Windrow"
-			edge.position = TrackSpace.point(end_m - (i + 0.5) * piece_m,
-					side * (strip_width_m / 2.0 - WINDROW_OVER_CLAY_M + WINDROW_WIDTH_M / 2.0),
-					-0.03)
+			edge.position = TrackSpace.point(along_m, across_m, -0.03)
 			_quiet(edge)
 			add_child(edge, true)
 
 
 # The prepared clay's shader (medium and high graphics): the track's shades,
-# its moisture, the lane's half width.
-func _clay_shader(shades: Array[Color], lane_m: float) -> ShaderMaterial:
+# its moisture, the lane's half width, for a mesh whose origin lies at
+# `origin_m` on the track (down it, left of the lane's middle).
+func _clay_shader(shades: Array[Color], lane_m: float, origin_m: Vector2) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
+	m.set_shader_parameter("origin_m", origin_m)
 	m.shader = TRACK_SHADER
 	m.set_shader_parameter("dark", shades[0])
 	m.set_shader_parameter("light", shades[1])

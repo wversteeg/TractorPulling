@@ -97,8 +97,8 @@ var _band := Mark.new()
 var _rear_track_m := 1.6
 var _pan_back_m := 1.0
 var _built := false
-var _rut_material: StandardMaterial3D
-var _band_material: StandardMaterial3D
+var _rut_material := _material(_rut_texture(), Color.WHITE, 0)
+var _band_material := _material(_band_texture(), Color.WHITE, 1)
 
 
 func build(d: Dictionary) -> void:
@@ -113,13 +113,12 @@ func build(d: Dictionary) -> void:
 	_band.lift_m = BAND_LIFT_M
 	if not _built:
 		_built = true
-		_rut_material = _material(_rut_texture(), Color.WHITE, 0)
 		for rut: Mark in [_left_rut, _right_rut]:
 			add_child(_strip(rut, _rut_material))
-		_band_material = _material(_band_texture(), Color.WHITE, 1)
 		add_child(_strip(_band, _band_material))
-	var shades := VenueView.track_colours(float(d.get("clay_fraction", 0.4)),
-			float(d.get("moisture", 0.15)))
+	var shades := VenueView.track_colours(
+			float(d.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION)),
+			float(d.get("moisture", VenueView.DEFAULT_MOISTURE)))
 	_rut_material.albedo_color = shades[0].darkened(RUT_DARKER)
 	_band_material.albedo_color = shades[1].darkened(SMOOTHED_DARKER)
 	for mark: Mark in [_left_rut, _right_rut, _band]:

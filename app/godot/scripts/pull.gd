@@ -766,8 +766,9 @@ func _build(error: String) -> bool:
 	# The event's size and time of day dress the venue (a scripted run, on
 	# no event, a club event in the day), the loaded track's soil its colour.
 	var look: Dictionary = autoplay_venue.duplicate() if autoplay else event.get_event().duplicate()
-	look["track"] = {"clay_fraction": dimensions.get("clay_fraction", 0.4),
-			"moisture": dimensions.get("moisture", 0.15)}
+	look["track"] = {
+		"clay_fraction": dimensions.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION),
+		"moisture": dimensions.get("moisture", VenueView.DEFAULT_MOISTURE)}
 	venue_view.set_look(look)
 	VenueView.light(world, sun, venue_view.look()["time"])
 	# In the evening the officials signal with light wands, not flags.
