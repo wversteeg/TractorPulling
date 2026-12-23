@@ -153,21 +153,22 @@ void stop_at_the_sled(State& state, collision::Box& tractor, const Model& model)
     if (params.body.length_m <= 0.0) {
         return;
     }
-    const collision::Box box = sled_box(params, sled);
-    const std::optional<collision::Contact> contact = collision::contact(tractor, box);
+    const collision::Box sled_outline = sled_box(params, sled);
+    const std::optional<collision::Contact> contact = collision::contact(tractor, sled_outline);
     if (!contact) {
         return;
     }
     // On the chain the sled gives way along its own line, by its mass; held
     // or driving itself back it does not. Its sideways swing is left out.
-    const double along = contact->normal_x * box.heading.cos + contact->normal_y * box.heading.sin;
+    const double along =
+        contact->normal_x * sled_outline.heading.cos + contact->normal_y * sled_outline.heading.sin;
     const double inverse_mass_per_kg = state.sled_mode == SledMode::kOnTheChain
                                            ? 1.0 / (params.frame_mass_kg + params.box_mass_kg)
                                            : 0.0;
     const double impulse_n_s =
         stop_tractor(state.tractor.chassis, tractor, model, *contact,
-                     {.velocity_x_m_s = sled.velocity_m_s * box.heading.cos,
-                      .velocity_y_m_s = sled.velocity_m_s * box.heading.sin,
+                     {.velocity_x_m_s = sled.velocity_m_s * sled_outline.heading.cos,
+                      .velocity_y_m_s = sled.velocity_m_s * sled_outline.heading.sin,
                       .inverse_mass_per_kg = along * along * inverse_mass_per_kg});
     if (state.sled_mode == SledMode::kOnTheChain) {
         // Slowed, never pushed back: friction holds it.
