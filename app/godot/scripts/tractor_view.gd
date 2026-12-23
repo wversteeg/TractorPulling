@@ -280,6 +280,15 @@ const FARM_CAB := "res://assets/models/farm_cab_%s.glb"
 const FARM_FENDER := "res://assets/models/farm_fender_%s.glb"
 const FARM_REAR_RIM := "res://assets/models/farm_rim_rear.glb"
 const FARM_FRONT_RIM := "res://assets/models/farm_rim_front.glb"
+# The farm rims' radius, a share of their tire's.
+const FARM_REAR_RIM_SHARE := 0.62
+const FARM_FRONT_RIM_SHARE := 0.6
+# A rounded cab roof's crown stands this far over its lid, where the
+# beacon and lamps go [m].
+const CAB_CROWN_M := 0.06
+# A fender this much wider than its tire: a full one, and a wide one [m].
+const FENDER_WIDER_M := 0.1
+const WIDE_FENDER_WIDER_M := 0.24
 const FARM_EXHAUST := "res://assets/models/farm_exhaust.glb"
 # The tire the farm fenders are made over, and their width [m].
 const FARM_FENDER_TIRE_RADIUS_M := 0.8
@@ -1357,7 +1366,7 @@ func _add_cab_frame(half_width_m: float) -> void:
 		(pane as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cockpit.add_child(cab)
 	_add_roof_extras(middle_m, half_width_m, _cab_roof_m
-			+ CAB_ROOF_THICK_M * height_m / (CAB_ROOF_M - CAB_FLOOR_M) + (0.06 if rounded else 0.0))
+			+ CAB_ROOF_THICK_M * height_m / (CAB_ROOF_M - CAB_FLOOR_M) + (CAB_CROWN_M if rounded else 0.0))
 
 
 # Clear glass that casts no shadow of its own.
@@ -1548,8 +1557,8 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 		return
 	var short := kind == "short"
 	var radius_m := _rear_radius_m + (SHORT_FENDER_GAP_M if short else 0.12)
-	var width_m := rear_width_m + (0.1 if kind == "round" or kind == "flat"
-			else 0.24 if kind == "wide" else SHORT_FENDER_WIDER_M)
+	var width_m := rear_width_m + (FENDER_WIDER_M if kind == "round" or kind == "flat"
+			else WIDE_FENDER_WIDER_M if kind == "wide" else SHORT_FENDER_WIDER_M)
 	var from_rad := SHORT_FENDER_FROM_RAD if short else ARC_FENDER_FROM_RAD
 	var to_rad := SHORT_FENDER_TO_RAD if short else ARC_FENDER_TO_RAD
 	# As many panels for the arc's length: as close together on a short one.
@@ -1621,21 +1630,17 @@ func _add_farm_fenders(rear_track_m: float, rear_width_m: float) -> void:
 	var kind: String = _style["fenders"]
 	var packed := load(FARM_FENDER % ("flat" if kind == "flat" else "round")) as PackedScene
 	var radius := _rear_radius_m / FARM_FENDER_TIRE_RADIUS_M
-	var wide_m := 0.24 if kind == "wide" else 0.1
-	var across := (rear_width_m + wide_m) / FARM_FENDER_WIDTH_M
+	var wider_m := WIDE_FENDER_WIDER_M if kind == "wide" else FENDER_WIDER_M
+	var across := (rear_width_m + wider_m) / FARM_FENDER_WIDTH_M
 	# A wide one reaches further out only: the cab stands inside it.
-	var out_m := (wide_m - 0.1) / 2.0
+	var out_m := (wider_m - FENDER_WIDER_M) / 2.0
 	for side: float in [-1.0, 1.0]:
 		var fender := packed.instantiate() as Node3D
 		fender.name = "FarmFenderLeft" if side > 0.0 else "FarmFenderRight"
 		fender.rotation.y = PI / 2.0
 		fender.scale = Vector3(radius, radius, -side * across)
 		fender.position = TrackSpace.point(0.0, side * (rear_track_m / 2.0 + out_m), 0.0)
-		for node: Node in fender.find_children("*", "MeshInstance3D", true, false):
-			var mesh := node as MeshInstance3D
-			for i in mesh.get_surface_override_material_count():
-				mesh.set_surface_override_material(i,
-						_model_material(mesh.mesh.surface_get_material(i).resource_name))
+		Art.surface_model(fender, _model_material)
 		_body.add_child(fender)
 
 
@@ -1766,7 +1771,7 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 	if _style.get("rims", "") == "polished":
 		_add_model_rim(spin, REAR_RIM, _rear_radius_m * 0.62, width_m, outward)
 	elif _farm:
-		_add_model_rim(spin, FARM_REAR_RIM, _rear_radius_m * 0.62, width_m, outward)
+		_add_model_rim(spin, FARM_REAR_RIM, _rear_radius_m * FARM_REAR_RIM_SHARE, width_m, outward)
 	else:
 		Art.rim(spin, _rear_radius_m * 0.62, width_m, outward, 10, look.rim)
 	if disc and _style.get("rims", "") != "polished":
@@ -1845,7 +1850,7 @@ func _add_front_wheel(steer: Node3D, spin: Node3D, width_m: float, side: float) 
 	if _style.get("rims", "") == "polished":
 		_add_model_rim(spin, FRONT_RIM, _front_radius_m * 0.62, width_m, side)
 	elif _farm:
-		_add_model_rim(spin, FARM_FRONT_RIM, _front_radius_m * 0.6, width_m, side)
+		_add_model_rim(spin, FARM_FRONT_RIM, _front_radius_m * FARM_FRONT_RIM_SHARE, width_m, side)
 	else:
 		Art.rim(spin, _front_radius_m * 0.58, width_m, side, 6, look.rim)
 
