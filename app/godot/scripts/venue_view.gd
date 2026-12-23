@@ -946,7 +946,7 @@ func _add_show(parent: Node3D, full_pull_m: float, lane_m: float) -> void:
 		var flame := CPUParticles3D.new()
 		flame.emitting = false
 		flame.one_shot = true
-		flame.amount = 60
+		flame.amount = Graphics.particles(60)
 		flame.lifetime = 0.9
 		flame.explosiveness = 0.0
 		flame.direction = Vector3.UP
@@ -965,7 +965,7 @@ func _add_show(parent: Node3D, full_pull_m: float, lane_m: float) -> void:
 		var burst := CPUParticles3D.new()
 		burst.emitting = false
 		burst.one_shot = true
-		burst.amount = 70
+		burst.amount = Graphics.particles(70)
 		burst.lifetime = 1.6
 		burst.explosiveness = 1.0
 		burst.direction = Vector3.UP

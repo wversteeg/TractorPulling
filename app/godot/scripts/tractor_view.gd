@@ -1760,8 +1760,11 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 
 
 # The tire drawn squashed on the ground: its rubber the squashing shader,
-# its own material, set each frame (_show_squash).
+# its own material, set each frame (_show_squash); round at the low
+# graphics level (Graphics.tires_squash).
 func _squash(tire: Node3D, wheel: Node3D, width_m: float, rear: bool) -> void:
+	if not Graphics.tires_squash():
+		return
 	var squashing := ShaderMaterial.new()
 	squashing.shader = TIRE_SHADER
 	squashing.set_shader_parameter("colour", TIRE)
@@ -2010,7 +2013,7 @@ func _add_stack_pair() -> void:
 
 # The smoke's puffs, wherever the stack has put them.
 func _add_puffs() -> void:
-	_smoke.amount = SMOKE_PUFFS
+	_smoke.amount = Graphics.particles(SMOKE_PUFFS)
 	_smoke.lifetime = 2.2
 	_smoke.emitting = false
 	_smoke.local_coords = false
@@ -2047,8 +2050,8 @@ func _add_puffs() -> void:
 # as many more puffs, each bigger and blown out faster as its square root.
 # Set again with the engine (upgrades change it), the body built or not.
 func _size_smoke(size: float) -> void:
-	var puffs := roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
-			* (HAZE_PUFFS if _methanol else 1.0))
+	var puffs := Graphics.particles(roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
+			* (HAZE_PUFFS if _methanol else 1.0)))
 	if is_equal_approx(size, smoke_size) and _smoke.amount == puffs:
 		return
 	smoke_size = size
@@ -2163,7 +2166,7 @@ static func smoke_colour(black: float) -> Color:
 func _add_dirt(side_m: float, axle_height_m: float) -> void:
 	var dirt := CPUParticles3D.new()
 	dirt.position = TrackSpace.point(-_rear_radius_m * 0.6, side_m, -axle_height_m + 0.15)
-	dirt.amount = 40
+	dirt.amount = Graphics.particles(40)
 	dirt.lifetime = 0.9
 	dirt.emitting = false
 	dirt.local_coords = false
@@ -2182,7 +2185,7 @@ func _add_dirt(side_m: float, axle_height_m: float) -> void:
 	# The dust the spinning lugs raise: soft and low, it hangs behind.
 	var dust := CPUParticles3D.new()
 	dust.position = dirt.position
-	dust.amount = 30
+	dust.amount = Graphics.particles(30)
 	dust.lifetime = 2.5
 	dust.emitting = false
 	dust.local_coords = false

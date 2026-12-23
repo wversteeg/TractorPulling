@@ -20,9 +20,9 @@ var tilt := false
 var guidance := true
 var sound := true
 var debug := false
-# High graphics (Art.set_high_quality, with anti-aliasing): by default on a
-# computer, low on a phone, where the frame time is tight.
-var high_graphics := not OS.has_feature("mobile")
+# The graphics level (Graphics.Level): by default high on a computer,
+# medium on a phone, where the frame time is tight.
+var graphics := Graphics.default_level()
 # Haptics.KEYS's names: on or off; a name missing is on.
 var haptics := {}
 
@@ -37,8 +37,13 @@ static func read(path: String) -> GameSettings:
 		settings.guidance = bool(file.get_value(HUD_SECTION, "guidance", true))
 		settings.sound = bool(file.get_value(SOUND_SECTION, "on", true))
 		settings.debug = bool(file.get_value(HUD_SECTION, "debug", false))
-		settings.high_graphics = bool(file.get_value(GRAPHICS_SECTION, "high",
-				settings.high_graphics))
+		if file.has_section_key(GRAPHICS_SECTION, "level"):
+			settings.graphics = Graphics.from_name(
+					String(file.get_value(GRAPHICS_SECTION, "level")), settings.graphics)
+		elif file.has_section_key(GRAPHICS_SECTION, "high"):
+			# Kept before there were three levels: high or low.
+			settings.graphics = Graphics.Level.HIGH \
+					if bool(file.get_value(GRAPHICS_SECTION, "high")) else Graphics.Level.LOW
 		if file.has_section(HAPTICS_SECTION):
 			for key in file.get_section_keys(HAPTICS_SECTION):
 				settings.haptics[key] = bool(file.get_value(HAPTICS_SECTION, key, true))
@@ -53,7 +58,7 @@ func write(path: String) -> Error:
 	file.set_value(HUD_SECTION, "guidance", guidance)
 	file.set_value(SOUND_SECTION, "on", sound)
 	file.set_value(HUD_SECTION, "debug", debug)
-	file.set_value(GRAPHICS_SECTION, "high", high_graphics)
+	file.set_value(GRAPHICS_SECTION, "level", Graphics.NAMES[graphics])
 	for key: String in haptics:
 		file.set_value(HAPTICS_SECTION, key, bool(haptics[key]))
 	return file.save(path)

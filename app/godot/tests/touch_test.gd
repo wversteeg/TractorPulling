@@ -40,10 +40,10 @@ var _gravity := Vector3.ZERO
 
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
-	# Low graphics, as on a phone: the software renderer CI plays on is
-	# too slow for 4x anti-aliasing within the test's time.
+	# Low graphics, as on a slow phone: the software renderer CI plays on
+	# is too slow for anti-aliasing and shadows within the test's time.
 	var low := GameSettings.new()
-	low.high_graphics = false
+	low.graphics = Graphics.Level.LOW
 	low.write(SETTINGS_PATH)
 	var scene: PackedScene = load("res://scenes/pull.tscn")
 	_pull = scene.instantiate()
@@ -515,25 +515,53 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			and GameSettings.read(SETTINGS_PATH).debug
 			and GameSettings.read(SETTINGS_PATH).guidance, "debug on, kept in the settings file")
 	# Graphics: as the file has them (low, set up for the test), a file
-	# without them high on a computer; high turning the materials' clear
-	# coat and the anti-aliasing on, kept in the file; low again.
+	# without them at the device's default, and one from before the three
+	# levels (high or low) read as high or low.
+	var sun: DirectionalLight3D = _pull.get("sun")
 	_expect(settings.graphics_low_button.selected and not Art.high_quality
-			and root.msaa_3d == Viewport.MSAA_DISABLED
-			and GameSettings.read("user://touch_test_old_settings.cfg").high_graphics
-					== not OS.has_feature("mobile"),
-			"graphics low as kept, a file without them high on a computer")
-	_expect(root.get_visible_rect().encloses(settings.graphics_high_button.get_global_rect()),
-			"the graphics row on the panel")
+			and root.msaa_3d == Viewport.MSAA_DISABLED and not sun.shadow_enabled
+			and root.scaling_3d_scale < 1.0
+			and GameSettings.read("user://touch_test_old_settings.cfg").graphics
+					== Graphics.default_level(),
+			"graphics low as kept: no shadows, no smoothing, a lower resolution; a file "
+			+ "without them at the device's default")
+	var old := ConfigFile.new()
+	old.set_value(GameSettings.GRAPHICS_SECTION, "high", true)
+	old.save("user://touch_test_two_levels.cfg")
+	var old_high := GameSettings.read("user://touch_test_two_levels.cfg").graphics
+	old.set_value(GameSettings.GRAPHICS_SECTION, "high", false)
+	old.save("user://touch_test_two_levels.cfg")
+	_expect(old_high == Graphics.Level.HIGH
+			and GameSettings.read("user://touch_test_two_levels.cfg").graphics
+					== Graphics.Level.LOW,
+			"a file from before the three levels: high as high, low as low")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://touch_test_two_levels.cfg"))
+	_expect(root.get_visible_rect().encloses(settings.graphics_high_button.get_global_rect())
+			and not settings.graphics_low_button.get_global_rect().intersects(
+				settings.graphics_medium_button.get_global_rect())
+			and not settings.graphics_medium_button.get_global_rect().intersects(
+				settings.graphics_high_button.get_global_rect()),
+			"the graphics row's three buttons on the panel, apart")
 	var coat := Art.metal_paint(Color.RED)
+	_tap(settings.graphics_medium_button)
+	_expect(settings.graphics_medium_button.selected and not Art.high_quality
+			and not coat.clearcoat_enabled and root.msaa_3d == Viewport.MSAA_2X
+			and sun.shadow_enabled and is_equal_approx(root.scaling_3d_scale, 1.0)
+			and Graphics.tires_squash()
+			and GameSettings.read(SETTINGS_PATH).graphics == Graphics.Level.MEDIUM,
+			"graphics medium: shadows, 2x smoothing, the full resolution, squashed tires, "
+			+ "no clear coat, kept in the settings file")
 	_tap(settings.graphics_high_button)
 	_expect(settings.graphics_high_button.selected and Art.high_quality
 			and coat.clearcoat_enabled and root.msaa_3d == Viewport.MSAA_4X
-			and GameSettings.read(SETTINGS_PATH).high_graphics,
-			"graphics high: the clear coat and anti-aliasing on, kept in the settings file")
+			and GameSettings.read(SETTINGS_PATH).graphics == Graphics.Level.HIGH,
+			"graphics high: the clear coat and 4x smoothing on, kept in the settings file")
 	_tap(settings.graphics_low_button)
 	_expect(not Art.high_quality and not coat.clearcoat_enabled
-			and root.msaa_3d == Viewport.MSAA_DISABLED
-			and not GameSettings.read(SETTINGS_PATH).high_graphics, "graphics low again")
+			and root.msaa_3d == Viewport.MSAA_DISABLED and not Graphics.tires_squash()
+			and Graphics.particles(40) == 20
+			and GameSettings.read(SETTINGS_PATH).graphics == Graphics.Level.LOW,
+			"graphics low again: round tires, half the particles")
 	# The practice pull's tractor, both sides' wheels at 10 m/s on the
 	# surface, the tractor at 7.5 m/s.
 	var dimensions := (_pull.get("run") as TractorPullRun).get_dimensions()
