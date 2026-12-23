@@ -664,6 +664,9 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			% fender_front_m + "bonnet (%.2f m)" % -bonnet_box.end.z)
 	_expect(pro.find_children("Rim", "", true, false).size() == 4,
 			"the Pro Stock's polished rims, the models, on all four wheels")
+	for path: String in [TractorView.REAR_RIM, TractorView.FRONT_RIM]:
+		_expect(_see_through(path) == 0, "%s is closed from both sides: %d lines of sight through it"
+				% [path.get_file(), _see_through(path)])
 	# The steering column straight into the housing behind the bonnet; the
 	# driver drawn bigger, the cab camera at his eyes.
 	var housing_box := _box_of(pro.find_child("DashHousing", true, false))
@@ -1178,6 +1181,37 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 	var box_bottom_m: float = sled.get("_rail_z_m") + SledView.BOX_LIFT_M
 	_expect(box_bottom_m > 2.0 * float(dimensions["sled_wheel_radius_m"]),
 			"the box %.2f m up, over the wheels" % box_bottom_m)
+
+
+# How many lines of sight along the axle go through a rim's model (tools/
+# models/rims.py), from its face or its back: past every triangle, or
+# meeting only their backs, which are not drawn.
+static func _see_through(path: String) -> int:
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	var faces := PackedVector3Array()
+	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		faces.append_array(mesh.transform * mesh.mesh.get_faces())
+	model.free()
+	var through := 0
+	# The model's axle is glTF's z, its rim 0.5 m round.
+	for direction: Vector3 in [Vector3.FORWARD, Vector3.BACK]:
+		for radius_m: float in [0.05, 0.2, 0.35, 0.41, 0.46]:
+			for k in 7:
+				var angle := TAU * (k + 0.3) / 7.0
+				var from := Vector3(radius_m * cos(angle), radius_m * sin(angle), 0.0) \
+						- 2.0 * direction
+				var drawn := false
+				for i in range(0, faces.size(), 3):
+					# Godot's front faces go round clockwise.
+					var normal := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i])
+					if normal.dot(direction) < 0.0 and Geometry3D.ray_intersects_triangle(from,
+							direction, faces[i], faces[i + 1], faces[i + 2]) != null:
+						drawn = true
+						break
+				if not drawn:
+					through += 1
+	return through
 
 
 # Whether `node` is part of a model whose name starts with `prefix`.
