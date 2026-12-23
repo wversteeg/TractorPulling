@@ -793,7 +793,7 @@ are in the tool's output):
 | Sport 2.5 t | 10, 2 | 7, 2, 1 |
 | Sport 4.5 t | 8, 1 | 6, 3, 1 |
 | Supersport 3.6 t | 10, 1 | 8, 1, 1 |
-| Supersport 4.5 t (played alone, from € 141,910) | 8, 2 | 11, 8, 1 |
+| Supersport 4.5 t (played alone, from € 141,910) | 6, 1 | 11, 8, 1 |
 | Pro Stock | 9, 2 | 10, 5, 1 |
 | Super Stock (played alone, from € 90,000) | 10, 6 | 12, 11, 1 |
 
@@ -801,17 +801,18 @@ Every class above the standard starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones; its second promo season ends
-in the top two (seed 1 the same, but for the Supersport 4.5 t, 8th then 4th,
-promoted 52 to 53 % built; the Super Stock 10th then 2nd,
+in the top two (seed 1 the same: the Supersport 4.5 t 6th then 1st,
+then 8, 4, 1 at top, promoted 56 to 60 % built, and over eight careers on
+other fields promoted seven times, once 3rd; the Super Stock 10th then 2nd,
 then 12, 2, 1 at top, promoted 48 to 53 % built). At top the title comes in the third season
 (seed 1: the Sport 4.5 t 8, 3, 1, the Supersport 3.6 t 8, 5, 1, the Pro
 Stock 11, 6, 1; seed 0's Supersport 3.6 t is champion a season early, its
 wins paying the rest of the garage within its second top season), the garage about 90 % built after the second (88 to
 100 %), and the title season is won with some 2nds and a 3rd or two
 against the top field's front runners, not swept (owner). Planning its buys matters most where the garage has a dead
-end: a player who buys the farm tires' grip and the smaller engine's
-build first, because each gains a little at once, is still 6th in the
-Supersport 4.5 t's second promo season. Fully built and with the track read
+end: the farm tires' grip and the smaller engine's build each gain a
+little at once, but are left behind with the puller tires and the bigger
+engine. Fully built and with the track read
 right (gear and weights) the Pro Stock player wins nearly every event; a
 weight back or a gear too tall costs it several places.
 

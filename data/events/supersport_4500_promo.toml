@@ -38,15 +38,17 @@ spin_ease_slip = 0.75
 # The field: Supersport 4.5 t tractors from about a new one to about two
 # thirds of the class's garage (garages/supersport_4500.toml), most on
 # puller tires: a new tractor starts at the back; about two thirds wins,
-# still on the 9.0 l.
+# still on the 9.0 l. Promo is where a player learns the tractor and starts
+# its upgrades (owner: always easier than top): about half built, by the
+# end of the second season, is enough for the top two and the promotion.
 # Each driver picks a gear between `gears` for the day's track, the best
 # one as often as their track_reading says (tests/data/
 # rival_difficulty_test.cpp checks where the player's tractor finishes).
 # Supersport pulls in the gearbox's pulling gears, 3rd to 6th
 # (drivelines/supersport_4500_*.toml), and has no powershift.
 [event.field]
-torque_scale = [0.70, 0.80]
-boost_bar = [3.0, 4.5]                 # some on a bigger turbo already
+torque_scale = [0.50, 0.70]
+boost_bar = [3.0, 4.0]                 # some on a bigger turbo already
 mass_kg = [4350.0, 4500.0]
 tire_grades = [3, 6]
 hitch_height_m = [0.44, 0.50]
