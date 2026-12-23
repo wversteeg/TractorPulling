@@ -21,10 +21,16 @@ on from) and a preview render, and the `.glb` the game loads to
 | `frame` | `frame.py` | the Pro Stock's low frame under the bonnet, back between the rear tires (`TractorView`, `ProFrame`): side skirts in the paint, a dark belly pan and apron |
 | `roll_cage` | `roll_cage.py` | the Pro Stock's cage of thick tube: a pod of four keyhole-shaped arched hoops round the seat, ladder rails round its sides, an X behind the back (`TractorView`, `Cell`; slot `cage`: black, chrome or the paint) |
 | `rim_deep`, `rim_mag` | `rims.py` | the Pro Stock's polished rims (`TractorView`, `rims` "polished"): a deep rear rim, a five-spoke front one |
+| `sled_pan`, `sled_knives`, `sled_front`, `sled_wing`, `sled_mast` | `sled_front.py` | the sled's pan and the knives under it, the push plate with the hook, the left folding fender (the right one mirrored) and the mast (`SledView`) |
+| `sled_body`, `sled_cover`, `sled_rear`, `sled_engine`, `sled_ram`, `sled_box` | `sled_body.py` | the sled's beam and belly, the left tandem's cover, the rear section, the engine's top, a push-down cylinder and the weight box (`SledView`; the slabs are drawn by the game) |
+| `sled_cab`, `sled_wheel`, `sled_small_wheel` | `sled_cab.py` | the sled operator's cab, the tandem's wheel and the transport wheel, tire and rim (`SledView`) |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
-`chrome`, `lamp`, `aluminium`, `stainless`, `engine`, `frame`, `cage`, `gloss`, `stack`, `box`), which the game replaces with its own, and empty nodes
-named `socket_*` where it joins the tractor (`socket_axle`: the rear axle).
+`chrome`, `lamp`, `aluminium`, `stainless`, `engine`, `frame`, `cage`, `gloss`, `stack`, `box`; the sled's
+also `paint_dark`, `band`, `steel`, `rim`, `rubber`, `glass`, `amber`, `tail_lamp`, `reflector`), which the game replaces with its own, and empty nodes
+named `socket_*` where it joins the tractor (`socket_axle`: the rear axle). A sled
+model's `socket_from` and `socket_to` mark the box the game fits to its size
+(`Art.fitted_model`): what stands proud of it stays proud.
 Sizes in metres; x forward, y left, z up in Blender (glTF turns that into
 y up).
 

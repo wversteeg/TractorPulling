@@ -87,6 +87,48 @@ def box_finish() -> bpy.types.Material:
     return material("box", (0.05, 0.05, 0.05), 0.4, 0.3)
 
 
+# The sled's own slots (SledView._model_material).
+def sled_paint() -> bpy.types.Material:
+    """The sled's orange in the previews, in paint()'s slot: made first."""
+    return material("paint_main", (0.9, 0.2, 0.02), 0.4, 0.2)
+
+
+def paint_dark() -> bpy.types.Material:
+    return material("paint_dark", (0.4, 0.1, 0.02), 0.45)
+
+
+def band() -> bpy.types.Material:
+    return material("band", (0.85, 0.85, 0.83), 0.45)
+
+
+def steel() -> bpy.types.Material:
+    return material("steel", (0.2, 0.17, 0.14), 0.55, 0.6)
+
+
+def amber() -> bpy.types.Material:
+    return material("amber", (1.0, 0.4, 0.02), 0.2, emission=1.0)
+
+
+def tail_lamp() -> bpy.types.Material:
+    return material("tail_lamp", (0.8, 0.03, 0.02), 0.2, emission=0.6)
+
+
+def reflector() -> bpy.types.Material:
+    return material("reflector", (0.85, 0.87, 0.9), 0.3)
+
+
+def rubber() -> bpy.types.Material:
+    return material("rubber", (0.03, 0.03, 0.03), 0.9)
+
+
+def rim_paint() -> bpy.types.Material:
+    return material("rim", (0.75, 0.75, 0.77), 0.35, 0.3)
+
+
+def glass() -> bpy.types.Material:
+    return material("glass", (0.3, 0.42, 0.5), 0.1)
+
+
 def link(obj: bpy.types.Object) -> bpy.types.Object:
     bpy.context.collection.objects.link(obj)
     return obj
@@ -105,7 +147,7 @@ def mesh_object(name: str, bm: bmesh.types.BMesh, slots: list,
 
 
 def box(name: str, at: tuple, size: tuple, slot: bpy.types.Material,
-        bevel_m: float = 0.01) -> bpy.types.Object:
+        bevel_m: float = 0.01, segments: int = 3) -> bpy.types.Object:
     # Built at the origin, its size applied, then placed: it turns about
     # its own middle.
     bpy.ops.mesh.primitive_cube_add(location=(0.0, 0.0, 0.0))
@@ -117,7 +159,7 @@ def box(name: str, at: tuple, size: tuple, slot: bpy.types.Material,
     if bevel_m > 0.0:
         b = obj.modifiers.new("round", "BEVEL")
         b.width = bevel_m
-        b.segments = 3
+        b.segments = segments
     obj.data.materials.append(slot)
     return obj
 
@@ -215,6 +257,73 @@ def loft(name: str, stations: list, slots: list, region=None, ring_points: int =
             c = f.calc_center_median()
             f.material_index = region(c.x, c.y, c.z, f.normal)
     return mesh_object(name, bm, slots)
+
+
+def lathe(name: str, profile: list, slot, segments: int = 64):
+    """A surface of revolution round the y axis through `profile`, a list
+    of (radius, y) points. The game draws only the front of a face: list
+    the points from the hub out for a disc that faces +y."""
+    bm = bmesh.new()
+    rings = []
+    for r, y in profile:
+        ring = []
+        for j in range(segments):
+            a = 2.0 * math.pi * j / segments
+            ring.append(bm.verts.new((r * math.cos(a), y, r * math.sin(a))))
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        for j in range(segments):
+            k = (j + 1) % segments
+            bm.faces.new((rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]))
+    bm.normal_update()
+    return mesh_object(name, bm, [slot])
+
+
+def prism(name: str, outline: list, from_m: float, to_m: float, slot: bpy.types.Material,
+          across: str = "y") -> bpy.types.Object:
+    """A plate or block with a flat outline, its two faces `from_m` and
+    `to_m` along `across`: "y", the outline's points (x, z), as a side
+    plate's; or "x", its points (y, z), as a front plate's."""
+    bm = bmesh.new()
+    faces = []
+    for d in (from_m, to_m):
+        faces.append([bm.verts.new((a, d, b) if across == "y" else (d, a, b))
+                      for a, b in outline])
+    count = len(outline)
+    bm.faces.new(faces[0])
+    bm.faces.new(faces[1])
+    for i in range(count):
+        k = (i + 1) % count
+        bm.faces.new((faces[0][i], faces[0][k], faces[1][k], faces[1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return mesh_object(name, bm, [slot], smooth=False)
+
+
+def nominal(back: float, front: float, half_width: float, bottom: float, top: float) -> None:
+    """socket_box() for a part about the sled's middle line."""
+    socket_box((back, -half_width, bottom), (front, half_width, top))
+
+
+def join(name: str) -> None:
+    """Every mesh so far, modifiers applied, into one with a surface per
+    slot: the game draws it in as few calls."""
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.convert(target="MESH")
+    # Mirrored and turned parts keep their place, their transforms applied.
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.ops.object.join()
+    bpy.context.object.name = name
+
+
+def socket_box(low: tuple, high: tuple) -> None:
+    """The box the game fits to a part's size on the sled (Art.fitted_model),
+    by its two corners: what stands proud of it stays proud."""
+    socket("socket_from", low)
+    socket("socket_to", high)
 
 
 def socket(name: str, at: tuple) -> None:

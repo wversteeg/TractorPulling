@@ -127,14 +127,6 @@ for the big features; they are repeated at the end for completeness.
   wheels, where it feels the hard spots. A pan whose load spreads over its
   length would feel a spot as it slides over it, and the spots would line
   up with the smoothed band.
-- **The box starts under the cab in the lighter classes.** On real sleds
-  the cab stands right at the back with the engine between it and the
-  weight box. The light and Sport 2.5 t classes start their box 4 and 3 m
-  behind the wheels (its weight levers the pan up for the start), where
-  the cab is: the game stands the cab on posts at the edges over it, the
-  rear covers round it, and leaves the engine out of sight. Starting the
-  box ahead of the engine would need those classes' starts retuned (a
-  lighter box, fewer knives).
 - **The push-down is drawn larger than it is.** The game lifts the sled's
   rear wheels 15 cm with the push-down fully set, so that it shows from
   the tractor; a real sled lifts them a few centimetres.
@@ -553,12 +545,13 @@ for the big features; they are repeated at the end for completeness.
 - **GDScript checks.** The GDScript runs in CI (the scene and run tests)
   but has no linter or formatter there; gdtoolkit's `gdlint` and `gdformat`
   would add a Python dependency, worth it as the scene and UI grow.
-- **A stylized look, not a realistic one.** The tractor, the sled and the
+- **A stylized look, not a realistic one.** Much of the tractors and the
   people are built in code from primitives; there are no textures beyond
   procedural noise, rows and lug prints, and no sound. The people do not
   turn their heads to follow the tractor, and the berm is a smooth mound.
-  A modelled tractor and sled would replace the views' meshes; their
-  interfaces (`build` from the dimensions, `show_snapshot`) stay.
+  The sled and part of the tractors are modelled in Blender since (see
+  "Models made in Blender"); the rest would replace the views' meshes the
+  same way, their interfaces (`build`, `show_snapshot`) staying.
 - **Marks are cleared, not raked.** Between pulls the ruts and the band
   are gone at once; the track crew's tractor raking the lane is not shown.
 - **The visuals are not measured on a phone.** The venue is a few thousand
@@ -679,10 +672,19 @@ for the big features; they are repeated at the end for completeness.
 
 ## Models made in Blender
 
-- **More parts from the Blender scripts.** The Pro Stock's rear fenders,
-  bonnets, front weight block and the plate behind its seat, and every
-  tractor's tires, are models so far; the rest of the tractors and the
-  sled (its wheels too) are still built in code.
+- **More parts from the Blender scripts.** The Pro Stock's and Super
+  Stock's parts, every tractor's tires and the sled are models so far; the
+  rest of the tractors (the lighter classes' bodies, cabs and rims) and
+  the people are still built in code.
+- **The sled's knives are drawn as fixed.** The eight bars under the pan
+  are the same whatever the class's or the operator's knives
+  (`sled.knives` count and depth); they only show while the pan is lifted.
+- **The sled's look is one for every event.** One sled in the game's
+  orange; real ones each have their own colours and lettering, which the
+  body's and the rear's light panels have room for.
+- **The sled is not measured on a phone.** Its models are about 55,000 triangles
+  in all, joined to one mesh each with a surface per material. If they
+  weigh, the wheels (eight, about 4,500 triangles each) come first.
 - **Heat over a Super Stock's stacks.** Methanol's haze is drawn as thin
   pale puffs; the air shimmering over the stacks would need a shader that
   bends the picture behind it, dear on a phone.

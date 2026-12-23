@@ -246,6 +246,12 @@ const STAINLESS_ROUGHNESS := 0.32
 # The brushing's grain: noise stretched along it, as fine as a phone shows.
 const BRUSHED_GRAIN_SCALE := Vector3(0.5, 40.0, 1.0)
 const BRUSHED_GRAIN_STRENGTH := 0.25
+# Bare steel worn by the track: its colour in one, and its rust and scoured
+# metal, with how many times their texture repeats in a metre.
+const WORN_STEEL := Color(0.3, 0.26, 0.22)
+const WORN_RUST := Color(0.27, 0.18, 0.12)
+const WORN_SCOURED := Color(0.42, 0.4, 0.38)
+const WORN_PATCHES_PER_M := 0.35
 # Metallic paint: colour over metal flakes (its metalness and the blur of
 # the flakes' reflection), under a clear coat with a sharp reflection; on
 # low quality, no coat and a sharper base keeps it glossy.
@@ -270,6 +276,9 @@ static func _apply_quality(m: StandardMaterial3D) -> void:
 			m.roughness = METAL_PAINT_ROUGHNESS if high_quality else METAL_PAINT_ROUGHNESS_LOW
 		"brushed":
 			m.normal_enabled = high_quality
+		"worn":
+			m.albedo_color = Color.WHITE if high_quality else WORN_STEEL
+			m.albedo_texture = m.get_meta("wear") if high_quality else null
 
 
 static func chrome() -> StandardMaterial3D:
@@ -295,6 +304,61 @@ static func stainless() -> StandardMaterial3D:
 	_by_quality.append(m)
 	_materials[key] = m
 	return m
+
+
+# Steel worn bare and rusting, as a sled's pan is: rust and scoured metal
+# in patches, laid on from three sides so it needs no UVs; one colour on
+# low quality.
+static func worn_steel() -> StandardMaterial3D:
+	var key := "worn_steel"
+	if _materials.has(key):
+		return _materials[key]
+	var m := material(WORN_STEEL, 0.6, 0.45).duplicate() as StandardMaterial3D
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * WORN_PATCHES_PER_M
+	m.set_meta("finish", "worn")
+	m.set_meta("wear", ground_texture(WORN_RUST, WORN_SCOURED, 0.02, 11))
+	_apply_quality(m)
+	_by_quality.append(m)
+	_materials[key] = m
+	return m
+
+
+# A model made in Blender (tools/models), scaled to `size_m` (along the
+# track, across it, up) and its middle at the node's own: by the box its
+# two sockets mark ("socket_from", "socket_to"), what stands proud of it
+# staying proud, or where it has none by all of it. `surface` gives the
+# material for each slot, by the slot's name.
+static func fitted_model(path: String, size_m: Vector3, surface: Callable) -> Node3D:
+	var holder := Node3D.new()
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	var box := AABB()
+	var first := true
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var part := mesh.transform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+		for i in mesh.get_surface_override_material_count():
+			var slot := mesh.mesh.surface_get_material(i)
+			mesh.set_surface_override_material(i,
+					surface.call(slot.resource_name if slot != null else ""))
+	var from := model.find_child("socket_from", true, false) as Node3D
+	var to := model.find_child("socket_to", true, false) as Node3D
+	if from != null and to != null:
+		box = AABB(from.position, to.position - from.position).abs()
+	if first or box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
+		push_error("model %s has no size" % path)
+		model.free()
+		return holder
+	# The model's x is along the track, Godot's -z: a quarter turn about up.
+	model.rotation.y = PI / 2.0
+	model.scale = Vector3(size_m.x / box.size.x, size_m.z / box.size.y, size_m.y / box.size.z)
+	var centre := box.get_center()
+	model.position = TrackSpace.point(-centre.x * model.scale.x, centre.z * model.scale.z,
+			-centre.y * model.scale.y)
+	holder.add_child(model)
+	return holder
 
 
 # A tractor's metallic paint in `colour` (paint() is the plain gloss).
@@ -365,29 +429,9 @@ static func torus_across(radius_m: float, thickness_m: float) -> Mesh:
 	return tool.commit()
 
 
-# A tire's carcass: the tread as a cylinder, the shoulders rounded by a
-# torus at each edge, and a lighter band on the sidewall where the
-# lettering sits.
-static func tire(spin: Node3D, radius_m: float, width_m: float, colour: Color) -> void:
-	var shoulder_m := minf(0.1, width_m * 0.22)
-	spin.add_child(axle_cylinder(radius_m, width_m - shoulder_m, colour, 36, 0.9))
-	for edge: float in [-1.0, 1.0]:
-		var shoulder := instance(torus_across(radius_m - shoulder_m * 0.5, shoulder_m * 0.5),
-				material(colour, 0.9))
-		shoulder.position = TrackSpace.point(0.0, edge * (width_m - shoulder_m) / 2.0, 0.0)
-		spin.add_child(shoulder)
-		var wall := axle_cylinder(radius_m - shoulder_m * 0.4, 0.01, colour, 36, 0.9)
-		wall.position = TrackSpace.point(0.0, edge * (width_m / 2.0 - 0.005), 0.0)
-		spin.add_child(wall)
-		var band := instance(torus_across(radius_m * 0.86, 0.012),
-				material(colour.lightened(0.18), 0.7))
-		band.position = TrackSpace.point(0.0, edge * width_m / 2.0, 0.0)
-		spin.add_child(band)
-
-
 # A steel rim seen from outside: the dished face a shade darker, its lip,
 # the centre disc, the bolt circle and the hub cap. All of it stands just
-# outboard of the tire's sidewall (Art.tire), which would hide it.
+# outboard of the tire's sidewall, which would hide it.
 static func rim(spin: Node3D, radius_m: float, width_m: float, outward: float, bolts: int,
 		colour: Color) -> void:
 	var face_m := outward * (width_m / 2.0 + RIM_PROUD_M)

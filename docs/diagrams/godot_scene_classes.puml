@@ -96,6 +96,8 @@ package "GDScript (app/godot/scripts)" {
     +{static} style(id, protection) : Dictionary
   }
   class SledView {
+    fitted from the Blender models
+    (tools/models/sled_*.py)
     +build(dimensions)
     +transport : float
     +show_snapshot(snapshot, delta)
@@ -185,11 +187,12 @@ package "GDScript (app/godot/scripts)" {
     +{static} paint(colour, roughness) : StandardMaterial3D
     +{static} metal_paint(colour) : StandardMaterial3D
     +{static} chrome(), aluminium(), stainless() : StandardMaterial3D
+    +{static} worn_steel() : StandardMaterial3D
+    +{static} fitted_model(path, size_m, surface) : Node3D : a Blender model,\n its slots' materials by `surface`
     +{static} high_quality : bool
     +{static} set_high_quality(on) : the materials made follow
     +{static} puff_mesh(size_m) : QuadMesh
     +{static} torus_across(radius_m, thickness_m) : Mesh
-    +{static} tire(spin, radius_m, width_m, colour)
     +{static} rim(spin, radius_m, width_m, outward, bolts, colour)
     +{static} append_coloured(tool, mesh, at, colour)
   }
