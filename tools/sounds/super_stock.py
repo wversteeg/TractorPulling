@@ -70,6 +70,11 @@ WHISTLE = 0.026
 OCTAVES_HZ = np.array([31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000])
 PULL_DB = np.array([-24.5, -18, -9, -3, -11, -14.5, -11.3, -8.8, -16, -32])
 IDLE_DB = np.array([-22, -5.5, -3, -12, -11.5, -13, -16, -22, -29, -45])
+# The videos' balance is an on-board microphone's: at high revs it screams on a
+# phone's speaker, loudest at 2 to 6 kHz. What is taken off each octave at
+# SOFT_TO_RPM [dB], from nothing at SOFT_FROM_RPM.
+SOFTER_DB = np.array([0, 0, 0, 0, 0, 0, -4, -5, -5, -5])
+SOFT_FROM_RPM, SOFT_TO_RPM = 2400, 6000
 # Loudness: the levels between quiet and loud drawn together by this power, as
 # an ear or a camera does, then a soft saturation.
 LEVELLING = 0.26
@@ -208,6 +213,11 @@ def gains_to(x, target_db):
     return np.clip(gains - gains[2:5].mean(), -24, 24)
 
 
+def softening_db(rpm):
+    share = np.log(rpm / SOFT_FROM_RPM) / np.log(SOFT_TO_RPM / SOFT_FROM_RPM)
+    return SOFTER_DB * np.clip(share, 0, 1)
+
+
 def whistle(gains_db, level):
     """A turbo's whistle at 1 kHz: its blades, and its shaft under them."""
     n = 4 * RATE_HZ
@@ -239,7 +249,7 @@ def main():
             for state, (throttle, charge, speeds) in STATES.items() for rpm in speeds}
     pull_db = gains_to(made["boost", 6000].mean(0), PULL_DB)
     idle_db = gains_to(made["shut", 1500].mean(0), IDLE_DB)
-    made = {key: equalised(x, idle_db if key[0] == "shut" else pull_db)
+    made = {key: equalised(x, (idle_db if key[0] == "shut" else pull_db) + softening_db(key[1]))
             for key, x in made.items()}
     loudest = (made["boost", 6000] ** 2).mean()
     level = 1 / np.sqrt(loudest)
