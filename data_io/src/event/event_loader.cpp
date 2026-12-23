@@ -45,8 +45,9 @@ FieldError describe(event::ParamError error) {
         case ParamError::kStepNotPositive:
             return {"event.rules.step_m", "must be > 0"};
         case ParamError::kMaxStepsNotPositive:
-            return {"event.rules.max_steps_per_change",
-                    "must be >= 1, as must first_pull_off_max_steps"};
+            return {"event.rules.max_steps_per_change", "must be >= 1"};
+        case ParamError::kFirstPullOffMaxStepsNotPositive:
+            return {"event.rules.first_pull_off_max_steps", "must be >= 1"};
         case ParamError::kOperatorJudgementOutOfRange:
             return {"event.rules.trouble_share", "must be 0 <= trouble_share < 1"};
         case ParamError::kSled:

@@ -84,6 +84,7 @@ enum class ParamError : std::uint8_t {
     kTurnsOutOfOrder,
     kStepNotPositive,
     kMaxStepsNotPositive,
+    kFirstPullOffMaxStepsNotPositive,
     kOperatorJudgementOutOfRange,
     kSled,
     kRunningOrder,

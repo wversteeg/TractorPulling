@@ -139,8 +139,11 @@ std::optional<ParamError> validate(const Rules& rules) noexcept {
     if (rules.step_m <= 0.0) {
         return ParamError::kStepNotPositive;
     }
-    if (rules.max_steps_per_change < 1 || rules.first_pull_off_max_steps < 1) {
+    if (rules.max_steps_per_change < 1) {
         return ParamError::kMaxStepsNotPositive;
+    }
+    if (rules.first_pull_off_max_steps < 1) {
+        return ParamError::kFirstPullOffMaxStepsNotPositive;
     }
     const double trouble = rules.trouble_share.value_or(0.0);
     if (!std::isfinite(trouble) || trouble < 0.0 || trouble >= 1.0) {
@@ -714,7 +717,9 @@ int Event::first_pull_off_steps(int full_pulls) const noexcept {
     // room up to the pull-off line to tell them apart, on the sled nearly
     // as it is; the nearer the line already was, the heavier the sled must
     // get to do it. So must it when more full pulls than there are places
-    // showed it too light for the field.
+    // showed it too light for the field, a guest's among them: they pull off
+    // on the same sled, and one more tractor at the line is one more who may
+    // tie there.
     const int most = rules_.first_pull_off_max_steps;
     const double widest_m = pull_off_line_m() - rules_.full_pull_m;
     const double moved_out = widest_m > 0.0 ? (line_m_ - rules_.full_pull_m) / widest_m : 1.0;

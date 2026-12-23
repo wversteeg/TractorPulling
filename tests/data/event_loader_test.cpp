@@ -144,6 +144,12 @@ TEST(EventLoader, LoadsTheShippedEvent) {
 }
 
 TEST(EventLoader, RejectsNonsense) {
+    EXPECT_NE(error_of(with("first_pull_off_max_steps = 4", "first_pull_off_max_steps = 0"))
+                  .find("event.rules.first_pull_off_max_steps: must be >= 1"),
+              std::string::npos);
+    EXPECT_NE(error_of(with("max_steps_per_change = 4", "max_steps_per_change = 0"))
+                  .find("event.rules.max_steps_per_change: must be >= 1"),
+              std::string::npos);
     EXPECT_NE(error_of(with("pullers = 15", "pullers = 40")).find("event.pullers: must be 1 to 32"),
               std::string::npos);
     EXPECT_NE(error_of(with("gears = [4, 5]", "gears = [4, 12]"))

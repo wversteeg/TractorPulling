@@ -119,7 +119,7 @@ TEST(EventRules, RejectsNonsense) {
     EXPECT_EQ(with([](Rules& r) { r.step_m = 0.0; }), ParamError::kStepNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.max_steps_per_change = 0; }), ParamError::kMaxStepsNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.first_pull_off_max_steps = 0; }),
-              ParamError::kMaxStepsNotPositive);
+              ParamError::kFirstPullOffMaxStepsNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = 1.0; }),
               ParamError::kOperatorJudgementOutOfRange);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = std::nan(""); }),
