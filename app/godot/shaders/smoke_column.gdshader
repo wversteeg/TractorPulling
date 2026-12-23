@@ -15,7 +15,7 @@ uniform float churn = 1.5;
 // How much the edges churn, as a share of the pillar's width there.
 uniform float ragged = 0.45;
 // From this share of its reach up, it thins out into the puffs.
-uniform float fade_from = 0.4;
+uniform float fade_from = 0.6;
 
 void vertex() {
 	vec3 up = normalize(MODEL_MATRIX[1].xyz);
