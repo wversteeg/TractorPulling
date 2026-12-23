@@ -1,18 +1,22 @@
 """The farm tractors' other parts, built in Blender (bpy): the engine and
 gearbox under the hood, the closed cab with a flat or a rounded roof, the
-rear fenders (round, or a flat top), the steel rims and the exhaust with
-its silencer. Each is written as .blend and a preview to art/models/, and
+rear fenders (round, or a flat top), the steel rims, the exhaust with
+its silencer, the safety frame of the one without a cab and the front axle
+(the Sport tractors' too). Each is written as .blend and a preview to art/models/, and
 .glb to app/godot/assets/models/.
 
-Run from the repository root: python tools/models/farm_parts.py
+Run from the repository root: python tools/models/farm_parts.py [name ...]
 
 Sizes in metres; x forward, y left, z up. Material slots by name, for the
 game to paint: paint_main, trim, rim, iron, engine, frame, grille, chrome,
 stack, glass, lamp, tail_lamp, amber, aluminium.
 """
 import math
+import sys
 
-from parts import (aluminium, amber, box, chrome, cylinder, engine, export, frame, glass, iron,
+import bpy
+
+from parts import (arc, aluminium, amber, box, chrome, cylinder, engine, export, frame, glass, iron,
                    join, lathe, prism, reset, rim_paint, sheet, socket, socket_box, stack,
                    tail_lamp, trim, tube, paint)
 
@@ -293,12 +297,108 @@ def farm_exhaust() -> None:
     export("farm_exhaust", (1.4, -1.6, 1.0), (0.0, 0.0, 0.5))
 
 
+# The safety frame's own box, from the cab's floor to its top.
+FRAME_WIDTH_M = 1.2
+FRAME_HEIGHT_M = 1.53
+FRAME_TUBE_M = 0.034
+
+
+def farm_frame() -> None:
+    """The safety frame behind the seat, x = 0 its posts, z = 0 the floor:
+    one bent tube, a cross bar, braces forward to the floor, and under it
+    the brackets down to the axle housing (x 0.42, z -0.35), clamped."""
+    r = FRAME_TUBE_M
+    y, bend = FRAME_WIDTH_M / 2.0 - r, 0.16
+    top = FRAME_HEIGHT_M - r
+    hoop = [(0.0, y, 0.0)] + arc((0.0, y - bend, top - bend), bend, 0.0, math.pi / 2, 7)
+    hoop += [(x, -across, z) for x, across, z in reversed(hoop)]
+    tube("hoop", hoop, r, frame(), 14)
+    tube("bar", [(0.0, -y, 0.62), (0.0, y, 0.62)], 0.022, frame(), 10)
+    for side in (-1.0, 1.0):
+        at = side * y
+        tube("brace", [(0.0, at, 0.55), (0.3, at, 0.02)], 0.02, frame(), 10)
+        box("foot", (0.01, at, 0.036), (0.16, 0.13, 0.014), frame(), 0.004, 1)
+        box("brace_foot", (0.3, at, 0.036), (0.09, 0.09, 0.012), frame(), 0.004, 1)
+        for x in (-0.05, 0.07):
+            for across in (-0.045, 0.045):
+                cylinder("bolt", (x, at + across, 0.049), 0.011, 0.014, chrome(), "z", 6)
+        # A gusset in the foot's corner, along the post.
+        prism("gusset", [(0.02, 0.04), (0.085, 0.04), (0.02, 0.13)], at - 0.005, at + 0.005,
+              frame())
+        prism("bracket", [(-0.05, 0.03), (0.08, 0.03), (0.46, -0.25), (0.46, -0.35), (0.36, -0.35),
+                          (-0.05, -0.05)], at - 0.008, at + 0.008, frame())
+        cylinder("clamp", (0.42, at, -0.35), 0.108, 0.07, iron(), "y", 20)
+        for x in (0.35, 0.49):
+            cylinder("clamp_bolt", (x, at, -0.24), 0.011, 0.05, chrome(), "z", 6)
+    join("frame")
+    socket_box((-0.1, -FRAME_WIDTH_M / 2.0, 0.0), (0.1, FRAME_WIDTH_M / 2.0, FRAME_HEIGHT_M))
+    export("farm_frame", (2.0, -2.2, 1.3), (0.1, 0.0, 0.5))
+
+
+# The front axle between wheels this far apart, their kingpins this far in
+# from the wheels' middles, and the steering arms back to the tie rod.
+AXLE_TRACK_M = 1.6
+KINGPIN_IN_M = 0.215
+STEER_ARM_M = 0.15
+TIE_ROD_UP_M = -0.075
+
+
+def front_axle() -> None:
+    """The front axle, 0 between the wheels' middles: a cast beam on its
+    centre pivot, an arm bolted in either end to set the track, the
+    kingpins and the stub axles out into the wheels' hubs. The steering arms
+    and the tie rod are meshes of their own, each about its own middle, for
+    the game to turn and shift with the wheels."""
+    pin = AXLE_TRACK_M / 2.0 - KINGPIN_IN_M
+    # Deeper in the middle, tapering out to the arms.
+    prism("beam", [(-0.36, -0.015), (-0.14, -0.055), (0.14, -0.055), (0.36, -0.015), (0.36, 0.075),
+                   (0.12, 0.105), (-0.12, 0.105), (-0.36, 0.075)], -0.055, 0.055, iron(), "x")
+    cylinder("pivot", (0.0, 0.0, 0.125), 0.052, 0.34, iron(), "x", 20)
+    for x in (-0.13, 0.13):
+        prism("cradle", [(-0.1, 0.1), (0.1, 0.1), (0.17, 0.26), (-0.17, 0.26)], x - 0.02, x + 0.02,
+              iron(), "x")
+        cylinder("pivot_cap", (math.copysign(0.172, x), 0.0, 0.125), 0.032, 0.016, chrome(), "x", 6)
+    for side in (-1.0, 1.0):
+        box("arm", (0.0, side * (pin + 0.24) / 2.0, 0.03), (0.075, pin - 0.24, 0.07), engine(),
+            0.008, 1)
+        for y in (0.27, 0.325):
+            cylinder("arm_bolt", (0.0, side * y, 0.035), 0.014, 0.135, chrome(), "x", 6)
+        cylinder("boss", (0.0, side * pin, 0.025), 0.044, 0.13, iron(), "z", 18)
+        cylinder("kingpin", (0.0, side * pin, 0.02), 0.026, 0.2, chrome(), "z", 14)
+        cylinder("knuckle", (0.0, side * (pin + 0.03), -0.055), 0.042, 0.06, iron(), "z", 18)
+        cylinder("stub", (0.0, side * (pin + 0.11), 0.0), 0.034, 0.22, iron(), "y", 16)
+        cylinder("hub", (0.0, side * (pin + 0.085), 0.0), 0.072, 0.03, iron(), "y", 20)
+    join("Beam")
+    moving = []
+    for side, name in ((1.0, "SteerArmLeft"), (-1.0, "SteerArmRight")):
+        parts = [box("arm", (-STEER_ARM_M / 2.0, 0.0, 0.0), (STEER_ARM_M, 0.045, 0.022), iron(),
+                     0.006, 1),
+                 cylinder("eye", (0.0, 0.0, 0.0), 0.046, 0.034, iron(), "z", 16),
+                 cylinder("joint", (-STEER_ARM_M, 0.0, 0.0), 0.027, 0.05, frame(), "z", 14)]
+        join(name, parts)
+        moving.append((bpy.context.object, (0.0, side * pin, TIE_ROD_UP_M)))
+    parts = [tube("rod", [(0.0, -pin, 0.0), (0.0, pin, 0.0)], 0.016, iron(), 10)]
+    for side in (-1.0, 1.0):
+        parts.append(cylinder("sleeve", (0.0, side * (pin - 0.1), 0.0), 0.022, 0.09, chrome(), "y",
+                              6))
+    join("TieRod", parts)
+    moving.append((bpy.context.object, (-STEER_ARM_M, 0.0, TIE_ROD_UP_M)))
+    for part, at in moving:
+        part.location = at
+    socket_box((-0.1, -AXLE_TRACK_M / 2.0, -0.1), (0.1, AXLE_TRACK_M / 2.0, 0.1))
+    export("front_axle", (1.6, -1.5, 0.8), (0.0, 0.0, 0.03))
+
+
 def main() -> None:
-    for build in (farm_engine, lambda: farm_cab(False), lambda: farm_cab(True),
-                  lambda: farm_fender(False), lambda: farm_fender(True), lambda: farm_rim(True),
-                  lambda: farm_rim(False), farm_exhaust):
+    builds = {"farm_engine": farm_engine, "farm_cab_flat": lambda: farm_cab(False),
+              "farm_cab_round": lambda: farm_cab(True),
+              "farm_fender_round": lambda: farm_fender(False),
+              "farm_fender_flat": lambda: farm_fender(True),
+              "farm_rim_rear": lambda: farm_rim(True), "farm_rim_front": lambda: farm_rim(False),
+              "farm_exhaust": farm_exhaust, "farm_frame": farm_frame, "front_axle": front_axle}
+    for name in sys.argv[1:] or builds:
         reset()
-        build()
+        builds[name]()
 
 
 if __name__ == "__main__":

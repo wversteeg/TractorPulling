@@ -1252,6 +1252,20 @@ func _check_farm_models(d: Dictionary) -> void:
 		_expect(view.find_children("FarmExhaust*", "", true, false).size() >= 1
 				and (view.find_child("FarmCab", true, false) != null) == (style["cab"] == "cab"),
 				"%s: its exhaust, and a cab if its style has one" % id)
+		_check_front_axle(view, id)
+		var frame := view.find_child("SafetyFrame", true, false) as Node3D
+		_expect((frame != null) == (style["cab"] == "open"),
+				"%s: a safety frame if it has no cab" % id)
+		if frame != null:
+			var frame_box := _box_of(frame)
+			var head_box := _box_of(view.find_child("Driver", true, false))
+			_expect(frame_box.end.y > head_box.end.y + CELL_HEADROOM_M
+					and frame_box.end.z > head_box.end.z,
+					"%s: its frame behind the driver and over the head: %s, %s" % [id, frame_box,
+					head_box])
+			var axle := view._rear_left.global_position
+			_expect(frame_box.position.y < axle.y and frame_box.position.z < axle.z,
+					"%s: its frame clamped round the axle housing: %s" % [id, frame_box])
 		var hood := view.find_child("ModelBonnet", true, false) as Node3D
 		_expect(hood != null, "%s: its hood a model" % id)
 		if hood != null:
@@ -1270,6 +1284,31 @@ func _check_farm_models(d: Dictionary) -> void:
 					hood_bottom_m])
 		view.free()
 	_expect(hoods.size() == 5, "each farm model a hood of its own: %s" % [hoods])
+
+
+# The front axle's stubs end in the wheels, its arms turn with them, and the
+# tie rod's ends stay on the arms'.
+func _check_front_axle(view: TractorView, named: String) -> void:
+	var beam := _box_of(view.find_child("Beam", true, false))
+	var left := view._front_left_steer.global_position
+	var right := view._front_right_steer.global_position
+	_expect(absf(beam.position.x - minf(left.x, right.x)) < 0.05
+			and absf(beam.end.x - maxf(left.x, right.x)) < 0.05
+			and beam.has_point(Vector3(beam.get_center().x, left.y, left.z)),
+			"%s: the front axle from wheel to wheel: %s, %s, %s" % [named, beam, left, right])
+	var rod: Node3D = view.find_child("TieRod", true, false)
+	for steering_rad: float in [-0.5, 0.0, 0.5]:
+		view._steer_axle(steering_rad)
+		var moved: Array[Vector3] = []
+		for side: String in ["Left", "Right"]:
+			var arm: Node3D = view.find_child("SteerArm" + side, true, false)
+			_expect(is_equal_approx(arm.rotation.y, steering_rad),
+					"%s: the %s steering arm turned with its wheel" % [named, side])
+			moved.append(arm.position + arm.basis * Vector3(-view._steer_arm_m, 0.0, 0.0))
+		_expect(view._steer_arm_m > 0.1
+				and ((moved[0] + moved[1]) / 2.0).distance_to(rod.position) < 0.001,
+				"%s: the tie rod between the arms' ends: %s, %s" % [named, moved, rod.position])
+	view._steer_axle(0.0)
 
 
 # The Sport classes' tractors, each built from the models made in Blender on
@@ -1292,6 +1331,7 @@ func _check_sport_models(dimensions: Dictionary) -> void:
 			view.look = TractorLook.for_class("Sport 2.5 t", "roll_bar")
 			view.look.style_id = id
 			view.build(d)
+			_check_front_axle(view, id)
 			var named := "%s, %.2f m" % [id, wheelbase_m]
 			for part: String in ["ModelFenderLeft", "ModelFenderRight", "DashColumn"]:
 				_expect(view.find_child(part, true, false) != null, "%s: its %s" % [named, part])

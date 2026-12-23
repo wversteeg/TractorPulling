@@ -242,6 +242,18 @@ const FARM_ENGINE_BACK_M := 0.5
 const FARM_ENGINE_PAST_AXLE_M := 0.1
 const FARM_ENGINE_HEIGHT_M := 0.55
 const FARM_ENGINE_UP_M := 0.05
+const FARM_FRAME := "res://assets/models/farm_frame.glb"
+# How far behind the rear axle its posts stand, and its box along the track
+# (the model's, about the posts) [m].
+const FARM_FRAME_BEHIND_M := 0.42
+const FARM_FRAME_LENGTH_M := 0.2
+# How far its top stands over where the style's cab roof would be, clear of
+# the driver's head [m].
+const FARM_FRAME_OVER_M := 0.2
+# The front axle, the farm and the Sport tractors': its box along the track
+# and up (the model's, about the wheels' middles) [m].
+const FRONT_AXLE := "res://assets/models/front_axle.glb"
+const FRONT_AXLE_BOX_M := 0.2
 const FARM_CAB := "res://assets/models/farm_cab_%s.glb"
 const FARM_FENDER := "res://assets/models/farm_fender_%s.glb"
 const FARM_REAR_RIM := "res://assets/models/farm_rim_rear.glb"
@@ -482,6 +494,11 @@ var _wheelbase_m := 0.0
 var _rear_deflection_m := 0.0
 var _front_deflection_m := 0.0
 var _front_right_steer := Node3D.new()
+# The front axle's moving parts (_steer_axle()), and its arms' length in the
+# model [m]; a Pro Stock's axle has none.
+var _steer_arms: Array[Node3D] = []
+var _tie_rod: Node3D
+var _steer_arm_m := 0.0
 var _front_left := Node3D.new()
 var _front_right := Node3D.new()
 var _front_weights := Node3D.new()
@@ -634,6 +651,8 @@ func _take_down() -> void:
 	_rear_right = Node3D.new()
 	_front_left_steer = Node3D.new()
 	_front_right_steer = Node3D.new()
+	_steer_arms.clear()
+	_tie_rod = null
 	_front_left = Node3D.new()
 	_front_right = Node3D.new()
 	_front_weights = Node3D.new()
@@ -785,12 +804,14 @@ func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: floa
 		engine.position = TrackSpace.point(0.5 + (wheelbase_m - 0.4) / 2.0, 0.0, 0.05)
 		_body.add_child(engine)
 	var front_z_m := _front_radius_m - axle_height_m
-	var beam := Art.box(Vector3(front_track_m - 0.25, 0.14, 0.18), IRON, 0.5, 0.3)
-	beam.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m)
-	_body.add_child(beam)
-	var pivot := Art.box(Vector3(0.3, 0.3, 0.4), IRON)
-	pivot.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m + 0.2)
-	_body.add_child(pivot)
+	var axle := _fitted_model(FRONT_AXLE, FRONT_AXLE_BOX_M, front_track_m, FRONT_AXLE_BOX_M)
+	axle.name = "FrontAxle"
+	axle.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m)
+	_body.add_child(axle)
+	_steer_arms = [axle.find_child("SteerArmLeft", true, false),
+			axle.find_child("SteerArmRight", true, false)]
+	_tie_rod = axle.find_child("TieRod", true, false)
+	_steer_arm_m = -_tie_rod.position.x
 
 
 # A Pro Stock's front, the models made in Blender: its bonnet from the
@@ -1027,7 +1048,7 @@ func _add_cab(rear_track_m: float) -> void:
 		"cab":
 			_add_cab_frame(half_width_m)
 		"canopy", "open":
-			_add_frame_posts(half_width_m, cab == "canopy")
+			_add_safety_frame(half_width_m, cab == "canopy")
 		"cage", "roll_bar":
 			_add_sport_cage(cab == "roll_bar")
 		"cell":
@@ -1039,27 +1060,24 @@ func _add_cab(rear_track_m: float) -> void:
 	_add_seat_and_driver(cab != "cab" and (_pulling_look or cab == "roll_bar"))
 
 
-# A farm tractor's safety frame: two square posts behind the seat joined
-# at the top, in black; with a canopy, a flat roof over the seat in the
-# trim.
-func _add_frame_posts(half_width_m: float, canopy: bool) -> void:
-	var x_m := -0.42
-	var height_m := _cab_roof_m - CAB_FLOOR_M
-	for side: float in [-1.0, 1.0]:
-		var post := Art.box(Vector3(0.08, height_m, 0.08), FRAME, 0.4)
-		post.position = TrackSpace.point(x_m, side * (half_width_m - 0.05),
-				CAB_FLOOR_M + height_m / 2.0)
-		_cockpit.add_child(post)
-	var beam := Art.box(Vector3(2.0 * half_width_m, 0.08, 0.08), FRAME, 0.4)
-	beam.position = TrackSpace.point(x_m, 0.0, _cab_roof_m)
-	_cockpit.add_child(beam)
+# A farm tractor's safety frame, made in Blender: a bent tube behind the
+# seat, braced and clamped to the axle housing, in black; with a canopy, a
+# flat roof over the seat in the trim.
+func _add_safety_frame(half_width_m: float, canopy: bool) -> void:
+	var x_m := -FARM_FRAME_BEHIND_M
+	var top_m := _cab_roof_m + FARM_FRAME_OVER_M
+	var height_m := top_m - CAB_FLOOR_M
+	var hoop := _fitted_model(FARM_FRAME, FARM_FRAME_LENGTH_M, 2.0 * half_width_m, height_m)
+	hoop.name = "SafetyFrame"
+	hoop.position = TrackSpace.point(x_m, 0.0, CAB_FLOOR_M + height_m / 2.0)
+	_cockpit.add_child(hoop)
 	if canopy:
 		var roof := Art.instance(Art.rounded_box(Vector3(2.0 * half_width_m + 0.1, 0.06, 1.2), 0.03,
 				Vector3.AXIS_Z), Art.metal_paint(look.trim))
 		roof.name = "CabRoof"
-		roof.position = TrackSpace.point(x_m + 0.5, 0.0, _cab_roof_m + 0.05)
+		roof.position = TrackSpace.point(x_m + 0.5, 0.0, top_m + 0.05)
 		_cockpit.add_child(roof)
-		_add_roof_extras(x_m + 0.5, half_width_m, _cab_roof_m + 0.08)
+		_add_roof_extras(x_m + 0.5, half_width_m, top_m + 0.08)
 
 
 # A Sport driver's roll cage or roll bar, made in Blender (tools/models/
@@ -2054,6 +2072,17 @@ func hitch_position() -> Vector3:
 	return _hitch.global_position
 
 
+# The front axle's arms turned about their kingpins with the wheels, the tie
+# rod between their ends carried along.
+func _steer_axle(steering_rad: float) -> void:
+	if _tie_rod == null:
+		return
+	for arm in _steer_arms:
+		arm.rotation.y = steering_rad
+	_tie_rod.position.x = -_steer_arm_m * cos(steering_rad)
+	_tie_rod.position.z = _steer_arm_m * sin(steering_rad)
+
+
 func show_snapshot(s: Dictionary, delta: float) -> void:
 	position = TrackSpace.point(s["tractor_x_m"], s["tractor_y_m"], 0.0)
 	rotation.y = s["tractor_heading_rad"]
@@ -2061,6 +2090,7 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	var steering: float = s["steering_rad"]
 	_front_left_steer.rotation.y = steering
 	_front_right_steer.rotation.y = steering
+	_steer_axle(steering)
 	show_cockpit(s)
 	# Rolling forward turns a wheel about -x (TrackSpace): the angle grows
 	# with the wheel's speed, and the front wheels roll with the ground.
