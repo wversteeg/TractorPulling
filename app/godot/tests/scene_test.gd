@@ -375,6 +375,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 # tractor rolls, none from a wet one. The sled raises dust alone.
 func _check_dirt() -> void:
 	var spray := DirtSpray.new()
+	root.add_child(spray)
 	var shades := VenueView.track_colours(0.5, 0.1)
 	spray.set_soil(shades, 0.1)
 	spray.show_tread(0.1, 2.0)
@@ -395,6 +396,7 @@ func _check_dirt() -> void:
 			"the dirt thrown at %.1f, %.1f, %.1f m/s; dust rolling %s, on a wet track %s" % [
 				slow_m_s, fast_m_s, fastest_m_s, rolling_dust, wet_dust])
 	var sled := DirtSpray.new(true)
+	root.add_child(sled)
 	sled.set_soil(shades, 0.1)
 	sled.show_tread(0.0, 3.0)
 	_expect(sled.raises_dust() and not sled.throwing() and sled.clod_amount() == 0,
@@ -1691,6 +1693,7 @@ func _check_smoke() -> void:
 	_expect(high and not medium, "the heat shimmers over the stack on high only")
 	# A tractor in the club's class smokes as its look has it.
 	var club := TractorView.new()
+	root.add_child(club)
 	club.look = TractorLook.for_class("Standard 3.5 t", "cab")
 	club.build((_pull.get("run") as TractorPullRun).get_dimensions())
 	var club_smoke := club.smoke_level
