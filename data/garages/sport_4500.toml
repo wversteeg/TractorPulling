@@ -145,31 +145,31 @@ paint_cost_eur = 700
 name = "Titan Classic"
 style = "pull_classic"
 cost_eur = 60000
-about = "The pulling tractor as it should be: a round bonnet, chrome and a roll bar."
+about = "A sixties farm hood over an open engine, a slatted grille, chrome pipes and a roll bar."
 
 [[garage.dealer.models]]
 name = "Titan Low"
-style = "pull_low"
+style = "pull_nineties"
 cost_eur = 60000
-about = "Built low: a low bonnet, a short roll bar and one tall stack."
+about = "A nineties hood falling to a rounded nose, a chrome roll bar and a big stack."
 
 [[garage.dealer.models]]
 name = "Titan High"
 style = "pull_high"
 cost_eur = 60000
-about = "A tall square bonnet, twin stacks and wide fenders."
+about = "A tall, boxy farm hood on the frame, a narrow roll cage and one big stack."
 
 [[garage.dealer.models]]
 name = "Titan Farm"
 style = "pull_farm"
 cost_eur = 60000
-about = "A farm tractor's square hood on a pulling frame: the farmer's choice."
+about = "An eighties hood with its nose leaning forward, on a bare frame: the farmer's choice."
 
 [[garage.dealer.models]]
 name = "Titan Cab"
 style = "pull_cab"
 cost_eur = 60000
-about = "A closed cab on a pulling frame, lamps all round: pulling in comfort."
+about = "A modern hood and a closed cab on a pulling frame, lamps all round: pulling in comfort."
 
 # The colours, the same at every dealer: the first comes with the tractor.
 [[garage.dealer.paints]]

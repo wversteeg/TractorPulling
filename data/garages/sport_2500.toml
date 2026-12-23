@@ -124,31 +124,31 @@ paint_cost_eur = 500
 name = "Sprint Classic"
 style = "pull_classic"
 cost_eur = 40000
-about = "The pulling tractor as it should be: a round bonnet, chrome and a roll bar."
+about = "A sixties farm hood over an open engine, a slatted grille, chrome pipes and a roll bar."
 
 [[garage.dealer.models]]
 name = "Sprint Low"
 style = "pull_low"
 cost_eur = 40000
-about = "Built low: a low bonnet, a short roll bar and one tall stack."
+about = "Long, low and slim: a seventies hood over an open engine, one tall stack."
 
 [[garage.dealer.models]]
 name = "Sprint High"
 style = "pull_high"
 cost_eur = 40000
-about = "A tall square bonnet, twin stacks and wide fenders."
+about = "A tall, boxy farm hood on the frame, a narrow roll cage and one big stack."
 
 [[garage.dealer.models]]
 name = "Sprint Cage"
 style = "pull_cage"
 cost_eur = 40000
-about = "A safety cage with a roof and lamps over a round bonnet."
+about = "The modern one: swept-back lamps in a dark nose, a cage in the body's paint."
 
 [[garage.dealer.models]]
 name = "Sprint Farm"
 style = "pull_farm"
 cost_eur = 40000
-about = "A farm tractor's square hood on a pulling frame: the farmer's choice."
+about = "An eighties hood with its nose leaning forward, on a bare frame: the farmer's choice."
 
 # The colours, the same at every dealer: the first comes with the tractor.
 [[garage.dealer.paints]]
