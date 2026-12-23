@@ -122,7 +122,8 @@ var _rut_material := _material(_rut_texture(), Color.WHITE, 0)
 var _band_material := _material(null, Color.WHITE, 1)
 var _knives := 0
 static var _band_textures: Dictionary[int, ImageTexture] = {}
-var _clods := MultiMeshInstance3D.new()
+# Made at the first build, as a child: a node never added would leak.
+var _clods: MultiMeshInstance3D
 var _clod_colour := Color.WHITE
 # The same clods every pull of the same run: visual only, but replays and
 # snapshots stay alike.
@@ -144,6 +145,7 @@ func build(d: Dictionary) -> void:
 		for rut: Mark in [_left_rut, _right_rut]:
 			add_child(_strip(rut, _rut_material))
 		add_child(_strip(_band, _band_material))
+		_clods = MultiMeshInstance3D.new()
 		_clods.name = "Clods"
 		_clods.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_clods.multimesh = MultiMesh.new()
@@ -225,7 +227,7 @@ func _drop_clods(at: Vector2, left: Vector2, heading: float) -> void:
 
 # How many clods lie on the track.
 func clod_count() -> int:
-	return _clods.multimesh.visible_instance_count
+	return _clods.multimesh.visible_instance_count if _clods != null else 0
 
 
 # The ruts' colour and the band's.
