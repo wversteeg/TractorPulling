@@ -10,7 +10,9 @@
 #   grille, as the rules keep them, on a pulling frame with its bumper);
 # - hood: the farm hood's shape, "square", "round" (an older one, rounded
 #   all over) or "sloped" (a modern one, falling to the nose, lamp strips
-#   in the grille);
+#   in the grille); on a farm tractor a model made in Blender
+#   (assets/models/farm_hood_<name>.glb, tools/models/farm_hoods.py), also
+#   "low" (flat and angular) or "tall" (high and boxy);
 #   the pulling bonnet's, "round" or "square";
 # - hood_height: the hood's or bonnet's height, a share of the usual;
 # - cab: "cab" (closed, glass all round), "canopy" (a two-post frame with a
@@ -77,10 +79,10 @@ const STYLES := {
 	"farm_vintage": {"body": FARM, "hood": "round", "hood_height": 0.95, "cab": "open",
 			"cab_height": 0.95, "roof": "flat", "stack": "tall", "fenders": "round",
 			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
-	"farm_low": {"body": FARM, "hood": "square", "hood_height": 0.76, "cab": "cab",
+	"farm_low": {"body": FARM, "hood": "low", "hood_height": 0.76, "cab": "cab",
 			"cab_height": 0.82, "roof": "flat", "stack": "side", "fenders": "flat",
 			"beacon": false, "roof_lamps": true, "grille_lamps": false, "chrome": false},
-	"farm_high": {"body": FARM, "hood": "square", "hood_height": 1.18, "cab": "cab",
+	"farm_high": {"body": FARM, "hood": "tall", "hood_height": 1.18, "cab": "cab",
 			"cab_height": 1.12, "roof": "rounded", "stack": "twin", "fenders": "wide",
 			"beacon": true, "roof_lamps": true, "grille_lamps": false, "chrome": true},
 	"farm_modern": {"body": FARM, "hood": "sloped", "hood_height": 1.05, "cab": "cab",

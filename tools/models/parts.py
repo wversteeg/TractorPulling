@@ -129,6 +129,15 @@ def glass() -> bpy.types.Material:
     return material("glass", (0.3, 0.42, 0.5), 0.1)
 
 
+# The farm tractors' own slots (TractorView._model_material).
+def trim() -> bpy.types.Material:
+    return material("trim", (0.9, 0.89, 0.85), 0.35)
+
+
+def iron() -> bpy.types.Material:
+    return material("iron", (0.2, 0.2, 0.22), 0.55, 0.4)
+
+
 def link(obj: bpy.types.Object) -> bpy.types.Object:
     bpy.context.collection.objects.link(obj)
     return obj
@@ -299,15 +308,43 @@ def prism(name: str, outline: list, from_m: float, to_m: float, slot: bpy.types.
     return mesh_object(name, bm, [slot], smooth=False)
 
 
+def sheet(name: str, rows: list, thickness_m: float, slot: bpy.types.Material,
+          smooth: bool = True) -> bpy.types.Object:
+    """Sheet metal through `rows` of points (each as many), given a
+    thickness: a closed body, so it is drawn from either side."""
+    bm = bmesh.new()
+    grid = [[bm.verts.new(p) for p in row] for row in rows]
+    for a, b in zip(grid, grid[1:]):
+        for j in range(len(a) - 1):
+            bm.faces.new((a[j], a[j + 1], b[j + 1], b[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = mesh_object(name, bm, [slot], smooth)
+    thick = obj.modifiers.new("thick", "SOLIDIFY")
+    thick.thickness = thickness_m
+    thick.offset = 0.0
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    obj.select_set(False)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    return obj
+
+
 def nominal(back: float, front: float, half_width: float, bottom: float, top: float) -> None:
     """socket_box() for a part about the sled's middle line."""
     socket_box((back, -half_width, bottom), (front, half_width, top))
 
 
-def join(name: str) -> None:
-    """Every mesh so far, modifiers applied, into one with a surface per
-    slot: the game draws it in as few calls."""
-    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+def join(name: str, meshes: list | None = None) -> None:
+    """Every mesh so far (or only `meshes`), modifiers applied, into one
+    with a surface per slot: the game draws it in as few calls."""
+    if meshes is None:
+        meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
