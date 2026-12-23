@@ -288,37 +288,37 @@ paint_cost_eur = 1100
 # Farm tractors rebuilt for pulling, as the class's are: each keeps its
 # maker's hood and grille (the rules keep the farm tractor's look), no cab
 # but a full roll cage round the seat (the class asks one) and one big stack off its
-# single turbo (one turbo, one stage), a weight rack or a big weight box
-# ahead of the grille; the biggest of them, as the class's heaviest tractors are.
+# single turbo (one turbo, one stage), and a big weight box ahead
+# of the grille; the biggest of them, as the class's heaviest tractors are.
 [[garage.dealer.models]]
 name = "Goliath Eighties"
 style = "ss_square"
 cost_eur = 250000
-about = "An eighties tractor's square hood, a black roll cage, one big stack and a weight rack."
+about = "A square eighties hood and framed grille, a white roll cage, polished rims and a big weight box."
 
 [[garage.dealer.models]]
 name = "Goliath Oldtimer"
-style = "ss_round"
+style = "ss_upright"
 cost_eur = 250000
-about = "An older tractor's round hood in a chrome roll cage, a tall chrome stack and a weight box."
+about = "An old upright grille of chrome bars, a black roll cage, and the weights in the tractor's colour."
 
 [[garage.dealer.models]]
 name = "Goliath Low"
 style = "ss_low"
 cost_eur = 250000
-about = "Built low: a low square hood, a low black cage, one big stack and a weight rack."
+about = "A low bonnet falling to four round lamps, a chrome roll cage and one wide stack."
 
 [[garage.dealer.models]]
 name = "Goliath Modern"
-style = "ss_sloped"
+style = "ss_modern"
 cost_eur = 250000
-about = "A modern tractor's sloping hood and lamp strips, a cage in its colour and a weight box."
+about = "A big round nose with a dark mask and swept lamps, a black roll cage and polished rims."
 
 [[garage.dealer.models]]
 name = "Goliath High"
-style = "ss_high"
+style = "ss_angular"
 cost_eur = 250000
-about = "A tall square hood in a tall chrome roll cage, wide fenders and a weight box."
+about = "A tall blunt nose with clusters of lamps, gills in the second colour and dark, ringed rims."
 
 # The colours, the same at every dealer: the first comes with the tractor.
 [[garage.dealer.paints]]

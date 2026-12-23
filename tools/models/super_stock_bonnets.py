@@ -64,7 +64,7 @@ class Shape:
     superellipse's squareness), the top edge's rounding, how much lower
     the roof is at the nose, how much narrower the back is, how far the
     nose reaches at each height, and the panels, a later one over an
-    earlier."""
+    earlier; how wide its foot is."""
     nose_m: float
     nose_square: float
     edge_m: float
@@ -72,6 +72,7 @@ class Shape:
     back_narrower: float
     reach: object
     panels: list = field(default_factory=list)
+    foot_width_m: float = FOOT_WIDTH_M
 
 
 def nose_param(share: float, square: float) -> float:
@@ -142,7 +143,7 @@ def shell(shape: Shape) -> bpy.types.Object:
         panel = panel_at(t, z) if drawn_in == 0.0 else None
         drawn_in += panel.inset_m if panel else 0.0
         foot = min(1.0, z / FOOT_HEIGHT_M)
-        half_w = (FOOT_WIDTH_M + (WIDTH_M - FOOT_WIDTH_M) * foot) / 2.0 - drawn_in
+        half_w = (shape.foot_width_m + (WIDTH_M - shape.foot_width_m) * foot) / 2.0 - drawn_in
         reach = LENGTH_M + shape.reach(z / HEIGHT_M) - drawn_in
         if u <= 1.0:
             x, y = (reach - shape.nose_m) * u, half_w

@@ -674,16 +674,20 @@ for the big features; they are repeated at the end for completeness.
 ## Models made in Blender
 
 - **More parts from the Blender scripts.** The Pro Stock's and Super
-  Stock's parts, the Standard and Sport classes' tractors, every closed
-  cab and tire, and the sled are models so far; the Supersport classes'
-  bodies, cages and rims, the farm tractors' safety frame and front axle,
-  and the people are still built in code.
+  Stock's parts, the Standard, Sport and Supersport classes' tractors,
+  every closed cab and tire, and the sled are models so far; the farm
+  tractors' safety frame and front axle, and the people are still built in
+  code.
+- **The Supersport shares the Pro Stock's fenders, cage and frame.** Real
+  ones also have squared, flat-topped fenders and square cages, weights
+  bolted ahead of the rear wheels in packs, and curved front weights.
 - **The farm tractors drawn without photos.** Their shapes follow the makes
   that pull in the class from memory, not from photos as the Pro Stock's
   do; a look at real ones may change the details. Not measured on a phone
   either: about 24,000 triangles without the tires, the four rims 10,000.
-- **The Sport tractors are not measured on a phone.** Up to about 31,000
-  triangles without the tires; the modern hood is the heaviest (12,000).
+- **The Sport and Supersport tractors are not measured on a phone.** Up to about 31,000
+  triangles without the tires; the Sport's modern hood is the heaviest
+  of theirs (12,000), a Supersport's bonnet 12,000 to 15,000.
 - **The sled's knives are drawn as fixed.** The eight bars under the pan
   are the same whatever the class's or the operator's knives
   (`sled.knives` count and depth); they only show while the pan is lifted.
