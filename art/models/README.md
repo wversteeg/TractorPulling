@@ -38,6 +38,10 @@ on from) and a preview render, and the `.glb` the game loads to
 | `sled_pan`, `sled_knives`, `sled_front`, `sled_wing`, `sled_mast` | `sled_front.py` | the sled's pan and the knives under it, the push plate with the hook, the left folding fender (the right one mirrored) and the mast (`SledView`) |
 | `sled_body`, `sled_cover`, `sled_rear`, `sled_engine`, `sled_ram`, `sled_box` | `sled_body.py` | the sled's beam and belly, the left tandem's cover, the rear section, the engine's top, a push-down cylinder and the weight box (`SledView`; the slabs are drawn by the game) |
 | `sled_cab`, `sled_wheel`, `sled_small_wheel` | `sled_cab.py` | the sled operator's cab, the tandem's wheel and the transport wheel, tire and rim (`SledView`) |
+| `person_standing`, `person_seated`, each also `_cap` | `people.py` | the crowd (`People.crowd`), a MultiMesh for each: at most 760 triangles |
+| `official`, `official_arm`, `official_hand` | `people.py` | the flag official, the arm they wave and the hand round the flag's pole, which turns with it (`Flagman`) |
+| `operator` | `people.py` | the sled's operator (`People.operator`) |
+| `driver`, `driver_pro`, `driver_head`, `driver_helmet` | `people.py` | the driver, their hands on the farm and Sport tractors' steering wheel or the lower one of the Supersport, Pro Stock and Super Stock, and their head in a cap or their helmet (`People.driver`) |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
 `chrome`, `lamp`, `aluminium`, `stainless`, `engine`, `frame`, `cage`, `gloss`, `stack`, `box`, `trim`, `iron`, `rim`, `glass`, `amber`; the sled's

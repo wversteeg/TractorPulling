@@ -1,96 +1,91 @@
-# People, built in code from rounded parts: legs, a body, arms, a head and
-# hair, standing or seated, facing +z (as Kenney's models do) with their
-# feet at the origin. Low-poly, so a crowd of hundreds in one MultiMesh
-# stays cheap. The vertex colour carries what each part is: its alpha 0 is
-# the shirt (tinted per person), 0.5 skin (shaded per person), 1 a fixed
-# colour (jeans, shoes, hair). person.gdshader and crowd.gdshader read it.
+# People, made in Blender (tools/models/people.py): the crowd standing and
+# seated, the flag official, the sled's operator and the driver, facing +z
+# with their feet at the origin. Each model becomes one mesh of one surface,
+# so a crowd of hundreds in a MultiMesh stays cheap. The vertex colour
+# carries what each part is: its alpha 0 is the shirt (tinted per person),
+# 0.5 skin (shaded per person), 0.8 the trousers (in a crowd of several
+# shades), 1 a fixed colour (shoes, hair, gloves). person.gdshader and
+# crowd.gdshader read it.
 class_name People
 
-const JEANS := Color(0.17, 0.22, 0.34)
-const SHOES := Color(0.12, 0.1, 0.09)
-const HAIR := Color(0.2, 0.14, 0.09)
-# A seated driver's helmet: its middle over the head, and its size [m].
+const MODEL := "res://assets/models/%s.glb"
+# What each of the models' material slots is, as the shaders read it.
+const PARTS := {
+	"shirt": Color(1.0, 1.0, 1.0, 0.0),
+	"skin": Color(1.0, 1.0, 1.0, 0.5),
+	"trousers": Color(0.17, 0.22, 0.34, 0.8),
+	"shoes": Color(0.12, 0.1, 0.09, 1.0),
+	"hair": Color(0.2, 0.14, 0.09, 1.0),
+	"gloves": Color(0.09, 0.09, 0.1, 1.0),
+	"boots": Color(0.36, 0.23, 0.14, 1.0),
+}
+# The crowd's people, bare-headed and with a cap.
+const STANDING: Array[String] = ["person_standing", "person_standing_cap"]
+const SEATED: Array[String] = ["person_seated", "person_seated_cap"]
+const VISOR := Color(0.05, 0.05, 0.07)
+# A seated driver's helmet: its middle, over the head [m].
 const HELMET_AT := Vector3(0.0, 1.26, -0.29)
-const HELMET_RADIUS_M := 0.15
-# The render layer the helmet is drawn on, so the cab camera, at the
-# driver's eyes inside it, can leave it out (layer 1 is everything else).
+# The render layer the driver's head and helmet are drawn on, so the cab
+# camera, at the driver's eyes inside them, can leave them out (layer 1 is
+# everything else).
 const HELMET_LAYER := 2
-const SHIRT_PART := Color(1.0, 1.0, 1.0, 0.0)
-const SKIN_PART := Color(1.0, 1.0, 1.0, 0.5)
 const PERSON_SHADER := preload("res://shaders/person.gdshader")
-
-static var _meshes := {}
-
-
 # Where a standing person's left shoulder is (+x is their left, as they
 # face +z), and how far from it their hand is [m]: arm() hangs from here.
 const SHOULDER_M := Vector3(0.24, 1.43, 0.0)
 const ARM_M := 0.62
 
 
-static func standing() -> ArrayMesh:
-	return _standing(true)
+static var _meshes := {}
 
 
-# Standing without the left arm, for one who moves it: arm() at
-# SHOULDER_M, turned as they please (the flag official, Flagman).
-static func standing_without_arm() -> ArrayMesh:
-	return _standing(false)
+# The crowd's people as meshes, for a MultiMesh each.
+static func crowd(seated_people: bool) -> Array[ArrayMesh]:
+	var meshes: Array[ArrayMesh] = []
+	for name: String in SEATED if seated_people else STANDING:
+		meshes.append(mesh(name))
+	return meshes
 
 
-# An arm hanging straight down from the shoulder at the origin, the hand
-# ARM_M below it; vertex-coloured as the rest of a person, for the same
-# material().
+# The flag official without the left arm, which they move: arm() at
+# SHOULDER_M, turned as they please (Flagman).
+static func official() -> ArrayMesh:
+	return mesh("official")
+
+
+# The official's arm hanging straight down from the shoulder at the origin,
+# to the wrist: the hand is ARM_M below it. For the same material().
 static func arm() -> ArrayMesh:
-	if _meshes.has("arm"):
-		return _meshes["arm"]
-	var tool := _begin()
-	Art.append_coloured(tool, _capsule(0.055, 0.36), _at(0.0, -0.16, 0.0), SHIRT_PART)
-	Art.append_coloured(tool, _capsule(0.048, 0.34), _at(0.0, -0.44, 0.0), SKIN_PART)
-	Art.append_coloured(tool, _sphere(0.055), _at(0.0, -ARM_M, 0.0), SKIN_PART)
-	tool.index()
-	_meshes["arm"] = tool.commit()
-	return _meshes["arm"]
+	return mesh("official_arm")
 
 
-static func _standing(left_arm: bool) -> ArrayMesh:
-	var key := "standing" if left_arm else "standing_without_arm"
-	if _meshes.has(key):
-		return _meshes[key]
-	var tool := _begin()
-	for side: float in [-1.0, 1.0]:
-		Art.append_coloured(tool, _box(Vector3(0.11, 0.07, 0.26)), _at(side * 0.1, 0.035, 0.04), Color(SHOES, 1.0))
-		Art.append_coloured(tool, _capsule(0.075, 0.86), _at(side * 0.1, 0.49, 0.0), Color(JEANS, 1.0))
-		if side > 0.0 and not left_arm:
-			continue
-		# Arms hang a little out from the body: a sleeve, then the forearm.
-		Art.append_coloured(tool, _capsule(0.055, 0.34), _at(side * 0.27, 1.27, 0.0, 0.0, 0.0, side * 0.12),
-				SHIRT_PART)
-		Art.append_coloured(tool, _capsule(0.048, 0.34), _at(side * 0.31, 0.98, 0.03, -0.15, 0.0, side * 0.08),
-				SKIN_PART)
-	_add_upper_body(tool, 0.0)
-	tool.index()
-	_meshes[key] = tool.commit()
-	return _meshes[key]
+# The official's hand closed round a pole through the origin, which runs
+# out of it along -y; it turns with the pole.
+static func hand() -> ArrayMesh:
+	return mesh("official_hand")
 
 
-# Sitting on a bench or a seat 0.45 m up, thighs forward, hands on the
-# knees; the feet are at the origin, the hips 0.15 m behind them.
-static func seated() -> ArrayMesh:
-	if _meshes.has("seated"):
-		return _meshes["seated"]
-	var tool := _begin()
-	for side: float in [-1.0, 1.0]:
-		Art.append_coloured(tool, _box(Vector3(0.11, 0.07, 0.26)), _at(side * 0.11, 0.035, 0.08), Color(SHOES, 1.0))
-		Art.append_coloured(tool, _capsule(0.075, 0.48), _at(side * 0.11, 0.24, 0.0), Color(JEANS, 1.0))
-		Art.append_coloured(tool, _capsule(0.08, 0.5), _at(side * 0.11, 0.47, -0.17, PI / 2.0), Color(JEANS, 1.0))
-		Art.append_coloured(tool, _capsule(0.055, 0.34), _at(side * 0.27, 0.86, -0.32, 0.25, 0.0, side * 0.1),
-				SHIRT_PART)
-		Art.append_coloured(tool, _capsule(0.048, 0.34), _at(side * 0.24, 0.62, -0.12, 1.2, 0.0, 0.0), SKIN_PART)
-	_add_upper_body(tool, -0.42)
-	tool.index()
-	_meshes["seated"] = tool.commit()
-	return _meshes["seated"]
+# The sled's operator, seated 0.45 m up, the hands on the knees.
+static func operator(shirt: Color) -> MeshInstance3D:
+	return _one("operator", shirt)
+
+
+# The driver in overalls and gloves, seated 0.45 m up, the hands on the
+# steering wheel (`low_wheel`: the lower one of the Supersport, Pro Stock
+# and Super Stock tractors); in a full-face helmet of the colour `helmet_colour`, its band in `band`, or, not
+# `helmeted`, in a cap. The feet are at the origin, the hips behind them.
+static func driver(shirt: Color, low_wheel: bool, helmeted: bool, helmet_colour: Color,
+		band: Color) -> MeshInstance3D:
+	var person := _one("driver_pro" if low_wheel else "driver", shirt)
+	person.name = "Driver"
+	if helmeted:
+		person.add_child(_helmet(helmet_colour, band))
+	else:
+		var head := _one("driver_head", shirt)
+		head.name = "Head"
+		head.layers = 1 << (HELMET_LAYER - 1)
+		person.add_child(head)
+	return person
 
 
 # A material for one person on their own (the driver, the sled's
@@ -103,79 +98,66 @@ static func material(shirt: Color, skin: float = 0.3) -> ShaderMaterial:
 	return m
 
 
-static func one(seated_person: bool, shirt: Color) -> MeshInstance3D:
+static func _one(name: String, shirt: Color) -> MeshInstance3D:
 	var person := MeshInstance3D.new()
-	person.mesh = seated() if seated_person else standing()
+	person.mesh = mesh(name)
 	person.material_override = material(shirt)
 	return person
 
 
-# A full-face helmet for the seated driver, over the head and hair: a shell
-# in `colour` and a dark visor in front, in the person's own space.
-static func helmet(colour: Color) -> Node3D:
-	var helmet := Node3D.new()
+static func _helmet(colour: Color, band: Color) -> Node3D:
+	var helmet := (load(MODEL % "driver_helmet") as PackedScene).instantiate() as Node3D
 	helmet.name = "Helmet"
-	# The seated head's middle (_add_upper_body's, lowered for the seat).
 	helmet.position = HELMET_AT
-	var shell := MeshInstance3D.new()
-	shell.mesh = _sphere(HELMET_RADIUS_M)
-	shell.scale = Vector3(1.0, 1.05, 1.12)
-	shell.material_override = Art.paint(colour, 0.3)
-	shell.layers = 1 << (HELMET_LAYER - 1)
-	helmet.add_child(shell)
-	var visor := MeshInstance3D.new()
-	visor.mesh = _box(Vector3(HELMET_RADIUS_M * 1.5, HELMET_RADIUS_M * 0.55, 0.04))
-	visor.position = Vector3(0.0, 0.01, HELMET_RADIUS_M * 0.98)
-	visor.material_override = Art.material(Color(0.05, 0.05, 0.07), 0.15, 0.4)
-	visor.layers = 1 << (HELMET_LAYER - 1)
-	helmet.add_child(visor)
+	Art.surface_model(helmet, func(slot: String) -> Material:
+			match slot:
+				"visor":
+					return Art.material(VISOR, 0.15, 0.4)
+				"trim":
+					return Art.paint(band, 0.3)
+				"frame":
+					return Art.material(VISOR, 0.8)
+			return Art.paint(colour, 0.3))
+	for shell: Node in helmet.find_children("*", "MeshInstance3D", true, false):
+		(shell as MeshInstance3D).layers = 1 << (HELMET_LAYER - 1)
 	return helmet
 
 
-# The body, neck, head and hair, lowered by `drop_m` for the seated pose
-# and leaning back a little there.
-static func _add_upper_body(tool: SurfaceTool, drop_m: float) -> void:
-	var back_z := -0.3 if drop_m < 0.0 else 0.0
-	var body := _capsule(0.2, 0.66)
-	Art.append_coloured(tool, body, Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.62)),
-			Vector3(0.0, 1.2 + drop_m, back_z)), SHIRT_PART)
-	Art.append_coloured(tool, _capsule(0.05, 0.14), _at(0.0, 1.55 + drop_m, back_z), SKIN_PART)
-	Art.append_coloured(tool, _sphere(0.115), _at(0.0, 1.66 + drop_m, back_z + 0.01), SKIN_PART)
-	Art.append_coloured(tool, _sphere(0.12), Transform3D(Basis().scaled(Vector3(1.0, 0.62, 1.0)),
-			Vector3(0.0, 1.71 + drop_m, back_z - 0.01)), Color(HAIR, 1.0))
-
-
-static func _begin() -> SurfaceTool:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return tool
-
-
-# Placed at (x, y, z), turned about x, y and z in that order [rad].
-static func _at(x: float, y: float, z: float, about_x: float = 0.0, about_y: float = 0.0,
-		about_z: float = 0.0) -> Transform3D:
-	return Transform3D(Basis.from_euler(Vector3(about_x, about_y, about_z)), Vector3(x, y, z))
-
-
-static func _capsule(radius_m: float, height_m: float) -> CapsuleMesh:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = radius_m
-	mesh.height = height_m
-	mesh.radial_segments = 6
-	mesh.rings = 1
-	return mesh
-
-
-static func _sphere(radius_m: float) -> SphereMesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius_m
-	mesh.height = 2.0 * radius_m
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	return mesh
-
-
-static func _box(size: Vector3) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return mesh
+# A person's model as one mesh of one surface, its slots in the vertex
+# colours (PARTS).
+static func mesh(name: String) -> ArrayMesh:
+	if _meshes.has(name):
+		return _meshes[name]
+	var model := (load(MODEL % name) as PackedScene).instantiate()
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colours := PackedColorArray()
+	var indices := PackedInt32Array()
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var part := (node as MeshInstance3D).mesh
+		for i in part.get_surface_count():
+			var arrays := part.surface_get_arrays(i)
+			var from := points.size()
+			var painted := part.surface_get_material(i)
+			var slot := painted.resource_name if painted != null else ""
+			if not PARTS.has(slot):
+				push_error("%s: unknown material slot \"%s\"" % [name, slot])
+				slot = "shirt"
+			points.append_array(arrays[Mesh.ARRAY_VERTEX])
+			normals.append_array(arrays[Mesh.ARRAY_NORMAL])
+			for index: int in arrays[Mesh.ARRAY_INDEX]:
+				indices.append(from + index)
+			var colour: Color = PARTS[slot]
+			while colours.size() < points.size():
+				colours.append(colour)
+	model.free()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var person := ArrayMesh.new()
+	person.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_meshes[name] = person
+	return person

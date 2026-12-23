@@ -258,6 +258,7 @@ func _check() -> void:
 	_check_pulling_look(dimensions)
 	_check_class_looks(dimensions)
 	_check_flagman()
+	_check_people()
 	_check_start_official()
 
 
@@ -278,6 +279,81 @@ func _check_start_official() -> void:
 	_expect(is_equal_approx(aside - middle, 2.0) and is_equal_approx(in_step - middle, -1.0),
 			"the start's official steps with the sled's start: %.2f, %.2f, %.2f m"
 			% [in_step, middle, aside])
+
+
+# The people's models: each one surface, its slots in the vertex colours,
+# standing or seated as tall as the places they are put in need, the crowd's
+# light enough for hundreds; the driver's hands on the steering wheel, and
+# their head, in a cap or a helmet, left out of their own view.
+func _check_people() -> void:
+	for seated: bool in [false, true]:
+		var models := People.crowd(seated)
+		_expect(models.size() == 2, "the crowd's people, two each way")
+		for model in models:
+			var box := model.get_aabb()
+			var triangles := model.surface_get_array_index_len(0) / 3
+			var tall_m := 1.78 - (0.42 if seated else 0.0)
+			_expect(model.get_surface_count() == 1 and triangles <= 760,
+					"one of the crowd: one surface, %d triangles" % triangles)
+			_expect(absf(box.position.y) < 0.01 and absf(box.end.y - tall_m) < 0.05,
+					"feet on the ground, %.2f m tall: %s" % [tall_m, box])
+			var parts := {}
+			for colour: Color in model.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+				parts[snappedf(colour.a, 0.1)] = true
+			_expect(parts.size() == 4, "shirt, skin, trousers and the rest: %s" % [parts.keys()])
+	# The main people: boots, and hands with fingers, the official's round the
+	# pole of the flag.
+	for name: String in ["official", "operator", "driver", "driver_pro"]:
+		var boots: Color = People.PARTS["boots"]
+		var colours := Array(People.mesh(name).surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+		_expect(colours.any(func(c: Color) -> bool:
+				return absf(c.r - boots.r) + absf(c.g - boots.g) < 0.01), "%s: boots" % name)
+	var fist := People.hand().get_aabb()
+	_expect(fist.grow(-0.02).has_point(Vector3.ZERO) and fist.get_longest_axis_size() < 0.16,
+			"the official's hand closed round the pole: %s" % fist)
+	# A farm tractor and a Sport with the higher wheel, a Supersport and a Pro
+	# Stock with the lower one.
+	var sleds := {"farm_stock_light": "light_class", "sport_2500": "sport_2500",
+			"supersport_4500": "supersport_4500", "pro_stock": "pro_stock"}
+	var styles := {"farm_stock_light": "farm_classic", "sport_2500": "pull_classic",
+			"supersport_4500": "ss_square", "pro_stock": "ps_square"}
+	for id: String in sleds:
+		var run := TractorPullRun.new()
+		var error := run.setup("res://data/tractors/%s.toml" % id,
+				"res://data/sleds/%s.toml" % sleds[id],
+				"res://data/tracks/ideal_clay_sand.toml", "")
+		_expect(error.is_empty(), "%s set up: %s" % [id, error])
+		var view := TractorView.new()
+		root.add_child(view)
+		view.look.style_id = styles[id]
+		view.build(run.get_dimensions())
+		var driver: MeshInstance3D = view.find_child("Driver", true, false)
+		var rim := _box_of(view._steering_wheel)
+		var low_wheel := id in ["supersport_4500", "pro_stock"]
+		_expect(driver.mesh == People.mesh("driver_pro" if low_wheel else "driver"),
+				"%s: the driver for its steering wheel" % id)
+		# The gloves are the only dark part up by the wheel's rim.
+		var arrays := driver.mesh.surface_get_arrays(0)
+		var hands := [0, 0]
+		for i: int in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			var at: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+			var colour: Color = arrays[Mesh.ARRAY_COLOR][i]
+			var gloves: Color = People.PARTS["gloves"]
+			# Kept in 8 bits a channel.
+			var gloved := absf(colour.r - gloves.r) + absf(colour.b - gloves.b) < 0.01
+			if gloved and rim.grow(0.02).has_point(driver.to_global(at)):
+				hands[0 if at.x < 0.0 else 1] += 1
+		_expect(hands[0] > 10 and hands[1] > 10, "%s: both hands on the wheel: %s" % [id, hands])
+		var helmeted := id != "farm_stock_light"
+		var head := driver.find_child("Helmet" if helmeted else "Head", true, false)
+		_expect(head != null, "%s: a %s" % [id, "helmet" if helmeted else "cap"])
+		var shells := head.find_children("*", "MeshInstance3D", true, false)
+		if head is MeshInstance3D:
+			shells.append(head)
+		_expect(not shells.is_empty() and shells.all(func(m: Node) -> bool:
+				return (m as MeshInstance3D).layers == 1 << (People.HELMET_LAYER - 1)),
+				"%s: the driver's head left out of their own view" % id)
+		view.free()
 
 
 # The official holds the flag in the hand at the end of the arm, low and
@@ -1041,8 +1117,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 # cage with room over the helmet; the weight box ahead of the nose, within
 # the class's 4.0 m of the rear axle, its weights on its sides, dark or in
 # the paint as the model has them, at the rear first ahead of the wheels;
-# the fenders painted, their tail lamps red; four rims, ringed on the one with dark
-# ones.
+# the fenders painted, their tail lamps red; four rims, ringed on the one
+# with dark ones.
 func _check_supersport_models() -> void:
 	for model_class: String in ["supersport_3600", "supersport_4500"]:
 		var run := TractorPullRun.new()

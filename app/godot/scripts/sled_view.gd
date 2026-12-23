@@ -677,7 +677,7 @@ func _build_cab(rail_z_m: float, box_rear_m: float) -> void:
 			Vector3(cab_front_m, CAB_ACROSS_M / 2.0, deck_z_m + CANOPY_M), self, "Cab")
 	# In a high-visibility shirt, seated facing the tractor (TrackSpace's x
 	# is the world's -z; People face +z), their hips on the seat.
-	var operator := People.one(true, OPERATOR)
+	var operator := People.operator(OPERATOR)
 	operator.rotation.y = PI
 	operator.position = TrackSpace.point(cab_x_m + 0.27, 0.0, deck_z_m + 0.05)
 	add_child(operator)
