@@ -262,8 +262,8 @@ godot::String TractorPullRun::set_solids(const godot::Array& solids, const godot
         return true;
     };
     bool fits = true;
-    for (std::int64_t i = 0; i < solids.size(); ++i) {
-        const godot::Dictionary solid = solids[i];
+    for (const godot::Variant& given : solids) {
+        const godot::Dictionary solid = given;
         fits = add({.x_m = solid.get("x_m", 0.0),
                     .y_m = solid.get("y_m", 0.0),
                     .heading_rad = solid.get("heading_rad", 0.0),
@@ -271,8 +271,8 @@ godot::String TractorPullRun::set_solids(const godot::Array& solids, const godot
                     .width_m = solid.get("width_m", 0.0)}) &&
                fits;
     }
-    for (std::int64_t i = 0; i < parked.size(); ++i) {
-        const godot::Vector3 at = parked[i];
+    for (const godot::Variant& given : parked) {
+        const godot::Vector3 at = given;
         fits = add(pull::parked(setup.tractor, static_cast<double>(at.x), static_cast<double>(at.y),
                                 static_cast<double>(at.z))) &&
                fits;
