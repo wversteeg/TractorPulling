@@ -430,23 +430,29 @@ const SMOKE_COLUMN_PUSH := 1.0
 # of its life; and how thick it still is halfway [share].
 const SMOKE_COLUMN_FOOT := 0.5
 const SMOKE_COLUMN_SPREADS := 3.0
-const SMOKE_COLUMN_THICK := 0.45
+const SMOKE_COLUMN_THICK := 1.0
+# ... and still at four fifths of its life, before it clears [share].
+const SMOKE_COLUMN_LATE := 0.6
 # A heavy smoker blows a solid black pillar straight out of its stack, as
 # wide as the pipe, high into the air before it spreads into a cloud: the
 # Pro Stock's this high, a class below it as the square of its smoke, none
 # under SMOKE_PILLAR_FROM (the square); as wide at its top. It leans back
 # as the tractor drives on, the smoke leaving the stack at about
-# SMOKE_PILLAR_EXIT_M_S; on little fuel it reaches only SMOKE_PILLAR_LEAST
-# of its height [m, share, m/s].
+# SMOKE_PILLAR_EXIT_M_S. It grows with the fuel from SMOKE_PILLAR_FROM_FUEL
+# (none below it, idling in the bay) to its full height on full fuel; a
+# shorter class's pillar is narrower too, by the square root of its share
+# of the height [m, share, m/s].
 const SMOKE_PILLAR_M := 6.0
 const SMOKE_PILLAR_FROM := 0.15
 const SMOKE_PILLAR_TOP_M := 2.4
 const SMOKE_PILLAR_EXIT_M_S := 30.0
-const SMOKE_PILLAR_LEAST := 0.3
+const SMOKE_PILLAR_FROM_FUEL := 0.3
 # The pillar thins out from this share of its reach up (the shader's
 # fade_from), and the puffs leave all along that part of it, so the one
 # runs into the other [share].
 const SMOKE_PILLAR_FADE_FROM := 0.4
+# A stack's radius until the model has set it [m].
+const DEFAULT_STACK_RADIUS_M := 0.06
 # The smoke rises warm out of the stack (SMOKE_RISE) and drifts with a
 # light wind across the track, standing in for the air's drag towards
 # it (SMOKE_WIND, the same breeze as the dust's) [m/s²].
@@ -530,7 +536,8 @@ var _pillar_foot := Node3D.new()
 var _pillar := MeshInstance3D.new()
 var _pillar_material: ShaderMaterial
 var _pillar_m := 0.0
-var _stack_radius_m := 0.06
+var _pillar_top_m := SMOKE_PILLAR_TOP_M
+var _stack_radius_m := DEFAULT_STACK_RADIUS_M
 # Where the puffs leave the stack's top, in the body [m].
 var _stack_out := Vector3.ZERO
 # The flame at the stack's top, shown while the engine pulls hard enough
@@ -697,6 +704,8 @@ func _take_down() -> void:
 	_pillar = MeshInstance3D.new()
 	_pillar_material = null
 	_pillar_m = 0.0
+	_stack_out = Vector3.ZERO
+	_stack_radius_m = DEFAULT_STACK_RADIUS_M
 	_flame = Node3D.new()
 	_cockpit = _body
 	_dirt.clear()
@@ -1930,9 +1939,10 @@ func _size_pillar(dense: float) -> void:
 	if _pillar_material == null or _pillar_m <= 0.0:
 		return
 	var quad := _pillar.mesh as QuadMesh
-	quad.size = Vector2(SMOKE_PILLAR_TOP_M, _pillar_m)
+	_pillar_top_m = SMOKE_PILLAR_TOP_M * sqrt(_pillar_m / SMOKE_PILLAR_M)
+	quad.size = Vector2(_pillar_top_m, _pillar_m)
 	_pillar.position = Vector3(0.0, _pillar_m / 2.0, 0.0)
-	_pillar_material.set_shader_parameter("foot", 2.0 * _stack_radius_m / SMOKE_PILLAR_TOP_M)
+	_pillar_material.set_shader_parameter("foot", 2.0 * _stack_radius_m / _pillar_top_m)
 	_pillar_material.set_shader_parameter("fade_from", SMOKE_PILLAR_FADE_FROM)
 
 
@@ -1953,6 +1963,7 @@ func _shape_puffs(dense: float) -> void:
 	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.5 * dense))
 	fade.add_point(0.08, Color.WHITE)
 	fade.add_point(0.5, Color(1.0, 1.0, 1.0, lerpf(0.7, SMOKE_COLUMN_THICK, dense)))
+	fade.add_point(0.8, Color(1.0, 1.0, 1.0, lerpf(0.25, SMOKE_COLUMN_LATE, dense)))
 	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
 	_smoke.color_ramp = fade
 
@@ -2036,14 +2047,15 @@ func stack_top() -> Vector3:
 # The pillar as high as the fuel blows it, leaning back with the tractor's
 # speed; the puffs leave from its top, or from the stack without one.
 func _show_pillar(fuel: float, speed_m_s: float, colour: Color) -> void:
-	_pillar.visible = _smoke.emitting and _pillar_m > 0.0 and _pillar_material != null
+	var reach := smoothstep(SMOKE_PILLAR_FROM_FUEL, 1.0, clampf(fuel, 0.0, 1.0))
+	_pillar.visible = _smoke.emitting and _pillar_m > 0.0 and _pillar_material != null \
+			and reach > 0.0
 	if not _pillar.visible:
 		_smoke.position = _stack_out
 		_smoke.basis = Basis.IDENTITY
 		_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT \
 				if _smoke.emission_points.is_empty() else CPUParticles3D.EMISSION_SHAPE_POINTS
 		return
-	var reach := lerpf(SMOKE_PILLAR_LEAST, 1.0, clampf(fuel, 0.0, 1.0))
 	_pillar_foot.rotation.x = atan2(maxf(speed_m_s, 0.0), SMOKE_PILLAR_EXIT_M_S)
 	_pillar_material.set_shader_parameter("reach", reach)
 	_pillar_material.set_shader_parameter("colour", colour)
@@ -2054,8 +2066,8 @@ func _show_pillar(fuel: float, speed_m_s: float, colour: Color) -> void:
 	_smoke.basis = _pillar_foot.basis
 	_smoke.position = _stack_out + _pillar_foot.basis * Vector3(0.0, (low_m + high_m) / 2.0, 0.0)
 	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_smoke.emission_box_extents = Vector3(SMOKE_PILLAR_TOP_M / 4.0, (high_m - low_m) / 2.0,
-			SMOKE_PILLAR_TOP_M / 4.0)
+	_smoke.emission_box_extents = Vector3(_pillar_top_m / 4.0, (high_m - low_m) / 2.0,
+			_pillar_top_m / 4.0)
 
 
 # How high the smoke's pillar stands at full fuel, 0 without one (for the
@@ -2232,7 +2244,7 @@ func _show_smoke(s: Dictionary) -> void:
 	if _shimmer.visible:
 		_shimmer_material.set_shader_parameter("strength", lerpf(SHIMMER_IDLE, 1.0, fuel))
 	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * _smoke_push
-	_show_pillar(fuel, float(s.get("tractor_speed_m_s", 0.0)), Color(_smoke.color, thick))
+	_show_pillar(fuel, float(s.get("tractor_speed_m_s", 0.0)), _smoke.color)
 	_show_flame(fuel, float(s.get("boost", 0.0)), running)
 
 

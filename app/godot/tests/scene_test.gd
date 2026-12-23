@@ -1698,7 +1698,25 @@ func _check_smoke() -> void:
 	club.look = TractorLook.for_class("Pro Stock", "roll_bar")
 	club.build((_pull.get("run") as TractorPullRun).get_dimensions())
 	var pro_pillar := club.pillar_m()
+	# Pulling hard and driving on, the pillar stands, leaning back, and the
+	# puffs leave from high up it; idling, no pillar and the puffs from the
+	# stack.
+	var pulling := {"throttle": 1.0, "fuel": 1.0, "boost": 1.0, "engine_running": true,
+			"engine_omega_rad_s": 200.0, "tractor_speed_m_s": 5.0}
+	club._show_smoke(pulling)
+	var standing := club._pillar.visible
+	var lean := club._pillar_foot.rotation.x
+	var puffs_up := club._smoke.position.y - club._stack_out.y
+	var idling := pulling.duplicate()
+	idling["fuel"] = 0.1
+	club._show_smoke(idling)
+	var idle_pillar := club._pillar.visible
+	var idle_puffs := club._smoke.position.distance_to(club._stack_out)
 	club.free()
+	_expect(standing and lean > 0.0 and puffs_up > 1.0 and not idle_pillar
+			and is_zero_approx(idle_puffs),
+			"the pillar on full fuel, leaning back %.2f rad, the puffs %.1f m up; none idling" % [
+			lean, puffs_up])
 	_expect(club_pillar == 0.0 and is_equal_approx(pro_pillar, TractorView.SMOKE_PILLAR_M),
 			"a black pillar out of the Pro Stock's stack, none from the club's: %.1f, %.1f m" % [
 			club_pillar, pro_pillar])
