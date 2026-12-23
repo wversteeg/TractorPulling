@@ -1,13 +1,16 @@
 # What a pull leaves in the clay: the rear tires' ruts, printed with their
-# lugs, and behind the sled the wide band its pan smooths over them. Each
+# lugs, and behind the sled the wide band its pan smooths over them, both
+# in the track's own shades. Each
 # mark is a strip of quads along the points the snapshot passes, a new
 # point every STEP_M, in chunks so that a new point redraws only the last.
 # Cleared for every pull (the track is prepared again between pulls).
 class_name TrackMarks
 extends Node3D
 
-const RUT := Color(0.3, 0.2, 0.12)
-const SMOOTHED := Color(0.56, 0.41, 0.27)
+# The ruts darker than the track's dark shade (VenueView.track_colours),
+# churned and in shadow; the band near its light one, pressed smooth.
+const RUT_DARKER := 0.42
+const SMOOTHED_DARKER := 0.04
 # A new point every this far [m], and at most this many a mark (a pull
 # past 130 m stops adding: the track ends there).
 const STEP_M := 0.2
@@ -94,6 +97,8 @@ var _band := Mark.new()
 var _rear_track_m := 1.6
 var _pan_back_m := 1.0
 var _built := false
+var _rut_material: StandardMaterial3D
+var _band_material: StandardMaterial3D
 
 
 func build(d: Dictionary) -> void:
@@ -108,10 +113,15 @@ func build(d: Dictionary) -> void:
 	_band.lift_m = BAND_LIFT_M
 	if not _built:
 		_built = true
-		var rut_material := _material(_rut_texture(), RUT, 0)
+		_rut_material = _material(_rut_texture(), Color.WHITE, 0)
 		for rut: Mark in [_left_rut, _right_rut]:
-			add_child(_strip(rut, rut_material))
-		add_child(_strip(_band, _material(_band_texture(), SMOOTHED, 1)))
+			add_child(_strip(rut, _rut_material))
+		_band_material = _material(_band_texture(), Color.WHITE, 1)
+		add_child(_strip(_band, _band_material))
+	var shades := VenueView.track_colours(float(d.get("clay_fraction", 0.4)),
+			float(d.get("moisture", 0.15)))
+	_rut_material.albedo_color = shades[0].darkened(RUT_DARKER)
+	_band_material.albedo_color = shades[1].darkened(SMOOTHED_DARKER)
 	for mark: Mark in [_left_rut, _right_rut, _band]:
 		mark.clear()
 
@@ -130,6 +140,11 @@ func show_snapshot(s: Dictionary) -> void:
 	# The pan smooths what it slides over, from its back edge.
 	_band.add(Vector2(s["sled_x_m"], s["sled_y_m"]) + forward * _pan_back_m,
 			Vector2(-sin(sled_heading), cos(sled_heading)))
+
+
+# The ruts' colour and the band's.
+func colours() -> Array[Color]:
+	return [_rut_material.albedo_color, _band_material.albedo_color]
 
 
 # How many points each mark has: the left rut, the right rut, the band.
