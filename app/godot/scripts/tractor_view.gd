@@ -417,7 +417,7 @@ const SMOKE_MOST_PUFFS := 1.8
 # fourth power of the class's smoke, so a Supersport's hardly changes
 # [share].
 const SMOKE_HEAVIEST_PUFFS := 0.6
-const SMOKE_HEAVIEST_GROW := 0.35
+const SMOKE_HEAVIEST_GROW := 0.1
 # A light smoker's puffs spread and drift and are gone soon; a heavy one's
 # leave the stack fast in a narrow column that the air slows (damping) so
 # the puffs pile up, opaque, and hang longer; between them as the square of
@@ -445,7 +445,8 @@ const SMOKE_COLUMN_LATE := 0.6
 # under SMOKE_PILLAR_FROM (the square); as wide at its top. It leans back
 # as the tractor drives on, the smoke leaving the stack at about
 # SMOKE_PILLAR_EXIT_M_S. It grows with the fuel from SMOKE_PILLAR_FROM_FUEL
-# (none below it, idling in the bay) to its full height on full fuel; a
+# (none below it, idling in the bay) to its full height from
+# SMOKE_PILLAR_FULL_FUEL, solid black whatever the fuel; a
 # shorter class's pillar is narrower too, by its share of the height
 # [m, share, m/s].
 const SMOKE_PILLAR_M := 6.0
@@ -453,10 +454,11 @@ const SMOKE_PILLAR_FROM := 0.15
 const SMOKE_PILLAR_TOP_M := 3.2
 const SMOKE_PILLAR_EXIT_M_S := 30.0
 const SMOKE_PILLAR_FROM_FUEL := 0.3
+const SMOKE_PILLAR_FULL_FUEL := 0.6
 # The pillar thins out from this share of its reach up (the shader's
 # fade_from), and the puffs leave all along that part of it, so the one
 # runs into the other [share].
-const SMOKE_PILLAR_FADE_FROM := 0.4
+const SMOKE_PILLAR_FADE_FROM := 0.6
 # A stack's radius until the model has set it [m].
 const DEFAULT_STACK_RADIUS_M := 0.06
 # The smoke rises warm out of the stack (SMOKE_RISE) and drifts with a
@@ -2056,7 +2058,7 @@ func stack_top() -> Vector3:
 # The pillar as high as the fuel blows it, leaning back with the tractor's
 # speed; the puffs leave from its top, or from the stack without one.
 func _show_pillar(fuel: float, speed_m_s: float, colour: Color) -> void:
-	var reach := smoothstep(SMOKE_PILLAR_FROM_FUEL, 1.0, clampf(fuel, 0.0, 1.0))
+	var reach := smoothstep(SMOKE_PILLAR_FROM_FUEL, SMOKE_PILLAR_FULL_FUEL, clampf(fuel, 0.0, 1.0))
 	_pillar.visible = _smoke.emitting and _pillar_m > 0.0 and _pillar_material != null \
 			and reach > 0.0
 	if not _pillar.visible:
@@ -2067,7 +2069,7 @@ func _show_pillar(fuel: float, speed_m_s: float, colour: Color) -> void:
 		return
 	_pillar_foot.rotation.x = atan2(maxf(speed_m_s, 0.0), SMOKE_PILLAR_EXIT_M_S)
 	_pillar_material.set_shader_parameter("reach", reach)
-	_pillar_material.set_shader_parameter("colour", colour)
+	_pillar_material.set_shader_parameter("colour", Color(colour, 1.0))
 	# The puffs leave all along the pillar's thinning part, as wide as it is
 	# there.
 	var low_m := SMOKE_PILLAR_FADE_FROM * reach * _pillar_m
