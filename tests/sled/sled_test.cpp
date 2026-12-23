@@ -476,6 +476,26 @@ TEST(Sled, AHeavierStepSetsTheKnivesDeeperOnceTheBoxIsFullAndTheKnivesAreIn) {
     EXPECT_EQ(lighter.knives.depth_m, full.knives.depth_m);
 }
 
+// The extra depth comes only when the step itself changes nothing: not on
+// top of a step that still moves the push-down or deepens the knives, nor
+// while knives could still go in.
+TEST(Sled, AHeavierStepThatStillChangesTheSledSetsTheKnivesNoDeeper) {
+    const Params light = reference_params();
+    Params full = adjusted(light, {.box_mass_kg = light.box_max_mass_kg - light.box_mass_kg});
+    full.knives.count = kMaxKnives;
+    full.knives.depth_m = 0.06;
+    full.pushdown_at_box_end = false;
+    full.pushdown_start_m = 80.0;
+    full.pull_off_step = {.box_mass_kg = 500.0, .knives = 1, .pushdown_earlier_m = 5.0};
+    EXPECT_EQ(heavier(full).pushdown_start_m, 75.0);
+    EXPECT_EQ(heavier(full).knives.depth_m, full.knives.depth_m);
+    full.pull_off_step = {.box_mass_kg = 500.0, .knives = 1, .knife_depth_m = 0.005};
+    EXPECT_NEAR(heavier(full).knives.depth_m, full.knives.depth_m + 0.005, 1e-12);
+    full.pull_off_step = {.box_mass_kg = 500.0};
+    full.knives.count = kMaxKnives - 1;
+    EXPECT_EQ(heavier(full).knives.depth_m, full.knives.depth_m);
+}
+
 // The operator's changes add up, either way, and stay within what the sled
 // can take: no negative box, knives within their count and depth, the
 // push-down on the track.

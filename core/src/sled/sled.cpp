@@ -309,11 +309,14 @@ Params heavier(const Params& params, int steps) noexcept {
     Params out = adjusted(params, params.pull_off_step, std::min(steps, 0));
     for (int i = 0; i < steps; ++i) {
         const Params next = adjusted(out, params.pull_off_step);
-        // With the box full and every knife in, the step would leave the
+        // With the box full and every knife in, the step may leave the
         // sled as it was, and a pull-off's full pulls would only be pulled
         // again: the operator sets the knives deeper instead.
-        const bool used_up =
-            next.box_mass_kg <= out.box_mass_kg && next.knives.count <= out.knives.count;
+        const bool unchanged = next.box_mass_kg == out.box_mass_kg &&
+                               next.knives.count == out.knives.count &&
+                               next.knives.depth_m == out.knives.depth_m &&
+                               next.pushdown_start_m == out.pushdown_start_m;
+        const bool used_up = unchanged && out.knives.count == kMaxKnives;
         out = used_up ? adjusted(next, {.knife_depth_m = kDeeperKnivesStep_m}) : next;
     }
     return out;
