@@ -18,13 +18,22 @@ const FRAMES := 600
 const TOLERANCE_M := 1e-4
 # How far ahead at most the track first shows over a Pro or Super Stock's bonnet [m].
 const TRACK_IN_SIGHT_M := 20.0
-# The two classes' rear tires' heights, unloaded (data/tires/
+# Their rear tires' heights, unloaded (data/tires/
 # pro_stock_radial_rear.toml, super_stock_rear.toml) [m].
 const PRO_STOCK_TIRE_M := 1.69
 const SUPER_STOCK_TIRE_M := 1.71
+# The Supersport classes' (data/tires/).
+const SUPERSPORT_TIRE_M := 1.76
+# The styles their dealers sell (data/garages/), and how far ahead of the
+# rear axle the classes let a tractor reach [m].
+const SUPERSPORT_STYLES := {
+	"supersport_3600": ["ss_eighties", "ss_seventies", "ss_low", "ss_glazed", "ss_angular"],
+	"supersport_4500": ["ss_square", "ss_upright", "ss_low", "ss_modern", "ss_angular"],
+}
+const REACH_LIMIT_M := 4.0
 # The room over the driver's head under a roof at least [m].
 const HEADROOM_M := 0.08
-# The same under a roll cell's arches, close over the helmet [m].
+# The same under a cage's arches, close over the helmet [m].
 const CELL_HEADROOM_M := 0.03
 # How far the rear weights hang off the ground at least [m].
 const REAR_WEIGHTS_CLEAR_M := 0.2
@@ -355,9 +364,42 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			and clay[0].r - clay[0].b > sand[0].r - sand[0].b - 0.05,
 			"the track's colour: sand paler, clay redder, wet darker")
 	_check_clay(venue, dimensions)
+	_check_dirt()
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The rear tires' dirt: none while the tread grips, thrown faster the
+# more it slips, no faster than the most; the dust from a dry track as the
+# tractor rolls, none from a wet one. The sled raises dust alone.
+func _check_dirt() -> void:
+	var spray := DirtSpray.new()
+	var shades := VenueView.track_colours(0.5, 0.1)
+	spray.set_soil(shades, 0.1)
+	spray.show_tread(0.1, 2.0)
+	var gripping := spray.throwing()
+	var rolling_dust := spray.raises_dust()
+	spray.show_tread(2.0, 2.0)
+	var slow_m_s := spray.throw_speed_m_s()
+	spray.show_tread(8.0, 2.0)
+	var fast_m_s := spray.throw_speed_m_s()
+	spray.show_tread(100.0, 2.0)
+	var fastest_m_s := spray.throw_speed_m_s()
+	spray.set_soil(shades, DirtSpray.DUST_GONE_MOISTURE)
+	spray.show_tread(8.0, 2.0)
+	var wet_dust := spray.raises_dust()
+	spray.free()
+	_expect(not gripping and rolling_dust and slow_m_s > 0.0 and fast_m_s > slow_m_s
+			and is_equal_approx(fastest_m_s, DirtSpray.THROW_FASTEST_M_S) and not wet_dust,
+			"the dirt thrown at %.1f, %.1f, %.1f m/s; dust rolling %s, on a wet track %s" % [
+				slow_m_s, fast_m_s, fastest_m_s, rolling_dust, wet_dust])
+	var sled := DirtSpray.new(true)
+	sled.set_soil(shades, 0.1)
+	sled.show_tread(0.0, 3.0)
+	_expect(sled.raises_dust() and not sled.throwing() and sled.clod_amount() == 0,
+			"the sled raises dust, throws no clods")
+	sled.free()
 
 
 # The prepared clay: the track's shader from the medium graphics level up
@@ -702,8 +744,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 				return paint != null and paint.albedo_color in [pulling.look.paint,
 						pulling.look.paint_dark]),
 			"a Sport tractor's weights in its paint, front and rear")
-	# Every model but the Pro and Super Stocks', whose own tractor is checked
-	# with them.
+	# Every model but the rebuilt ones', whose own tractors are checked with
+	# them.
 	var own_style: String = pulling.look.style_id
 	for id: String in TractorModels.STYLES:
 		if TractorModels.STYLES[id].get("layout", "") != "pro_stock":
@@ -721,36 +763,14 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(pulling.find_children("*", "Label3D", true, false).is_empty(),
 			"no race number on a pulling tractor")
 	pulling.free()
-	# A farm tractor rebuilt for pulling (the Supersport classes): its own
-	# farm hood on the pulling frame, the weights out on its rack.
+	# The tread as fitted: a puller tire's many low bars, a farm tire's
+	# few tall lugs, one cut for pulling between.
 	var rebuilt := TractorView.new()
 	root.add_child(rebuilt)
-	rebuilt.look.style_id = "ss_square"
-	rebuilt.build(d)
-	_expect(rebuilt.pulling_look(), "a rebuilt tractor drawn on a pulling frame")
-	for part: String in ["Hood", "Bumper", "RimDisc", "Cell", "Helmet"]:
-		_expect(rebuilt.find_child(part, true, false) != null, "the rebuilt tractor's %s" % part)
-	var rack := rebuilt.find_child("Bumper", true, false) as MeshInstance3D
-	var rack_front_m := -rack.global_position.z
-	_expect(-rack.global_position.z + TractorView.BUMPER_DEPTH_M / 2.0 > bumper_front_m,
-			"the weight rack reaches further than the bumper")
-	# On a weight box: the weights are the box's own plates, no yellow
-	# suitcase weights and no bracket.
-	rebuilt.look.style_id = "ss_round"
-	rebuilt.build(d)
-	var slabs := rebuilt.front_weights_node().get_children().filter(
-			func(s: Node) -> bool: return not s.is_queued_for_deletion())
-	_expect(rebuilt.weight_counts().x > 0 and slabs.size() == rebuilt.weight_counts().x
-			and slabs.all(func(s: Node) -> bool:
-				var m := (s as MeshInstance3D).material_override as StandardMaterial3D
-				return m != null and not m.albedo_color.is_equal_approx(TractorView.WEIGHT)),
-			"the weight box's own plates, no suitcase weights: %d" % slabs.size())
-	rebuilt.look.style_id = "ss_square"
+	rebuilt.look.style_id = "ss_eighties"
 	rebuilt.build(d)
 	_expect(not rebuilt.cab_camera().get_cull_mask_value(People.HELMET_LAYER),
 			"the cab camera, inside the helmet, leaves it out")
-	# The tread as fitted: a puller tire's many low bars, a farm tire's
-	# few tall lugs, one cut for pulling between.
 	var lugs := {}
 	for tread: String in ["puller", "cut", "farm"]:
 		d["rear_tire_tread"] = tread
@@ -776,8 +796,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			and pro.cab_camera().get_parent() == cockpit,
 			"the Pro Stock's driver, seat and cell dropped low, the cab camera with them")
 	var nose := pro.find_child("Bumper", true, false) as Node3D
-	_expect(-nose.global_position.z > rack_front_m,
-			"the Pro Stock's longer hood and frame reach further than the Supersport's")
+	_expect(-nose.global_position.z > bumper_front_m,
+			"the Pro Stock's longer hood and frame reach further than a Sport tractor's")
 	# Its front weight block the Blender model: the box, its front plate,
 	# handle, posts and lip, each a mesh.
 	_expect(nose.find_children("*", "MeshInstance3D", true, false).size() >= 4,
@@ -1013,15 +1033,65 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(not TractorModels.on_pulling_frame(style)
 				or (style["stack"] in ["twin", "pair"]) == id.begins_with("st_"),
 				"one stack off the single turbo, two off the Super Stock's three: %s" % id)
-	# Short fenders on pulling tractors only, some of them; the Standard
-	# class's farm tractors keep their full ones.
-	var short := PackedStringArray()
-	for id: String in TractorModels.STYLES:
-		if TractorModels.STYLES[id]["fenders"] == "short":
-			short.append(id)
-	_expect(short.size() >= 2 and Array(short).all(func(id: String) -> bool:
-			return TractorModels.on_pulling_frame(TractorModels.STYLES[id])),
-			"short fenders on pulling tractors only: %s" % short)
+
+
+# The Supersport dealers' models, each on its own class's tractor: a bonnet
+# of its own (the angular and the low one in both classes), low enough to see
+# the track; one stack out of it, ahead of the cage; the driver low in a full
+# cage with room over the helmet; the weight box ahead of the nose, within
+# the class's 4.0 m of the rear axle, its weights on its sides, dark or in
+# the paint as the model has them; four rims, ringed on the one with dark
+# ones.
+func _check_supersport_models() -> void:
+	for model_class: String in ["supersport_3600", "supersport_4500"]:
+		var run := TractorPullRun.new()
+		var error := run.setup("res://data/tractors/%s.toml" % model_class,
+				"res://data/sleds/%s.toml" % model_class,
+				"res://data/tracks/ideal_clay_sand.toml", "")
+		_expect(error.is_empty(), "%s set up: %s" % [model_class, error])
+		var d := run.get_dimensions()
+		var bonnets := {}
+		for id: String in SUPERSPORT_STYLES[model_class]:
+			var style: Dictionary = TractorModels.STYLES[id]
+			bonnets[style["bonnet_model"]] = id
+			var view := TractorView.new()
+			root.add_child(view)
+			view.look.style_id = id
+			_check_rear_weights(view, d)
+			_check_low_bonnet(view, id, SUPERSPORT_TIRE_M)
+			var named := "%s, %s" % [model_class, id]
+			var bonnet := _bonnet_box(view)
+			var cage := _box_of(view.find_child("Cell", true, false))
+			var helmet := _box_of(view.find_child("Helmet", true, false))
+			_expect(cage.end.y - 2.0 * TractorView.PRO_CAGE_TUBE_M - helmet.end.y > CELL_HEADROOM_M,
+					"%s: %.2f m of cage over the helmet" % [named, cage.end.y - helmet.end.y])
+			_expect(-view.stack_top().z > -cage.position.z
+					and -view.stack_top().z < -bonnet.position.z
+					and view._smoke.global_position.y > bonnet.end.y + 0.3,
+					"%s: its stack out of the bonnet ahead of the cage: %s" % [named,
+					view._smoke.global_position])
+			var box := _box_of(view.find_child("Bumper", true, false))
+			_expect(box.position.z < bonnet.position.z and -box.position.z < REACH_LIMIT_M,
+					"%s: its weight box ahead of the nose, to %.2f m" % [named, -box.position.z])
+			var loaded := d.duplicate()
+			loaded["ballast_mass_kg"] = 400.0
+			loaded["ballast_position"] = 1.0
+			view.build(loaded)
+			var plates := view.front_weights_node().get_children().filter(
+					func(p: Node) -> bool: return not p.is_queued_for_deletion())
+			var painted: bool = style["weights"] == "paint"
+			var as_asked := func(p: Node) -> bool:
+				var paint := (p as MeshInstance3D).material_override as StandardMaterial3D
+				var in_paint: bool = paint.albedo_color in [view.look.paint, view.look.paint_dark]
+				return in_paint == painted and paint.albedo_color != TractorView.WEIGHT
+			_expect(plates.size() >= 8 and plates.all(as_asked),
+					"%s: its %d weights %s" % [named, plates.size(),
+					"in the paint" if painted else "dark"])
+			_expect(view.find_children("Rim", "", true, false).size() == 4
+					and view.find_children("RimRing*", "", true, false).size()
+					== (4 if style["rims"] == "ringed" else 0), "%s: its four rims" % named)
+			view.free()
+		_expect(bonnets.size() == 5, "five bonnets in %s: %s" % [model_class, bonnets])
 
 
 # Under every roof the driver sits with room over their head, helmet
@@ -1029,8 +1099,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 func _check_headroom(d: Dictionary) -> void:
 	for id: String in TractorModels.STYLES:
 		var style: Dictionary = TractorModels.STYLES[id]
-		# A Pro Stock's cage and driver are checked with it.
-		if not style["cab"] in ["cab", "canopy", "cage", "cell", "roll_bar"] \
+		# The rebuilt tractors' low cage and driver are checked with them.
+		if not style["cab"] in ["cab", "canopy", "cage", "roll_bar"] \
 				or style.get("layout", "") == "pro_stock":
 			continue
 		var view := TractorView.new()
@@ -1042,12 +1112,8 @@ func _check_headroom(d: Dictionary) -> void:
 		var head_y := _box_of(driver).end.y
 		var least_m := HEADROOM_M
 		var roof_y := 0.0
-		if style["cab"] == "cell":
+		if style["cab"] == "cage":
 			# The arches' underside, over the helmet.
-			least_m = CELL_HEADROOM_M
-			roof_y = _box_of(view.find_child("Cell", true, false)).end.y \
-					- 2.0 * TractorView.ROLL_BAR_TUBE_M
-		elif style["cab"] == "cage":
 			least_m = CELL_HEADROOM_M
 			roof_y = _box_of(view.find_child("SportCage", true, false)).end.y \
 					- 2.0 * TractorView.ROLL_BAR_TUBE_M
@@ -1221,7 +1287,7 @@ func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 # over its highest edge down to the ground within TRACK_IN_SIGHT_M; the
 # dash under that line, and the wheel's rim under the line to each dial.
 func _check_low_bonnet(view: TractorView, id: String, tire_m: float) -> void:
-	var bonnet_box := _box_of(view.find_child("ModelBonnet", true, false))
+	var bonnet_box := _bonnet_box(view)
 	var ground_y := view.global_position.y
 	var eye := view.cab_camera().global_position
 	_expect(absf(bonnet_box.end.y - ground_y - tire_m) < 0.07,
@@ -1242,6 +1308,17 @@ func _check_low_bonnet(view: TractorView, id: String, tire_m: float) -> void:
 		_expect(rim_box.end.y < _sightline_y(eye,
 				Vector2(dial_box.get_center().z, dial_box.position.y), rim_box.position.z),
 				"%s's wheel rim under the line to the %s" % [id, dial.name])
+
+
+# The model bonnet's box, without an air cleaner on top: that stands off to
+# the side of the driver's line.
+func _bonnet_box(view: TractorView) -> AABB:
+	var box := AABB()
+	for node: Node in view.find_child("ModelBonnet", true, false).find_children("*",
+			"MeshInstance3D", true, false):
+		if node.name != "air_cleaner":
+			box = _box_of(node) if box.size == Vector3.ZERO else box.merge(_box_of(node))
+	return box
 
 
 func _flame_colour(view: TractorView) -> Color:
@@ -1290,6 +1367,7 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 
 	_check_farm_models(dimensions)
 	_check_sport_models(dimensions)
+	_check_supersport_models()
 	_check_headroom(dimensions)
 
 	# One view, built as one class and then another.
