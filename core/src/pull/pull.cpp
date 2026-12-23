@@ -121,9 +121,10 @@ collision::Box outline(double x_m, double y_m, const math::SinCos& heading, doub
             .half_width_m = half_width_m};
 }
 
-// Out of what the tractor has run into, and no further into it.
-double stop_tractor(chassis::State& body, const Model& model, const collision::Contact& contact,
-                    chassis::Obstacle obstacle) noexcept {
+// Out of what the tractor has run into, and no further into it. Its outline
+// `box` moves out with it: the heading only turns with the next step.
+double stop_tractor(chassis::State& body, collision::Box& box, const Model& model,
+                    const collision::Contact& contact, chassis::Obstacle obstacle) noexcept {
     obstacle.normal_x = contact.normal_x;
     obstacle.normal_y = contact.normal_y;
     obstacle.x_m = contact.x_m;
@@ -132,28 +133,28 @@ double stop_tractor(chassis::State& body, const Model& model, const collision::C
         chassis::stop_against(body, model.tractor().params().chassis, obstacle);
     body.position_m += contact.depth_m * contact.normal_x;
     body.lateral_position_m += contact.depth_m * contact.normal_y;
+    box.x_m += contact.depth_m * contact.normal_x;
+    box.y_m += contact.depth_m * contact.normal_y;
     return impulse_n_s;
 }
 
-void stop_at_the_solids(State& state, const Model& model) noexcept {
+void stop_at_the_solids(State& state, collision::Box& tractor, const Model& model) noexcept {
     for (const collision::Box& solid : model.solids()) {
-        const std::optional<collision::Contact> contact =
-            collision::contact(tractor_box(model, state.tractor.chassis), solid);
+        const std::optional<collision::Contact> contact = collision::contact(tractor, solid);
         if (contact) {
-            stop_tractor(state.tractor.chassis, model, *contact, {});
+            stop_tractor(state.tractor.chassis, tractor, model, *contact, {});
         }
     }
 }
 
-void stop_at_the_sled(State& state, const Model& model) noexcept {
+void stop_at_the_sled(State& state, collision::Box& tractor, const Model& model) noexcept {
     const sled::Params& params = model.sled();
     sled::State& sled = state.sled;
     if (params.body.length_m <= 0.0) {
         return;
     }
     const collision::Box box = sled_box(params, sled);
-    const std::optional<collision::Contact> contact =
-        collision::contact(tractor_box(model, state.tractor.chassis), box);
+    const std::optional<collision::Contact> contact = collision::contact(tractor, box);
     if (!contact) {
         return;
     }
@@ -164,7 +165,7 @@ void stop_at_the_sled(State& state, const Model& model) noexcept {
                                            ? 1.0 / (params.frame_mass_kg + params.box_mass_kg)
                                            : 0.0;
     const double impulse_n_s =
-        stop_tractor(state.tractor.chassis, model, *contact,
+        stop_tractor(state.tractor.chassis, tractor, model, *contact,
                      {.velocity_x_m_s = sled.velocity_m_s * box.heading.cos,
                       .velocity_y_m_s = sled.velocity_m_s * box.heading.sin,
                       .inverse_mass_per_kg = along * along * inverse_mass_per_kg});
@@ -320,8 +321,9 @@ Output step(State& state, const Model& model, const vehicle::Input& input, doubl
             drive_back(state, model, dt_s);
             break;
     }
-    stop_at_the_solids(state, model);
-    stop_at_the_sled(state, model);
+    collision::Box tractor = tractor_box(model, state.tractor.chassis);
+    stop_at_the_solids(state, tractor, model);
+    stop_at_the_sled(state, tractor, model);
     return out;
 }
 

@@ -304,7 +304,10 @@ for the big features; they are repeated at the end for completeness.
   the crowd's banks and stand and the parked tractors as a rigid rectangle
   (out to its tires, not its front weights), without a bounce, friction or
   damage; what it hits never gives way, but for a sled on its chain, and
-  that only along its own line. A stop does not pitch the tractor. People
+  that only along its own line. A stop does not pitch the tractor.
+  It is put out of one thing after the other: pinned between two, it may
+  end a step overlapping the first. The rivals' parked tractors are drawn,
+  and solid, at the size of the player's own tractor. People
   on the track, light masts, boards and what stands past the track's end
   are not solid, and the sled itself hits only the tractor.
 - **The ground beside the track.** Off the lane, in the parking and on the

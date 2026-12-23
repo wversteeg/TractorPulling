@@ -119,6 +119,15 @@ Box box_of(const Solid& solid) noexcept {
 std::optional<Contact> contact(const Box& box, const Box& other) noexcept {
     const double dx_m = box.x_m - other.x_m;
     const double dy_m = box.y_m - other.y_m;
+    // Nearly always they are far apart: the circle round the box (a little
+    // over it, so no square root) clear of a side of the other settles it.
+    const double round_m = box.half_length_m + box.half_width_m;
+    const double along_m = dx_m * other.heading.cos + dy_m * other.heading.sin;
+    const double across_m = dy_m * other.heading.cos - dx_m * other.heading.sin;
+    if (std::abs(across_m) >= other.half_width_m + round_m ||
+        std::abs(along_m) >= other.half_length_m + round_m) {
+        return std::nullopt;
+    }
     // The other's sides first: against a long fence its own side is the way
     // out, also when a side of the box is as short a way.
     const std::array<Point, 4> axes{{{other.heading.cos, other.heading.sin},
