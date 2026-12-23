@@ -431,7 +431,7 @@ func show_sled(sled: Dictionary) -> void:
 
 
 # The practice sled in words: its steps from its operator's setting, its
-# weight, its knives and where its push-down starts.
+# weight, its knives, how deep they are and where its push-down starts.
 func show_sled_words(sled: Dictionary) -> void:
 	_sled.text = SetupScreen.sled_words(sled)
 
@@ -441,8 +441,10 @@ static func sled_words(sled: Dictionary) -> String:
 	var which := "As set" if steps == 0 else "%+d step%s" % [steps, "" if absi(steps) == 1 else "s"]
 	var knives := int(sled.get("knives", 0))
 	var pushdown := float(sled.get("pushdown_m", -1.0))
-	return "%s · %.2f t · %d kni%s · %s" % [which, float(sled.get("kg", 0.0)) / 1000.0, knives,
+	var depth_cm := float(sled.get("knife_depth_m", 0.0)) * 100.0
+	return "%s · %.2f t · %d kni%s%s · %s" % [which, float(sled.get("kg", 0.0)) / 1000.0, knives,
 			"fe" if knives == 1 else "ves",
+			" %.0f cm deep" % depth_cm if knives > 0 and depth_cm > 0.0 else "",
 			"push-down %d m" % roundi(pushdown) if pushdown >= 0.0 else "no push-down"]
 
 
