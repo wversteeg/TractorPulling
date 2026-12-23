@@ -67,8 +67,7 @@ void fragment() {
 	float churned = billows(at, t);
 	// A dense core, its edges soft and torn by the billows: smoke, not a tube.
 	float edge = 1.0 - ragged + ragged * 2.0 * churned;
-	float solid = 1.0 - smoothstep(0.2 * edge, edge, across);
-	solid *= mix(0.75, 1.0, churned);
+	float solid = 1.0 - smoothstep(0.45 * edge, edge, across);
 	// Thinning out over its upper part, where the puffs take over.
 	solid *= 1.0 - smoothstep(fade_from * reach, reach, up);
 	ALBEDO = colour.rgb * (0.85 + 0.3 * churned);

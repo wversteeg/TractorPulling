@@ -430,7 +430,7 @@ const SMOKE_COLUMN_PUSH := 1.0
 # of its life; and how thick it still is halfway [share].
 const SMOKE_COLUMN_FOOT := 0.5
 const SMOKE_COLUMN_SPREADS := 3.0
-const SMOKE_COLUMN_THICK := 0.8
+const SMOKE_COLUMN_THICK := 0.45
 # A heavy smoker blows a solid black pillar straight out of its stack, as
 # wide as the pipe, high into the air before it spreads into a cloud: the
 # Pro Stock's this high, a class below it as the square of its smoke, none
@@ -440,7 +440,7 @@ const SMOKE_COLUMN_THICK := 0.8
 # of its height [m, share, m/s].
 const SMOKE_PILLAR_M := 6.0
 const SMOKE_PILLAR_FROM := 0.15
-const SMOKE_PILLAR_TOP_M := 1.8
+const SMOKE_PILLAR_TOP_M := 2.4
 const SMOKE_PILLAR_EXIT_M_S := 30.0
 const SMOKE_PILLAR_LEAST := 0.3
 # The pillar thins out from this share of its reach up (the shader's
