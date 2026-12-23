@@ -65,7 +65,7 @@ struct Rules {
     /// step is worth [m]. They learn better from each change they make.
     double step_m = 0.0;
     /// Most steps the operator changes the sled by at once, after a test
-    /// pull or for a pull-off.
+    /// pull; up to twice as many for the first pull-off, more for the next.
     int max_steps_per_change = 0;
     /// A test pull short of this share of what its puller was expected to
     /// reach says the tractor had trouble, not that the sled is too heavy:
@@ -349,9 +349,14 @@ private:
     /// After the main round: the guests who would have made the pull-off
     /// among the competitors alone join it `in`; returns how many.
     int guests_in_the_pull_off(std::array<bool, kMaxPullers>& in) const noexcept;
-    /// Who pulls in the next pull-off round, marked `in`, and the furthest
-    /// full pull among them (-1 for none); returns how many.
-    int pull_off_field(std::array<bool, kMaxPullers>& in, double& best_full_m) const noexcept;
+    /// Who pulls in the next pull-off round, marked `in`, and how
+    /// many of them made a full pull; returns how many.
+    int pull_off_field(std::array<bool, kMaxPullers>& in, int& full_pulls) const noexcept;
+    /// How many steps heavier the first pull-off's sled is after
+    /// `full_pulls` in the main round: one without any; else the more the
+    /// nearer the main round's line was to the pull-off line, and one for
+    /// each full pull more than there are places.
+    [[nodiscard]] int first_pull_off_steps(int full_pulls) const noexcept;
     [[nodiscard]] double official(double reached_m) const noexcept;
     /// A pull-off's distance, capped at the pull-off line.
     [[nodiscard]] double official_pull_off(double reached_m) const noexcept;

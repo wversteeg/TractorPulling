@@ -373,8 +373,8 @@ for the big features; they are repeated at the end for completeness.
   about 115 m), the game's about 10 to 20 m less in every class from
   Sport up, and more in the Supersport 4.5 t (its top pull-offs about 65
   to 95 m): the sled operator sets the sled for the field's average, and
-  the first pull-off's sled is set so the strongest full pull stops at
-  the main round's line, short of the pull-off line. Tuning the sleds,
+  the first pull-off's sled is made heavier by the main round's line and
+  its full pulls, so that seldom two reach the pull-off line. Tuning the sleds,
   the operator's target and the pull-off step against real results would
   bring them closer; it is a change to the shared operator rule (R-5), so
   for every class at once.
