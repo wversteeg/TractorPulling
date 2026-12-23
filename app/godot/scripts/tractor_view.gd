@@ -443,6 +443,10 @@ const SMOKE_PILLAR_FROM := 0.15
 const SMOKE_PILLAR_TOP_M := 1.8
 const SMOKE_PILLAR_EXIT_M_S := 30.0
 const SMOKE_PILLAR_LEAST := 0.3
+# The pillar thins out from this share of its reach up (the shader's
+# fade_from), and the puffs leave all along that part of it, so the one
+# runs into the other [share].
+const SMOKE_PILLAR_FADE_FROM := 0.4
 # The smoke rises warm out of the stack (SMOKE_RISE) and drifts with a
 # light wind across the track, standing in for the air's drag towards
 # it (SMOKE_WIND, the same breeze as the dust's) [m/s²].
@@ -1929,6 +1933,7 @@ func _size_pillar(dense: float) -> void:
 	quad.size = Vector2(SMOKE_PILLAR_TOP_M, _pillar_m)
 	_pillar.position = Vector3(0.0, _pillar_m / 2.0, 0.0)
 	_pillar_material.set_shader_parameter("foot", 2.0 * _stack_radius_m / SMOKE_PILLAR_TOP_M)
+	_pillar_material.set_shader_parameter("fade_from", SMOKE_PILLAR_FADE_FROM)
 
 
 # How each puff grows and thins out over its life, for a smoker as dense
@@ -1945,7 +1950,7 @@ func _shape_puffs(dense: float) -> void:
 	grow.add_point(Vector2(1.0, lerpf(5.0, SMOKE_COLUMN_SPREADS, dense)))
 	_smoke.scale_amount_curve = grow
 	var fade := Gradient.new()
-	fade.set_color(0, Color(1.0, 1.0, 1.0, dense))
+	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.5 * dense))
 	fade.add_point(0.08, Color.WHITE)
 	fade.add_point(0.5, Color(1.0, 1.0, 1.0, lerpf(0.7, SMOKE_COLUMN_THICK, dense)))
 	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
@@ -2034,12 +2039,23 @@ func _show_pillar(fuel: float, speed_m_s: float, colour: Color) -> void:
 	_pillar.visible = _smoke.emitting and _pillar_m > 0.0 and _pillar_material != null
 	if not _pillar.visible:
 		_smoke.position = _stack_out
+		_smoke.basis = Basis.IDENTITY
+		_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT \
+				if _smoke.emission_points.is_empty() else CPUParticles3D.EMISSION_SHAPE_POINTS
 		return
 	var reach := lerpf(SMOKE_PILLAR_LEAST, 1.0, clampf(fuel, 0.0, 1.0))
 	_pillar_foot.rotation.x = atan2(maxf(speed_m_s, 0.0), SMOKE_PILLAR_EXIT_M_S)
 	_pillar_material.set_shader_parameter("reach", reach)
 	_pillar_material.set_shader_parameter("colour", colour)
-	_smoke.position = _stack_out + _pillar_foot.basis * Vector3(0.0, 0.85 * reach * _pillar_m, 0.0)
+	# The puffs leave all along the pillar's thinning part, as wide as it is
+	# there.
+	var low_m := SMOKE_PILLAR_FADE_FROM * reach * _pillar_m
+	var high_m := reach * _pillar_m
+	_smoke.basis = _pillar_foot.basis
+	_smoke.position = _stack_out + _pillar_foot.basis * Vector3(0.0, (low_m + high_m) / 2.0, 0.0)
+	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_smoke.emission_box_extents = Vector3(SMOKE_PILLAR_TOP_M / 4.0, (high_m - low_m) / 2.0,
+			SMOKE_PILLAR_TOP_M / 4.0)
 
 
 # How high the smoke's pillar stands at full fuel, 0 without one (for the
