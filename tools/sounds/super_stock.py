@@ -12,8 +12,9 @@ from the physics of its sound rather than from a recording:
 - the turbos whistle, each on its own (a loop of its own, whistle.wav);
 - the ground's echo, and a faint late one off the trailers and the stand.
 
-The balance of low to high is then set to octave levels measured on two
-on-board videos of a Pro Stock (PULL_DB, IDLE_DB); no sound of theirs is used.
+The balance of low to high is then set to octave levels measured on videos, a
+Super Stock's pull and a Pro Stock idling (PULL_DB, IDLE_DB), a little warmer at
+high revs for a phone's speaker (SOFTER_DB); no sound of theirs is used.
 
 Every engine loop holds the same CYCLES of the engine, firing for firing, and
 plays them in the same time at the same pitch: the game runs them together at
