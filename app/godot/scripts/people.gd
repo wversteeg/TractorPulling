@@ -71,8 +71,8 @@ static func operator(shirt: Color) -> MeshInstance3D:
 
 
 # The driver in overalls and gloves, seated 0.45 m up, the hands on the
-# steering wheel (a pulling frame's is lower: `low_wheel`); in a full-face
-# helmet of the colour `helmet_colour`, its band in `band`, or, not
+# steering wheel (`low_wheel`: the lower one of the Supersport, Pro Stock
+# and Super Stock tractors); in a full-face helmet of the colour `helmet_colour`, its band in `band`, or, not
 # `helmeted`, in a cap. The feet are at the origin, the hips behind them.
 static func driver(shirt: Color, low_wheel: bool, helmeted: bool, helmet_colour: Color,
 		band: Color) -> MeshInstance3D:
@@ -138,8 +138,11 @@ static func mesh(name: String) -> ArrayMesh:
 		for i in part.get_surface_count():
 			var arrays := part.surface_get_arrays(i)
 			var from := points.size()
-			var slot := part.surface_get_material(i).resource_name
-			assert(PARTS.has(slot), "%s: unknown slot %s" % [name, slot])
+			var painted := part.surface_get_material(i)
+			var slot := painted.resource_name if painted != null else ""
+			if not PARTS.has(slot):
+				push_error("%s: unknown material slot \"%s\"" % [name, slot])
+				slot = "shirt"
 			points.append_array(arrays[Mesh.ARRAY_VERTEX])
 			normals.append_array(arrays[Mesh.ARRAY_NORMAL])
 			for index: int in arrays[Mesh.ARRAY_INDEX]:

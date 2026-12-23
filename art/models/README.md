@@ -41,7 +41,7 @@ on from) and a preview render, and the `.glb` the game loads to
 | `person_standing`, `person_seated`, each also `_cap` | `people.py` | the crowd (`People.crowd`), a MultiMesh for each: at most 760 triangles |
 | `official`, `official_arm`, `official_hand` | `people.py` | the flag official, the arm they wave and the hand round the flag's pole, which turns with it (`Flagman`) |
 | `operator` | `people.py` | the sled's operator (`People.operator`) |
-| `driver`, `driver_pro`, `driver_head`, `driver_helmet` | `people.py` | the driver, their hands on the farm tractors' steering wheel or the pulling frames' lower one, and their head in a cap or their helmet (`People.driver`) |
+| `driver`, `driver_pro`, `driver_head`, `driver_helmet` | `people.py` | the driver, their hands on the farm and Sport tractors' steering wheel or the lower one of the Supersport, Pro Stock and Super Stock, and their head in a cap or their helmet (`People.driver`) |
 
 Each `.glb` has its material slots by name (`paint_main`, `grille`,
 `chrome`, `lamp`, `aluminium`, `stainless`, `engine`, `frame`, `cage`, `gloss`, `stack`, `box`, `trim`, `iron`, `rim`, `glass`, `amber`; the sled's

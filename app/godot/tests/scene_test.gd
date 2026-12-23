@@ -311,7 +311,12 @@ func _check_people() -> void:
 	var fist := People.hand().get_aabb()
 	_expect(fist.grow(-0.02).has_point(Vector3.ZERO) and fist.get_longest_axis_size() < 0.16,
 			"the official's hand closed round the pole: %s" % fist)
-	var sleds := {"farm_stock_light": "light_class", "supersport_4500": "supersport_4500"}
+	# A farm tractor and a Sport with the higher wheel, a Supersport and a Pro
+	# Stock with the lower one.
+	var sleds := {"farm_stock_light": "light_class", "sport_2500": "sport_2500",
+			"supersport_4500": "supersport_4500", "pro_stock": "pro_stock"}
+	var styles := {"farm_stock_light": "farm_classic", "sport_2500": "pull_classic",
+			"supersport_4500": "ss_square", "pro_stock": "ps_square"}
 	for id: String in sleds:
 		var run := TractorPullRun.new()
 		var error := run.setup("res://data/tractors/%s.toml" % id,
@@ -320,9 +325,13 @@ func _check_people() -> void:
 		_expect(error.is_empty(), "%s set up: %s" % [id, error])
 		var view := TractorView.new()
 		root.add_child(view)
+		view.look.style_id = styles[id]
 		view.build(run.get_dimensions())
 		var driver: MeshInstance3D = view.find_child("Driver", true, false)
 		var rim := _box_of(view._steering_wheel)
+		var low_wheel := id in ["supersport_4500", "pro_stock"]
+		_expect(driver.mesh == People.mesh("driver_pro" if low_wheel else "driver"),
+				"%s: the driver for its steering wheel" % id)
 		# The gloves are the only dark part up by the wheel's rim.
 		var arrays := driver.mesh.surface_get_arrays(0)
 		var hands := [0, 0]
@@ -335,7 +344,7 @@ func _check_people() -> void:
 			if gloved and rim.grow(0.02).has_point(driver.to_global(at)):
 				hands[0 if at.x < 0.0 else 1] += 1
 		_expect(hands[0] > 10 and hands[1] > 10, "%s: both hands on the wheel: %s" % [id, hands])
-		var helmeted := id == "supersport_4500"
+		var helmeted := id != "farm_stock_light"
 		var head := driver.find_child("Helmet" if helmeted else "Head", true, false)
 		_expect(head != null, "%s: a %s" % [id, "helmet" if helmeted else "cap"])
 		var shells := head.find_children("*", "MeshInstance3D", true, false)

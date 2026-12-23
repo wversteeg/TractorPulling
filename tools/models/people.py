@@ -1,9 +1,9 @@
 """The people, built in Blender (bpy): the crowd, standing and seated, each
 bare-headed and with a cap; the flag official, one arm apart so the game can
 wave it; the driver with their hands on the steering wheel (the farm
-tractors' or the lower one of the pulling frames), their head apart, and
-their full-face helmet. Each is written as .blend and a preview to
-art/models/, and .glb to app/godot/assets/models/.
+and Sport tractors' or the lower one of the Supersport, Pro Stock and Super
+Stock), their head apart, and their full-face helmet. Each is written as
+.blend and a preview to art/models/, and .glb to app/godot/assets/models/.
 
 Run from the repository root: python tools/models/people.py [name ...]
 
