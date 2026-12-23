@@ -562,6 +562,13 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			and Graphics.particles(40) == 20
 			and GameSettings.read(SETTINGS_PATH).graphics == Graphics.Level.LOW,
 			"graphics low again: round tires, half the particles")
+	# The tractor built next has the level's particles.
+	var view: TractorView = _pull.get("tractor_view")
+	view.build((_pull.get("run") as TractorPullRun).get_dimensions())
+	var dirt: Array[CPUParticles3D] = view.get("_dirt")
+	_expect(not dirt.is_empty() and dirt[0].amount == Graphics.particles(40),
+			"the next tractor built throws the low level's dirt: %d" % [
+				dirt[0].amount if not dirt.is_empty() else -1])
 	# The practice pull's tractor, both sides' wheels at 10 m/s on the
 	# surface, the tractor at 7.5 m/s.
 	var dimensions := (_pull.get("run") as TractorPullRun).get_dimensions()

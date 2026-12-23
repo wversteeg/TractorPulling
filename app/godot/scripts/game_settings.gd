@@ -20,8 +20,8 @@ var tilt := false
 var guidance := true
 var sound := true
 var debug := false
-# The graphics level (Graphics.Level): by default high on a computer,
-# medium on a phone, where the frame time is tight.
+# The graphics level (Graphics.Level): by default high on a computer, low
+# on a phone, where the frame time is tight.
 var graphics := Graphics.default_level()
 # Haptics.KEYS's names: on or off; a name missing is on.
 var haptics := {}

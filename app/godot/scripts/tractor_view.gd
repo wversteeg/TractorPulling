@@ -655,7 +655,10 @@ func _build_body(d: Dictionary) -> void:
 	_hood_reach_m = float(_style.get("hood_reach", HOOD_PAST_FRONT_AXLE_M))
 	_hood_width = float(_style.get("hood_width", 1.0))
 	_cab_roof_m = CAB_FLOOR_M + (CAB_ROOF_M - CAB_FLOOR_M) * float(_style["cab_height"])
-	_body.position = TrackSpace.point(0.0, 0.0, _rest_axle_height_m)
+	# On round tires (the low graphics level) the rear axle stands its rest
+	# deflection higher; a snapshot sets it again (_show_squash).
+	_body.position = TrackSpace.point(0.0, 0.0, _rest_axle_height_m + _rear_rest_deflection_m
+			- _drawn_deflection_m(_rear_rest_deflection_m))
 	add_child(_body)
 	_cockpit = _body
 	if _style.get("seat", "") == "low":
@@ -1760,11 +1763,9 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 
 
 # The tire drawn squashed on the ground: its rubber the squashing shader,
-# its own material, set each frame (_show_squash); round at the low
-# graphics level (Graphics.tires_squash).
+# its own material, set each frame (_process); round at the low graphics
+# level (Graphics.tires_squash), the shader then given no deflection.
 func _squash(tire: Node3D, wheel: Node3D, width_m: float, rear: bool) -> void:
-	if not Graphics.tires_squash():
-		return
 	var squashing := ShaderMaterial.new()
 	squashing.shader = TIRE_SHADER
 	squashing.set_shader_parameter("colour", TIRE)
@@ -1778,6 +1779,11 @@ func _squash(tire: Node3D, wheel: Node3D, width_m: float, rear: bool) -> void:
 	_squashed.append({"material": squashing, "wheel": wheel, "rear": rear})
 
 
+# The deflection drawn: all of it squashed, none round.
+static func _drawn_deflection_m(deflection_m: float) -> float:
+	return deflection_m if Graphics.tires_squash() else 0.0
+
+
 # The tires squashed as much as they carry now, the body sagging onto them:
 # it rides on the rear tires as the physics has it (its axle's sink below
 # its rest height, which rises past the tires' radius once they leave the
@@ -1787,9 +1793,13 @@ func _show_squash(s: Dictionary) -> void:
 	var front_m := float(s.get("front_tire_deflection_m", _front_rest_deflection_m))
 	var rear_sag_m := float(s.get("rear_sink_m", rear_m - _rear_rest_deflection_m))
 	var front_sag_m := front_m - _front_rest_deflection_m
-	_body.position.y = _rest_axle_height_m - rear_sag_m
+	# Round tires (the low graphics level) stand on their whole radius:
+	# each axle raised by the deflection the shader would have drawn.
+	var rear_lift_m := rear_m - _drawn_deflection_m(rear_m)
+	var front_lift_m := front_m - _drawn_deflection_m(front_m)
+	_body.position.y = _rest_axle_height_m - rear_sag_m + rear_lift_m
 	if _wheelbase_m > 0.0:
-		_body.rotation.x -= front_sag_m / _wheelbase_m
+		_body.rotation.x -= (front_sag_m - front_lift_m + rear_lift_m) / _wheelbase_m
 	_rear_deflection_m = rear_m
 	_front_deflection_m = front_m
 
@@ -1803,8 +1813,8 @@ func _process(_delta: float) -> void:
 		squashing.set_shader_parameter("axle_centre", wheel.global_position)
 		squashing.set_shader_parameter("axle_direction", wheel.global_basis.x.normalized())
 		squashing.set_shader_parameter("ground_y", global_position.y)
-		squashing.set_shader_parameter("deflection_m",
-				_rear_deflection_m if tire["rear"] else _front_deflection_m)
+		squashing.set_shader_parameter("deflection_m", _drawn_deflection_m(
+				_rear_deflection_m if tire["rear"] else _front_deflection_m))
 
 
 # `side` is 1 on the left, -1 on the right (TrackSpace's y).
