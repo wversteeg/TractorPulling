@@ -485,8 +485,8 @@ const SMOKE_COLUMN_PUSH := 2.2
 # column's foot is as narrow as the pipe; how far it spreads by the end of
 # its life; and how thick it still is halfway [share].
 const SMOKE_COLUMN_FOOT := 0.3
-const SMOKE_COLUMN_SPREADS := 6.5
-const SMOKE_COLUMN_THICK := 1.0
+const SMOKE_COLUMN_SPREADS := 3.0
+const SMOKE_COLUMN_THICK := 0.8
 # The smoke rises warm out of the stack (SMOKE_RISE) and drifts with a
 # light wind across the track, standing in for the air's drag towards
 # it (SMOKE_WIND, the same breeze as the dust's) [m/s²].
