@@ -86,7 +86,8 @@ const SILENT := 1e-3
 
 # The engine these are the loops of (ENGINES).
 var engine_name: String
-# Whether each loop has a player of its own (the web).
+# Whether each loop has a player of its own: only for the web's samples; the
+# mixer elsewhere may start them a buffer apart, off their shared crank angle.
 var apart: bool
 # The loops, state by state in the engine's speeds' order, how loud each is
 # now, and the index of each state's first.
@@ -131,6 +132,7 @@ func _init(engine := SUPER_STOCK, loops_apart := OS.has_feature("web")) -> void:
 		for loop in _loops:
 			_engine.append(_player(loop))
 	else:
+		assert(_loops.size() <= AudioStreamSynchronized.MAX_STREAMS)
 		_together = AudioStreamSynchronized.new()
 		_together.stream_count = _loops.size()
 		for i in _loops.size():

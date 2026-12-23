@@ -1770,6 +1770,8 @@ func _check_loops_apart(together: EngineLoops) -> void:
 			"throttle": 1.0, "boost": 1.0, "stage_boost": PackedFloat64Array([1.0, 1.0, 1.0])})
 	for i in 60:
 		apart.advance(1.0 / 60.0)
+	# After a second the whole is at full volume, which a player of its own
+	# has in its level and the one stream has not.
 	var stream := together.players()[0].stream as AudioStreamSynchronized
 	var alike := apart.players().size() == apart.loops().size() + apart.stage_count()
 	for i in apart.loops().size():
