@@ -4,8 +4,10 @@
 # later version may give them their own engines or weights).
 #
 # A style is a set of choices on the class's tractor:
-# - body: "farm" (a farm tractor's square hood), "pulling" (a pulling
-#   tractor's bonnet over a frame out to a bumper) or "rebuilt" (a farm
+# - body: "farm" (a farm tractor's square hood), "sport" (a
+#   farm tractor's hood on a pulling frame out to a bumper, the Sport
+#   classes': models made in Blender, tools/models/sport_hoods.py and
+#   sport_parts.py) or "rebuilt" (a farm
 #   tractor rebuilt for pulling, the Supersport classes': its own hood and
 #   grille, as the rules keep them, on a pulling frame with its bumper);
 # - hood: the farm hood's shape, "square", "round" (an older one, rounded
@@ -13,11 +15,11 @@
 #   in the grille); on a farm tractor a model made in Blender
 #   (assets/models/farm_hood_<name>.glb, tools/models/farm_hoods.py), also
 #   "low" (flat and angular) or "tall" (high and boxy);
-#   the pulling bonnet's, "round" or "square";
-# - hood_height: the hood's or bonnet's height, a share of the usual;
+#   a Sport tractor's is assets/models/sport_hood_<name>.glb: "sixties" and
+#   "seventies" over an open engine, "wedge", "boxy", "nineties", "modern";
+# - hood_height: the hood's height, a share of the usual;
 # - cab: "cab" (closed, glass all round), "canopy" (a two-post frame with a
-#   roof), "cage" (four posts and a roof, no glass), "open_cage" (four
-#   posts, rails and braces, no roof), "cell" (a Supersport driver's roll
+#   roof), "cage" (a Sport driver's narrow cage of tubes, no roof), "cell" (a Supersport driver's roll
 #   cage: a narrow cell of arched hoops round the seat), "roll_bar" or
 #   "open" (a two-post frame alone);
 # - cab_height: the cab's or frame's height, a share of the usual; a roof
@@ -27,14 +29,16 @@
 #   "side" (up the cab's front corner), "tall" or "fat" (one big pipe off a
 #   pulling turbo). The Sport and Supersport classes allow one turbo, one
 #   stage: their tractors have one stack;
-# - cell: a cell's tubes, "black", "chrome" or "paint" (the body's);
+# - cell: a cell's, a cage's or a roll bar's tubes, "black", "chrome" or
+#   "paint" (the body's);
+# - rail: a Sport tractor's frame, "black", "grey", "paint" or "trim";
 # - nose: a pulling frame's front, "bumper" (just past the nose), "rack"
 #   (a weight rack out ahead of the grille) or "box" (a big weight box in
 #   the trim); none on a farm tractor;
 # - fenders: "round" (an arc of panels), "flat" (a flat top over the wheel,
 #   a modern tractor's), "wide" (an arc wider than the tire) or "short" (a
 #   pulling tractor's small arc over the top of the tire, barely wider
-#   than it) or "molded" (Pro Stock's: the Blender model
+#   than it), "low" (a Sport tractor's, close over the tire) or "molded" (Pro Stock's: the Blender model
 #   assets/models/rear_fender.glb, made by tools/models/rear_fender.py,
 #   with a plate behind the seat under them: shield "black" or "paint");
 #   the Standard class's farm tractors keep their full fenders;
@@ -65,7 +69,7 @@ class_name TractorModels
 extends RefCounted
 
 const FARM := "farm"
-const PULLING := "pulling"
+const SPORT := "sport"
 const REBUILT := "rebuilt"
 # How far a Pro Stock's bonnet reaches past the front axle [m]: its weight
 # box ahead of it then ends at the class's 4.0 m from the rear axle.
@@ -89,25 +93,38 @@ const STYLES := {
 	"farm_modern": {"body": FARM, "hood": "sloped", "hood_height": 1.05, "cab": "cab",
 			"cab_height": 1.09, "roof": "rounded", "stack": "side", "fenders": "flat",
 			"beacon": true, "roof_lamps": true, "grille_lamps": true, "chrome": false},
-	# Pulling tractors: the Sport classes.
-	"pull_classic": {"body": PULLING, "hood": "round", "hood_height": 1.0, "cab": "roll_bar",
-			"cab_height": 1.0, "roof": "flat", "stack": "single", "fenders": "round",
-			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
-	"pull_low": {"body": PULLING, "hood": "round", "hood_height": 0.84, "cab": "roll_bar",
-			"cab_height": 0.9, "roof": "flat", "stack": "tall", "fenders": "short",
-			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
-	"pull_high": {"body": PULLING, "hood": "square", "hood_height": 1.16, "cab": "roll_bar",
-			"cab_height": 1.08, "roof": "flat", "stack": "fat", "fenders": "short",
-			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
-	"pull_cage": {"body": PULLING, "hood": "round", "hood_height": 1.0, "cab": "cage",
-			"cab_height": 1.05, "roof": "rounded", "stack": "single", "fenders": "wide",
-			"beacon": false, "roof_lamps": true, "grille_lamps": true, "chrome": false},
-	"pull_farm": {"body": FARM, "hood": "square", "hood_height": 1.0, "cab": "roll_bar",
-			"cab_height": 1.0, "roof": "flat", "stack": "tall", "fenders": "round",
-			"beacon": false, "roof_lamps": false, "grille_lamps": false, "chrome": true},
-	"pull_cab": {"body": PULLING, "hood": "square", "hood_height": 1.05, "cab": "cab",
-			"cab_height": 1.05, "roof": "rounded", "stack": "single", "fenders": "flat",
-			"beacon": true, "roof_lamps": true, "grille_lamps": true, "chrome": false},
+	# Farm tractors on a pulling frame: the Sport classes, after the owner's
+	# photos. Each keeps a farm tractor's hood and grille, a model made in
+	# Blender (sport_hoods.py), on two rails out to a heavy bumper; behind a
+	# roll bar, in a narrow cage or, one, in a farm cab.
+	"pull_classic": {"body": SPORT, "hood": "sixties", "hood_height": 1.14, "cab": "roll_bar",
+			"cell": "chrome", "rail": "paint", "cab_height": 1.0, "roof": "flat",
+			"stack": "single", "fenders": "low", "beacon": false, "roof_lamps": false,
+			"grille_lamps": true, "chrome": true},
+	"pull_low": {"body": SPORT, "hood": "seventies", "hood_height": 1.04, "cab": "roll_bar",
+			"cell": "black", "rail": "trim", "cab_height": 0.98, "roof": "flat",
+			"stack": "tall", "fenders": "low", "beacon": false, "roof_lamps": false,
+			"grille_lamps": true, "chrome": true},
+	"pull_high": {"body": SPORT, "hood": "boxy", "hood_height": 1.3, "cab": "cage",
+			"cell": "black", "rail": "paint", "cab_height": 1.06, "roof": "flat",
+			"stack": "fat", "fenders": "low", "beacon": false, "roof_lamps": false,
+			"grille_lamps": true, "chrome": true},
+	"pull_cage": {"body": SPORT, "hood": "modern", "hood_height": 1.2, "cab": "cage",
+			"cell": "paint", "rail": "black", "cab_height": 1.06, "roof": "flat",
+			"stack": "single", "fenders": "low", "beacon": false, "roof_lamps": false,
+			"grille_lamps": true, "chrome": true},
+	"pull_farm": {"body": SPORT, "hood": "wedge", "hood_height": 1.2, "cab": "roll_bar",
+			"cell": "paint", "rail": "grey", "cab_height": 1.0, "roof": "flat",
+			"stack": "fat", "fenders": "low", "beacon": false, "roof_lamps": false,
+			"grille_lamps": true, "chrome": true},
+	"pull_nineties": {"body": SPORT, "hood": "nineties", "hood_height": 1.16, "cab": "roll_bar",
+			"cell": "chrome", "rail": "black", "cab_height": 1.0, "roof": "flat",
+			"stack": "fat", "fenders": "low", "beacon": false, "roof_lamps": false,
+			"grille_lamps": true, "chrome": true},
+	"pull_cab": {"body": SPORT, "hood": "modern", "hood_height": 1.16, "cab": "cab",
+			"cell": "black", "rail": "black", "cab_height": 1.05, "roof": "rounded",
+			"stack": "single", "fenders": "low", "beacon": true, "roof_lamps": true,
+			"grille_lamps": true, "chrome": true},
 	# Farm tractors rebuilt for pulling: the Supersport classes. Each keeps
 	# its maker's hood and grille (the rules' "look of the farm tractor"):
 	# an eighties tractor's square one, an older round one, a modern sloped
@@ -199,7 +216,7 @@ const STYLES := {
 
 
 # Whether a style draws the pulling tractor's parts (its frame and bumper,
-# the discs, the high-backed seat): a pulling or a rebuilt tractor.
+# the discs, the high-backed seat): a Sport or a rebuilt tractor.
 static func on_pulling_frame(s: Dictionary) -> bool:
 	return s["body"] != FARM
 

@@ -26,6 +26,10 @@ on from) and a preview render, and the `.glb` the game loads to
 | `farm_cab_flat`, `farm_cab_round` | `farm_parts.py` | every closed cab (`TractorView`, `FarmCab`; the style's `roof`): the frame, glass, back wall, mirrors and roof meshes of their own |
 | `farm_fender_round`, `farm_fender_flat` | `farm_parts.py` | the farm tractors' right rear fender (`TractorView`; the left one mirrored) |
 | `farm_rim_rear`, `farm_rim_front` | `farm_parts.py` | the farm tractors' steel rims, slot `rim` (`TractorView`) |
+| `sport_hood_sixties`, `sport_hood_seventies`, `sport_hood_wedge`, `sport_hood_boxy`, `sport_hood_nineties`, `sport_hood_modern` | `sport_hoods.py` | the Sport classes' hoods (`TractorView`, `ModelBonnet`; the style's `hood`), the first two open at the sides |
+| `sport_engine`, `sport_frame`, `sport_bumper`, `sport_stack` | `sport_parts.py` | the Sport classes' engine with its headers and turbo, the frame (slot `rail`: the style's `rail`), the bumper and the straight stack (`TractorView`) |
+| `sport_roll_bar`, `sport_cage` | `sport_parts.py` | the Sport classes' roll bar and narrow cage (`TractorView`, `RollBar`, `SportCage`; slot `cage`) |
+| `sport_fender`, `sport_rim_rear`, `sport_rim_front` | `sport_parts.py` | the Sport classes' right rear fender (the left one mirrored) and their smooth deep rims, slot `rim` (`TractorView`) |
 | `sled_pan`, `sled_knives`, `sled_front`, `sled_wing`, `sled_mast` | `sled_front.py` | the sled's pan and the knives under it, the push plate with the hook, the left folding fender (the right one mirrored) and the mast (`SledView`) |
 | `sled_body`, `sled_cover`, `sled_rear`, `sled_engine`, `sled_ram`, `sled_box` | `sled_body.py` | the sled's beam and belly, the left tandem's cover, the rear section, the engine's top, a push-down cylinder and the weight box (`SledView`; the slabs are drawn by the game) |
 | `sled_cab`, `sled_wheel`, `sled_small_wheel` | `sled_cab.py` | the sled operator's cab, the tandem's wheel and the transport wheel, tire and rim (`SledView`) |

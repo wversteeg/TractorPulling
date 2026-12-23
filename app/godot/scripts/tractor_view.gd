@@ -32,16 +32,10 @@ const GLASS := Color(0.92, 0.94, 0.94, 0.15)
 const LAMP := Color(1.0, 0.95, 0.75)
 const DIRT := Color(0.45, 0.31, 0.19)
 const DUST := Color(0.66, 0.54, 0.42)
-# A pulling tractor's bonnet: the dark of its lower panels and grille
-# (its top is the look's trim), its width and height and how round it is,
-# how far its top falls to the nose [m, rad]; its lamp strips.
+# The dark of a pulling tractor's frame and grille, and the usual width of
+# its weight box or rack [m].
 const BONNET_DARK := Color(0.08, 0.08, 0.09)
 const BONNET_WIDTH_M := 0.72
-const BONNET_TOP_M := 0.82        # its back top edge, above the rear axle
-const BONNET_HEIGHT_M := 0.8
-const BONNET_ROUND_M := 0.2
-const BONNET_FALL_RAD := 0.09
-const LAMP_STRIP_M := Vector3(0.18, 0.035, 0.02)
 # Its front frame: two black rails under the bonnet out past the front
 # axle to a bumper, where the weights hang [m].
 const FRAME_RAIL_M := Vector2(0.1, 0.16)
@@ -106,9 +100,8 @@ const BEACON_RADIUS_M := 0.07
 const WORK_LAMP_M := Vector3(0.12, 0.08, 0.06)
 # A pulling tractor's roll bar: a hoop behind the seat, clear of the
 # driver's helmet, above the rear axle and behind it [m].
-const ROLL_BAR_TOP_M := 1.62
+const ROLL_BAR_TOP_M := 1.86
 const ROLL_BAR_BEHIND_M := 0.36
-const ROLL_BAR_BRACE_BEHIND_M := 0.8
 const ROLL_BAR_TUBE_M := 0.035
 # A Supersport driver's cell: its half width (just wider than the seat),
 # the top of its arches over the helmet, above the rear axle, its hoops
@@ -298,6 +291,39 @@ const FARM_FENDER_WIDTH_M := 0.57
 # the front axle, plates this high [m].
 const FARM_WEIGHTS_UP_M := 0.16
 const FARM_PLATE_HEIGHT_M := 0.4
+# The Sport tractors' parts made in Blender (tools/models/sport_hoods.py and
+# sport_parts.py). The frame: from in the gearbox [m, ahead of the rear axle],
+# its rails this high, the bumper this wide and high (on a 2.2 m wheelbase;
+# they grow with the tractor) [m].
+const SPORT_HOOD := "res://assets/models/sport_hood_%s.glb"
+const SPORT_PART := "res://assets/models/sport_%s.glb"
+const SPORT_FRAME_BACK_M := 0.55
+const SPORT_RAIL_M := 0.16
+const SPORT_BUMPER_M := Vector2(0.82, 0.18)
+const RAIL_GREY := Color(0.42, 0.43, 0.45)
+# The engine: ahead of the hood's back [m], its share of the hood's length
+# (the rest is the nose), its width, its sump below the rails [m], and how
+# far up the hood it reaches.
+const SPORT_ENGINE_AHEAD_M := 0.09
+const SPORT_ENGINE_SHARE := 0.72
+const SPORT_ENGINE_WIDTH_M := 0.46
+# The hoods open at the sides, and the engine's width under a closed one,
+# its turbo and headers inside it [m].
+const SPORT_OPEN_HOODS: Array[String] = ["sixties", "seventies"]
+const SPORT_CLOSED_ENGINE_WIDTH_M := 0.33
+const SPORT_SUMP_BELOW_M := 0.05
+const SPORT_ENGINE_UP_SHARE := 0.6
+# The roll bar over its braces, and the cage: long and wide [m]; the cage's
+# middle, ahead of the rear axle [m].
+const SPORT_ROLL_BAR_M := Vector2(0.44, 0.9)
+const SPORT_CAGE_M := Vector2(0.72, 0.72)
+const SPORT_CAGE_MIDDLE_M := 0.0
+const SPORT_REAR_RIM_SHARE := 0.64
+const SPORT_FRONT_RIM_SHARE := 0.6
+# The width of the tire the low fenders are made over [m].
+const SPORT_FENDER_TIRE_WIDTH_M := 0.62
+# How far the stack's foot stands down in the hood [m].
+const SPORT_STACK_SINK_M := 0.15
 const ENGINE_METAL := Color(0.13, 0.13, 0.14)
 const STACK_METAL := Color(0.58, 0.58, 0.61)
 const STACK_ROUGHNESS := 0.24
@@ -527,8 +553,9 @@ var _hood_top_m := HOOD_TOP_M
 var _hood_fall_rad := 0.0
 # A farm tractor (the Standard class's): its parts the farm models.
 var _farm := false
+# A Sport tractor: a farm hood on a pulling frame, models made in Blender.
+var _sport := false
 var _cab_roof_m := CAB_ROOF_M
-var _bonnet_share := 1.0
 # Half the cab's width, from the rear track [m].
 var _cab_half_width_m := 0.5
 # How much bigger than drawn the pulling tractor's body is (BODY_WHEELBASE_M).
@@ -686,14 +713,14 @@ func _build_body(d: Dictionary) -> void:
 	_style = TractorModels.style(look.style_id, d.get("protection", "cab"))
 	# A pulling or a rebuilt tractor: on a pulling frame, its parts drawn.
 	var pulling := TractorModels.on_pulling_frame(_style)
-	var bonnet: bool = _style["body"] == TractorModels.PULLING
 	_pulling_look = pulling
 	_farm = _style["body"] == TractorModels.FARM
+	_sport = _style["body"] == TractorModels.SPORT
 	_pro_stock = _style.get("layout", "") == "pro_stock"
 	_body_scale = clampf(wheelbase_m / BODY_WHEELBASE_M, 1.0, BODY_MOST_SCALE) \
 			if pulling else 1.0
-	# A rebuilt tractor's farm hood grows with the tractor as a bonnet does.
-	_hood_scale = _body_scale if not bonnet else 1.0
+	# The hood grows with the tractor.
+	_hood_scale = _body_scale
 	_hood_top_m = HOOD_TOP_M * float(_style["hood_height"])
 	_frame_past_hood_m = RACK_PAST_HOOD_M if _style.get("nose", "bumper") == "rack" \
 			else FRAME_PAST_HOOD_M
@@ -706,7 +733,6 @@ func _build_body(d: Dictionary) -> void:
 				- MOLDED_FENDER_INSIDE_TIRE_M * rear_width_m / MOLDED_FENDER_TIRE_WIDTH_M
 				- CELL_CLEAR_OF_FENDER_M)
 	_bumper_depth_m = BOX_DEPTH_M if _weight_box else BUMPER_DEPTH_M
-	_bonnet_share = float(_style["hood_height"])
 	_hood_reach_m = float(_style.get("hood_reach", HOOD_PAST_FRONT_AXLE_M))
 	_hood_width = float(_style.get("hood_width", 1.0))
 	_cab_roof_m = CAB_FLOOR_M + (CAB_ROOF_M - CAB_FLOOR_M) * float(_style["cab_height"])
@@ -725,11 +751,11 @@ func _build_body(d: Dictionary) -> void:
 	_add_driveline(wheelbase_m, rear_track_m, front_track_m, axle_height_m)
 	if _pro_stock:
 		_add_pro_stock_front(wheelbase_m, rear_track_m - rear_width_m)
-	elif bonnet:
-		_add_bonnet(wheelbase_m)
 	else:
 		_add_hood(wheelbase_m)
-	if pulling and not _pro_stock:
+	if _sport:
+		_add_sport_frame(wheelbase_m)
+	elif pulling and not _pro_stock:
 		_add_front_frame(wheelbase_m, axle_height_m)
 	_add_cab(rear_track_m)
 	_add_fenders(rear_track_m, rear_width_m, 12 if pulling else 7)
@@ -784,6 +810,20 @@ func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: floa
 		model.name = "FarmEngine"
 		model.position = TrackSpace.point((front_m + FARM_ENGINE_BACK_M) / 2.0, 0.0,
 				FARM_ENGINE_UP_M)
+		_body.add_child(model)
+	elif _sport:
+		# On the frame, up to under the hood's sheet: open to see on the
+		# older ones.
+		var bottom_m := _sport_frame_top_m() - (SPORT_RAIL_M + SPORT_SUMP_BELOW_M) * _body_scale
+		var top_m := _sport_frame_top_m() + SPORT_ENGINE_UP_SHARE \
+				* (_hood_top_m * _hood_scale - _sport_frame_top_m())
+		var length_m := SPORT_ENGINE_SHARE * (wheelbase_m + _hood_reach_m - HOOD_BACK_M)
+		var model := _fitted_model(SPORT_PART % "engine", length_m,
+				(SPORT_ENGINE_WIDTH_M if String(_style["hood"]) in SPORT_OPEN_HOODS
+				else SPORT_CLOSED_ENGINE_WIDTH_M) * _body_scale, top_m - bottom_m)
+		model.name = "SportEngine"
+		model.position = TrackSpace.point(HOOD_BACK_M + SPORT_ENGINE_AHEAD_M + length_m / 2.0, 0.0,
+				(top_m + bottom_m) / 2.0)
 		_body.add_child(model)
 	else:
 		var engine := Art.box(Vector3(ENGINE_WIDTH_M, 0.55, wheelbase_m - 0.4), IRON, 0.5, 0.3)
@@ -894,6 +934,11 @@ func _add_hood(wheelbase_m: float) -> void:
 	if _farm:
 		# A model of its own for each shape, its fall and its lamps in it.
 		_add_model_bonnet(hood, FARM_HOOD % shape, length_m, top_m, depth_m)
+		return
+	if _sport:
+		# Down onto the frame's rails.
+		_add_model_bonnet(hood, SPORT_HOOD % shape, length_m, top_m,
+				top_m - _sport_frame_top_m() / _hood_scale)
 		return
 	var block_height_m := depth_m if shape != "round" else depth_m * 0.55
 	var body_m := length_m
@@ -1025,6 +1070,15 @@ func _model_material(slot: String) -> Material:
 			return Art.stainless()
 		"engine":
 			return Art.material(ENGINE_METAL, 0.45, 0.6)
+		"rail":
+			match String(_style.get("rail", "black")):
+				"grey":
+					return Art.material(RAIL_GREY, 0.45, 0.4)
+				"paint":
+					return Art.metal_paint(look.paint)
+				"trim":
+					return Art.metal_paint(look.trim)
+			return Art.material(BONNET_DARK, 0.5, 0.3)
 		"cage":
 			match String(_style.get("cell", "black")):
 				"chrome":
@@ -1041,64 +1095,34 @@ func _hood_top_at(x_m: float) -> float:
 	return _hood_top_m * _hood_scale - tan(_hood_fall_rad) * maxf(x_m - HOOD_BACK_M, 0.0)
 
 
-# A pulling tractor's bonnet: a rounded body in the paint over black lower
-# panels, a white top, a dark nose with the grille and two lamp strips;
-# tall at the dashboard and falling to the nose, as today's are. The
-# model sets its height (its bottom stays on the frame) and whether it is
-# rounded or square-edged.
-func _add_bonnet(wheelbase_m: float) -> void:
-	var front_m := wheelbase_m + _hood_reach_m
-	var back_m := 0.75
-	var length_m := front_m - back_m
-	var width_m := BONNET_WIDTH_M * _body_scale
-	var height_m := BONNET_HEIGHT_M * _body_scale * _bonnet_share
-	var round_m := BONNET_ROUND_M * _body_scale if _style["hood"] != "square" else 0.04
-	# Everything below hangs from the bonnet's back top edge, tilted down
-	# to the front: x along the bonnet, z down from its top.
-	var bonnet := Node3D.new()
-	bonnet.name = "Bonnet"
-	bonnet.position = TrackSpace.point(back_m, 0.0, bonnet_top_m())
-	bonnet.rotation.x = -BONNET_FALL_RAD
-	_body.add_child(bonnet)
-	var middle_m := length_m / 2.0
-	var body := Art.instance(Art.rounded_box(Vector3(width_m, height_m, length_m),
-			round_m, Vector3.AXIS_Z), Art.metal_paint(look.paint))
-	body.position = TrackSpace.point(middle_m, 0.0, -height_m / 2.0)
-	bonnet.add_child(body)
-	var lower := Art.instance(Art.rounded_box(Vector3(width_m + 0.02, 0.22, length_m - 0.1),
-			0.06, Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.6))
-	lower.position = TrackSpace.point(middle_m, 0.0, -height_m + 0.1)
-	bonnet.add_child(lower)
-	var top := Art.instance(Art.rounded_box(Vector3(width_m - 0.08, 0.1, length_m * 0.92),
-			0.05, Vector3.AXIS_Z), Art.metal_paint(look.trim))
-	top.position = TrackSpace.point(middle_m + length_m * 0.03, 0.0, -0.02)
-	bonnet.add_child(top)
-	# The side vents, dark, and the number on each side.
-	for side: float in [-1.0, 1.0]:
-		var vent := Art.instance(Art.rounded_box(Vector3(0.02, 0.14, length_m * 0.35), 0.01,
-				Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.5))
-		vent.position = TrackSpace.point(length_m * 0.72, side * (width_m / 2.0 + 0.004),
-				-0.2)
-		bonnet.add_child(vent)
-	var nose := Art.instance(Art.rounded_box(Vector3(width_m - 0.04, height_m - 0.1,
-			0.12), 0.14, Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.4))
-	nose.position = TrackSpace.point(length_m + 0.03, 0.0, -height_m / 2.0)
-	bonnet.add_child(nose)
-	var strip := StandardMaterial3D.new()
-	strip.albedo_color = LAMP
-	strip.emission_enabled = true
-	strip.emission = LAMP
-	strip.emission_energy_multiplier = 1.5
-	for side: float in [-1.0, 1.0]:
-		var lamp := Art.instance(_box_mesh(LAMP_STRIP_M), strip)
-		lamp.position = TrackSpace.point(length_m + 0.095, side * 0.2 * _body_scale, -0.14)
-		bonnet.add_child(lamp)
+# The top of a Sport tractor's frame rails, above the rear axle [m].
+func _sport_frame_top_m() -> float:
+	return _front_radius_m - _axle_height_m + FRAME_ABOVE_FRONT_AXLE_M \
+			+ SPORT_RAIL_M * _body_scale / 2.0
 
 
-# The bonnet's back top edge above the rear axle: a taller or lower
-# bonnet on the same frame [m].
-func bonnet_top_m() -> float:
-	return (BONNET_TOP_M - BONNET_HEIGHT_M * (1.0 - _bonnet_share)) * _body_scale
+# A Sport tractor's frame, made in Blender (tools/models/sport_parts.py): two
+# rails from the gearbox out under the hood, and the heavy bumper across
+# their end, in the paint.
+func _add_sport_frame(wheelbase_m: float) -> void:
+	var to_m := wheelbase_m + _hood_reach_m + _frame_past_hood_m
+	var middle_z_m := _sport_frame_top_m() - SPORT_RAIL_M * _body_scale / 2.0
+	var frame := _fitted_model(SPORT_PART % "frame", to_m - SPORT_FRAME_BACK_M,
+			2.0 * _sport_frame_half_width_m(), SPORT_RAIL_M * _body_scale)
+	frame.name = "SportFrame"
+	frame.position = TrackSpace.point((SPORT_FRAME_BACK_M + to_m) / 2.0, 0.0, middle_z_m)
+	_body.add_child(frame)
+	var bumper := _fitted_model(SPORT_PART % "bumper", BUMPER_DEPTH_M,
+			SPORT_BUMPER_M.x * _body_scale, SPORT_BUMPER_M.y * _body_scale)
+	bumper.name = "Bumper"
+	bumper.position = TrackSpace.point(to_m, 0.0, middle_z_m)
+	_body.add_child(bumper)
+
+
+# Half a Sport tractor's frame's width over its rails [m]: the side weights
+# bolt to them.
+func _sport_frame_half_width_m() -> float:
+	return ENGINE_WIDTH_M * _body_scale / 2.0
 
 
 # The black frame of a pulling tractor out to its front weights: two rails
@@ -1175,15 +1199,13 @@ func _add_cab(rear_track_m: float) -> void:
 			_add_cab_frame(half_width_m)
 		"canopy", "open":
 			_add_frame_posts(half_width_m, cab == "canopy")
-		"cage", "open_cage":
-			_add_cage(half_width_m, cab == "cage")
+		"cage", "roll_bar":
+			_add_sport_cage(cab == "roll_bar")
 		"cell":
 			if _pro_stock:
 				_add_model_cage()
 			else:
 				_add_cell()
-		_:
-			_add_roll_bar(half_width_m)
 	# A pulling tractor's high-backed seat, but in a closed cab.
 	_add_seat_and_driver(cab != "cab" and (_pulling_look or cab == "roll_bar"))
 
@@ -1269,51 +1291,19 @@ func _add_tube(parent: Node3D, from: Vector3, to: Vector3, radius_m: float,
 	parent.add_child(tube)
 
 
-# A pulling tractor's safety cage: four posts of tube, two rails along
-# each side, with a roof over it all in the trim or open; no glass.
-func _add_cage(half_width_m: float, roof: bool) -> void:
-	var back_m := 0.15 - CAB_HALF_DEPTH_M
-	var front_m := 0.15 + CAB_HALF_DEPTH_M
-	var height_m := _cab_roof_m - CAB_FLOOR_M
-	var cage := Art.chrome() if _style["chrome"] else Art.material(FRAME, 0.4, 0.4)
-	for x_m: float in [back_m, front_m]:
-		for side: float in [-1.0, 1.0]:
-			var post := Art.cylinder(ROLL_BAR_TUBE_M, height_m, CHROME, 10)
-			post.material_override = cage
-			post.position = TrackSpace.point(x_m, side * half_width_m, CAB_FLOOR_M + height_m / 2.0)
-			_cockpit.add_child(post)
-	for side: float in [-1.0, 1.0]:
-		for z_m: float in [CAB_FLOOR_M + height_m * 0.45, _cab_roof_m]:
-			var rail := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, front_m - back_m, CHROME, 8)
-			rail.material_override = cage
-			rail.rotation.x = PI / 2.0
-			rail.position = TrackSpace.point((back_m + front_m) / 2.0, side * half_width_m, z_m)
-			_cockpit.add_child(rail)
-	if roof:
-		_add_roof(half_width_m, (back_m + front_m) / 2.0)
-		return
-	# Open: tubes across the top, front and back, and one corner to corner.
-	for x_m: float in [back_m, front_m]:
-		var across := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, 2.0 * half_width_m, CHROME, 8)
-		across.material_override = cage
-		across.rotation.z = PI / 2.0
-		across.position = TrackSpace.point(x_m, 0.0, _cab_roof_m)
-		_cockpit.add_child(across)
-	var diagonal := Vector3(front_m - back_m, 2.0 * half_width_m, 0.0)
-	var brace := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, diagonal.length(), CHROME, 8)
-	brace.name = "CageBrace"
-	brace.material_override = cage
-	brace.rotation = Vector3(PI / 2.0, atan2(diagonal.y, diagonal.x), 0.0)
-	brace.position = TrackSpace.point((back_m + front_m) / 2.0, 0.0, _cab_roof_m)
-	_cockpit.add_child(brace)
-	# And across the back, corner to corner: a full roll cage.
-	var back_brace := Vector2(2.0 * half_width_m, height_m)
-	var cross := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, back_brace.length(), CHROME, 8)
-	cross.name = "CageBackBrace"
-	cross.material_override = cage
-	cross.rotation.z = atan2(back_brace.x, back_brace.y)
-	cross.position = TrackSpace.point(back_m, 0.0, CAB_FLOOR_M + height_m / 2.0)
-	_cockpit.add_child(cross)
+# A Sport driver's roll cage or roll bar, made in Blender (tools/models/
+# sport_parts.py), from the floor up, its tubes in the style's finish.
+func _add_sport_cage(bar: bool) -> void:
+	var top_m := CAB_FLOOR_M + ((ROLL_BAR_TOP_M if bar else CAB_ROOF_M) - CAB_FLOOR_M) \
+			* float(_style["cab_height"])
+	var size := SPORT_ROLL_BAR_M if bar else SPORT_CAGE_M
+	var model := _fitted_model(SPORT_PART % ("roll_bar" if bar else "cage"), size.x, size.y,
+			top_m - CAB_FLOOR_M)
+	model.name = "RollBar" if bar else "SportCage"
+	# The roll bar's posts stand at its front, its braces behind them.
+	var middle_m := -(ROLL_BAR_BEHIND_M + size.x / 2.0) if bar else SPORT_CAGE_MIDDLE_M
+	model.position = TrackSpace.point(middle_m, 0.0, (top_m + CAB_FLOOR_M) / 2.0)
+	_cockpit.add_child(model)
 
 
 # The roof over a cab or a cage: flat or rounded, as the model has it, in
@@ -1353,34 +1343,6 @@ func _add_roof_extras(middle_m: float, half_width_m: float, top_m: float) -> voi
 			lamp.position = TrackSpace.point(middle_m + CAB_HALF_DEPTH_M + CAB_ROOF_OVERHANG_M,
 					side * (half_width_m - 0.12), top_m - CAB_ROOF_THICK_M / 2.0)
 			_cockpit.add_child(lamp)
-
-
-# A hoop of tube behind the seat, braced back to the frame.
-func _add_roll_bar(half_width_m: float) -> void:
-	var bar_half_width_m := half_width_m - 0.1
-	var x_m := -ROLL_BAR_BEHIND_M
-	var top_m := 0.35 + (ROLL_BAR_TOP_M - 0.35) * float(_style["cab_height"])
-	var height_m := top_m - 0.35
-	for side: float in [-1.0, 1.0]:
-		var post := Art.cylinder(ROLL_BAR_TUBE_M, height_m, CHROME, 10)
-		post.material_override = Art.chrome()
-		post.position = TrackSpace.point(x_m, side * bar_half_width_m, 0.35 + height_m / 2.0)
-		_cockpit.add_child(post)
-		# The brace: from two thirds up the post back down to the frame.
-		var from := Vector3(x_m, side * bar_half_width_m, 0.35 + height_m * 0.66)
-		var to := Vector3(-ROLL_BAR_BRACE_BEHIND_M, side * bar_half_width_m, 0.38)
-		var brace := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, (to - from).length(), CHROME, 8)
-		brace.material_override = Art.chrome()
-		brace.position = TrackSpace.point((from.x + to.x) / 2.0, from.y, (from.z + to.z) / 2.0)
-		# Tilted in the tractor's x-z plane, about TrackSpace's sideways axis.
-		brace.rotation.x = atan2(to.x - from.x, from.z - to.z)
-		_cockpit.add_child(brace)
-	var top := Art.cylinder(ROLL_BAR_TUBE_M, 2.0 * bar_half_width_m + 2.0 * ROLL_BAR_TUBE_M,
-			CHROME, 10)
-	top.material_override = Art.chrome()
-	top.rotation.z = PI / 2.0
-	top.position = TrackSpace.point(x_m, 0.0, top_m)
-	_cockpit.add_child(top)
 
 
 # A closed farm cab, made in Blender (tools/models/farm_parts.py): posts and
@@ -1496,7 +1458,7 @@ func _add_dashboard() -> void:
 				- DASH_SIZE.z / 2.0, 0.0, PRO_DASH_UP_M)
 		panel.rotation.x = -PRO_DASH_TILT_RAD
 	_cockpit.add_child(panel)
-	if _farm:
+	if _farm or _sport:
 		# A farm tractor's stands on a column up from the floor.
 		var foot_m := DASH_AT.z - CAB_FLOOR_M
 		var column := Art.box(Vector3(DASH_COLUMN_M.x, foot_m, DASH_COLUMN_M.y), FRAME, 0.6)
@@ -1585,8 +1547,8 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 		_add_molded_fenders(rear_track_m, rear_width_m)
 		_add_rear_shield(rear_track_m, rear_width_m)
 		return
-	if _farm and kind != "short":
-		_add_farm_fenders(rear_track_m, rear_width_m)
+	if _farm or kind == "low":
+		_add_model_fenders(rear_track_m, rear_width_m)
 		return
 	var short := kind == "short"
 	var radius_m := _rear_radius_m + (SHORT_FENDER_GAP_M if short else 0.12)
@@ -1656,20 +1618,26 @@ func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void
 			_body.add_child(lamp)
 
 
-# A farm tractor's full fenders, made in Blender (tools/models/
+# A Sport tractor's fenders, low over the tires (tools/models/
+# sport_parts.py), or a farm tractor's full ones, made in Blender (tools/models/
 # farm_parts.py): round or flat-topped, their inner walls down to the axle
 # housing, over tires as wide as fitted ("wide": well past them).
-func _add_farm_fenders(rear_track_m: float, rear_width_m: float) -> void:
+func _add_model_fenders(rear_track_m: float, rear_width_m: float) -> void:
 	var kind: String = _style["fenders"]
-	var packed := load(FARM_FENDER % ("flat" if kind == "flat" else "round")) as PackedScene
+	var path := SPORT_PART % "fender" if kind == "low" \
+			else FARM_FENDER % ("flat" if kind == "flat" else "round")
+	var packed := load(path) as PackedScene
+	# Both made over a tire of the same radius.
 	var radius := _rear_radius_m / FARM_FENDER_TIRE_RADIUS_M
 	var wider_m := WIDE_FENDER_WIDER_M if kind == "wide" else FENDER_WIDER_M
 	var across := (rear_width_m + wider_m) / FARM_FENDER_WIDTH_M
+	if kind == "low":
+		across = rear_width_m / SPORT_FENDER_TIRE_WIDTH_M
 	# A wide one reaches further out only: the cab stands inside it.
 	var out_m := (wider_m - FENDER_WIDER_M) / 2.0
 	for side: float in [-1.0, 1.0]:
 		var fender := packed.instantiate() as Node3D
-		fender.name = "FarmFenderLeft" if side > 0.0 else "FarmFenderRight"
+		fender.name = "ModelFenderLeft" if side > 0.0 else "ModelFenderRight"
 		fender.rotation.y = PI / 2.0
 		fender.scale = Vector3(radius, radius, -side * across)
 		fender.position = TrackSpace.point(0.0, side * (rear_track_m / 2.0 + out_m), 0.0)
@@ -1810,9 +1778,12 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 		_add_model_rim(spin, REAR_RIM, _rear_radius_m * 0.62, width_m, outward)
 	elif _farm:
 		_add_model_rim(spin, FARM_REAR_RIM, _rear_radius_m * FARM_REAR_RIM_SHARE, width_m, outward)
+	elif _sport:
+		_add_model_rim(spin, SPORT_PART % "rim_rear", _rear_radius_m * SPORT_REAR_RIM_SHARE, width_m,
+				outward)
 	else:
 		Art.rim(spin, _rear_radius_m * 0.62, width_m, outward, 10, look.rim)
-	if disc and _style.get("rims", "") != "polished":
+	if disc and not _sport and _style.get("rims", "") != "polished":
 		# A pulling tractor's rim under a flat disc, a white ring round it.
 		var cover := Art.axle_cylinder(_rear_radius_m * 0.6, 0.015, look.disc, 32, 0.5)
 		cover.name = "RimDisc"
@@ -1892,6 +1863,9 @@ func _add_front_wheel(steer: Node3D, spin: Node3D, width_m: float, side: float) 
 		_add_model_rim(spin, FRONT_RIM, _front_radius_m * 0.62, width_m, side)
 	elif _farm:
 		_add_model_rim(spin, FARM_FRONT_RIM, _front_radius_m * FARM_FRONT_RIM_SHARE, width_m, side)
+	elif _sport:
+		_add_model_rim(spin, SPORT_PART % "rim_front", _front_radius_m * SPORT_FRONT_RIM_SHARE,
+				width_m, side)
 	else:
 		Art.rim(spin, _front_radius_m * 0.58, width_m, side, 6, look.rim)
 
@@ -1970,12 +1944,14 @@ func _show_weights(d: Dictionary) -> void:
 					BOX_HEIGHT_M * _body_scale * BOX_RISE)
 			_front_weights.add_child(slab)
 	else:
-		var bracket := Art.box(Vector3(0.7, 0.08, 0.12), IRON)
-		bracket.set_meta("bracket", true)
-		bracket.position = TrackSpace.point(0.0, 0.0, -0.32)
-		_front_weights.add_child(bracket)
+		# A Sport tractor's hang on its bumper, no bracket under them.
+		if not _sport:
+			var bracket := Art.box(Vector3(0.7, 0.08, 0.12), IRON)
+			bracket.set_meta("bracket", true)
+			bracket.position = TrackSpace.point(0.0, 0.0, -0.32)
+			_front_weights.add_child(bracket)
 		for i in plates:
-			var plate := Art.box(Vector3(0.68, FARM_PLATE_HEIGHT_M if _farm else 0.5, PLATE_THICK_M),
+			var plate := Art.box(Vector3(0.68, FARM_PLATE_HEIGHT_M if _farm or _sport else 0.5, PLATE_THICK_M),
 					WEIGHT if i % 2 == 0 else WEIGHT.darkened(0.2), 0.6)
 			plate.position = TrackSpace.point(0.03 + i * PLATE_PITCH_M, 0.0, 0.0)
 			_front_weights.add_child(plate)
@@ -2000,6 +1976,8 @@ func _show_rear_weights(count: int) -> void:
 		bottom_m = PRO_BEHIND_BOTTOM_M
 		belly_m = PRO_FRAME_BOTTOM_M - _axle_height_m
 		half_width_m = _pro_frame_half_width_m
+	elif _sport:
+		half_width_m = _sport_frame_half_width_m()
 	var behind := mini(count, MAX_BEHIND)
 	# The shelf the stack stands on, back from the axle housing.
 	var shelf := Art.box(Vector3(BEHIND_SIZE_M.x * 0.8, 0.03, behind * PLATE_PITCH_M), IRON)
@@ -2045,9 +2023,8 @@ func _add_smoke(wheelbase_m: float) -> void:
 		_add_puffs()
 		return
 	var x_m := wheelbase_m - 0.55
-	# Out of the hood's top: a bigger bonnet's as much higher, and thicker.
-	var base_m := (bonnet_top_m() - (BONNET_TOP_M - HOOD_TOP_M)) \
-			if _style["body"] == TractorModels.PULLING else _hood_top_m * _hood_scale
+	# Out of the hood's top.
+	var base_m := _hood_top_m * _hood_scale
 	if kind == "huge" and _pro_stock:
 		# A Pro Stock's: up out of the engine under the bonnet, its top as
 		# high as the model has it.
@@ -2091,6 +2068,15 @@ func _add_smoke(wheelbase_m: float) -> void:
 			exhaust.name = "FarmExhaust"
 			exhaust.position = TrackSpace.point(place.x, place.y, place.z)
 			_body.add_child(exhaust)
+			continue
+		if _sport:
+			# Straight and open, its foot down in the hood.
+			var foot_m := length_m + SPORT_STACK_SINK_M
+			var pipe := _fitted_model(SPORT_PART % "stack", 2.0 * radius_m, 2.0 * radius_m, foot_m)
+			pipe.name = "SportStack"
+			pipe.position = TrackSpace.point(place.x, place.y,
+					place.z + (length_m - foot_m) / 2.0)
+			_body.add_child(pipe)
 			continue
 		var stack := Art.cylinder(radius_m, length_m, finish, 16)
 		# Polished, but darker and a little blurred: a mirror of the sky
