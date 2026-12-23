@@ -1548,66 +1548,100 @@ func _check_open_stack() -> void:
 			"a bigger boost pops and roars more: %.4f against %.4f" % [pro, farm])
 
 
-# A methanol engine's sound: loops made ahead, every one there, all of the
-# same length and rate so that one pitch keeps them at the same crank angle; the throttle and the
+# The Super Stock's and the Pro Stock's sound: loops made ahead, every one
+# there, all of the same length and rate so that one pitch keeps them at the
+# same crank angle; the class's look names whose; the throttle and the
 # boost choose the state heard, the engine's speed the pitch and the loops;
 # each stage's whistle comes in with its own boost and spins down slowly.
 func _check_engine_loops() -> void:
 	var sound := EngineSound.new()
 	_pull.add_child(sound)
-	sound.configure({"engine_cylinders": 6, "idle_omega_rad_s": 157.0, "rated_omega_rad_s": 628.0,
-			"full_boost_bar": 10.0, "methanol": true, "turbo_stages": 3})
-	var loops := sound.recorded
-	var length_s := 0.0
-	var rate_hz := 0
-	var alike := true
-	for i in loops.players().size() - EngineLoops.STAGE_HZ.size():
-		var wav := loops.players()[i].stream as AudioStreamWAV
-		if wav == null:
-			_expect(false, "engine loop %d is missing" % i)
-			continue
-		length_s = wav.get_length() if i == 0 else length_s
-		rate_hz = wav.mix_rate if i == 0 else rate_hz
-		alike = alike and wav.loop_mode == AudioStreamWAV.LOOP_FORWARD \
-				and absf(wav.get_length() - length_s) < 1e-6 and wav.mix_rate == rate_hz
-	_expect(alike and length_s > 1.0, "the engine's loops all as long, at one rate: %.2f s, %d Hz" % [
-			length_s, rate_hz])
-	for rpm: float in [500.0, 1500.0, 2000.0, 3500.0, 6000.0, 7000.0]:
-		var weights := EngineLoops.speed_weights(EngineLoops.SPEEDS_RPM[EngineLoops.BOOST], rpm)
-		var sum := 0.0
-		for weight in weights:
-			sum += weight
-		_expect(sum > 0.99 and sum < 1.2, "a speed's loops blended level at %.0f rpm: %.2f" % [
-				rpm, sum])
 	var run := func(rpm: float, throttle: float, stages: Array, seconds: float) -> void:
 		sound.show_snapshot({"engine_running": true, "engine_omega_rad_s": rpm * TAU / 60.0,
 				"throttle": throttle, "boost": stages.min(),
 				"stage_boost": PackedFloat64Array(stages)})
 		for i in int(seconds * 60.0):
 			sound._process(1.0 / 60.0)
+	var super_stock := TractorLook.for_class("Super Stock", "cab").sound
+	sound.configure({"engine_cylinders": 6, "full_boost_bar": 10.0, "methanol": true,
+			"turbo_stages": 3}, super_stock)
+	var loops := sound.made_ahead
+	_expect(loops.engine_name == EngineLoops.SUPER_STOCK and loops.stage_count() == 3,
+			"a Super Stock: its own loops")
+	_check_loops_alike(loops)
 	run.call(1500.0, 0.0, [0.0, 0.0, 0.0], 1.0)
 	_expect(loops.players()[0].playing and loops.state_level(EngineLoops.SHUT) > 0.9
 			and loops.state_level(EngineLoops.BOOST) < 0.01
 			and absf(loops.players()[0].pitch_scale - 0.5) < 0.01, "idling: the shut loops")
 	run.call(4500.0, 1.0, [0.8, 0.0, 0.0], 1.0)
 	_expect(loops.state_level(EngineLoops.OPEN) > 0.9 and loops.state_level(EngineLoops.SHUT) < 0.01
-			and loops.wheel_speed(0) > 0.8 and loops.wheel_speed(2) < EngineLoops.WHEEL_HEARD_SHARE,
+			and loops.whistle_level(loops.wheel_speed(0)) > 0.5
+			and loops.whistle_level(loops.wheel_speed(2)) == 0.0,
 			"the throttle opened: the open loops, and the first stage alone whistling")
 	run.call(6000.0, 1.0, [1.0, 1.0, 1.0], 1.0)
 	_expect(loops.state_level(EngineLoops.BOOST) > 0.9 and loops.state_level(EngineLoops.OPEN) < 0.01
 			and loops.wheel_speed(2) > 0.95, "full boost: its loops, every stage whistling")
 	var pitch := loops.players()[0].pitch_scale
-	for i in loops.players().size() - EngineLoops.STAGE_HZ.size():
+	var alike := true
+	for i in loops.players().size() - loops.stage_count():
 		alike = alike and loops.players()[i].pitch_scale == pitch
 	_expect(alike and absf(pitch - 2.0) < 0.01, "every engine loop at the engine's pitch: %.2f" % pitch)
 	run.call(1500.0, 0.0, [0.0, 0.0, 0.0], 0.5)
 	var after := loops.wheel_speed(0)
 	_expect(after > 0.6 and after < 0.95, "the turbos spin down slowly: %.2f" % after)
+	# A Pro Stock next: its own loops in their place, its one turbo's whistle.
+	var pro_stock := {"engine_cylinders": 6, "full_boost_bar": 4.0, "methanol": false}
+	sound.configure(pro_stock, TractorLook.for_class("Pro Stock", "cab").sound)
+	loops = sound.made_ahead
+	_expect(loops.engine_name == EngineLoops.PRO_STOCK and loops.stage_count() == 1,
+			"a Pro Stock: its own loops")
+	_check_loops_alike(loops)
+	run.call(5400.0, 1.0, [1.0], 1.0)
+	_expect(loops.players()[0].playing and loops.state_level(EngineLoops.BOOST) > 0.9
+			and loops.wheel_speed(0) > 0.95
+			and absf(loops.players()[0].pitch_scale - 1.8) < 0.01,
+			"the Pro Stock at full boost: its loops, its turbo whistling")
+	sound.configure(pro_stock, TractorLook.for_class("Pro Stock", "cab").sound)
+	_expect(sound.made_ahead == loops, "the same engine again: the same loops")
 	# Another engine next: these loops fall silent and stop.
-	sound.configure({"engine_cylinders": 6, "full_boost_bar": 4.0, "methanol": false})
-	run.call(1500.0, 0.0, [0.0, 0.0, 0.0], 1.0)
-	_expect(not loops.players()[0].playing and sound.making(), "a diesel: the loops stop")
+	sound.configure({"engine_cylinders": 6, "full_boost_bar": 4.0},
+			TractorLook.for_class("Supersport 3.6 t", "cab").sound)
+	run.call(1500.0, 0.0, [0.0], 1.0)
+	_expect(not loops.players()[0].playing and sound.making(),
+			"an engine without loops of its own: the loops stop")
+	# A scripted run names no class: methanol still sounds as a Super Stock.
+	sound.configure({"engine_cylinders": 6, "full_boost_bar": 10.0, "methanol": true})
+	_expect(sound.made_ahead.engine_name == EngineLoops.SUPER_STOCK, "methanol, no class named")
 	sound.queue_free()
+
+
+# An engine's loops: all there, looping, as long and at one rate, so they
+# stay at the same crank angle; and at any speed blended level.
+func _check_loops_alike(loops: EngineLoops) -> void:
+	var length_s := 0.0
+	var rate_hz := 0
+	var alike := true
+	for i in loops.players().size() - loops.stage_count():
+		var wav := loops.players()[i].stream as AudioStreamWAV
+		if wav == null:
+			_expect(false, "%s: engine loop %d is missing" % [loops.engine_name, i])
+			continue
+		length_s = wav.get_length() if i == 0 else length_s
+		rate_hz = wav.mix_rate if i == 0 else rate_hz
+		alike = alike and wav.loop_mode == AudioStreamWAV.LOOP_FORWARD \
+				and absf(wav.get_length() - length_s) < 1e-6 and wav.mix_rate == rate_hz
+	_expect(alike and length_s > 1.0, "%s: the loops all as long, at one rate: %.2f s, %d Hz" % [
+			loops.engine_name, length_s, rate_hz])
+	var whistle := loops.players()[-1].stream as AudioStreamWAV
+	_expect(whistle != null and whistle.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+			"%s: the whistle loops" % loops.engine_name)
+	var speeds_rpm: Dictionary = EngineLoops.ENGINES[loops.engine_name]["speeds_rpm"]
+	for rpm: float in [500.0, 1500.0, 2000.0, 3500.0, 6000.0, 7000.0]:
+		var sum := 0.0
+		for weight in EngineLoops.speed_weights(speeds_rpm[EngineLoops.BOOST], rpm):
+			sum += weight
+		_expect(sum > 0.99 and sum < 1.2, "a speed's loops blended level at %.0f rpm: %.2f" % [
+				rpm, sum])
 
 
 # The web's way, tried here: the engine's sound made ahead as two seamless
