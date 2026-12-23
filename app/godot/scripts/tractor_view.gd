@@ -1173,17 +1173,14 @@ func _add_seat_and_driver(racing: bool) -> void:
 			_cockpit.add_child(wing)
 	_add_dashboard()
 	_add_steering_wheel()
-	# The driver in blue overalls, seated: People face +z, the tractor -z
+	# The driver in overalls, seated, a puller on a pulling frame in a
+	# helmet, as the rules ask: People face +z, the tractor -z
 	# (TrackSpace's x); their hips 0.42 m behind their feet, on the seat.
-	var driver := People.one(true, look.driver_shirt)
-	driver.name = "Driver"
+	var driver := People.driver(look.driver_shirt, _pro_stock, _pulling_look, look.trim, look.paint)
 	driver.rotation.y = PI
 	driver.position = TrackSpace.point(DRIVER_FEET_AT.x, DRIVER_FEET_AT.y, DRIVER_FEET_AT.z)
 	driver.scale = Vector3.ONE * grow
 	_cockpit.add_child(driver)
-	if _pulling_look:
-		# A puller on a pulling frame wears a helmet, as the rules ask.
-		driver.add_child(People.helmet(look.trim))
 
 
 # The steering wheel on its column, tilted back towards the driver: a rim,
@@ -1390,8 +1387,9 @@ func _shield_back_m() -> float:
 func fender_underside_m(x_m: float) -> float:
 	var scale := _rear_radius_m / MOLDED_FENDER_TIRE_RADIUS_M
 	if _style["fenders"] == "squared":
-		return scale * remap(x_m / scale, SQUARED_FENDER_BACK_M.x, SQUARED_FENDER_TOP_M.x,
-				SQUARED_FENDER_BACK_M.y, SQUARED_FENDER_TOP_M.y)
+		# Up its back slope, then the flat top.
+		return scale * minf(SQUARED_FENDER_TOP_M.y, remap(x_m / scale, SQUARED_FENDER_BACK_M.x,
+				SQUARED_FENDER_TOP_M.x, SQUARED_FENDER_BACK_M.y, SQUARED_FENDER_TOP_M.y))
 	var deg := MOLDED_FENDER_FROM_DEG
 	var radius_m := 0.0
 	# Where the arc stands above x_m: a few steps settle the angle, the
@@ -1636,7 +1634,8 @@ func _show_weights(d: Dictionary) -> void:
 
 # `count` weights at the rear, where pullers bolt them: stacked behind the
 # axle first, then under the belly, then on the sides just ahead of the
-# rear wheels (a Supersport's there first). The simulation has them all as one point just behind the axle.
+# rear wheels (a Supersport's there first). The simulation has them all as
+# one point just behind the axle.
 func _show_rear_weights(count: int) -> void:
 	if count <= 0:
 		return
@@ -1668,7 +1667,7 @@ func _show_rear_weights(count: int) -> void:
 		_add_rear_weight(i, Vector3(BEHIND_SIZE_M.x, BEHIND_SIZE_M.y, PLATE_THICK_M),
 				[Vector3(behind_m - (i + 0.5) * PLATE_PITCH_M, 0.0,
 				bottom_m + BEHIND_SIZE_M.y / 2.0)])
-	for i in count - ahead - behind:
+	for i in mini(count - ahead - behind, MAX_BELLY):
 		_add_rear_weight(i, BELLY_SIZE_M, [Vector3(BELLY_FROM_M + (i + 0.5) * BELLY_PITCH_M, 0.0,
 				belly_m - BELLY_SIZE_M.y / 2.0)])
 	var ahead_m := _weights_ahead_m()
@@ -2044,7 +2043,7 @@ func cab_camera() -> Camera3D:
 				DRIVER_FEET_AT.x + (EYES_AHEAD_M - DRIVER_FEET_AT.x) * grow, 0.0,
 				DRIVER_FEET_AT.z + (EYES_UP_M - DRIVER_FEET_AT.z) * grow)
 		_cab_camera.rotation.x = -EYES_DOWN_RAD
-		# From inside the driver's helmet: not drawn.
+		# From inside the driver's head and helmet: not drawn.
 		_cab_camera.set_cull_mask_value(People.HELMET_LAYER, false)
 		_cockpit.add_child(_cab_camera)
 	return _cab_camera

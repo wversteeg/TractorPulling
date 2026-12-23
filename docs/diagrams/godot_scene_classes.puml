@@ -191,12 +191,13 @@ package "GDScript (app/godot/scripts)" {
     +{static} apply(level, viewport, sun)
   }
   class People <<static>> {
-    +{static} standing() : ArrayMesh
-    +{static} standing_without_arm() : ArrayMesh
-    +{static} arm() : ArrayMesh
-    +{static} seated() : ArrayMesh
+    the Blender models, one surface each
+    +{static} mesh(name) : ArrayMesh
+    +{static} crowd(seated) : Array[ArrayMesh]
+    +{static} official(), arm() : ArrayMesh
+    +{static} operator(shirt) : MeshInstance3D
+    +{static} driver(shirt, low_wheel, helmeted, helmet_colour, band) : MeshInstance3D
     +{static} material(shirt, skin) : ShaderMaterial
-    +{static} one(seated, shirt) : MeshInstance3D
   }
   class Art <<static>> {
     +{static} material(colour, roughness, metallic) : StandardMaterial3D
@@ -776,7 +777,7 @@ TrackEnd ..> Art
 VenueView ..> TrackSpace
 VenueView ..> KenneyModels : CC0 models (assets/kenney):\ntents, barn, clouds
 VenueView ..> Trees : copses and\nthe tree line
-VenueView ..> People : the crowd, one\nMultiMesh a pose
+VenueView ..> People : the crowd, one\nMultiMesh a model
 TractorView ..> People : the driver
 TractorView o-- TractorLook : its colours and number
 TractorView ..> TractorModels : draws the look's model
