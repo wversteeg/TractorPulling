@@ -621,8 +621,8 @@ func _add_ground(length_m: float, lane_m: float, behind_start_m: float) -> void:
 # `origin_m` on the track (down it, left of the lane's middle).
 func _clay_shader(shades: Array[Color], lane_m: float, origin_m: Vector2) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.set_shader_parameter("origin_m", origin_m)
 	m.shader = TRACK_SHADER
+	m.set_shader_parameter("origin_m", origin_m)
 	m.set_shader_parameter("dark", shades[0])
 	m.set_shader_parameter("light", shades[1])
 	m.set_shader_parameter("crumbs", Art.ground_texture(Color.BLACK, Color.WHITE, 0.05, 11))

@@ -119,8 +119,9 @@ var _rear_track_m := 1.6
 var _pan_back_m := 1.0
 var _built := false
 var _rut_material := _material(_rut_texture(), Color.WHITE, 0)
-var _band_material := _material(_band_texture(), Color.WHITE, 1)
+var _band_material := _material(null, Color.WHITE, 1)
 var _knives := 0
+static var _band_textures: Dictionary[int, ImageTexture] = {}
 var _clods := MultiMeshInstance3D.new()
 var _clod_colour := Color.WHITE
 # The same clods every pull of the same run: visual only, but replays and
@@ -286,9 +287,16 @@ static func _clod_mesh() -> Mesh:
 # The band behind `knives` knives: a dark furrow behind each, the loosened
 # dirt between them lumpy; without knives the pan's smoothed band, even,
 # with faint streaks along it. Soft at its edges.
+# Built once for each number of knives, at its first pull: per pixel in
+# GDScript, too slow for every pull on a phone.
 static func _band_texture(knives: int = 0) -> ImageTexture:
-	if knives > 0:
-		return _ploughed_texture(knives)
+	if not _band_textures.has(knives):
+		_band_textures[knives] = _ploughed_texture(knives) if knives > 0 \
+				else _smoothed_texture()
+	return _band_textures[knives]
+
+
+static func _smoothed_texture() -> ImageTexture:
 	var size := Vector2i(64, 16)
 	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for y in size.y:

@@ -43,7 +43,9 @@ uniform vec2 origin_m = vec2(0.0);
 varying vec2 track_xy;
 
 void vertex() {
-	// TrackSpace: Godot's -z down the track, -x to its left.
+	// TrackSpace: Godot's -z down the track, -x to its left. The pieces
+	// are only moved, never turned or scaled: a turned or scaled mesh
+	// would break the pattern's continuity from piece to piece.
 	track_xy = origin_m + vec2(-VERTEX.z, -VERTEX.x);
 }
 
