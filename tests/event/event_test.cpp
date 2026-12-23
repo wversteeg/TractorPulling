@@ -1363,11 +1363,13 @@ TEST(PracticeSled, StepsAsFarAsTheyChangeTheSled) {
             pull_alike(practice_sled(sled, kRules, step), practice_sled(sled, kRules, step - 1)))
             << step;
     }
-    // A sled with its box full and its knives at their most can be made
-    // no heavier.
+    // A sled with its box full and every knife in is made heavier by deeper
+    // knives, until they are at their deepest too.
     sled::Params full = sled;
     full.box_mass_kg = full.box_max_mass_kg;
     full.knives.count = sled::kMaxKnives;
+    EXPECT_GT(practice_steps(full, kRules).heaviest, 0);
+    full.knives.depth_m = sled::kMaxKnifeDepth_m;
     EXPECT_EQ(practice_steps(full, kRules).heaviest, 0);
 }
 
