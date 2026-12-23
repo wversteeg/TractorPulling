@@ -11,15 +11,17 @@ class_name DirtSpray
 extends Node3D
 
 # Clods: how many over their lifetime, their life and size [s, m].
-const CLODS := 70
+const CLODS := 50
 const CLOD_LIFETIME_S := 1.4
 const CLOD_SIZE_M := 0.06
-# The fine spray: more and smaller, slower (fine dirt loses its speed in
-# the air at once), gone sooner; its speed a share of the clods'.
-const SPRAY := 120
+# The fine spray: soft puffs, slower (fine dirt loses its speed in the air
+# at once), gone sooner; its speed a share of the clods'. Few and large:
+# alpha-blended, they cost the most to draw, so none at the low graphics
+# level.
+const SPRAY := 40
 const SPRAY_LIFETIME_S := 0.8
 const SPRAY_SPEED := 0.55
-const SPRAY_SIZE_M := 0.28
+const SPRAY_SIZE_M := 0.45
 # Thrown back and up at this angle above the track [rad], within a cone.
 const THROW_ANGLE_RAD := 0.95
 const THROW_SPREAD_DEG := 14.0
@@ -35,7 +37,9 @@ const DUST := 30
 const DUST_LIFETIME_S := 3.5
 const DUST_SIZE_M := 1.6
 const DUST_GROWS := 3.5
-# Dust rises from this ground speed, or any slip [m/s]; the track raises
+const DUST_FASTEST_M_S := 1.4
+# Dust rises from this ground speed either way (backing up too), or any
+# slip [m/s]; the track raises
 # none from this moisture on, the most when bone dry.
 const DUST_FROM_SPEED_M_S := 0.3
 const DUST_GONE_MOISTURE := 0.4
@@ -44,7 +48,8 @@ const DUST_MOST_ALPHA := 0.85
 const DUST_LIGHTER := 0.4
 # The clods darker than the track's dark shade: damp, from below.
 const CLOD_DARKER := 0.2
-# The dust drifts with a light breeze, across the track [m/s²].
+# The dust drifts with a light breeze, across the track: an acceleration
+# standing in for the air's drag towards the wind [m/s²].
 const BREEZE := Vector3(0.12, 0.1, 0.0)
 
 var dust_only := false
@@ -59,13 +64,14 @@ func _init(only_dust: bool = false) -> void:
 	dust_only = only_dust
 	if not dust_only:
 		_clods = CPUParticles3D.new()
-		_spray = CPUParticles3D.new()
 		_set_up_throw(_clods, Graphics.particles(CLODS), CLOD_LIFETIME_S)
 		_clods.mesh = _clod_mesh()
 		_clods.scale_amount_min = 0.4
 		_clods.scale_amount_max = 1.6
 		_clods.angle_max = 360.0
 		add_child(_clods)
+	if not dust_only and Graphics.level >= Graphics.Level.MEDIUM:
+		_spray = CPUParticles3D.new()
 		_set_up_throw(_spray, Graphics.particles(SPRAY), SPRAY_LIFETIME_S)
 		_spray.mesh = Art.puff_mesh(SPRAY_SIZE_M)
 		_spray.spread = THROW_SPREAD_DEG * 1.6
@@ -78,7 +84,7 @@ func _init(only_dust: bool = false) -> void:
 	_dust.direction = Vector3(0.0, 0.5, 1.0)
 	_dust.spread = 45.0
 	_dust.initial_velocity_min = 0.4
-	_dust.initial_velocity_max = 1.4
+	_dust.initial_velocity_max = DUST_FASTEST_M_S
 	_dust.gravity = BREEZE
 	_dust.damping_min = 0.5
 	_dust.damping_max = 1.0
@@ -101,7 +107,8 @@ func set_soil(shades: Array[Color], moisture: float) -> void:
 	_dust.color_ramp = _fading(shades[1].lightened(DUST_LIGHTER), DUST_MOST_ALPHA * _dust_share)
 	if not dust_only:
 		_clods.color = shades[0].darkened(CLOD_DARKER)
-		_spray.color_ramp = _fading(shades[0], 0.85)
+		if _spray != null:
+			_spray.color_ramp = _fading(shades[0], 0.85)
 
 
 # This frame: the tread's speed over the ground, less the ground's
@@ -114,12 +121,14 @@ func show_tread(slip_speed_m_s: float, ground_speed_m_s: float) -> void:
 		_clods.emitting = throw > 0.0
 		_clods.initial_velocity_min = 0.6 * speed
 		_clods.initial_velocity_max = speed
-		_spray.emitting = throw > 0.0
-		_spray.initial_velocity_min = 0.5 * SPRAY_SPEED * speed
-		_spray.initial_velocity_max = SPRAY_SPEED * speed
+		if _spray != null:
+			_spray.emitting = throw > 0.0
+			_spray.initial_velocity_min = 0.5 * SPRAY_SPEED * speed
+			_spray.initial_velocity_max = SPRAY_SPEED * speed
 	_dust.emitting = _dust_share > 0.0 \
 			and (absf(ground_speed_m_s) > DUST_FROM_SPEED_M_S or throw > 0.0)
-	_dust.speed_scale = 1.0 + throw
+	# A spinning tire flings its dust out faster (the puffs' life stays).
+	_dust.initial_velocity_max = DUST_FASTEST_M_S * (1.0 + throw)
 
 
 # How the throw looks now, for the tests: emitting, and its fastest clod.
