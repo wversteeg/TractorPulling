@@ -892,7 +892,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			and shield_box.size.x < float(d["rear_track_m"]) - float(d["rear_tire_width_m"])
 			and shield != null and _sheet_front_z(shield) > cage_back_z
 			and shield_box.end.z < fender_back_z
-			and shield_box.end.y >= axle_y + pro.molded_fender_underside_m(
+			and shield_box.end.y >= axle_y + pro.fender_underside_m(
 					pro.global_position.z - shield_box.end.z),
 			"the plate behind the Pro Stock's seat: between the tires, up under the fenders, "
 			+ "behind the cage: %s" % shield_box)
@@ -1040,7 +1040,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 # the track; one stack out of it, ahead of the cage; the driver low in a full
 # cage with room over the helmet; the weight box ahead of the nose, within
 # the class's 4.0 m of the rear axle, its weights on its sides, dark or in
-# the paint as the model has them; four rims, ringed on the one with dark
+# the paint as the model has them, at the rear first ahead of the wheels;
+# the fenders painted, their tail lamps red; four rims, ringed on the one with dark
 # ones.
 func _check_supersport_models() -> void:
 	for model_class: String in ["supersport_3600", "supersport_4500"]:
@@ -1081,12 +1082,37 @@ func _check_supersport_models() -> void:
 					func(p: Node) -> bool: return not p.is_queued_for_deletion())
 			var painted: bool = style["weights"] == "paint"
 			var as_asked := func(p: Node) -> bool:
-				var paint := (p as MeshInstance3D).material_override as StandardMaterial3D
+				var paint := _slot_material(p, "weight")
 				var in_paint: bool = paint.albedo_color in [view.look.paint, view.look.paint_dark]
 				return in_paint == painted and paint.albedo_color != TractorView.WEIGHT
 			_expect(plates.size() >= 8 and plates.all(as_asked),
 					"%s: its %d weights %s" % [named, plates.size(),
 					"in the paint" if painted else "dark"])
+			# At the rear the first ones ahead of the wheels, on both sides,
+			# on arms that are there without them too.
+			loaded["ballast_mass_kg"] = 90.0
+			loaded["ballast_position"] = 0.0
+			view.build(loaded)
+			var hung := view.rear_weights_node().get_children().filter(
+					func(p: Node) -> bool: return not p.is_queued_for_deletion())
+			var tire_front_z := _box_of(view._rear_left).position.z
+			_expect(hung.size() == 2 and hung.all(func(p: Node) -> bool:
+					return p.get_child_count() == 2 and _box_of(p).end.z < tire_front_z),
+					"%s: its first two rear weights ahead of the wheels, a pair each: %d" % [
+					named, hung.size()])
+			for arm_name: String in ["WeightArmLeft", "WeightArmRight"]:
+				var arm := _box_of(view.find_child(arm_name, true, false))
+				_expect(arm.size.y > 0.1 and arm.end.z < tire_front_z
+						and arm.position.z > _box_of(view._front_left).end.z,
+						"%s: its %s between the wheels: %s" % [named, arm_name, arm])
+			for side_name: String in ["Left", "Right"]:
+				var fender := view.find_child("MoldedFender" + side_name, true, false)
+				var lens := _slot_material(fender, "tail_lamp")
+				_expect(lens != null and lens.albedo_color == TractorView.TAIL_LAMP
+						and _slot_material(fender, "paint_main").albedo_color == view.look.paint,
+						"%s: its %s fender painted, its tail lamp red" % [named, side_name])
+				_expect((view.find_child("FenderLamps" + side_name, true, false) != null)
+						== bool(style["fender_lamps"]), "%s: its fenders' lamps" % named)
 			_expect(view.find_children("Rim", "", true, false).size() == 4
 					and view.find_children("RimRing*", "", true, false).size()
 					== (4 if style["rims"] == "ringed" else 0), "%s: its four rims" % named)
@@ -1305,6 +1331,17 @@ func _check_low_bonnet(view: TractorView, id: String, tire_m: float) -> void:
 		_expect(rim_box.end.y < _sightline_y(eye,
 				Vector2(dial_box.get_center().z, dial_box.position.y), rim_box.position.z),
 				"%s's wheel rim under the line to the %s" % [id, dial.name])
+
+
+# The material a model wears in one of its slots, by the slot's name.
+func _slot_material(model: Node, slot: String) -> StandardMaterial3D:
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for i in mesh.mesh.get_surface_count():
+			var own := mesh.mesh.surface_get_material(i)
+			if own != null and own.resource_name == slot:
+				return mesh.get_active_material(i) as StandardMaterial3D
+	return null
 
 
 # The model bonnet's box, without an air cleaner on top: that stands off to

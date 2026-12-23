@@ -261,6 +261,7 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/super_stock_bonnets.py
 .venv-models/bin/python tools/models/super_stock_parts.py
 .venv-models/bin/python tools/models/supersport_bonnets.py
+.venv-models/bin/python tools/models/supersport_parts.py
 .venv-models/bin/python tools/models/weight_block.py
 .venv-models/bin/python tools/models/rear_plate.py
 .venv-models/bin/python tools/models/tires.py

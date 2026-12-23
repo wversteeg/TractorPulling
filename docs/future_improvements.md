@@ -678,9 +678,6 @@ for the big features; they are repeated at the end for completeness.
   every closed cab and tire, and the sled are models so far; the farm
   tractors' safety frame and front axle, and the people are still built in
   code.
-- **The Supersport shares the Pro Stock's fenders, cage and frame.** Real
-  ones also have squared, flat-topped fenders and square cages, weights
-  bolted ahead of the rear wheels in packs, and curved front weights.
 - **The farm tractors drawn without photos.** Their shapes follow the makes
   that pull in the class from memory, not from photos as the Pro Stock's
   do; a look at real ones may change the details. Not measured on a phone

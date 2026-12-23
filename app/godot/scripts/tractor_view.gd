@@ -117,6 +117,28 @@ const MODEL_STACK := "res://assets/models/stack_%s.glb"
 const WIDE_BOX := "res://assets/models/weight_box.glb"
 # A Supersport's weight box (tools/models/supersport_bonnets.py).
 const SUPERSPORT_BOX := "res://assets/models/ss_weight_box.glb"
+# Its own parts (tools/models/supersport_parts.py): the squared fender, a
+# fender's round lamps, the cage with rails, the arm for the weights ahead
+# of the rear wheels, and a weight by its shape ("suitcase" or "round").
+const SQUARED_FENDER := "res://assets/models/ss_fender.glb"
+const FENDER_LAMPS := "res://assets/models/ss_fender_lamps.glb"
+const OPEN_CAGE := "res://assets/models/ss_cage.glb"
+const WEIGHT_ARM := "res://assets/models/ss_weight_arm.glb"
+const SHAPED_WEIGHT := "res://assets/models/ss_weight_%s.glb"
+# The arm's size and its middle, from the weights' middle at the frame's
+# side (the model's box) [m].
+const WEIGHT_ARM_M := Vector3(0.9, 0.26, 0.32)
+const WEIGHT_ARM_AT_M := Vector3(0.15, 0.13, -0.06)
+# The lamps: their size, and where they stand on each fender over the tire
+# it was made for, their middle in from the tire's inner side [m].
+const FENDER_LAMPS_M := Vector3(0.1, 0.3, 0.15)
+const SQUARED_LAMPS_AT_M := Vector2(0.4, 0.92)
+const MOLDED_LAMPS_AT_M := Vector2(0.42, 0.86)
+const FENDER_LAMPS_IN_M := 0.06
+# The back slope of the squared fender (FENDER_PATH in the script), over the
+# tire it was made for: from its back end to its top [m].
+const SQUARED_FENDER_BACK_M := Vector2(-0.66, 0.72)
+const SQUARED_FENDER_TOP_M := Vector2(-0.42, 0.93)
 const WIDE_BOX_END := "res://assets/models/weight_box_end.glb"
 const WIDE_BOX_END_WIDTH_M := 0.17
 # The pair of stacks: a pipe's width, and each one's middle this far off
@@ -663,7 +685,7 @@ func _build_body(d: Dictionary) -> void:
 	_hood_top_m = HOOD_TOP_M * float(_style["hood_height"])
 	_box_ends.clear()
 	_cell_half_width_m = CELL_HALF_WIDTH_M
-	if _style.get("fenders", "") == "molded":
+	if _pro_stock:
 		_cell_half_width_m = maxf(CELL_HALF_WIDTH_M, rear_track_m / 2.0 - rear_width_m / 2.0
 				- MOLDED_FENDER_INSIDE_TIRE_M * rear_width_m / MOLDED_FENDER_TIRE_WIDTH_M
 				- CELL_CLEAR_OF_FENDER_M)
@@ -683,6 +705,8 @@ func _build_body(d: Dictionary) -> void:
 	_add_driveline(wheelbase_m, rear_track_m, front_track_m, axle_height_m)
 	if _pro_stock:
 		_add_pro_stock_front(wheelbase_m, rear_track_m - rear_width_m)
+		if _style.has("weight"):
+			_add_weight_arms()
 	else:
 		_add_hood(wheelbase_m)
 	if _sport:
@@ -832,7 +856,8 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 # over the helmet, its front hoop over the dash; black, chrome or the
 # paint, as the model has it (_model_material(), slot "cage").
 func _add_model_cage() -> void:
-	var cage := _fitted_model(PRO_CAGE, PRO_CAGE_LENGTH_M,
+	var cage := _fitted_model(OPEN_CAGE if _style.get("cage", "") == "open" else PRO_CAGE,
+			PRO_CAGE_LENGTH_M,
 			2.0 * (_cell_half_width_m + PRO_CAGE_TUBE_M), PRO_CAGE_HEIGHT_M)
 	cage.name = "Cell"
 	cage.position = TrackSpace.point(CELL_HOOPS_M[0] + PRO_CAGE_MIDDLE_AHEAD_M, 0.0,
@@ -1278,7 +1303,7 @@ static func _backlit(colour: Color) -> StandardMaterial3D:
 # modern tractor's: a flat top over the wheel and a short slope down at
 # each end).
 func _add_fenders(rear_track_m: float, rear_width_m: float) -> void:
-	if _style["fenders"] == "molded":
+	if _pro_stock:
 		_add_molded_fenders(rear_track_m, rear_width_m)
 		_add_rear_shield(rear_track_m, rear_width_m)
 	else:
@@ -1318,7 +1343,8 @@ func _add_model_fenders(rear_track_m: float, rear_width_m: float) -> void:
 # vertical it runs along the track (TrackSpace's x is Godot's -z). It is
 # the right-hand fender, its inner wall to the left: mirrored on the left.
 func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
-	var packed := load(MOLDED_FENDER) as PackedScene
+	var squared: bool = _style["fenders"] == "squared"
+	var packed := load(SQUARED_FENDER if squared else MOLDED_FENDER) as PackedScene
 	var radius := _rear_radius_m / MOLDED_FENDER_TIRE_RADIUS_M
 	var across := rear_width_m / MOLDED_FENDER_TIRE_WIDTH_M
 	for side: float in [-1.0, 1.0]:
@@ -1327,9 +1353,16 @@ func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
 		fender.rotation.y = PI / 2.0
 		fender.scale = Vector3(radius, radius, -side * across)
 		fender.position = TrackSpace.point(0.0, side * rear_track_m / 2.0, 0.0)
-		for mesh: Node in fender.find_children("*", "MeshInstance3D", true, false):
-			(mesh as MeshInstance3D).material_override = Art.metal_paint(look.paint)
+		Art.surface_model(fender, _model_material)
 		_body.add_child(fender)
+		if _style.get("fender_lamps", false):
+			var at := (SQUARED_LAMPS_AT_M if squared else MOLDED_LAMPS_AT_M) * radius
+			var lamps := _fitted_model(FENDER_LAMPS, FENDER_LAMPS_M.x, FENDER_LAMPS_M.y,
+					FENDER_LAMPS_M.z)
+			lamps.name = "FenderLampsLeft" if side > 0.0 else "FenderLampsRight"
+			lamps.position = TrackSpace.point(at.x, side * ((rear_track_m - rear_width_m) / 2.0
+					+ FENDER_LAMPS_IN_M), at.y)
+			_body.add_child(lamps)
 
 
 # The plate behind a Pro Stock's seat: across between the rear tires, from
@@ -1339,7 +1372,7 @@ func _add_rear_shield(rear_track_m: float, rear_width_m: float) -> void:
 	var width_m := rear_track_m - rear_width_m - 2.0 * SHIELD_CLEAR_OF_TIRE_M
 	var back_m := _shield_back_m()
 	var bottom_m := -_rear_radius_m * SHIELD_BELOW_AXLE
-	var top_m := molded_fender_underside_m(back_m) + SHIELD_INTO_FENDER_M
+	var top_m := fender_underside_m(back_m) + SHIELD_INTO_FENDER_M
 	var shield := _fitted_model(REAR_PLATE, SHIELD_DEPTH_M, width_m, top_m - bottom_m)
 	shield.name = "RearShield"
 	shield.position = TrackSpace.point(back_m + SHIELD_DEPTH_M / 2.0, 0.0, (top_m + bottom_m) / 2.0)
@@ -1351,11 +1384,14 @@ func _shield_back_m() -> float:
 	return CELL_HOOPS_M[0] - ROLL_BAR_TUBE_M - SHIELD_BEHIND_CAGE_M
 
 
-# The molded fender's underside above `x_m` behind the rear axle (x_m < 0),
+# The rear fender's underside above `x_m` behind the rear axle (x_m < 0),
 # over this tractor's rear tire [m, above the axle]: its back end's kick
 # included (near the back end the arc's gap barely grows).
-func molded_fender_underside_m(x_m: float) -> float:
+func fender_underside_m(x_m: float) -> float:
 	var scale := _rear_radius_m / MOLDED_FENDER_TIRE_RADIUS_M
+	if _style["fenders"] == "squared":
+		return scale * remap(x_m / scale, SQUARED_FENDER_BACK_M.x, SQUARED_FENDER_TOP_M.x,
+				SQUARED_FENDER_BACK_M.y, SQUARED_FENDER_TOP_M.y)
 	var deg := MOLDED_FENDER_FROM_DEG
 	var radius_m := 0.0
 	# Where the arc stands above x_m: a few steps settle the angle, the
@@ -1578,7 +1614,7 @@ func _show_weights(d: Dictionary) -> void:
 		for i in plates:
 			var side := 1.0 if i % 2 == 0 else -1.0
 			var k := floori(i / 2.0)
-			var plate := Art.box(size, _weight_colour(k), 0.5, 0.3)
+			var plate := _weight_plate(size, _weight_colour(k), true)
 			plate.position = TrackSpace.point(0.0, side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
 					0.0)
 			_front_weights.add_child(plate)
@@ -1600,7 +1636,7 @@ func _show_weights(d: Dictionary) -> void:
 
 # `count` weights at the rear, where pullers bolt them: stacked behind the
 # axle first, then under the belly, then on the sides just ahead of the
-# rear wheels. The simulation has them all as one point just behind the axle.
+# rear wheels (a Supersport's there first). The simulation has them all as one point just behind the axle.
 func _show_rear_weights(count: int) -> void:
 	if count <= 0:
 		return
@@ -1617,25 +1653,48 @@ func _show_rear_weights(count: int) -> void:
 		half_width_m = _pro_frame_half_width_m
 	elif _sport:
 		half_width_m = _sport_frame_half_width_m()
-	var behind := mini(count, MAX_BEHIND)
-	# The shelf the stack stands on, back from the axle housing.
-	var shelf := Art.box(Vector3(BEHIND_SIZE_M.x * 0.8, 0.03, behind * PLATE_PITCH_M), IRON)
-	shelf.set_meta("bracket", true)
-	shelf.position = TrackSpace.point(behind_m - behind * PLATE_PITCH_M / 2.0, 0.0,
-			bottom_m - 0.015)
-	_rear_weights.add_child(shelf)
+	# A Supersport's hang ahead of its rear wheels first, on their arms.
+	var ahead := mini(count, MAX_AHEAD) if _style.has("weight") \
+			else clampi(count - MAX_BEHIND - MAX_BELLY, 0, MAX_AHEAD)
+	var behind := mini(count - ahead, MAX_BEHIND)
+	if behind > 0:
+		# The shelf the stack stands on, back from the axle housing.
+		var shelf := Art.box(Vector3(BEHIND_SIZE_M.x * 0.8, 0.03, behind * PLATE_PITCH_M), IRON)
+		shelf.set_meta("bracket", true)
+		shelf.position = TrackSpace.point(behind_m - behind * PLATE_PITCH_M / 2.0, 0.0,
+				bottom_m - 0.015)
+		_rear_weights.add_child(shelf)
 	for i in behind:
 		_add_rear_weight(i, Vector3(BEHIND_SIZE_M.x, BEHIND_SIZE_M.y, PLATE_THICK_M),
 				[Vector3(behind_m - (i + 0.5) * PLATE_PITCH_M, 0.0,
 				bottom_m + BEHIND_SIZE_M.y / 2.0)])
-	for i in clampi(count - MAX_BEHIND, 0, MAX_BELLY):
+	for i in count - ahead - behind:
 		_add_rear_weight(i, BELLY_SIZE_M, [Vector3(BELLY_FROM_M + (i + 0.5) * BELLY_PITCH_M, 0.0,
 				belly_m - BELLY_SIZE_M.y / 2.0)])
-	var ahead_m := _rear_radius_m + AHEAD_CLEAR_OF_TIRE_M + AHEAD_SIZE_M.y / 2.0
-	for i in clampi(count - MAX_BEHIND - MAX_BELLY, 0, MAX_AHEAD):
+	var ahead_m := _weights_ahead_m()
+	for i in ahead:
 		var y_m := half_width_m + (i + 0.5) * PLATE_PITCH_M
 		_add_rear_weight(i, Vector3(PLATE_THICK_M, AHEAD_SIZE_M.x, AHEAD_SIZE_M.y),
 				[Vector3(ahead_m, y_m, AHEAD_MIDDLE_M), Vector3(ahead_m, -y_m, AHEAD_MIDDLE_M)])
+
+
+# How far ahead of the rear axle the weights on the tractor's sides hang:
+# just clear of the tires [m].
+func _weights_ahead_m() -> float:
+	return _rear_radius_m + AHEAD_CLEAR_OF_TIRE_M + AHEAD_SIZE_M.y / 2.0
+
+
+# The arms a Supersport's weights ahead of its rear wheels hang on, one on
+# each side of its frame, there with or without weights.
+func _add_weight_arms() -> void:
+	for side: float in [1.0, -1.0]:
+		var arm := _fitted_model(WEIGHT_ARM, WEIGHT_ARM_M.x, WEIGHT_ARM_M.y, WEIGHT_ARM_M.z)
+		arm.name = "WeightArmLeft" if side > 0.0 else "WeightArmRight"
+		arm.scale.x = side
+		arm.position = TrackSpace.point(_weights_ahead_m() + WEIGHT_ARM_AT_M.x,
+				side * (_pro_frame_half_width_m + WEIGHT_ARM_AT_M.y),
+				AHEAD_MIDDLE_M + WEIGHT_ARM_AT_M.z)
+		_body.add_child(arm)
 
 
 # A suitcase weight's colour, every other one a shade off so they can be
@@ -1649,13 +1708,23 @@ func _weight_colour(index: int) -> Color:
 	return WEIGHT if index % 2 == 0 else WEIGHT.darkened(0.2)
 
 
+# A weight `size` big (across, up, along the track): a plain plate, or
+# where it hangs on the tractor's side (`side_on`), in the model's shape.
+func _weight_plate(size: Vector3, colour: Color, side_on: bool) -> Node3D:
+	if not side_on or not _style.has("weight"):
+		return Art.box(size, colour, 0.5, 0.3)
+	return Art.fitted_model(SHAPED_WEIGHT % _style["weight"], Vector3(size.z, size.x, size.y),
+			func(slot: String) -> Material:
+				return Art.material(colour, 0.5, 0.3) if slot == "weight" else _model_material(slot))
+
+
 # One rear weight, in one piece or two (`at_m`: x ahead of the axle, y left,
 # z up).
 func _add_rear_weight(index: int, size: Vector3, at_m: Array[Vector3]) -> void:
 	var weight := Node3D.new()
 	var colour := _weight_colour(index)
 	for at in at_m:
-		var plate := Art.box(size, colour, 0.5, 0.3)
+		var plate := _weight_plate(size, colour, at_m.size() == 2)
 		plate.position = TrackSpace.point(at.x, at.y, at.z)
 		weight.add_child(plate)
 	_rear_weights.add_child(weight)
