@@ -10,7 +10,9 @@
 #   grille, as the rules keep them, on a pulling frame with its bumper);
 # - hood: the farm hood's shape, "square", "round" (an older one, rounded
 #   all over) or "sloped" (a modern one, falling to the nose, lamp strips
-#   in the grille);
+#   in the grille); on a farm tractor a model made in Blender
+#   (assets/models/farm_hood_<name>.glb, tools/models/farm_hoods.py), also
+#   "low" (flat and angular) or "tall" (high and boxy);
 #   the pulling bonnet's, "round" or "square";
 # - hood_height: the hood's or bonnet's height, a share of the usual;
 # - cab: "cab" (closed, glass all round), "canopy" (a two-post frame with a
@@ -18,7 +20,8 @@
 #   posts, rails and braces, no roof), "cell" (a Supersport driver's roll
 #   cage: a narrow cell of arched hoops round the seat), "roll_bar" or
 #   "open" (a two-post frame alone);
-# - cab_height: the cab's or frame's height, a share of the usual;
+# - cab_height: the cab's or frame's height, a share of the usual; a roof
+#   needs 1.0 at least, for the driver's head, a helmet's a little more;
 # - roof: a cab's or cage's roof, "flat" or "rounded";
 # - stack: the exhaust, "single", "twin" (one each side of the hood),
 #   "side" (up the cab's front corner), "tall" or "fat" (one big pipe off a
@@ -72,19 +75,19 @@ const PRO_STOCK_REACH_M := 0.6
 const STYLES := {
 	# Farm tractors: the Standard 3.5 t.
 	"farm_classic": {"body": FARM, "hood": "square", "hood_height": 1.0, "cab": "cab",
-			"cab_height": 1.0, "roof": "flat", "stack": "single", "fenders": "round",
+			"cab_height": 1.06, "roof": "flat", "stack": "single", "fenders": "round",
 			"beacon": true, "roof_lamps": true, "grille_lamps": false, "chrome": false},
 	"farm_vintage": {"body": FARM, "hood": "round", "hood_height": 0.95, "cab": "open",
 			"cab_height": 0.95, "roof": "flat", "stack": "tall", "fenders": "round",
 			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
-	"farm_low": {"body": FARM, "hood": "square", "hood_height": 0.76, "cab": "cab",
-			"cab_height": 0.82, "roof": "flat", "stack": "side", "fenders": "flat",
+	"farm_low": {"body": FARM, "hood": "low", "hood_height": 0.76, "cab": "cab",
+			"cab_height": 1.0, "roof": "flat", "stack": "side", "fenders": "flat",
 			"beacon": false, "roof_lamps": true, "grille_lamps": false, "chrome": false},
-	"farm_high": {"body": FARM, "hood": "square", "hood_height": 1.18, "cab": "cab",
-			"cab_height": 1.12, "roof": "rounded", "stack": "twin", "fenders": "wide",
+	"farm_high": {"body": FARM, "hood": "tall", "hood_height": 1.18, "cab": "cab",
+			"cab_height": 1.16, "roof": "rounded", "stack": "twin", "fenders": "wide",
 			"beacon": true, "roof_lamps": true, "grille_lamps": false, "chrome": true},
 	"farm_modern": {"body": FARM, "hood": "sloped", "hood_height": 1.05, "cab": "cab",
-			"cab_height": 1.05, "roof": "rounded", "stack": "side", "fenders": "flat",
+			"cab_height": 1.09, "roof": "rounded", "stack": "side", "fenders": "flat",
 			"beacon": true, "roof_lamps": true, "grille_lamps": true, "chrome": false},
 	# Pulling tractors: the Sport classes.
 	"pull_classic": {"body": PULLING, "hood": "round", "hood_height": 1.0, "cab": "roll_bar",
@@ -97,13 +100,13 @@ const STYLES := {
 			"cab_height": 1.08, "roof": "flat", "stack": "fat", "fenders": "short",
 			"beacon": false, "roof_lamps": false, "grille_lamps": true, "chrome": true},
 	"pull_cage": {"body": PULLING, "hood": "round", "hood_height": 1.0, "cab": "cage",
-			"cab_height": 1.0, "roof": "rounded", "stack": "single", "fenders": "wide",
+			"cab_height": 1.05, "roof": "rounded", "stack": "single", "fenders": "wide",
 			"beacon": false, "roof_lamps": true, "grille_lamps": true, "chrome": false},
 	"pull_farm": {"body": FARM, "hood": "square", "hood_height": 1.0, "cab": "roll_bar",
 			"cab_height": 1.0, "roof": "flat", "stack": "tall", "fenders": "round",
 			"beacon": false, "roof_lamps": false, "grille_lamps": false, "chrome": true},
 	"pull_cab": {"body": PULLING, "hood": "square", "hood_height": 1.05, "cab": "cab",
-			"cab_height": 0.95, "roof": "rounded", "stack": "single", "fenders": "flat",
+			"cab_height": 1.05, "roof": "rounded", "stack": "single", "fenders": "flat",
 			"beacon": true, "roof_lamps": true, "grille_lamps": true, "chrome": false},
 	# Farm tractors rebuilt for pulling: the Supersport classes. Each keeps
 	# its maker's hood and grille (the rules' "look of the farm tractor"):
@@ -120,7 +123,7 @@ const STYLES := {
 			"fenders": "round", "nose": "box", "beacon": false, "roof_lamps": false,
 			"grille_lamps": true, "chrome": true},
 	"ss_low": {"body": REBUILT, "hood": "square", "hood_height": 0.84, "cab": "cell",
-			"cell": "black", "cab_height": 0.92, "roof": "flat", "stack": "fat",
+			"cell": "black", "cab_height": 0.96, "roof": "flat", "stack": "fat",
 			"fenders": "short", "nose": "rack", "beacon": false, "roof_lamps": false,
 			"grille_lamps": false, "chrome": true},
 	"ss_sloped": {"body": REBUILT, "hood": "sloped", "hood_height": 1.05, "cab": "cell",
