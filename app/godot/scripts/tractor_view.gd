@@ -412,6 +412,12 @@ const SMOKE_PUFF_M := 1.0
 # puffs of the engine's size; the classes below it fewer, as the square of
 # their smoke (SMOKE_FEWEST_PUFFS the least).
 const SMOKE_MOST_PUFFS := 1.8
+# The heaviest smoker (the Pro Stock) denser still than the class below it:
+# this many more puffs, each this much bigger, both fading in as the
+# fourth power of the class's smoke, so a Supersport's hardly changes
+# [share].
+const SMOKE_HEAVIEST_PUFFS := 0.6
+const SMOKE_HEAVIEST_GROW := 0.35
 # A light smoker's puffs spread and drift and are gone soon; a heavy one's
 # leave the stack fast in a narrow column that the air slows (damping) so
 # the puffs pile up, opaque, and hang longer; between them as the square of
@@ -440,11 +446,11 @@ const SMOKE_COLUMN_LATE := 0.6
 # as the tractor drives on, the smoke leaving the stack at about
 # SMOKE_PILLAR_EXIT_M_S. It grows with the fuel from SMOKE_PILLAR_FROM_FUEL
 # (none below it, idling in the bay) to its full height on full fuel; a
-# shorter class's pillar is narrower too, by the square root of its share
-# of the height [m, share, m/s].
+# shorter class's pillar is narrower too, by its share of the height
+# [m, share, m/s].
 const SMOKE_PILLAR_M := 6.0
 const SMOKE_PILLAR_FROM := 0.15
-const SMOKE_PILLAR_TOP_M := 2.4
+const SMOKE_PILLAR_TOP_M := 3.2
 const SMOKE_PILLAR_EXIT_M_S := 30.0
 const SMOKE_PILLAR_FROM_FUEL := 0.3
 # The pillar thins out from this share of its reach up (the shader's
@@ -1908,16 +1914,19 @@ func _add_shimmer() -> void:
 func _size_smoke(size: float) -> void:
 	var level := 0.0 if _methanol else clampf(look.smoke, 0.0, 1.0)
 	var dense := level * level
+	var heaviest := dense * dense
 	# CPUParticles3D needs at least one puff; none smokes by not emitting.
 	var puffs := maxi(Graphics.particles(roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
-			* lerpf(SMOKE_FEWEST_PUFFS, SMOKE_MOST_PUFFS, dense))), 1)
+			* lerpf(SMOKE_FEWEST_PUFFS, SMOKE_MOST_PUFFS, dense)
+			* (1.0 + SMOKE_HEAVIEST_PUFFS * heaviest))), 1)
 	if is_equal_approx(size, smoke_size) and is_equal_approx(level, smoke_level) \
 			and _smoke.amount == puffs:
 		return
 	smoke_size = size
 	smoke_level = level
 	_smoke.amount = puffs
-	var grow := sqrt(size) * lerpf(SMOKE_SMALLEST_PUFF, 1.0, dense)
+	var grow := sqrt(size) * lerpf(SMOKE_SMALLEST_PUFF, 1.0, dense) \
+			* (1.0 + SMOKE_HEAVIEST_GROW * heaviest)
 	_smoke.scale_amount_min = 0.7 * grow
 	_smoke.scale_amount_max = 1.1 * grow
 	_smoke_push = pow(size, SMOKE_PRESSURE_POWER) * lerpf(1.0, SMOKE_COLUMN_PUSH, dense)
@@ -1939,7 +1948,7 @@ func _size_pillar(dense: float) -> void:
 	if _pillar_material == null or _pillar_m <= 0.0:
 		return
 	var quad := _pillar.mesh as QuadMesh
-	_pillar_top_m = SMOKE_PILLAR_TOP_M * sqrt(_pillar_m / SMOKE_PILLAR_M)
+	_pillar_top_m = SMOKE_PILLAR_TOP_M * _pillar_m / SMOKE_PILLAR_M
 	quad.size = Vector2(_pillar_top_m, _pillar_m)
 	_pillar.position = Vector3(0.0, _pillar_m / 2.0, 0.0)
 	_pillar_material.set_shader_parameter("foot", 2.0 * _stack_radius_m / _pillar_top_m)
