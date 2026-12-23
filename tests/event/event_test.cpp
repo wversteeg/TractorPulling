@@ -1080,10 +1080,12 @@ FirstPullOff first_pull_off(double test_m, int full_pulls) {
             continue;
         }
         const Pull pull = next_of(event);
-        const double line_m = event.full_pull_m();
-        event.record(pull.kind == PullKind::kTest ? test_m
-                     : pull.puller <= full_pulls  ? line_m
-                                                  : line_m - 5.0);
+        if (pull.kind == PullKind::kTest) {
+            event.record(test_m);
+            continue;
+        }
+        const double short_by_m = pull.puller <= full_pulls ? 0.0 : 5.0;
+        event.record(event.full_pull_m() - short_by_m);
     }
     return {.line_m = event.main_line_m(), .steps = knives(event) - before};
 }
