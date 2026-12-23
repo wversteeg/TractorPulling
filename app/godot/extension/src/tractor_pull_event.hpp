@@ -360,7 +360,7 @@ public:
     /// The sled of a practice pull (at the event, or with `track_path` on
     /// that track), set as the player asks (event::practice_sled()):
     /// {steps (from its operator's setting, within its range), lightest,
-    /// heaviest (event::practice_steps()), kg (in all), knives, pushdown_m
+    /// heaviest (event::practice_steps()), kg (in all), knives, knife_depth_m, pushdown_m
     /// (where the push-down starts; -1 for none in the pull)}. {} before an
     /// event.
     [[nodiscard]] godot::Dictionary get_practice_sled(const godot::String& track_path) const;

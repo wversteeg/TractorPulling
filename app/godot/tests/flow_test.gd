@@ -758,8 +758,9 @@ func _play() -> void:
 			"as many steps heavier on another track's sled: %s" % other)
 	_expect(SetupScreen.sled_words({"steps": 0, "kg": 5600.0, "knives": 1, "pushdown_m": 65.0})
 			== "As set · 5.60 t · 1 knife · push-down 65 m"
-			and SetupScreen.sled_words({"steps": 8, "kg": 9600.0, "knives": 9, "pushdown_m": 0.0})
-			== "+8 steps · 9.60 t · 9 knives · push-down 0 m"
+			and SetupScreen.sled_words({"steps": 8, "kg": 9600.0, "knives": 9,
+					"knife_depth_m": 0.06, "pushdown_m": 0.0})
+			== "+8 steps · 9.60 t · 9 knives 6 cm deep · push-down 0 m"
 			and SetupScreen.sled_words({"steps": -1, "kg": 5100.0, "knives": 0, "pushdown_m": -1.0})
 			== "-1 step · 5.10 t · 0 knives · no push-down", "the sled in words")
 	setup.show_sled(event.get_practice_sled())

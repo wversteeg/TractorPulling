@@ -51,10 +51,10 @@ def farm_engine() -> None:
         x = 1.55 + i * 0.045
         tube("line", [(x, 0.21, 0.15), (x - 0.03, 0.215, 0.24), (1.24 + i * 0.16, 0.14, 0.29)],
              0.006, chrome(), 4)
-    for x in (1.24, 1.34):
+    for x in (1.29, 1.39):
         cylinder("filter", (x, 0.225, 0.06), 0.042, 0.15, trim(), "z", 14)
         cylinder("filter_top", (x, 0.225, 0.145), 0.046, 0.025, aluminium(), "z", 14)
-    cylinder("starter", (1.24, 0.21, -0.08), 0.045, 0.2, frame(), "x", 14)
+    cylinder("starter", (1.35, 0.21, -0.08), 0.045, 0.2, frame(), "x", 14)
     # The front: the fan's pulleys and belt, the radiator, the axle's
     # support reaching out to the nose.
     cylinder("pulley", (1.885, 0.0, 0.0), 0.085, 0.04, iron(), "x", 18)
@@ -69,18 +69,19 @@ def farm_engine() -> None:
         prism("support", [(1.78, -0.16), (2.55, -0.17), (2.55, -0.04), (2.1, -0.04), (1.95, 0.06),
                           (1.78, 0.06)], side * 0.15, side * 0.2, iron())
     box("support_front", (2.53, 0.0, -0.1), (0.05, 0.4, 0.14), iron(), 0.01, 1)
-    # Beside the gearbox: the steps up to the cab; a battery box on the
-    # right, the tank on the left.
+    # Beside the gearbox: the steps up to the cab.
     for side in (-1.0, 1.0):
         for z, y in ((-0.34, 0.5), (-0.08, 0.46)):
             box("step", (0.72, side * y, z), (0.28, 0.2, 0.02), frame(), 0.005, 1)
         for x in (0.59, 0.85):
             tube("hanger", [(x, side * 0.42, 0.33), (x, side * 0.42, -0.05),
                             (x, side * 0.46, -0.34)], 0.012, frame(), 6)
-    box("battery", (1.0, -0.36, -0.08), (0.24, 0.18, 0.22), frame(), 0.012, 1)
-    box("tank", (1.02, 0.36, -0.07), (0.28, 0.2, 0.26), frame(), 0.05, 3)
-    cylinder("tank_cap", (1.02, 0.4, 0.07), 0.028, 0.03, chrome(), "z", 12)
     join("engine")
+    # The pads the side weights bolt to, ahead of the rear wheels, out to
+    # the engine's width (TractorView's AHEAD_*): a mesh of its own.
+    pads = [box("pad", (1.07, side * 0.2, -0.05), (0.28, 0.1, 0.16), iron(), 0.008, 1)
+            for side in (-1.0, 1.0)]
+    join("WeightMount", pads)
     socket_box((0.5, -0.25, -0.225), (2.5, 0.25, 0.325))
     export("farm_engine", (3.3, -2.2, 0.9), (1.45, 0.0, 0.0), 60.0)
 
