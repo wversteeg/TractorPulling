@@ -336,6 +336,12 @@ const PLATE_PITCH_M := 0.05
 # block's.
 const SIDE_PLATE_HEIGHT := 0.86
 const SIDE_PLATE_LENGTH := 0.82
+# The gearbox behind the engine: width, height and length, its middle ahead
+# of the rear axle; the engine's width. The same on every tractor, whatever
+# its hood, so the rear weights bolt to them [m].
+const GEARBOX_SIZE_M := Vector3(0.75, 0.62, 0.9)
+const GEARBOX_AHEAD_M := 0.2
+const ENGINE_WIDTH_M := 0.5
 # The weights as they come, so any class's ballast draws right [kg]; and
 # as many as the front bracket takes.
 const PLATE_KG := 45.0
@@ -348,7 +354,7 @@ const MAX_AHEAD := 4
 # Behind the axle, above the drawbar: a plate's width and height, the
 # stack's front face and bottom against the axle [m].
 const BEHIND_SIZE_M := Vector2(0.6, 0.42)
-const BEHIND_FROM_M := -0.27
+const BEHIND_FROM_M := GEARBOX_AHEAD_M - GEARBOX_SIZE_M.z / 2.0 - 0.02
 const BEHIND_BOTTOM_M := -0.2
 # Behind a Pro Stock's plate instead, above its hitch tower.
 const PRO_BEHIND_BOTTOM_M := -0.15
@@ -358,12 +364,12 @@ const PRO_BEHIND_BOTTOM_M := -0.15
 const BELLY_SIZE_M := Vector3(0.6, 0.1, 0.14)
 const BELLY_FROM_M := 0.3
 const BELLY_PITCH_M := 0.15
-const BELLY_TOP_M := -0.31
+const BELLY_TOP_M := -GEARBOX_SIZE_M.y / 2.0
 # Ahead of the rear wheels, on the tractor's sides: a half plate's height
 # and length, clear of the tire, against the engine's side [m].
 const AHEAD_SIZE_M := Vector2(0.38, 0.3)
 const AHEAD_CLEAR_OF_TIRE_M := 0.12
-const AHEAD_HALF_WIDTH_M := 0.25
+const AHEAD_HALF_WIDTH_M := ENGINE_WIDTH_M / 2.0
 const AHEAD_MIDDLE_M := -0.05
 # Taken off before rounding up, so a share that is a whole number of weights
 # in doubles a hair over does not draw one more.
@@ -734,12 +740,14 @@ func _build_body(d: Dictionary) -> void:
 # axle beam.
 func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: float,
 		axle_height_m: float) -> void:
-	var gearbox := Art.box(Vector3(0.75, 0.62, 0.9), IRON, 0.5, 0.3)
-	gearbox.position = TrackSpace.point(0.2, 0.0, 0.0)
+	var gearbox := Art.box(GEARBOX_SIZE_M, IRON, 0.5, 0.3)
+	gearbox.name = "Gearbox"
+	gearbox.position = TrackSpace.point(GEARBOX_AHEAD_M, 0.0, 0.0)
 	_body.add_child(gearbox)
 	var trumpets := Art.axle_cylinder(0.09, rear_track_m - 0.2, IRON, 12, 0.5, 0.3)
 	_body.add_child(trumpets)
-	var engine := Art.box(Vector3(0.5, 0.55, wheelbase_m - 0.4), IRON, 0.5, 0.3)
+	var engine := Art.box(Vector3(ENGINE_WIDTH_M, 0.55, wheelbase_m - 0.4), IRON, 0.5, 0.3)
+	engine.name = "EngineBlock"
 	engine.position = TrackSpace.point(0.5 + (wheelbase_m - 0.4) / 2.0, 0.0, 0.05)
 	_body.add_child(engine)
 	var front_z_m := _front_radius_m - axle_height_m

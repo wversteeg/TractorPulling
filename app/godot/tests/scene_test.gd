@@ -24,6 +24,8 @@ const PRO_STOCK_TIRE_M := 1.69
 const SUPER_STOCK_TIRE_M := 1.71
 # How far the rear weights hang off the ground at least [m].
 const REAR_WEIGHTS_CLEAR_M := 0.2
+# How far from the tractor's iron they may hang at most [m].
+const BOLTED_WITHIN_M := 0.01
 # How far a Pro Stock's bonnet nose stands at least above its weight block.
 const NOSE_OVER_BLOCK_M := 0.05
 
@@ -557,6 +559,12 @@ func _check_rear_weights(view: TractorView, d: Dictionary) -> void:
 		tires.append(_box_of(tire))
 	_expect(tires.size() == 4, "four tires: %d" % tires.size())
 	var axle_z := _box_of(view._rear_left).get_center().z
+	# What the weights bolt to: the engine's or a Pro Stock's frame's sides,
+	# the gearbox's or that frame's bottom.
+	var framed := view.find_child("ProFrame", true, false)
+	var sides := _box_of(framed if framed != null
+			else view.find_child("EngineBlock", true, false))
+	var belly := _box_of(framed if framed != null else view.find_child("Gearbox", true, false))
 	var places := Vector3i.ZERO
 	for weight: Node in view.rear_weights_node().get_children():
 		if weight.is_queued_for_deletion() or weight.has_meta("bracket"):
@@ -572,8 +580,19 @@ func _check_rear_weights(view: TractorView, d: Dictionary) -> void:
 			places.x += 1
 		elif weight.get_child_count() == 1:
 			places.y += 1
+			if places.y == 1:
+				var top_m := _box_of(weight).end.y
+				_expect(absf(top_m - belly.position.y) < BOLTED_WITHIN_M,
+						"%s: the belly weights against it: %.3f m, its bottom %.3f m" % [
+						view.look.style_id, top_m, belly.position.y])
 		else:
 			places.z += 1
+			if places.z == 1:
+				var left := _box_of(weight.get_child(0))
+				_expect(absf(left.end.x - sides.position.x) < BOLTED_WITHIN_M
+						or absf(left.position.x - sides.end.x) < BOLTED_WITHIN_M,
+						"%s: the side weights against it: %s, %s" % [
+						view.look.style_id, left, sides])
 	_expect(places == Vector3i(4, 4, 4),
 			"%s: weights behind the axle, under the belly, ahead of the wheels: %s" % [
 			view.look.style_id, places])
@@ -602,7 +621,15 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(pulling.find_child(part, true, false) != null, "the pulling tractor's %s" % part)
 	_expect(pulling.find_child("Hood", true, false) == null, "no farm hood on a pulling tractor")
 	_expect(pulling.weight_counts().x > 0, "the weights forward hang on the pulling tractor")
-	_check_rear_weights(pulling, d)
+	# Every model but the Pro and Super Stocks', whose own tractor is checked
+	# with them.
+	var own_style: String = pulling.look.style_id
+	for id: String in TractorModels.STYLES:
+		if TractorModels.STYLES[id].get("layout", "") != "pro_stock":
+			pulling.look.style_id = id
+			_check_rear_weights(pulling, d)
+	pulling.look.style_id = own_style
+	pulling.build(d)
 	var bumper := pulling.find_child("Bumper", true, false) as MeshInstance3D
 	var weights := pulling.front_weights_position()
 	# Along the track is -z (TrackSpace.point).
@@ -880,6 +907,10 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
 	pro._show_flame(1.0, 1.0, false)
 	_expect(not pro.flame_showing(), "no flame from a stopped engine")
+	for id: String in TractorModels.STYLES:
+		if id.begins_with("ps_"):
+			pro.look.style_id = id
+			_check_rear_weights(pro, d)
 	_check_super_stock(pro, d)
 	pro.free()
 	_expect(farm.find_child("Helmet", true, false) == null, "no helmet in a farm cab")
