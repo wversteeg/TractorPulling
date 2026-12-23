@@ -418,7 +418,8 @@ struct Loads {
 
 /// The pull-off sled, `steps` pull-off steps heavier. Once the box is full
 /// and every knife is in, a step sets the knives kDeeperKnivesStep_m deeper
-/// instead, up to kMaxKnifeDepth_m.
+/// instead, up to kMaxKnifeDepth_m. Negative `steps` make it lighter by as
+/// many whole steps.
 [[nodiscard]] Params heavier(const Params& params, int steps = 1) noexcept;
 
 /// Loads for the sled's travel so far and the chain's force on the hook, on

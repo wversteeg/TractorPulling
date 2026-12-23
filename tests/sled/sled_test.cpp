@@ -470,6 +470,10 @@ TEST(Sled, AHeavierStepSetsTheKnivesDeeperOnceTheBoxIsFullAndTheKnivesAreIn) {
     }
     EXPECT_GT(at(deeper, 100.0).resistance_n, at(full, 100.0).resistance_n);
     EXPECT_EQ(heavier(full, 100).knives.depth_m, kMaxKnifeDepth_m);
+    const Params lighter = heavier(full, -2);
+    EXPECT_EQ(lighter.box_mass_kg, full.box_mass_kg - 1000.0);
+    EXPECT_EQ(lighter.knives.count, kMaxKnives - 2);
+    EXPECT_EQ(lighter.knives.depth_m, full.knives.depth_m);
 }
 
 // The operator's changes add up, either way, and stay within what the sled

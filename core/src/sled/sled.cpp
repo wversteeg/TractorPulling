@@ -306,7 +306,7 @@ Params adjusted(const Params& params, const Adjustment& adjustment, int times) n
 }
 
 Params heavier(const Params& params, int steps) noexcept {
-    Params out = adjusted(params, params.pull_off_step, 0);
+    Params out = adjusted(params, params.pull_off_step, std::min(steps, 0));
     for (int i = 0; i < steps; ++i) {
         const Params next = adjusted(out, params.pull_off_step);
         // With the box full and every knife in, the step would leave the
