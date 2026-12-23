@@ -62,23 +62,38 @@ END_REFLECTION = 0.5
 END_LOSS_HZ = 3000.0
 # How far a pulse at full charge overtakes itself [s].
 STEEPENING_S = 0.30e-3
-JET = 0.55
+JET = 1.2
+# Under full load, set on a video of a Super Stock's pull: a rough, noisy roar,
+# hardly a tone and hardly pulsing. How unlike the cylinders are, how much each
+# firing's strength and timing (a share of the gap) vary, how even the flow
+# into the stacks is, how far down it roars, and how much of the sound comes
+# back off everything around the track.
+LOAD_BIAS = 1.2
+LOAD_STRENGTH_SPREAD = 0.4
+LOAD_TIMING_SPREAD = 0.12
+STEADY_FLOW = 1.0
+LOW_ROAR = 2.0
+LATE_ECHO = 0.6
 RUSH = 0.128
-WHISTLE = 0.026
+# The whistle against the whole pull, at full boost [dB].
+WHISTLE_DB = -19
 
-# Octave levels [dB of the whole] on the videos: the pull, and idling.
+# Octave levels [dB of the whole] measured on videos: a Super Stock's pull from
+# beside the track, and a Pro Stock idling, on board.
 OCTAVES_HZ = np.array([31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000])
-PULL_DB = np.array([-24.5, -18, -9, -3, -11, -14.5, -11.3, -8.8, -16, -32])
+PULL_DB = np.array([-38, -24, -19, -9, -7.8, -7.8, -10.5, -8.3, -7, -24])
 IDLE_DB = np.array([-22, -5.5, -3, -12, -11.5, -13, -16, -22, -29, -45])
-# The videos' balance is an on-board microphone's: at high revs it screams on a
-# phone's speaker, loudest at 2 to 6 kHz. What is taken off each octave at
-# SOFT_TO_RPM [dB], from nothing at SOFT_FROM_RPM.
-SOFTER_DB = np.array([0, 0, 0, 0, 0, 0, -4, -5, -5, -5])
+# At high revs the video's balance is sharp on a phone's speaker, loudest at 2 to
+# 6 kHz: what each octave is given or loses at SOFT_TO_RPM [dB], from nothing at
+# SOFT_FROM_RPM.
+SOFTER_DB = np.array([0, 3, 4, 2, 0, 0, -2, -5, -8, -8])
 SOFT_FROM_RPM, SOFT_TO_RPM = 2400, 6000
 # Loudness: the levels between quiet and loud drawn together by this power, as
 # an ear or a camera does, then a soft saturation.
 LEVELLING = 0.26
-DRIVE = 0.30
+DRIVE = 0.42
+# Idling against the pull at full boost [dB].
+IDLE_LEVEL_DB = -11
 PEAK = 0.82  # room for two loops blended and the whistles
 
 
@@ -117,7 +132,7 @@ def cycle(rpm, throttle, charge):
     firings = CYCLES * CYLINDERS
     # The firings' own randomness first, so every loop has the same.
     random = np.random.default_rng(SEED)
-    timing, strength, misses = (random.normal(0, 0.02, firings), random.normal(0, 1, firings),
+    timing, strength, misses = (random.normal(0, 1, firings), random.normal(0, 1, firings),
                                 random.random(firings))
     hunting = np.zeros(firings)  # the crank never turns evenly
     for share, order in ((0.012, 5), (0.006, 23), (0.004, 71)):
@@ -129,12 +144,13 @@ def cycle(rpm, throttle, charge):
     bias = np.array([0.10, -0.13, 0.05, 0.16, -0.10, -0.08])[cylinder]
     offset = np.array([0, 0.012, -0.008, 0.006, -0.012, 0.004])[cylinder] * 0.35
     amount = (0.16 + 0.84 * throttle) * (charge / FULL_CHARGE) ** 0.42
-    amounts = amount * (1 + bias * (1.6 - 1.38 * throttle)) \
-        * np.exp(strength * (0.36 * (1 - throttle) + 0.10))
+    amounts = amount * (1 + bias * (1.6 - (1.6 - LOAD_BIAS) * throttle)) \
+        * np.exp(strength * (0.46 + (LOAD_STRENGTH_SPREAD - 0.46) * throttle))
     missed = misses < 0.05 * (1 - throttle)
     amounts[missed] *= 0.25
     amounts[np.roll(missed, 1)] *= 1.35  # the next burns what was left
-    at = (np.arange(firings) + offset + timing + hunting * (0.6 + 0.6 * throttle) + 0.1) \
+    at = (np.arange(firings) + offset + hunting * (0.6 + 0.6 * throttle) + 0.2
+          + timing * (0.02 + (LOAD_TIMING_SPREAD - 0.02) * throttle)) \
         / firings * period
 
     degree = RATE_HZ * 60 / rpm / 360  # samples a degree of the crank
@@ -154,6 +170,9 @@ def cycle(rpm, throttle, charge):
     gas, pipes = np.tile(gas, 3), np.tile(pipes, 3)
 
     flow = np.clip(gas, 0, 3) ** 1.6 * rpm / TOP_RPM
+    # Three turbos and the pipes even the flow out under load.
+    steady = STEADY_FLOW * throttle
+    flow = (1 - steady) * flow + steady * flow.mean()
     sides = []
     for side in (0, 1):
         noise = 0.6 * white[2] + 0.8 * white[side]
@@ -164,7 +183,8 @@ def cycle(rpm, throttle, charge):
         wave = stack(wave, STACKS_M[side])
         # A pipe's mouth sends the high out better than the low.
         mouth = 0.8 * wave + 1.5 * high_pass(wave, 300)
-        jet = JET * flow * (band(noise, 700, 5200) + 0.45 * band(noise, 3000, 11000))
+        jet = JET * flow * (band(noise, 700, 5200) + 0.45 * band(noise, 3000, 11000)
+                            + LOW_ROAR * throttle * band(noise, 150, 1200))
         sides.append(mouth + jet)
     rush = RUSH * band(white[3], 1800, 7500) * ((charge - 1) / 10) ** 0.8
     ticks = 0.25 * high_pass(pipes[0], 3000)
@@ -180,9 +200,9 @@ def outdoors(x):
     out = []
     for side in x:
         echo = low_pass(random.normal(0, 1, len(t)) * np.exp(-t / 0.11) * (t > 0.028), 2600)
-        echo *= 0.16 / np.sqrt((echo ** 2).sum())
+        echo *= LATE_ECHO / np.sqrt((echo ** 2).sum())
         echo[0] = 1
-        echo[int(0.0031 * RATE_HZ)] -= 0.30
+        echo[int(0.0031 * RATE_HZ)] -= 0.12
         echo[int(0.047 * RATE_HZ)] += 0.10
         ring = np.zeros(len(side))
         np.add.at(ring, np.arange(len(echo)) % len(side), echo)
@@ -218,7 +238,7 @@ def softening_db(rpm):
     return SOFTER_DB * np.clip(share, 0, 1)
 
 
-def whistle(gains_db, level):
+def whistle(rms):
     """A turbo's whistle at 1 kHz: its blades, and its shaft under them."""
     n = 4 * RATE_HZ
     random = np.random.default_rng(SEED)
@@ -230,13 +250,12 @@ def whistle(gains_db, level):
 
     # Whole turns in the loop: 7 blades, so a whole number of sevens.
     turns = 1000 * n // RATE_HZ // 7
-    bend = np.cumsum(0.012 * wander(40) + 0.004 * wander(0.7))
+    bend = np.cumsum(0.003 * wander(40) + 0.003 * wander(0.7))
     bend -= np.linspace(0, bend[-1], n)
     shaft = 2 * np.pi * (turns * np.arange(n) / n + 1000 / 7 * bend / RATE_HZ)
-    tone = np.sin(7 * shaft) + 0.25 * np.sin(shaft) + 0.18 * np.sin(2 * shaft + 1)
-    # As loud as the pull's balance has it at a stage's usual pitch.
-    gain = 10 ** (np.interp(np.log2(4000), np.log2(OCTAVES_HZ), gains_db) / 20)
-    return tone * (1 + 0.3 * wander(16)) * WHISTLE * gain * level
+    tone = np.sin(7 * shaft) + 0.08 * np.sin(shaft) + 0.05 * np.sin(2 * shaft + 1)
+    tone *= 1 + 0.3 * wander(16)
+    return tone * rms / tone.std()
 
 
 def write(name, x, rate_hz):
@@ -256,6 +275,10 @@ def main():
     for key, x in made.items():
         power = (x ** 2).mean() / loudest
         made[key] = np.tanh(DRIVE * x * level / (power + 3e-3) ** LEVELLING)
+    rms = {key: np.sqrt((x ** 2).mean()) for key, x in made.items()}
+    shut = rms["boost", 6000] / rms["shut", 1500] * 10 ** (IDLE_LEVEL_DB / 20)
+    for key in made:
+        made[key] *= shut if key[0] == "shut" else 1
     peak = max(np.abs(x).max() for x in made.values())
     for (state, rpm), x in made.items():
         # A Fourier resampling: exact for a periodic sound, seam and all.
@@ -264,7 +287,8 @@ def main():
         write(f"{state}_{rpm}", x, SAMPLES_PER_CYCLE * REFERENCE_RPM // 120)
         print(f"{state}_{rpm}: rms {np.sqrt((x ** 2).mean()):.3f}, peak {np.abs(x).max():.2f}, "
               f"octaves {np.round(octave_levels_db(made[state, rpm].mean(0))).astype(int)}")
-    tone = whistle(pull_db, DRIVE * level * PEAK / peak)
+    pull_rms = np.sqrt((made["boost", 6000] ** 2).mean()) * PEAK / peak
+    tone = whistle(pull_rms * 10 ** (WHISTLE_DB / 20))
     write("whistle", signal.resample(tone, len(tone) // 4)[None], RATE_HZ // 4)
     print(f"whistle: rms {tone.std():.3f}, peak {np.abs(tone).max():.2f}")
 
