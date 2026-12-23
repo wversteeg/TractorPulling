@@ -810,9 +810,9 @@ Stock 11, 6, 1; seed 0's Supersport 3.6 t is champion a season early, its
 wins paying the rest of the garage within its second top season), the garage about 90 % built after the second (88 to
 100 %), and the title season is won with some 2nds and a 3rd or two
 against the top field's front runners, not swept (owner). Planning its buys matters most where the garage has a dead
-end: a player who buys the farm tires' grip and the smaller engine's
-build first, because each gains a little at once, was still 6th in the
-Supersport 4.5 t's second promo season (on its stronger field of then). Fully built and with the track read
+end: the farm tires' grip and the smaller engine's build each gain a
+little at once, but are left behind with the puller tires and the bigger
+engine. Fully built and with the track read
 right (gear and weights) the Pro Stock player wins nearly every event; a
 weight back or a gear too tall costs it several places.
 

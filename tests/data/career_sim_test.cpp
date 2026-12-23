@@ -1,6 +1,7 @@
 #include "tp/data/career/career_sim.hpp"
 
 #include "tp/core/garage/garage.hpp"
+#include "tp/data/career/career_loader.hpp"
 #include "tp/data/season/season_loader.hpp"
 
 #include <gtest/gtest.h>
@@ -90,8 +91,15 @@ constexpr std::int64_t kIntoSuperStock_eur = 90000;
 constexpr int kPromoSeasons = 2;
 constexpr double kPromotedShareMin = 0.35;
 constexpr double kPromotedShareMax = 0.65;
-// The championship places that move up (careers/tractor_path.toml).
-constexpr int kPromotionPlace = 2;
+// The last championship place that moves up in the shipped career.
+int promotion_place() {
+    const auto career =
+        load_career(std::filesystem::path{TP_DATA_DIR} / "careers" / "tractor_path.toml");
+    if (!career) {
+        throw std::runtime_error(career.error().message);
+    }
+    return career.value().ladder.promotion_place;
+}
 
 void expect_promoted_about_half_built(const char* file, std::int64_t money_eur,
                                       int worst_place = kLastPlace) {
@@ -115,7 +123,7 @@ void expect_promoted_about_half_built(const char* file, std::int64_t money_eur,
 // upgrades, not to be stuck in for a third season (owner).
 TEST(CareerSim, ASupersport45PlayerIsPromotedAboutHalfBuilt) {
     expect_promoted_about_half_built("supersport_4500_promo.toml", kIntoSupersport45_eur,
-                                     kPromotionPlace);
+                                     promotion_place());
 }
 
 TEST(CareerSim, AProStockPlayerIsPromotedAboutHalfBuilt) {
