@@ -3,16 +3,20 @@
 # under full boost, each at several engine speeds, and a turbo's whistle.
 #
 # Every engine loop holds the same cycles of the engine, firing for firing,
-# in the same time and at the same rate. They all play all the time at one pitch, the engine's
-# speed, started together: so all are always at the same crank angle, and
-# the loops blended between (the two nearest speeds of each state) add up
-# instead of beating against each other. The louder or quieter of them
-# follow the throttle and the boost. Each turbo stage whistles on its own,
-# its pitch with its wheel's speed: up with its stage's boost, and slowly
-# down again on its own once the throttle shuts.
+# in the same time and at the same rate. They all play all the time as one
+# stream (AudioStreamSynchronized), at one pitch, the engine's speed: so all
+# are always at the same crank angle, and the loops blended between (the two
+# nearest speeds of each state) add up instead of beating against each other.
+# The louder or quieter of them follow the throttle and the boost. Each turbo
+# stage whistles on its own, its pitch with its wheel's speed: up with its
+# stage's boost, and slowly down again on its own once the throttle shuts.
 #
-# The players are the engine's own mixer's work, so this costs a frame
-# almost nothing, and it is the same on the web.
+# Never AudioServer.lock() to set several players at once: Android's driver
+# does not wait for it, but plays a whole buffer of silence (some 22 ms).
+#
+# The mixing is the engine's own work, so this costs a frame almost nothing.
+# The web plays only plain samples, no streams made of others: there each
+# loop has a player of its own, all set in the same frame (`apart`).
 class_name EngineLoops
 extends Node
 
@@ -82,8 +86,17 @@ const SILENT := 1e-3
 
 # The engine these are the loops of (ENGINES).
 var engine_name: String
-# The players, by state in the engine's speeds' order, and one for each stage.
-var _engine := {}
+# Whether each loop has a player of its own (the web).
+var apart: bool
+# The loops, state by state in the engine's speeds' order, how loud each is
+# now, and the index of each state's first.
+var _loops: Array[AudioStream] = []
+var _levels := PackedFloat64Array()
+var _first := {}
+# The loops as one stream (null when apart), the players of it or of each
+# loop, and one for each stage's whistle.
+var _together: AudioStreamSynchronized = null
+var _engine: Array[AudioStreamPlayer] = []
 var _speeds_rpm: Dictionary
 var _stage_hz: Array
 var _stage_level: Array
@@ -100,8 +113,9 @@ var _wheels := PackedFloat64Array()
 var _volume := 0.0
 
 
-func _init(engine := SUPER_STOCK) -> void:
+func _init(engine := SUPER_STOCK, loops_apart := OS.has_feature("web")) -> void:
 	engine_name = engine
+	apart = loops_apart
 	var made: Dictionary = ENGINES[engine]
 	_speeds_rpm = made["speeds_rpm"]
 	_stage_hz = made["stage_hz"]
@@ -109,19 +123,33 @@ func _init(engine := SUPER_STOCK) -> void:
 	_wheel_low_share = made["wheel_low_share"]
 	_wheel_heard_share = made["wheel_heard_share"]
 	for state: String in _speeds_rpm:
-		var players: Array[AudioStreamPlayer] = []
+		_first[state] = _loops.size()
 		for rpm: int in _speeds_rpm[state]:
-			players.append(_player("%s_%d" % [state, rpm]))
-		_engine[state] = players
+			_loops.append(_loop("%s_%d" % [state, rpm]))
+	_levels.resize(_loops.size())
+	if apart:
+		for loop in _loops:
+			_engine.append(_player(loop))
+	else:
+		_together = AudioStreamSynchronized.new()
+		_together.stream_count = _loops.size()
+		for i in _loops.size():
+			_together.set_sync_stream(i, _loops[i])
+			_together.set_sync_stream_volume(i, _db(0.0))
+		_engine.append(_player(_together))
 	for i in _stage_hz.size():
-		_whistles.append(_player("whistle"))
+		_whistles.append(_player(_loop("whistle")))
 	_wheels.resize(_stage_hz.size())
 	_wheels.fill(_wheel_low_share)
 
 
-func _player(loop: String) -> AudioStreamPlayer:
+func _loop(loop: String) -> AudioStream:
+	return load(FOLDER + engine_name + "/" + loop + ".wav")
+
+
+func _player(stream: AudioStream) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
-	player.stream = load(FOLDER + engine_name + "/" + loop + ".wav")
+	player.stream = stream
 	player.volume_db = _db(0.0)
 	add_child(player)
 	return player
@@ -152,21 +180,25 @@ func advance(delta: float) -> void:
 	if not making():
 		_stop()
 		return
-	# All at once, between two of the mixer's steps: the loops stay together.
-	AudioServer.lock()
 	_set_players()
-	AudioServer.unlock()
 
 
 func _set_players() -> void:
 	var pitch := clampf(_rpm / REFERENCE_RPM, PITCH_LOW, PITCH_HIGH)
 	var weights := state_weights(_throttle, _boost)
-	for state: String in _engine:
+	for state: String in _speeds_rpm:
 		var levels := speed_weights(_speeds_rpm[state], _rpm)
-		var players: Array[AudioStreamPlayer] = _engine[state]
-		for i in players.size():
-			players[i].pitch_scale = pitch
-			players[i].volume_db = _db(_volume * weights[state] * levels[i])
+		for i in levels.size():
+			_levels[int(_first[state]) + i] = float(weights[state]) * levels[i]
+	for player in _engine:
+		player.pitch_scale = pitch
+	for i in _loops.size():
+		if apart:
+			_engine[i].volume_db = _db(_volume * _levels[i])
+		else:
+			_together.set_sync_stream_volume(i, _db(_levels[i]))
+	if not apart:
+		_engine[0].volume_db = _db(_volume)
 	for i in _whistles.size():
 		_whistles[i].pitch_scale = _stage_hz[i] * _wheels[i] / WHISTLE_HZ
 		_whistles[i].volume_db = _db(_volume * _stage_level[i] * whistle_level(_wheels[i]))
@@ -230,13 +262,14 @@ func making() -> bool:
 	return bool(_target.get("engine_running", false)) or _volume > SILENT
 
 
-# Every player: the engine's loops, then the whistles.
+# Every player: the engine's, then the whistles'.
 func players() -> Array[AudioStreamPlayer]:
-	var all: Array[AudioStreamPlayer] = []
-	for state: String in _engine:
-		all.append_array(_engine[state])
-	all.append_array(_whistles)
-	return all
+	return _engine + _whistles
+
+
+# The engine's loops, for tests.
+func loops() -> Array[AudioStream]:
+	return _loops
 
 
 # How many turbo stages whistle.
@@ -252,6 +285,7 @@ func wheel_speed(stage: int) -> float:
 # How loud the loops of `state` are together now, for tests.
 func state_level(state: String) -> float:
 	var level := 0.0
-	for player: AudioStreamPlayer in _engine[state]:
-		level += db_to_linear(player.volume_db)
-	return level
+	var speeds: Array = _speeds_rpm[state]
+	for i in speeds.size():
+		level += _levels[int(_first[state]) + i]
+	return _volume * level

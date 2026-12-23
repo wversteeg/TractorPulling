@@ -259,7 +259,8 @@ package "GDScript (app/godot/scripts)" {
   }
   class EngineLoops {
     loops made ahead (tools/sounds), all
-    at one pitch and one crank angle
+    at one pitch and one crank angle: one
+    stream (a player each on the web)
     +{static} ENGINES : Dictionary, by name
     +engine_name : String
     +stage_count() : int

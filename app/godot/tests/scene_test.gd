@@ -1724,11 +1724,14 @@ func _check_engine_loops() -> void:
 	run.call(6000.0, 1.0, [1.0, 1.0, 1.0], 1.0)
 	_expect(loops.state_level(EngineLoops.BOOST) > 0.9 and loops.state_level(EngineLoops.OPEN) < 0.01
 			and loops.wheel_speed(2) > 0.95, "full boost: its loops, every stage whistling")
+	# One player for all the loops, so one pitch keeps them together without
+	# locking the mixer (on Android a buffer of silence each time).
 	var pitch := loops.players()[0].pitch_scale
-	var alike := true
-	for i in loops.players().size() - loops.stage_count():
-		alike = alike and loops.players()[i].pitch_scale == pitch
-	_expect(alike and absf(pitch - 2.0) < 0.01, "every engine loop at the engine's pitch: %.2f" % pitch)
+	var together := loops.players()[0].stream as AudioStreamSynchronized
+	_expect(together != null and together.stream_count == loops.loops().size()
+			and loops.players().size() == 1 + loops.stage_count() and absf(pitch - 2.0) < 0.01,
+			"every engine loop in one stream at the engine's pitch: %.2f" % pitch)
+	_check_loops_apart(loops)
 	run.call(1500.0, 0.0, [0.0, 0.0, 0.0], 0.5)
 	var after := loops.wheel_speed(0)
 	_expect(after > 0.6 and after < 0.95, "the turbos spin down slowly: %.2f" % after)
@@ -1758,14 +1761,35 @@ func _check_engine_loops() -> void:
 	sound.queue_free()
 
 
+# The web's way, tried here: a player for each loop, all at one pitch, each
+# as loud as `together` has it in its one stream.
+func _check_loops_apart(together: EngineLoops) -> void:
+	var apart := EngineLoops.new(together.engine_name, true)
+	_pull.add_child(apart)
+	apart.show_snapshot({"engine_running": true, "engine_omega_rad_s": 6000.0 * TAU / 60.0,
+			"throttle": 1.0, "boost": 1.0, "stage_boost": PackedFloat64Array([1.0, 1.0, 1.0])})
+	for i in 60:
+		apart.advance(1.0 / 60.0)
+	var stream := together.players()[0].stream as AudioStreamSynchronized
+	var alike := apart.players().size() == apart.loops().size() + apart.stage_count()
+	for i in apart.loops().size():
+		var player := apart.players()[i]
+		alike = alike and player.playing and player.stream == apart.loops()[i] \
+				and absf(player.pitch_scale - 2.0) < 0.01 \
+				and absf(db_to_linear(player.volume_db)
+				- db_to_linear(stream.get_sync_stream_volume(i))) < 0.01
+	_expect(alike, "the web's loops, each its own player: at one pitch, as loud")
+	apart.queue_free()
+
+
 # An engine's loops: all there, looping, as long and at one rate, so they
 # stay at the same crank angle; and at any speed blended level.
 func _check_loops_alike(loops: EngineLoops) -> void:
 	var length_s := 0.0
 	var rate_hz := 0
 	var alike := true
-	for i in loops.players().size() - loops.stage_count():
-		var wav := loops.players()[i].stream as AudioStreamWAV
+	for i in loops.loops().size():
+		var wav := loops.loops()[i] as AudioStreamWAV
 		if wav == null:
 			_expect(false, "%s: engine loop %d is missing" % [loops.engine_name, i])
 			continue
