@@ -73,6 +73,9 @@ inline constexpr double kPanDrop_m = 1.0;
 inline constexpr int kMaxKnives = 24;
 /// Knives deeper than this would dig the pan in: a data error [m].
 inline constexpr double kMaxKnifeDepth_m = 0.15;
+/// How much deeper a heavier step sets the knives once the box is full and
+/// every knife is in (heavier()) [m].
+inline constexpr double kDeeperKnivesStep_m = 0.01;
 
 /// A change to the sled's setting, as the sled operator makes it between
 /// pulls: each field is added (negative makes the sled lighter, or the
@@ -413,7 +416,12 @@ struct Loads {
 [[nodiscard]] Params adjusted(const Params& params, const Adjustment& adjustment,
                               int times = 1) noexcept;
 
-/// The pull-off sled, `steps` pull-off steps heavier.
+/// The pull-off sled, `steps` pull-off steps heavier, one after the other:
+/// the same as a call for each (the push-down's box gear and the box's
+/// balance are settled at every step). Once a step changes nothing any
+/// more (the box full and every knife in), it sets the knives
+/// kDeeperKnivesStep_m deeper instead, up to kMaxKnifeDepth_m. Negative
+/// `steps` take the step's own changes off again, not that extra depth.
 [[nodiscard]] Params heavier(const Params& params, int steps = 1) noexcept;
 
 /// Loads for the sled's travel so far and the chain's force on the hook, on

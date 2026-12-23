@@ -337,8 +337,9 @@ for the big features; they are repeated at the end for completeness.
 - **The ballast as a point.** The weights move only along the tractor, at
   the centre of gravity's height and on its centre line; real front
   weights sit higher and further out, which changes the centre of
-  gravity's height and the pitch inertia more. Wheel weights are not a
-  separate setting.
+  gravity's height and the pitch inertia more. The rear weights are
+  drawn behind the axle, under the belly and ahead of the rear wheels, but
+  the simulation has them all just behind the axle.
 - **The setup screen.** The weights and the pressure are kept for the
   season, not per track, and the screen shows the rear axle's share at
   rest, not what it becomes in the pull. The controls are picked in the
@@ -373,8 +374,8 @@ for the big features; they are repeated at the end for completeness.
   about 115 m), the game's about 10 to 20 m less in every class from
   Sport up, and more in the Supersport 4.5 t (its top pull-offs about 65
   to 95 m): the sled operator sets the sled for the field's average, and
-  the first pull-off's sled is set so the strongest full pull stops at
-  the main round's line, short of the pull-off line. Tuning the sleds,
+  the first pull-off's sled is made heavier by the main round's line and
+  its full pulls, so that seldom two reach the pull-off line. Tuning the sleds,
   the operator's target and the pull-off step against real results would
   bring them closer; it is a change to the shared operator rule (R-5), so
   for every class at once.
@@ -707,6 +708,12 @@ for the big features; they are repeated at the end for completeness.
   writes a hash of its inputs (its own source and the pinned `bpy`) next
   to its `.glb`, and CI compares it with the script as committed, so a
   script changed without regenerating its model fails.
+
+- **Weights on the rear hubs are not real.** The ballast at the back is
+  drawn as yellow discs on the rear wheels' hubs; the owner notes real
+  pulling tractors do not carry it there. Where it goes instead touches
+  more than the drawing (the weights' places, the pit board, the tuning),
+  so it is a change of its own.
 
 ## The venue
 

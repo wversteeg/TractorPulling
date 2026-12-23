@@ -610,7 +610,8 @@ cheap on a phone:
 - the tractor: hood, grille, cab with the driver, fenders in glossy paint,
   rear tires with tall chevron bars and rounded shoulders on dished rims,
   the wheelie bar and the drawbar at their real places, the front weights
-  and rear wheel weights as the ballast is set, soft exhaust smoke that
+  and the rear ones (behind the axle, then under the belly, then just
+  ahead of the rear wheels) as the ballast is set, soft exhaust smoke that
   turns black under load, dirt thrown by a spinning tire and dust behind;
 - the sled: frame and gooseneck, the pan and the berm of loose soil it
   pushes (`Snapshot::berm_m3`, from the simulation), the weight box

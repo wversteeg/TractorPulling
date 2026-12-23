@@ -58,6 +58,7 @@ repull_after_pulls = 5           # and re-pulls after the 6th
 sled_target_m = 91.0             # what the field's average should reach: the best come close to a full pull
 step_m = 8.0                     # rule of thumb: a sled step is worth about 8 m (learnt better on the day)
 max_steps_per_change = 4         # at most this many steps at once
+first_pull_off_max_steps = 8     # after full pulls, with the line at 120 m; fewer on a nearer line
 # The operator weighs a test pull by who pulled it (each tractor's gear
 # trials say how far it should get): the sled goes lighter when the
 # field's average would stop short of sled_target_m (the test pull plus how

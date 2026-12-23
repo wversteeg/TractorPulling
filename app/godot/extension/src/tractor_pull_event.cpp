@@ -1054,6 +1054,7 @@ godot::Dictionary TractorPullEvent::get_practice_sled(const godot::String& track
     out["heaviest"] = range.heaviest;
     out["kg"] = sled::total_mass_kg(pulled);
     out["knives"] = pulled.knives.count;
+    out["knife_depth_m"] = pulled.knives.depth_m;
     // Past the furthest a pull goes, the push-down plays no part: -1.
     out["pushdown_m"] =
         pulled.pushdown_start_m < rules.max_distance_m ? pulled.pushdown_start_m : -1.0;

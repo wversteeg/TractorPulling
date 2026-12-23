@@ -142,6 +142,9 @@ std::optional<ParamError> validate(const Rules& rules) noexcept {
     if (rules.max_steps_per_change < 1) {
         return ParamError::kMaxStepsNotPositive;
     }
+    if (rules.first_pull_off_max_steps < 1) {
+        return ParamError::kFirstPullOffMaxStepsNotPositive;
+    }
     const double trouble = rules.trouble_share.value_or(0.0);
     if (!std::isfinite(trouble) || trouble < 0.0 || trouble >= 1.0) {
         return ParamError::kOperatorJudgementOutOfRange;
@@ -659,13 +662,13 @@ int Event::guests_in_the_pull_off(std::array<bool, kMaxPullers>& in) const noexc
     return joined;
 }
 
-int Event::pull_off_field(std::array<bool, kMaxPullers>& in, double& best_full_m) const noexcept {
+int Event::pull_off_field(std::array<bool, kMaxPullers>& in, int& full_pulls) const noexcept {
     // After the main round every competitor's full pull, filled up to the
     // places with the best competitors' runs from `qualifying_below_line_m`
     // short of the line on, and the guests who would have made it among
     // them; after a pull-off, those who reached the pull-off line.
     int qualifiers = 0;
-    best_full_m = -1.0;
+    full_pulls = 0;
     const double line_m = pull_off_round_ == 0 ? line_m_ : pull_off_line_m();
     // A guest's main-round full pull is weighed with the guests below.
     const int candidates = pull_off_round_ == 0 ? count_ - guests_ : count_;
@@ -681,7 +684,7 @@ int Event::pull_off_field(std::array<bool, kMaxPullers>& in, double& best_full_m
         if (candidate && reached >= line_m) {
             in[static_cast<std::size_t>(i)] = true;
             ++qualifiers;
-            best_full_m = std::max(best_full_m, reached);
+            ++full_pulls;
         }
     }
     while (pull_off_round_ == 0 && qualifiers < rules_.pull_off_places) {
@@ -697,18 +700,39 @@ int Event::pull_off_field(std::array<bool, kMaxPullers>& in, double& best_full_m
         for (int i = count_ - guests_; i < count_; ++i) {
             const Entry& e = entries_[static_cast<std::size_t>(i)];
             if (in[static_cast<std::size_t>(i)] && e.reached_m >= line_m_) {
-                best_full_m = std::max(best_full_m, e.reached_m);
+                ++full_pulls;
             }
         }
     }
     return qualifiers;
 }
 
+int Event::first_pull_off_steps(int full_pulls) const noexcept {
+    if (full_pulls == 0) {
+        return 1;
+    }
+    // A full pull was stopped at the line, so it does not show how much
+    // further the tractor would have gone; how far the line had moved out
+    // towards the pull-off's does. On the full-pull line there is all the
+    // room up to the pull-off line to tell them apart, on the sled nearly
+    // as it is; the nearer the line already was, the heavier the sled must
+    // get to do it. So must it when more full pulls than there are places
+    // showed it too light for the field, a guest's among them: they pull off
+    // on the same sled, and one more tractor at the line is one more who may
+    // tie there.
+    const int most = rules_.first_pull_off_max_steps;
+    const double widest_m = pull_off_line_m() - rules_.full_pull_m;
+    const double moved_out = widest_m > 0.0 ? (line_m_ - rules_.full_pull_m) / widest_m : 1.0;
+    const int for_the_line = static_cast<int>(std::lround(moved_out * most));
+    const int for_the_field = std::max(full_pulls - rules_.pull_off_places, 0);
+    return std::clamp(for_the_line + for_the_field, 1, most);
+}
+
 void Event::start_pull_off() noexcept {
     // Who pulls in the next pull-off round, in running order.
     std::array<bool, kMaxPullers> in{};
-    double best_full_m = -1.0;
-    int qualifiers = pull_off_field(in, best_full_m);
+    int full_pulls = 0;
+    int qualifiers = pull_off_field(in, full_pulls);
     // A broken puller's place in the pull-off stays theirs, empty: no one
     // else is filled in for them.
     for (int i = 0; i < count_; ++i) {
@@ -729,23 +753,12 @@ void Event::start_pull_off() noexcept {
         head_ = 0;
         return;
     }
-    // The first pull-off: heavy enough that the strongest full pull stops
-    // at the main round's line, short of the pull-off line; one step with
-    // no full pull. A full pull stopped at the line (as the run stops it),
-    // or within a step of it, shows no margin: the operator then changes
-    // the sled the most they do at once. A further pull-off: those left all
-    // reached the pull-off line, where their distance is cut off too: twice
-    // the last round's steps and the most at once at least, so that a third
-    // round is rare.
-    int steps = 1;
-    if (pull_off_round_ > 0) {
-        steps = std::max(2 * pull_off_steps_, rules_.max_steps_per_change);
-    } else if (best_full_m >= line_m_ + step_estimate_m_) {
-        steps = steps_for(best_full_m - line_m_);
-    } else if (best_full_m >= line_m_) {
-        // At the line or within a step of it: no margin worth reading.
-        steps = rules_.max_steps_per_change;
-    }
+    // A further pull-off: those left all reached the pull-off line, where
+    // their distance is cut off: twice the last round's steps and the most
+    // at once at least, so that a third round is rare.
+    const int steps = pull_off_round_ > 0
+                          ? std::max(2 * pull_off_steps_, rules_.max_steps_per_change)
+                          : first_pull_off_steps(full_pulls);
     pull_off_steps_ = steps;
     sled_ = sled::heavier(sled_, steps);
     ++pull_off_round_;
