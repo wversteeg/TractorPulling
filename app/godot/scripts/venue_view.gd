@@ -134,6 +134,20 @@ const CLAY_BEHIND_START_FALLBACK_M := 5.0
 const CLAY_PIECE_M := 20.0
 const CLAY_TILE_M := 6.0
 const CLAY_PAST_LANE_M := 1.5
+# The prepared clay at the medium and high graphics levels (shaders/
+# track.gdshader): its crumbs and the larger patches over them repeat every
+# so many metres; the roller's passes across the lane [m].
+const TRACK_SHADER := preload("res://shaders/track.gdshader")
+const CRUMB_TILE_M := 1.6
+const PATCH_TILE_M := 23.0
+const ROLLER_PASS_M := 2.0
+# The loose dirt the grader leaves along each edge of the clay strip: a low
+# windrow over the strip's edge, hiding where the clay meets the grass;
+# its width, height, and how far it reaches in over the clay [m].
+const WINDROW_WIDTH_M := 1.2
+const WINDROW_HEIGHT_M := 0.14
+const WINDROW_OVER_CLAY_M := 0.35
+const WINDROW_PROFILE_STEPS := 8
 # The signal light's lamps on the full-pull gantry.
 const LAMP_RADIUS_M := 0.22
 const LAMP_RED := Color(1.0, 0.12, 0.08)
@@ -176,6 +190,10 @@ const SIZES := {
 const SAND := Color(0.72, 0.57, 0.33)
 const CLAY := Color(0.5, 0.3, 0.19)
 const WET_DARKENING := 1.6
+# A track's soil when nothing says otherwise (a scripted run): its clay's
+# share and its moisture.
+const DEFAULT_CLAY_FRACTION := 0.4
+const DEFAULT_MOISTURE := 0.15
 const TRACK_LIGHTER := 0.25
 # The floodlights at each time of day: masts this far apart down both
 # sides (none in the day), their spotlights' energy and reach, and whether
@@ -291,7 +309,8 @@ var _test_pull := false
 var _best_m := -1.0
 var _lane_m := 12.0
 # The event's look (set_look()) and the one the venue was built for.
-var _look := {"size": "club", "time": "day", "clay_fraction": 0.4, "moisture": 0.15}
+var _look := {"size": "club", "time": "day", "clay_fraction": DEFAULT_CLAY_FRACTION,
+	"moisture": DEFAULT_MOISTURE}
 var _built_look := {}
 # A full pull's show: the flames and fireworks, made with the banner.
 var _show: Array[CPUParticles3D] = []
@@ -397,8 +416,8 @@ func set_look(event: Dictionary) -> void:
 		"size": event.get("size", "club") if SIZES.has(event.get("size", "")) else "club",
 		"time": event.get("time", "day") if event.get("time", "") in ["day", "sunset", "evening"]
 				else "day",
-		"clay_fraction": float(track.get("clay_fraction", 0.4)),
-		"moisture": float(track.get("moisture", 0.15)),
+		"clay_fraction": float(track.get("clay_fraction", DEFAULT_CLAY_FRACTION)),
+		"moisture": float(track.get("moisture", DEFAULT_MOISTURE)),
 	}
 
 
@@ -562,31 +581,96 @@ func _add_ground(length_m: float, lane_m: float, behind_start_m: float) -> void:
 	add_child(field)
 
 	var strip_length_m := behind_start_m + length_m + OVERRUN_M
-	var clay_material := StandardMaterial3D.new()
 	var shades := track_colours(float(_look["clay_fraction"]), float(_look["moisture"]))
-	clay_material.albedo_texture = Art.ground_texture(shades[0], shades[1], 0.05, 11)
 	var strip_width_m := lane_m + 2.0 * CLAY_PAST_LANE_M
-	# Clods catch the low sun: a fine normal map over the colour.
-	clay_material.normal_enabled = true
-	clay_material.normal_texture = Art.ground_normal(0.06, 12, 5.0)
-	clay_material.normal_scale = 0.8
-	clay_material.roughness = 0.95
+	var shaded := Graphics.level >= Graphics.Level.MEDIUM
 	# In pieces down the track: a renderer lights each mesh with only its
 	# nearest few lights, so one long strip would miss most floodlights.
-	# Each piece carries on the texture where the last one stopped.
+	# Each piece carries on the texture where the last one stopped: its
+	# material is told where the piece lies on the track.
 	var end_m := length_m + OVERRUN_M
 	var pieces := ceili(strip_length_m / CLAY_PIECE_M)
 	var piece_m := strip_length_m / pieces
 	var clay := PlaneMesh.new()
 	clay.size = Vector2(strip_width_m, piece_m)
+	var windrow := _windrow_mesh(piece_m)
+	var plain_windrow := Art.material(shades[1].lightened(0.08), 0.95)
 	for i in pieces:
-		var surface := clay_material.duplicate() as StandardMaterial3D
-		surface.uv1_scale = Vector3(strip_width_m / CLAY_TILE_M, piece_m / CLAY_TILE_M, 1.0)
-		surface.uv1_offset = Vector3(0.0, i * piece_m / CLAY_TILE_M, 0.0)
+		var along_m := end_m - (i + 0.5) * piece_m
+		var surface: Material = _clay_shader(shades, lane_m, Vector2(along_m, 0.0)) if shaded \
+				else _plain_clay(shades, strip_width_m, piece_m, i)
 		var strip := Art.instance(clay, surface)
-		strip.position = TrackSpace.point(end_m - (i + 0.5) * piece_m, 0.0, -0.03)
+		strip.name = "Clay"
+		strip.position = TrackSpace.point(along_m, 0.0, -0.03)
 		_quiet(strip)
-		add_child(strip)
+		# Readable names (Clay, Clay2, ...), for the tests.
+		add_child(strip, true)
+		for side: float in [-1.0, 1.0]:
+			var across_m := side * (strip_width_m / 2.0 - WINDROW_OVER_CLAY_M
+					+ WINDROW_WIDTH_M / 2.0)
+			var edge := Art.instance(windrow, _clay_shader(shades, lane_m,
+					Vector2(along_m, across_m)) if shaded else plain_windrow)
+			edge.name = "Windrow"
+			edge.position = TrackSpace.point(along_m, across_m, -0.03)
+			_quiet(edge)
+			add_child(edge, true)
+
+
+# The prepared clay's shader (medium and high graphics): the track's shades,
+# its moisture, the lane's half width, for a mesh whose origin lies at
+# `origin_m` on the track (down it, left of the lane's middle).
+func _clay_shader(shades: Array[Color], lane_m: float, origin_m: Vector2) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = TRACK_SHADER
+	m.set_shader_parameter("origin_m", origin_m)
+	m.set_shader_parameter("dark", shades[0])
+	m.set_shader_parameter("light", shades[1])
+	m.set_shader_parameter("crumbs", Art.ground_texture(Color.BLACK, Color.WHITE, 0.05, 11))
+	m.set_shader_parameter("patches", Art.ground_texture(Color.BLACK, Color.WHITE, 0.012, 23))
+	m.set_shader_parameter("clods", Art.ground_normal(0.06, 12, 5.0))
+	m.set_shader_parameter("crumb_tile_m", CRUMB_TILE_M)
+	m.set_shader_parameter("patch_tile_m", PATCH_TILE_M)
+	m.set_shader_parameter("roller_pass_m", ROLLER_PASS_M)
+	m.set_shader_parameter("lane_half_m", lane_m / 2.0)
+	m.set_shader_parameter("moisture", float(_look["moisture"]))
+	return m
+
+
+# The clay at the low graphics level: the noise as a texture, clods in a
+# normal map; piece `i` of the strip carries on where the last stopped.
+static func _plain_clay(shades: Array[Color], strip_width_m: float, piece_m: float,
+		i: int) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Art.ground_texture(shades[0], shades[1], 0.05, 11)
+	# Clods catch the low sun: a fine normal map over the colour.
+	m.normal_enabled = true
+	m.normal_texture = Art.ground_normal(0.06, 12, 5.0)
+	m.normal_scale = 0.8
+	m.roughness = 0.95
+	m.uv1_scale = Vector3(strip_width_m / CLAY_TILE_M, piece_m / CLAY_TILE_M, 1.0)
+	m.uv1_offset = Vector3(0.0, i * piece_m / CLAY_TILE_M, 0.0)
+	return m
+
+
+# A windrow `length_m` long down the track: a low mound, its profile a
+# raised cosine across it, its middle at the origin.
+static func _windrow_mesh(length_m: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var profile: Array[Vector2] = []
+	for k in WINDROW_PROFILE_STEPS + 1:
+		var u := float(k) / WINDROW_PROFILE_STEPS
+		profile.append(Vector2((u - 0.5) * WINDROW_WIDTH_M,
+				WINDROW_HEIGHT_M * 0.5 * (1.0 - cos(TAU * u))))
+	for k in WINDROW_PROFILE_STEPS:
+		var a := profile[k]
+		var b := profile[k + 1]
+		var corners := [Vector3(a.x, a.y, -length_m / 2.0), Vector3(b.x, b.y, -length_m / 2.0),
+				Vector3(b.x, b.y, length_m / 2.0), Vector3(a.x, a.y, length_m / 2.0)]
+		for index: int in [0, 2, 1, 0, 3, 2]:
+			st.add_vertex(corners[index])
+	st.generate_normals()
+	return st.commit()
 
 
 # The parking behind the start line on the right: gravel with white lines

@@ -205,6 +205,13 @@ func _check() -> void:
 	_expect(counts.x >= fewest and counts.x <= most and counts.y == counts.x
 			and counts.z >= fewest and counts.z <= most,
 			"the marks: %s points, %d to %d a mark" % [counts, fewest, most])
+	# The knives (the default sled has some) broke clods loose behind it, a
+	# few at each of the band's points, none past its points' share.
+	var knives := int(dimensions.get("knives", 0))
+	_expect(knives == 0 or (marks.clod_count() > counts.z
+			and marks.clod_count() <= counts.z * Graphics.particles(TrackMarks.CLODS_PER_POINT)),
+			"the knives' clods: %d on %d band points, %d knives" % [
+				marks.clod_count(), counts.z, knives])
 
 	# The weights drawn for their mass at each end, 45 kg each, rounded up so
 	# a little weight still shows.
@@ -347,9 +354,61 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			and wet[0].get_luminance() < clay[0].get_luminance()
 			and clay[0].r - clay[0].b > sand[0].r - sand[0].b - 0.05,
 			"the track's colour: sand paler, clay redder, wet darker")
+	_check_clay(venue, dimensions)
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The prepared clay: the track's shader from the medium graphics level up
+# (its shades and moisture), a plain texture at low; a windrow of loose
+# dirt along both edges of every piece. The marks in the track's shades:
+# the ruts darker than its dark one, sand's paler than clay's.
+func _check_clay(venue: VenueView, dimensions: Dictionary) -> void:
+	var level := Graphics.level
+	for case: Array in [[Graphics.Level.LOW, "small"], [Graphics.Level.MEDIUM, "club"]]:
+		Graphics.level = case[0]
+		venue.set_look({"size": case[1], "time": "day",
+				"track": {"clay_fraction": 0.8, "moisture": 0.25}})
+		venue.build(dimensions)
+		var pieces := venue.find_children("Clay*", "MeshInstance3D", false, false)
+		var windrows := venue.find_children("Windrow*", "MeshInstance3D", false, false)
+		var surface: Material = (pieces[0] as MeshInstance3D).material_override if not pieces.is_empty() \
+				else null
+		var shaded: bool = surface is ShaderMaterial \
+				and is_equal_approx(float((surface as ShaderMaterial).get_shader_parameter(
+					"moisture")), 0.25) \
+				and (surface as ShaderMaterial).get_shader_parameter("dark") \
+					== VenueView.track_colours(0.8, 0.25)[0]
+		_expect(not pieces.is_empty() and windrows.size() == 2 * pieces.size()
+				and (shaded if case[0] == Graphics.Level.MEDIUM
+					else surface is StandardMaterial3D),
+				"the clay at graphics %d: %d pieces, %d windrows, %s" % [
+					case[0], pieces.size(), windrows.size(), surface])
+	Graphics.level = level
+	var marks := TrackMarks.new()
+	var sandy := dimensions.duplicate()
+	sandy["clay_fraction"] = 0.1
+	sandy["moisture"] = 0.1
+	marks.build(sandy)
+	var sand := marks.colours()
+	var claylike := dimensions.duplicate()
+	claylike["clay_fraction"] = 0.8
+	marks.build(claylike)
+	var clay := marks.colours()
+	var smooth := claylike.duplicate()
+	smooth["knives"] = 0
+	marks.build(smooth)
+	var smoothed := marks.colours()
+	marks.free()
+	_expect(clay[0].get_luminance() < VenueView.track_colours(0.8, 0.15)[0].get_luminance()
+			and sand[0].get_luminance() > clay[0].get_luminance()
+			and clay[1].get_luminance() > clay[0].get_luminance(),
+			"the marks in the track's shades: %s on sand, %s on clay" % [sand, clay])
+	_expect(int(claylike.get("knives", 0)) == 0
+			or smoothed[1].get_luminance() > clay[1].get_luminance(),
+			"behind knives the band loosened, darker than a pan's smoothed one: %s, %s" % [
+				clay[1], smoothed[1]])
 
 
 # Past the track's end: a pile of dirt across the track from 130 to 140 m

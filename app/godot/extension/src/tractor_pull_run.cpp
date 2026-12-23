@@ -415,6 +415,8 @@ godot::Dictionary TractorPullRun::get_dimensions() const {
     out["hook_ahead_of_wheels_m"] = sled.hook_ahead_of_wheels_m;
     out["hook_height_m"] = sled.hook_height_m;
     out["pan_ahead_of_wheels_m"] = sled.pan_ahead_of_wheels_m;
+    // The knives under the pan, for the furrows they leave.
+    out["knives"] = sled.knives.count;
     // The weight box's mass for this pull, as the operator has set it [kg].
     out["box_mass_kg"] = sled.box_mass_kg;
     out["box_start_ahead_of_wheels_m"] = sled.box_start_ahead_of_wheels_m;
