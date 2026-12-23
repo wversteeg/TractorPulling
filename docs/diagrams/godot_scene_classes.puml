@@ -84,6 +84,7 @@ package "GDScript (app/godot/scripts)" {
     +style_id : String : the dealer's model
     +rival_styles : Array[String]
     +sound : String : its loops (EngineLoops)
+    +smoke : float : 0 none to 1 the Pro Stock's
     +{static} schemes() : Dictionary : by class name
     +{static} for_class(class_name, protection) : TractorLook
     +rival(i) : TractorLook : the class's trim, own paint,\n another of the dealer's models

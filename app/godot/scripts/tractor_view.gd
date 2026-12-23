@@ -160,6 +160,7 @@ const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 const MODEL_TIRE := "res://assets/models/tire_%s.glb"
 # The tires squashed on the ground (shaders/tire.gdshader).
 const TIRE_SHADER := preload("res://shaders/tire.gdshader")
+const HEAT_SHIMMER := preload("res://shaders/heat_shimmer.gdshader")
 # A Pro Stock's front weight block (tools/models/weight_block.py).
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 # A Super Stock's parts (tools/models/super_stock_parts.py): its stacks by
@@ -437,9 +438,6 @@ const SMOKE_SIZE_MAX := 5.5
 # The puffs stop growing in number from this size on (the phone's budget);
 # bigger engines' puffs are only bigger and blown out faster.
 const SMOKE_PUFFS_MOST_SIZE := 3.5
-# The size from which an engine's full fuel smokes jet black (soot()): a
-# Supersport's already; bigger engines' smoke is only more of it.
-const SOOT_FULL_SIZE := 3.5
 # How black the smoke burns (soot, 0 to 1) at full fuel: a pulling
 # engine's full fuel is rich, so mostly black already; blacker still
 # while the turbo lags behind the fuel (too little air) and as the load
@@ -449,11 +447,33 @@ const SOOT_FULL_SIZE := 3.5
 const SOOT_BASE := 0.7
 const SOOT_RICH := 0.6
 const SOOT_LUGGING := 0.4
-# Soot is the fuel burnt in all, not its share: an engine of the reference
-# power (the farm stock class's) burns little, so its smoke stays grey
-# (this share of the soot); a Supersport's and bigger (SOOT_FULL_SIZE)
-# all of it. Between them as the smoke's size (smoke_size_of()).
+# How black a class burns goes with its smoke (TractorLook.smoke): the
+# club's farm tractors (little smoke) only this share of the soot, so
+# their smoke stays grey; the Pro Stock's (1) all of it, jet black; each
+# class between them by its smoke.
 const SOOT_SMALL_ENGINE := 0.25
+# A class's smoke (TractorLook.smoke) also sets how many puffs: the least
+# smoking class's this share of the engine's, the Pro Stock's all; each
+# puff smaller by SMOKE_SMALLEST_PUFF at the least; both as the square of
+# the smoke, so the Pro Stock's column stands out from the classes below
+# it [share].
+const SMOKE_FEWEST_PUFFS := 0.3
+const SMOKE_SMALLEST_PUFF := 0.5
+# A puff's size out of the stack, before it grows (SMOKE_SMALLEST_PUFF,
+# the engine's size): big enough that the puffs run together [m].
+const SMOKE_PUFF_M := 1.0
+# The smoke rises warm out of the stack (SMOKE_RISE) and drifts with a
+# light wind across the track, standing in for the air's drag towards
+# it (SMOKE_WIND, the same breeze as the dust's) [m/s²].
+const SMOKE_RISE := 0.6
+const SMOKE_WIND := Vector3(0.35, 0.0, 0.25)
+# The heat over the stack: the air shimmers (the scene behind it bent a
+# little, at the high graphics level only: it reads the screen back), in
+# a column this wide and tall, the more with more fuel; out of every
+# engine, the methanol one too, which shows nothing else [m, share].
+const SHIMMER_WIDTH_M := 0.45
+const SHIMMER_HEIGHT_M := 1.2
+const SHIMMER_IDLE := 0.25
 # A bigger engine blows its smoke out harder, so higher: the puffs leave
 # the stack this much faster per unit of the smoke's size (as a power of
 # it), a pulling engine's column standing high over the track.
@@ -482,12 +502,8 @@ const FLAME_OUTER := Color(1.0, 0.28, 0.05, 0.85)
 const FLAME_INNER := Color(1.0, 0.78, 0.25, 0.95)
 const FLAME_OUTER_WIDTH := 0.75
 const FLAME_INNER_WIDTH := 0.4
-# Methanol burns without soot, so its stacks blow only a thin pale haze
-# (this thick at full fuel) of fewer puffs, and its flame is pale and
-# bluish.
-const HAZE := Color(0.86, 0.88, 0.92)
-const HAZE_THICK := 0.12
-const HAZE_PUFFS := 0.4
+# Methanol burns without soot, so its stacks blow no smoke at all (only
+# the heat's shimmer), and its flame is pale and bluish.
 const METHANOL_FLAME_OUTER := Color(0.42, 0.6, 1.0, 0.4)
 const METHANOL_FLAME_INNER := Color(1.0, 0.86, 0.66, 0.6)
 # Speed from which the rolling tires raise dust [m/s].
@@ -522,6 +538,9 @@ var _front_right := Node3D.new()
 var _front_weights := Node3D.new()
 var _rear_weights := Node3D.new()
 var _smoke := CPUParticles3D.new()
+# The heat's shimmer over the stack (SHIMMER_*), and its material.
+var _shimmer := MeshInstance3D.new()
+var _shimmer_material: ShaderMaterial
 # The flame at the stack's top, shown while the engine pulls hard enough
 # (_show_flame()); and whether this engine can make one.
 var _flame := Node3D.new()
@@ -589,6 +608,9 @@ var _rated_rad_s := 230.0
 # How much more smoke than the reference engine's this one makes
 # (smoke_size_of()).
 var smoke_size := 1.0
+# How much this tractor smokes, 0 (none) to 1 (TractorLook.smoke; none on
+# methanol), as its class's look has it.
+var smoke_level := TractorLook.DEFAULT_SMOKE
 # Whether the engine has a turbo (a full boost): only then can it lag
 # behind the fuel.
 var _turbo := true
@@ -616,7 +638,7 @@ func _notification(what: int) -> void:
 func _free_loose_parts() -> void:
 	for part: Node in [_body, _hitch, _rear_left, _rear_right, _front_left_steer,
 			_front_right_steer, _front_left, _front_right, _front_weights, _rear_weights,
-			_smoke, _flame, _steering_wheel, _rev_needle, _boost_needle]:
+			_smoke, _shimmer, _flame, _steering_wheel, _rev_needle, _boost_needle]:
 		if part.get_parent() == null:
 			part.free()
 
@@ -676,6 +698,7 @@ func _take_down() -> void:
 	_front_weights = Node3D.new()
 	_rear_weights = Node3D.new()
 	_smoke = CPUParticles3D.new()
+	_shimmer = MeshInstance3D.new()
 	_flame = Node3D.new()
 	_cockpit = _body
 	_dirt.clear()
@@ -2139,7 +2162,7 @@ func _add_puffs() -> void:
 	_smoke.spread = 12.0
 	_smoke.initial_velocity_min = 1.5
 	_smoke.initial_velocity_max = 2.5
-	_smoke.gravity = Vector3(0.0, 0.6, 0.0)
+	_smoke.gravity = SMOKE_WIND + Vector3(0.0, SMOKE_RISE, 0.0)
 	_smoke.scale_amount_min = 0.7
 	_smoke.scale_amount_max = 1.1
 	# Each puff turns a little as it rises, so the column does not repeat.
@@ -2150,9 +2173,11 @@ func _add_puffs() -> void:
 	_smoke.damping_min = 0.6
 	_smoke.damping_max = 1.2
 	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.35))
-	grow.add_point(Vector2(0.3, 1.4))
-	grow.add_point(Vector2(1.0, 3.8))
+	# Billowing: each puff swells fast out of the stack and keeps growing,
+	# so the puffs run together into one cloud.
+	grow.add_point(Vector2(0.0, 0.4))
+	grow.add_point(Vector2(0.25, 1.8))
+	grow.add_point(Vector2(1.0, 5.0))
 	_smoke.scale_amount_curve = grow
 	var fade := Gradient.new()
 	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
@@ -2160,21 +2185,46 @@ func _add_puffs() -> void:
 	fade.add_point(0.5, Color(1.0, 1.0, 1.0, 0.7))
 	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
 	_smoke.color_ramp = fade
-	_smoke.mesh = Art.puff_mesh(0.7)
+	_smoke.mesh = Art.puff_mesh(SMOKE_PUFF_M)
 	_body.add_child(_smoke)
+	_add_shimmer()
+
+
+# The heat's shimmer: a column of air over the stack's top (where the smoke
+# leaves it) that bends the scene behind it.
+func _add_shimmer() -> void:
+	var quad := QuadMesh.new()
+	# Over both of a pair of stacks.
+	var wide_m := 2.0 * absf(_smoke.emission_points[0].x) if not _smoke.emission_points.is_empty() \
+			else 0.0
+	quad.size = Vector2(SHIMMER_WIDTH_M + wide_m, SHIMMER_HEIGHT_M)
+	_shimmer.mesh = quad
+	_shimmer.name = "Shimmer"
+	_shimmer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shimmer_material = ShaderMaterial.new()
+	_shimmer_material.shader = HEAT_SHIMMER
+	_shimmer.material_override = _shimmer_material
+	_shimmer.position = _smoke.position + Vector3(0.0, SHIMMER_HEIGHT_M / 2.0, 0.0)
+	_shimmer.visible = false
+	_body.add_child(_shimmer)
 
 
 # The smoke for an engine `size` times the reference's (smoke_size_of()):
 # as many more puffs, each bigger and blown out faster as its square root.
 # Set again with the engine (upgrades change it), the body built or not.
 func _size_smoke(size: float) -> void:
-	var puffs := Graphics.particles(roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
-			* (HAZE_PUFFS if _methanol else 1.0)))
-	if is_equal_approx(size, smoke_size) and _smoke.amount == puffs:
+	var level := 0.0 if _methanol else clampf(look.smoke, 0.0, 1.0)
+	smoke_level = level
+	# CPUParticles3D needs at least one puff; none smokes by not emitting.
+	var puffs := maxi(Graphics.particles(roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
+			* lerpf(SMOKE_FEWEST_PUFFS, 1.0, level * level))), 1)
+	if is_equal_approx(size, smoke_size) and _smoke.amount == puffs \
+			and is_equal_approx(_smoke.scale_amount_max,
+			1.1 * sqrt(size) * lerpf(SMOKE_SMALLEST_PUFF, 1.0, level * level)):
 		return
 	smoke_size = size
 	_smoke.amount = puffs
-	var grow := sqrt(size)
+	var grow := sqrt(size) * lerpf(SMOKE_SMALLEST_PUFF, 1.0, level * level)
 	_smoke.scale_amount_min = 0.7 * grow
 	_smoke.scale_amount_max = 1.1 * grow
 	_smoke.initial_velocity_min = 1.5 * pow(size, SMOKE_PRESSURE_POWER)
@@ -2262,16 +2312,15 @@ func flame_showing() -> bool:
 
 
 # How black the smoke is, 0 (clean) to 1: the fuel burnt (its share, `fuel`,
-# of an engine `size` times the reference's, smoke_size_of()), the more so
+# by a class that smokes as `smoke`, TractorLook.smoke), the more so
 # with too little boost for it (an engine with a `turbo` only: one without
 # never had more air to wait for) and the engine lugging (0 to 1, from its
-# rated speed down to the stall). A small engine's smoke stays grey, a big
-# pulling engine's goes jet black.
+# rated speed down to the stall). The club's smoke stays grey, the Pro
+# Stock's goes jet black.
 static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true,
-		size: float = SOOT_FULL_SIZE) -> float:
+		smoke: float = 1.0) -> float:
 	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
-	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0,
-			clampf(inverse_lerp(1.0, SOOT_FULL_SIZE, size), 0.0, 1.0))
+	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0, clampf(smoke, 0.0, 1.0))
 	var worse := SOOT_RICH * lagging + SOOT_LUGGING * clampf(lugging, 0.0, 1.0)
 	return clampf(fuel, 0.0, 1.0) * (SOOT_BASE + (1.0 - SOOT_BASE) * worse) * engine
 
@@ -2471,12 +2520,15 @@ func _show_smoke(s: Dictionary) -> void:
 	var running: bool = s["engine_running"]
 	var omega: float = s["engine_omega_rad_s"]
 	var lugging := clampf((_rated_rad_s - omega) / maxf(_rated_rad_s - _stall_rad_s, 1.0), 0.0, 1.0)
-	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo, smoke_size)
-	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
+	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo,
+			smoke_level)
+	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL and smoke_level > 0.0
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
-	_smoke.color = Color(HAZE, HAZE_THICK * fuel) if _methanol \
-			else Color(TractorView.smoke_colour(black), thick)
+	_smoke.color = Color(TractorView.smoke_colour(black), thick)
+	_shimmer.visible = running and Graphics.level == Graphics.Level.HIGH
+	if _shimmer.visible:
+		_shimmer_material.set_shader_parameter("strength", lerpf(SHIMMER_IDLE, 1.0, fuel))
 	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * pow(smoke_size, SMOKE_PRESSURE_POWER)
 	_show_flame(fuel, float(s.get("boost", 0.0)), running)
 

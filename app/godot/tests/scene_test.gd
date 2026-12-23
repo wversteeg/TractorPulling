@@ -1153,8 +1153,8 @@ func _check_sport_models(dimensions: Dictionary) -> void:
 # The Super Stock's models, drawn on the Pro Stock's test tractor (`d`): each
 # bonnet a model of its own, wider than every Pro Stock's; two stacks side
 # by side out of it; the weight box's rounded ends outside its plates, moving
-# out with them; a haze and a pale flame on methanol, black smoke and a red
-# one on diesel.
+# out with them; on methanol no smoke and a pale flame, on diesel black
+# smoke and a red flame.
 func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 	var styles := Array(TractorModels.STYLES.keys()).filter(
 			func(id: String) -> bool: return id.begins_with("st_"))
@@ -1198,16 +1198,19 @@ func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 			"engine_omega_rad_s": 600.0}
 	var on_methanol := d.duplicate()
 	on_methanol["methanol"] = true
+	var smoke := view.look.smoke
+	view.look.smoke = 1.0
 	view.build(on_methanol)
 	view._show_smoke(hard)
-	var haze := view._smoke.color
+	var clean := not view._smoke.emitting
 	var pale := _flame_colour(view)
 	view.build(d)
 	view._show_smoke(hard)
 	var black := view._smoke.color
 	var red := _flame_colour(view)
-	_expect(haze.v > 0.8 and haze.a < 0.2 and black.v < 0.2 and black.a > 0.8,
-			"methanol blows a thin pale haze, diesel black smoke: %s, %s" % [haze, black])
+	view.look.smoke = smoke
+	_expect(clean and view._smoke.emitting and black.v < 0.2 and black.a > 0.8,
+			"methanol blows no smoke, diesel black smoke: %s" % black)
 	_expect(pale.b > pale.r and red.r > red.b,
 			"methanol's flame pale blue, diesel's red: %s, %s" % [pale, red])
 	_expect(view._flame.get_child_count() == 4, "a flame out of both stacks")
@@ -1547,8 +1550,10 @@ static func _has_label(node: Node, text: String) -> bool:
 
 
 # The stack's smoke: blacker with more fuel than the turbo's boost burns
-# cleanly and with the engine lugging, none without fuel; more of it from
-# a more powerful engine, the farm stock engine's the least.
+# cleanly and with the engine lugging, none without fuel; more puffs from
+# a more powerful engine, the farm stock engine's the least; each class
+# smoking a bit more than the one below, from the club's little grey smoke
+# to the Pro Stock's black column, the Super Stock none.
 func _check_smoke() -> void:
 	_expect(TractorView.soot(0.0, 0.0, 1.0) == 0.0
 			and TractorView.soot(1.0, 0.0, 0.0) > TractorView.soot(1.0, 1.0, 0.0)
@@ -1559,19 +1564,21 @@ func _check_smoke() -> void:
 			and TractorView.soot(1.0, 1.0, 1.0) < TractorView.soot(1.0, 0.0, 1.0)
 			and TractorView.soot(1.0, 0.0, 0.0, false) == TractorView.soot(1.0, 1.0, 0.0),
 			"the smoke blacker with the fuel, the turbo lagging and the engine lugging")
-	# Full fuel, the boost up: jet black from the biggest engines, grey from
-	# the farm stock class's, and between them by the engine's size.
-	var black := func(size: float) -> float:
-		return TractorView.smoke_colour(TractorView.soot(1.0, 1.0, 0.0, true, size)).v
-	var farm: float = black.call(1.0)
-	var sport: float = black.call(2.0)
-	var biggest: float = black.call(TractorView.SMOKE_SIZE_MAX)
-	# A Supersport's (about 1.4 MW) as black as the biggest.
-	var supersport: float = black.call(TractorView.smoke_size_of(1.4e6))
-	_expect(biggest < 0.2 and farm > 0.3 and sport < farm and sport > biggest
-			and is_equal_approx(supersport, biggest),
-			"black by the fuel burnt: farm %.2f, sport %.2f, supersport %.2f, biggest %.2f" % [
-			farm, sport, supersport, biggest])
+	# Full fuel, the boost up: grey from the club's class, a bit blacker
+	# each class up, jet black from the Pro Stock's.
+	var schemes := TractorLook.schemes()
+	var order: Array[String] = ["Standard 3.5 t", "Sport 2.5 t", "Sport 4.5 t",
+			"Supersport 3.6 t", "Supersport 4.5 t", "Pro Stock"]
+	var shades: Array[float] = []
+	for label: String in order:
+		var level: float = schemes[label].smoke
+		shades.append(TractorView.smoke_colour(TractorView.soot(1.0, 1.0, 0.0, true, level)).v)
+	var darker := true
+	for i in range(1, shades.size()):
+		darker = darker and shades[i] < shades[i - 1]
+	_expect(darker and shades[0] > 0.3 and shades[-1] < 0.2
+			and schemes["Pro Stock"].smoke == 1.0 and schemes["Super Stock"].smoke == 0.0,
+			"each class's smoke blacker than the one below: %s" % [shades])
 	_expect(TractorView.smoke_size_of(0.0) == 1.0
 			and TractorView.smoke_size_of(68000.0) == 1.0
 			and TractorView.smoke_size_of(585000.0) > 2.5
@@ -1591,6 +1598,22 @@ func _check_smoke() -> void:
 	var tractor: TractorView = _pull.get("tractor_view")
 	_expect(tractor.smoke_size >= 1.0 and tractor.smoke_size < 1.05,
 			"the farm stock tractor's smoke about the reference's: %.4f" % tractor.smoke_size)
+	# The heat's shimmer over the stack at the high graphics level only, the
+	# farm tractor smoking its class's little.
+	var running := {"throttle": 1.0, "fuel": 1.0, "boost": 1.0, "engine_running": true,
+			"engine_omega_rad_s": 200.0}
+	var level := Graphics.level
+	Graphics.level = Graphics.Level.HIGH
+	tractor._show_smoke(running)
+	var high := tractor._shimmer.visible
+	Graphics.level = Graphics.Level.MEDIUM
+	tractor._show_smoke(running)
+	var medium := tractor._shimmer.visible
+	Graphics.level = level
+	_expect(high and not medium, "the heat shimmers over the stack on high only")
+	_expect(is_equal_approx(tractor.smoke_level, TractorLook.schemes()["Standard 3.5 t"].smoke)
+			or is_equal_approx(tractor.smoke_level, TractorLook.DEFAULT_SMOKE),
+			"the farm tractor smokes as its class: %.2f" % tractor.smoke_level)
 
 
 # The engine's sound: a six at 2500 rpm fires at 125 Hz; louder at full
