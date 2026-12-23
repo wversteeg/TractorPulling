@@ -111,6 +111,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} weight_count(box_mass_kg) : int
     +{static} rear_of(dimensions) : float : 12.5 m from the hook
     +{static} pan_back_of(dimensions) : float : the sled's middle
+    +set_soil(dimensions)
   }
   class VenueView {
     +RETURN_LANE_M, PARKING_RIGHT_OF_LANE_M
@@ -167,6 +168,27 @@ package "GDScript (app/godot/scripts)" {
     +build(dimensions)
     +show_snapshot(snapshot)
     +point_counts() : Vector3i
+    +colours() : Array[Color]
+    +clod_count() : int : the knives' clods
+  }
+  class DirtSpray {
+    the rooster tail and the dust
+    +dust_only : bool : the sled's
+    +set_width(width_m)
+    +set_soil(shades, moisture)
+    +show_tread(slip_speed_m_s, ground_speed_m_s)
+    +throwing() : bool
+    +throw_speed_m_s() : float
+    +raises_dust() : bool
+  }
+  class Graphics <<static>> {
+    low, medium or high
+    +{static} level : Level
+    +{static} default_level() : Level
+    +{static} from_name(name, fallback) : Level
+    +{static} tires_squash() : bool
+    +{static} particles(full) : int
+    +{static} apply(level, viewport, sun)
   }
   class People <<static>> {
     +{static} standing() : ArrayMesh
@@ -442,7 +464,8 @@ package "GDScript (app/godot/scripts)" {
     +{static} describe(path) : String
   }
   class GameSettings {
-    +pro, tilt, guidance, sound, high_graphics : bool
+    +pro, tilt, guidance, sound : bool
+    +graphics : Graphics.Level
     +haptics : Dictionary
     +{static} read(path) : GameSettings
     +write(path) : Error
@@ -650,6 +673,12 @@ Node3D <|-- SledView
 Node3D <|-- ChainView
 Node3D <|-- VenueView
 Node3D <|-- TrackMarks
+Node3D <|-- DirtSpray
+TractorView *-- "2" DirtSpray : behind the rear tires
+SledView *-- DirtSpray : its dust
+DirtSpray ..> Graphics : particle counts
+TrackMarks ..> Graphics : clod count
+GameSettings ..> Graphics
 Node3D <|-- CameraRig
 Node3D <|-- Flagman
 Pull *-- Run

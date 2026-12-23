@@ -31,8 +31,6 @@ const WEIGHT := Color(0.9, 0.72, 0.1)
 # Nearly clear and colourless: the cab and the driver show through it.
 const GLASS := Color(0.92, 0.94, 0.94, 0.15)
 const LAMP := Color(1.0, 0.95, 0.75)
-const DIRT := Color(0.45, 0.31, 0.19)
-const DUST := Color(0.66, 0.54, 0.42)
 # The dark of a pulling tractor's frame and grille.
 const PULLER_DARK := Color(0.08, 0.08, 0.09)
 # The pulling tractor's front frame: past the bonnet's nose to the bumper,
@@ -370,9 +368,10 @@ const AHEAD_MIDDLE_M := -0.05
 # Taken off before rounding up, so a share that is a whole number of weights
 # in doubles a hair over does not draw one more.
 const WEIGHT_COUNT_TOLERANCE := 1e-6
-# Slip above which the rear tires throw dirt, and where they throw most.
-const DIRT_FROM_SLIP := 0.08
-const DIRT_FULL_SLIP := 0.5
+# Where the rear tires throw their dirt from: behind the axle and above
+# the ground, as shares of the tire's radius.
+const DIRT_BEHIND_AXLE := 0.75
+const DIRT_ABOVE_GROUND := 0.25
 # The smoke: an engine of SMOKE_REFERENCE_POWER_W (the farm stock
 # class's) makes SMOKE_PUFFS puffs over their lifetime; a more powerful
 # one burns more fuel, so more and bigger puffs, as the square root of
@@ -436,8 +435,6 @@ const HAZE_THICK := 0.12
 const HAZE_PUFFS := 0.4
 const METHANOL_FLAME_OUTER := Color(0.42, 0.6, 1.0, 0.4)
 const METHANOL_FLAME_INNER := Color(1.0, 0.86, 0.66, 0.6)
-# Speed from which the rolling tires raise dust [m/s].
-const DUST_FROM_SPEED_M_S := 0.3
 
 # The tractor's colours and number (its class's, or a rival's); set
 # before build(). A new look builds the tractor again.
@@ -481,8 +478,11 @@ var _cockpit: Node3D = _body
 # How far the hood reaches past the front axle, and how much wider it is
 # than the usual (the model's hood_reach, hood_width) [m, share].
 var _hood_reach_m := HOOD_PAST_FRONT_AXLE_M
-var _dirt: Array[CPUParticles3D] = []
-var _dust: Array[CPUParticles3D] = []
+# The rear tires' dirt, right then left (as built, from the right).
+var _dirt: Array[DirtSpray] = []
+var _soil_shades := VenueView.track_colours(VenueView.DEFAULT_CLAY_FRACTION,
+		VenueView.DEFAULT_MOISTURE)
+var _soil_moisture := VenueView.DEFAULT_MOISTURE
 # What the tractor was built for (its look and sizes): built again when
 # that changes, as after a move up to the next class.
 var _built_for := ""
@@ -572,6 +572,12 @@ func build(d: Dictionary) -> void:
 		_built_for = built_for
 		_build_body(d)
 	_show_weights(d)
+	# The track's soil colours the dirt and sets how dusty it is.
+	_soil_moisture = float(d.get("moisture", VenueView.DEFAULT_MOISTURE))
+	_soil_shades = VenueView.track_colours(
+			float(d.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION)), _soil_moisture)
+	for spray in _dirt:
+		spray.set_soil(_soil_shades, _soil_moisture)
 	_methanol = bool(d.get("methanol", false))
 	_colour_flame()
 	_size_smoke(TractorView.smoke_size_of(float(d.get("max_net_power_w", 0.0))))
@@ -614,7 +620,6 @@ func _take_down() -> void:
 	_flame = Node3D.new()
 	_cockpit = _body
 	_dirt.clear()
-	_dust.clear()
 	_steering_wheel = Node3D.new()
 	_rev_needle = Node3D.new()
 	_boost_needle = Node3D.new()
@@ -1896,66 +1901,14 @@ static func smoke_colour(black: float) -> Color:
 
 
 func _add_dirt(side_m: float, axle_height_m: float) -> void:
-	var dirt := CPUParticles3D.new()
-	dirt.position = TrackSpace.point(-_rear_radius_m * 0.6, side_m, -axle_height_m + 0.15)
-	dirt.amount = Graphics.particles(40)
-	dirt.lifetime = 0.9
-	dirt.emitting = false
-	dirt.local_coords = false
-	# Thrown back and up from behind the tire.
-	dirt.direction = Vector3(0.0, 0.8, 1.0)
-	dirt.spread = 25.0
-	dirt.initial_velocity_min = 2.0
-	dirt.initial_velocity_max = 5.0
-	dirt.gravity = Vector3(0.0, -9.8, 0.0)
-	dirt.scale_amount_min = 0.5
-	dirt.scale_amount_max = 1.2
-	dirt.color = DIRT
-	dirt.mesh = _puff_mesh(0.07)
-	_body.add_child(dirt)
-	_dirt.append(dirt)
-	# The dust the spinning lugs raise: soft and low, it hangs behind.
-	var dust := CPUParticles3D.new()
-	dust.position = dirt.position
-	dust.amount = Graphics.particles(30)
-	dust.lifetime = 2.5
-	dust.emitting = false
-	dust.local_coords = false
-	dust.direction = Vector3(0.0, 0.5, 1.0)
-	dust.spread = 40.0
-	dust.initial_velocity_min = 0.5
-	dust.initial_velocity_max = 1.5
-	dust.gravity = Vector3(0.0, 0.15, 0.0)
-	dust.damping_min = 0.5
-	dust.damping_max = 1.0
-	dust.angle_max = 360.0
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.5))
-	grow.add_point(Vector2(1.0, 3.0))
-	dust.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.set_color(0, Color(DUST, 0.0))
-	fade.add_point(0.15, Color(DUST, 0.45))
-	fade.set_color(fade.get_point_count() - 1, Color(DUST, 0.0))
-	dust.color_ramp = fade
-	dust.mesh = Art.puff_mesh(0.9)
-	_body.add_child(dust)
-	_dust.append(dust)
-
-
-# A soft round puff for smoke and dirt, lit and shaded but casting nothing.
-func _puff_mesh(radius_m: float) -> SphereMesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius_m
-	mesh.height = 2.0 * radius_m
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = 1.0
-	mesh.material = m
-	return mesh
+	# Behind the tire, low: where the lugs leave the ground and fling the
+	# dirt they carry back and up.
+	var spray := DirtSpray.new()
+	spray.position = TrackSpace.point(-_rear_radius_m * DIRT_BEHIND_AXLE, side_m,
+			-axle_height_m + _rear_radius_m * DIRT_ABOVE_GROUND)
+	spray.set_soil(_soil_shades, _soil_moisture)
+	_body.add_child(spray)
+	_dirt.append(spray)
 
 
 # Drawn as a pulling tractor (behind a roll bar) rather than a farm one.
@@ -2052,17 +2005,12 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	_front_right.rotation.x = wrapf(_front_angle, -PI, PI)
 	_show_squash(s)
 	_show_smoke(s)
-	var slip: float = s["slip_ratio"]
-	var throwing := clampf((slip - DIRT_FROM_SLIP) / (DIRT_FULL_SLIP - DIRT_FROM_SLIP), 0.0, 1.0)
-	for dirt in _dirt:
-		dirt.emitting = throwing > 0.0
-		dirt.initial_velocity_max = 2.0 + 4.0 * throwing
-		dirt.color = Color(DIRT, 0.3 + 0.7 * throwing)
-	# Dust whenever the tires move dry clay, more as they slip.
-	var moving := absf(float(s["tractor_speed_m_s"])) > DUST_FROM_SPEED_M_S
-	for dust in _dust:
-		dust.emitting = moving or throwing > 0.0
-		dust.color = Color(1.0, 1.0, 1.0, clampf(0.35 + 0.65 * throwing, 0.0, 1.0))
+	# Each tire throws as fast as its tread slips over the ground.
+	var ground_m_s := float(s["tractor_speed_m_s"])
+	var omegas := [float(s["rear_right_omega_rad_s"]), float(s["rear_left_omega_rad_s"])]
+	for i in _dirt.size():
+		_dirt[i].show_tread(maxf(float(omegas[mini(i, 1)]) * _rear_radius_m - ground_m_s, 0.0),
+				ground_m_s)
 
 
 # The steering wheel turned with the front wheels; the rev counter from

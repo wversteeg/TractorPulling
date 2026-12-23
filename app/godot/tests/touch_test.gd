@@ -565,10 +565,21 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	# The tractor built next has the level's particles.
 	var view: TractorView = _pull.get("tractor_view")
 	view.build((_pull.get("run") as TractorPullRun).get_dimensions())
-	var dirt: Array[CPUParticles3D] = view.get("_dirt")
-	_expect(not dirt.is_empty() and dirt[0].amount == Graphics.particles(40),
+	var dirt: Array[DirtSpray] = view.get("_dirt")
+	_expect(not dirt.is_empty() and dirt[0].clod_amount() == Graphics.particles(DirtSpray.CLODS),
 			"the next tractor built throws the low level's dirt: %d" % [
-				dirt[0].amount if not dirt.is_empty() else -1])
+				dirt[0].clod_amount() if not dirt.is_empty() else -1])
+	# No fine spray at the low level; all of it from the medium one.
+	var low_spray := dirt[0].spray_amount() if not dirt.is_empty() else -1
+	var level := Graphics.level
+	Graphics.level = Graphics.Level.MEDIUM
+	var medium := DirtSpray.new()
+	var medium_spray := medium.spray_amount()
+	var all_spray := Graphics.particles(DirtSpray.SPRAY)
+	medium.free()
+	Graphics.level = level
+	_expect(low_spray == 0 and medium_spray == all_spray,
+			"the fine spray none at low, all at medium: %d, %d" % [low_spray, medium_spray])
 	# The practice pull's tractor, both sides' wheels at 10 m/s on the
 	# surface, the tractor at 7.5 m/s.
 	var dimensions := (_pull.get("run") as TractorPullRun).get_dimensions()
