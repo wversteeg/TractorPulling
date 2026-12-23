@@ -194,7 +194,7 @@ package "GDScript (app/godot/scripts)" {
     the Blender models, one surface each
     +{static} mesh(name) : ArrayMesh
     +{static} crowd(seated) : Array[ArrayMesh]
-    +{static} official(), arm() : ArrayMesh
+    +{static} official(), arm(), hand() : ArrayMesh
     +{static} operator(shirt) : MeshInstance3D
     +{static} driver(shirt, low_wheel, helmeted, helmet_colour, band) : MeshInstance3D
     +{static} material(shirt, skin) : ShaderMaterial

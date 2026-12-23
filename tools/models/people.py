@@ -9,7 +9,7 @@ Run from the repository root: python tools/models/people.py [name ...]
 
 A point here is (left, up, forward) from the feet, in metres, as the game
 has them (People: +x their left, +y up, facing +z). Material slots by name,
-for the game to colour: shirt, skin, trousers, shoes, hair, gloves; the
+for the game to colour: shirt, skin, trousers, shoes, hair, gloves, boots; the
 helmet's paint_main, trim, visor. A crowd's person stays under 760
 triangles, as many as the shapes in code they replace: there are hundreds.
 """
@@ -36,13 +36,18 @@ SEAT_BACK_M = 0.29
 FARM_WHEEL = ((0.73, 0.06), 0.85, 0.35)
 PRO_WHEEL = ((0.534, 0.049), 1.15, 0.7)
 WHEEL_RADIUS_M = 0.18
+# A main person's fingers: their radius, how far apart, and how far from the
+# middle of the bar they close round (a wheel's rim, a flag's pole).
+FINGER_M = 0.0095
+FINGER_EVERY_M = 0.0195
+GRIP_M = 0.029
 
 
 def slot(name: str):
     return material(name, {"shirt": (0.7, 0.1, 0.06), "skin": (0.75, 0.48, 0.34),
                            "trousers": (0.03, 0.05, 0.12), "shoes": (0.02, 0.02, 0.02),
                            "hair": (0.05, 0.025, 0.012), "gloves": (0.03, 0.03, 0.035),
-                           "visor": (0.01, 0.01, 0.015)}[name],
+                           "boots": (0.13, 0.055, 0.02), "visor": (0.01, 0.01, 0.015)}[name],
                     0.15 if name == "visor" else 0.8)
 
 
@@ -52,22 +57,24 @@ def place(p) -> Vector:
     return Vector((p[0], -p[2], p[1]))
 
 
-def loft(name: str, rings: list, sides: int, material_slot, square: float = 1.0) -> None:
+def loft(name: str, rings: list, sides: int, material_slot, square: float = 1.0,
+         left: tuple = (1.0, 0.0, 0.0)) -> None:
     """A closed body through `rings`, each (middle, half across, half deep),
-    square to its path; `square` under 1 fills the ellipse's corners."""
+    square to its path; `square` under 1 fills the ellipse's corners, `left`
+    is the way across, never along the path."""
     bm = bmesh.new()
     middles = [place(r[0]) for r in rings]
     loops = []
     for i, (_, across, deep) in enumerate(rings):
         along = (middles[min(i + 1, len(rings) - 1)] - middles[max(i - 1, 0)]).normalized()
-        left = Vector((1.0, 0.0, 0.0))
-        left = (left - along * left.dot(along)).normalized()
-        ahead = along.cross(left)
+        across_to = place(left)
+        across_to = (across_to - along * across_to.dot(along)).normalized()
+        ahead = along.cross(across_to)
         loop = []
         for k in range(sides):
             a = math.tau * (k + 0.5) / sides
             c, s = (math.copysign(abs(f(a)) ** square, f(a)) for f in (math.cos, math.sin))
-            loop.append(bm.verts.new(middles[i] + left * across * c + ahead * deep * s))
+            loop.append(bm.verts.new(middles[i] + across_to * across * c + ahead * deep * s))
         loops.append(loop)
     for a, b in zip(loops, loops[1:]):
         for k in range(sides):
@@ -112,13 +119,92 @@ def ball(name: str, at: tuple, size: tuple, sides: int, rows: int, material_slot
     loft(name, rings, sides, material_slot)
 
 
-def hand(at: tuple, name: str, fine: bool) -> None:
-    ball("hand", at, (0.036, 0.06, 0.045) if name == "skin" else (0.046, 0.05, 0.05),
-         10 if fine else 5, 6 if fine else 3, slot(name))
+def finger(points: list, radius: float, across: Vector, name: str) -> None:
+    """Through `points` to a rounded tip."""
+    tip = points[-1] + (points[-1] - points[-2]).normalized() * radius * 0.7
+    rings = [(p, radius * (1.0 - 0.18 * i / len(points)), radius * (1.0 - 0.18 * i / len(points)))
+             for i, p in enumerate(points)]
+    loft("finger", rings + [(tip, radius * 0.45, radius * 0.45)], 7, slot(name), left=across)
+
+
+def fist(at: tuple, bar: tuple, wrist: tuple, over: tuple, name: str) -> None:
+    """A hand closed round a bar through `at` along `bar`, the thumb at that
+    end; the wrist towards `wrist`, the fingers going round by `over`."""
+    at, b = Vector(at), Vector(bar).normalized()
+    p = Vector(wrist)
+    p = (p - b * p.dot(b)).normalized()
+    q = b.cross(p)
+    if q.dot(Vector(over)) < 0.0:
+        q = -q
+
+    def round_bar(along: float, degrees: float) -> Vector:
+        a = math.radians(degrees)
+        return at + b * along + (p * math.cos(a) + q * math.sin(a)) * GRIP_M
+
+    loft("palm", [(at + p * 0.082, 0.025, 0.02), (at + p * 0.06 + q * 0.003, 0.032, 0.021),
+                  (at + p * 0.036 + q * 0.008, 0.041, 0.021),
+                  (at + p * 0.02 + q * 0.02, 0.038, 0.014)], 12, slot(name), 0.8, left=b)
+    for k in range(4):
+        finger([round_bar((1.5 - k) * FINGER_EVERY_M, a) for a in (45, 85, 125, 165, 205, 245)],
+               FINGER_M, b, name)
+    # The thumb round the other way, over the bar beside the forefinger.
+    finger([at + p * 0.05 + b * 0.02 - q * 0.004, at + p * 0.034 + b * 0.036 - q * 0.018,
+            round_bar(0.038, -75), round_bar(0.034, -120), round_bar(0.03, -155)],
+           FINGER_M * 1.15, b, name)
+
+
+def open_hand(wrist: tuple, along: tuple, palm: tuple, thumb: tuple, name: str) -> None:
+    """A relaxed hand from the wrist `along`, its palm and its thumb facing
+    the ways given."""
+    at, d = Vector(wrist), Vector(along).normalized()
+    t = Vector(thumb)
+    t = (t - d * t.dot(d)).normalized()
+    n = d.cross(t)
+    if n.dot(Vector(palm)) < 0.0:
+        n = -n
+    loft("palm", [(at - d * 0.01, 0.025, 0.02), (at + d * 0.025, 0.031, 0.017),
+                  (at + d * 0.06, 0.04, 0.015), (at + d * 0.088, 0.037, 0.01)], 12, slot(name), 0.8,
+         left=t)
+    for k, length in enumerate((0.92, 1.0, 0.94, 0.78)):
+        root = at + d * 0.08 + t * (1.5 - k) * FINGER_EVERY_M
+        finger([root] + [root + (d * out + n * bent) * length for out, bent in
+                         ((0.03, 0.003), (0.055, 0.013), (0.07, 0.028))], FINGER_M, t, name)
+    finger([at + d * 0.02 + t * 0.018, at + d * 0.045 + t * 0.042 + n * 0.006,
+            at + d * 0.07 + t * 0.05 + n * 0.013, at + d * 0.09 + t * 0.048 + n * 0.02],
+           FINGER_M * 1.15, d.cross(t), name)
+
+
+def boot(x: float, z: float) -> None:
+    """A work boot: its shaft up into the trouser leg, the upper, a tongue
+    with laces, and a sole with a heel."""
+    leather = slot("boots")
+    rings = [(-0.1, 0.06, 0.024, 0.026), (-0.088, 0.066, 0.036, 0.04), (-0.04, 0.074, 0.041, 0.05),
+             (0.02, 0.067, 0.043, 0.043), (0.07, 0.055, 0.047, 0.031), (0.115, 0.05, 0.048, 0.027),
+             (0.15, 0.046, 0.039, 0.022), (0.168, 0.042, 0.022, 0.014)]
+    loft("upper", [((x, y, z + ahead), across, up) for ahead, y, across, up in rings], 14, leather,
+         0.85)
+    loft("shaft", [((x, 0.06, z - 0.03), 0.041, 0.054), ((x, 0.12, z - 0.036), 0.042, 0.05),
+                   ((x, 0.2, z - 0.035), 0.044, 0.048)], 14, leather)
+    # Along the foot, a slab wider at the ball of it.
+    loft("sole", [((x, 0.022, z + ahead), across, 0.011) for ahead, across in
+                  ((-0.106, 0.026), (-0.09, 0.04), (-0.03, 0.042), (0.03, 0.045), (0.09, 0.054),
+                   (0.14, 0.046), (0.174, 0.024))], 8, slot("shoes"), 0.5)
+    loft("heel", [((x, 0.009, z - 0.1), 0.034, 0.009), ((x, 0.009, z - 0.03), 0.041, 0.009)], 8,
+         slot("shoes"), 0.5)
+    loft("ball", [((x, 0.009, z + 0.04), 0.045, 0.009), ((x, 0.009, z + 0.09), 0.052, 0.009),
+                  ((x, 0.013, z + 0.15), 0.038, 0.007)], 8, slot("shoes"), 0.5)
+    for y, ahead in ((0.121, 0.012), (0.111, 0.036), (0.099, 0.058)):
+        loft("lace", [((x - 0.026, y - 0.007, z + ahead), 0.004, 0.004),
+                      ((x, y, z + ahead), 0.004, 0.004),
+                      ((x + 0.026, y - 0.007, z + ahead), 0.004, 0.004)], 5, slot("shoes"),
+             left=(0.0, 1.0, 0.0))
 
 
 def shoe(x: float, z: float, fine: bool) -> None:
-    n = 10 if fine else 6
+    if fine:
+        boot(x, z)
+        return
+    n = 6
     loft("shoe", [((x, 0.05, z - 0.085), 0.035, 0.045), ((x, 0.052, z - 0.05), 0.045, 0.052),
                   ((x, 0.042, z + 0.06), 0.052, 0.042), ((x, 0.03, z + 0.15), 0.036, 0.026)],
          n, slot("shoes"), 0.7)
@@ -183,35 +269,44 @@ def head(up: float, back: float, fine: bool, cap: bool) -> None:
 
 
 def arm(shoulder: tuple, elbow: tuple, wrist: tuple, fine: bool, suit: bool) -> None:
+    """To the wrist; a crowd's hand is a plain one, a main person's their
+    own (fist, open_hand)."""
     n = 12 if fine else 6
     # From inside the body, so the shoulder rounds into it.
     inside = ((shoulder[0] - math.copysign(0.075, shoulder[0]) * (shoulder[0] != 0.0),
                shoulder[1] + 0.03, shoulder[2]), 0.045)
     if suit:
-        limb("arm", [inside, (shoulder, 0.062), (elbow, 0.05), (wrist, 0.038)], n,
-             slot("shirt"), fine)
-        hand(wrist, "gloves", fine)
+        # The sleeve ends in the glove's cuff.
+        back, end = (tuple(w + (e - w) * share for e, w in zip(elbow, wrist))
+                     for share in (0.32, 0.2))
+        limb("arm", [inside, (shoulder, 0.062), (elbow, 0.05), (end, 0.036)], n, slot("shirt"),
+             fine)
+        limb("cuff", [(back, 0.047), (end, 0.042), (wrist, 0.03)], n, slot("gloves"), False)
         return
     cuff = tuple(s + (e - s) * 0.92 for s, e in zip(shoulder, elbow))
     limb("sleeve", [inside, (shoulder, 0.06), (cuff, 0.055)], n, slot("shirt"), fine)
     limb("forearm", [(cuff, 0.04), (elbow, 0.041), (wrist, 0.028)], n, slot("skin"), fine)
-    fingers = tuple(w + (w - e) * 0.16 for e, w in zip(elbow, wrist))
-    hand(fingers, "skin", fine)
+    if not fine:
+        ball("hand", tuple(w + (w - e) * 0.16 for e, w in zip(elbow, wrist)),
+             (0.036, 0.06, 0.045), 5, 3, slot("skin"))
 
 
 def standing(fine: bool, cap: bool, left_arm: bool = True) -> None:
     n = 12 if fine else 6
     for side in (-1.0, 1.0):
         limb("leg", [((side * 0.085, 0.9, 0.0), 0.088), ((side * 0.095, 0.5, 0.012), 0.062),
-                     ((side * 0.105, 0.07, -0.02), 0.052)], n, slot("trousers"), fine)
+                     ((side * 0.105, 0.12 if fine else 0.07, -0.025), 0.058 if fine else 0.052)], n,
+             slot("trousers"), fine)
         shoe(side * 0.107, 0.0, fine)
         if side > 0.0 and not left_arm:
             # The shoulder the arm apart turns in.
             limb("shoulder", [((0.12, 1.42, 0.0), 0.05), ((0.2, 1.425, 0.0), 0.064),
                               (SHOULDER, 0.062)], n, slot("shirt"), fine)
             continue
-        arm((side * 0.205, 1.41, 0.0), (side * 0.262, 1.13, -0.02), (side * 0.275, 0.9, 0.05),
-            fine, False)
+        wrist = (side * 0.275, 0.9, 0.05)
+        arm((side * 0.205, 1.41, 0.0), (side * 0.262, 1.13, -0.02), wrist, fine, False)
+        if fine:
+            open_hand(wrist, (0.0, -1.0, 0.18), (-side, 0.0, 0.0), (-side * 0.3, 0.0, 1.0), "skin")
     torso(0.0, 0.0, fine, False)
     neck(0.0, 0.0, fine)
     head(0.0, 0.0, fine, cap)
@@ -224,12 +319,18 @@ def seated(fine: bool, cap: bool, wheel: tuple | None = None) -> None:
     legs = slot("shirt") if suit else slot("trousers")
     up, back = SEAT_DROP_M, SEAT_BACK_M
     for side in (-1.0, 1.0):
+        # A main person's trouser leg ends over the boot's shaft.
+        ankle = (0.13, 0.055) if fine else (0.07, 0.05)
         limb("leg", [((side * 0.085, 0.5, -0.27), 0.088), ((side * 0.125, 0.485, 0.03), 0.064),
-                     ((side * 0.115, 0.07, 0.0), 0.05)], n, legs, fine)
+                     ((side * 0.115, ankle[0], 0.0), ankle[1])], n, legs, fine)
         shoe(side * 0.117, 0.03, fine)
         shoulder = (side * 0.205, 1.41 - up, -back)
         if wheel is None:
-            arm(shoulder, (side * 0.255, 0.73, -0.25), (side * 0.15, 0.58, -0.05), fine, False)
+            wrist = (side * 0.15, 0.59, -0.09) if fine else (side * 0.15, 0.58, -0.05)
+            arm(shoulder, (side * 0.255, 0.73, -0.25), wrist, fine, False)
+            if fine:
+                open_hand(wrist, (-side * 0.12, -0.12, 1.0), (0.0, -1.0, 0.0), (-side, 0.0, 0.0),
+                          "skin")
         else:
             (y, z), tilt, high = wheel
             grip = (side * WHEEL_RADIUS_M * math.cos(high),
@@ -237,7 +338,13 @@ def seated(fine: bool, cap: bool, wheel: tuple | None = None) -> None:
                     z + WHEEL_RADIUS_M * math.sin(high) * math.cos(tilt))
             elbow = tuple((a + b) / 2.0 + d for a, b, d in
                           zip(shoulder, grip, (side * 0.085, -0.1, -0.02)))
-            arm(shoulder, elbow, grip, fine, True)
+            # Closed round the rim from outside, the thumbs up it.
+            rim = Vector((-side * math.sin(high), math.cos(high) * math.sin(tilt),
+                          math.cos(high) * math.cos(tilt)))
+            towards = Vector(elbow) - Vector(grip)
+            towards = (towards - rim * towards.dot(rim)).normalized()
+            fist(grip, rim, towards, (0.0, math.cos(tilt), -math.sin(tilt)), "gloves")
+            arm(shoulder, elbow, tuple(Vector(grip) + towards * 0.075), fine, True)
     torso(up, back, fine, suit)
     neck(up, back, fine)
     if not suit:
@@ -246,7 +353,15 @@ def seated(fine: bool, cap: bool, wheel: tuple | None = None) -> None:
 
 def hanging_arm() -> None:
     """The official's left arm straight down from the shoulder at 0."""
-    arm((0.0, -0.02, 0.0), (0.0, -0.3, 0.0), (0.0, -ARM_M + 0.05, 0.0), True, False)
+    arm((0.0, -0.02, 0.0), (0.0, -0.3, 0.0), (0.0, -ARM_M + 0.055, 0.0), True, False)
+
+
+def flag_hand() -> None:
+    """The official's left hand, 0 the middle of the pole it holds, which
+    runs out of it down (-y): a fist, its wrist to +x with the flag held out
+    and to +y with the flag overhead, so rounded between the two."""
+    fist((0.0, 0.0, 0.0), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "skin")
+    ball("wrist", (0.034, 0.024, 0.0), (0.03, 0.032, 0.026), 12, 8, slot("skin"))
 
 
 def helmet() -> None:
@@ -278,6 +393,7 @@ def main() -> None:
         "person_seated_cap": (lambda: seated(False, True), low),
         "official": (lambda: standing(True, True, left_arm=False), look),
         "official_arm": (hanging_arm, ((0.9, -1.3, 0.1), (0.0, 0.0, -0.3))),
+        "official_hand": (flag_hand, ((0.35, -0.5, 0.2), (0.0, 0.0, 0.0))),
         "operator": (lambda: seated(True, True), low),
         "driver": (lambda: seated(True, False, FARM_WHEEL), low),
         "driver_pro": (lambda: seated(True, False, PRO_WHEEL), low),

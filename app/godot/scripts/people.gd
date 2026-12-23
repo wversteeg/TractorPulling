@@ -17,6 +17,7 @@ const PARTS := {
 	"shoes": Color(0.12, 0.1, 0.09, 1.0),
 	"hair": Color(0.2, 0.14, 0.09, 1.0),
 	"gloves": Color(0.09, 0.09, 0.1, 1.0),
+	"boots": Color(0.36, 0.23, 0.14, 1.0),
 }
 # The crowd's people, bare-headed and with a cap.
 const STANDING: Array[String] = ["person_standing", "person_standing_cap"]
@@ -53,9 +54,15 @@ static func official() -> ArrayMesh:
 
 
 # The official's arm hanging straight down from the shoulder at the origin,
-# the hand ARM_M below it, for the same material().
+# to the wrist: the hand is ARM_M below it. For the same material().
 static func arm() -> ArrayMesh:
 	return mesh("official_arm")
+
+
+# The official's hand closed round a pole through the origin, which runs
+# out of it along -y; it turns with the pole.
+static func hand() -> ArrayMesh:
+	return mesh("official_hand")
 
 
 # The sled's operator, seated 0.45 m up, the hands on the knees.

@@ -85,6 +85,10 @@ func _ready() -> void:
 	_shoulder.add_child(arm)
 	_hand.position = Vector3(0.0, -People.ARM_M, 0.0)
 	_shoulder.add_child(_hand)
+	var fist := MeshInstance3D.new()
+	fist.mesh = People.hand()
+	fist.material_override = shirt
+	_hand.add_child(fist)
 	_build_flag()
 	_build_lamp()
 	_hand.add_child(_flag)

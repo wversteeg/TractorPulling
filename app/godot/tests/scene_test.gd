@@ -301,6 +301,16 @@ func _check_people() -> void:
 			for colour: Color in model.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
 				parts[snappedf(colour.a, 0.1)] = true
 			_expect(parts.size() == 4, "shirt, skin, trousers and the rest: %s" % [parts.keys()])
+	# The main people: boots, and hands with fingers, the official's round the
+	# pole of the flag.
+	for name: String in ["official", "operator", "driver", "driver_pro"]:
+		var boots: Color = People.PARTS["boots"]
+		var colours := Array(People.mesh(name).surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+		_expect(colours.any(func(c: Color) -> bool:
+				return absf(c.r - boots.r) + absf(c.g - boots.g) < 0.01), "%s: boots" % name)
+	var fist := People.hand().get_aabb()
+	_expect(fist.grow(-0.02).has_point(Vector3.ZERO) and fist.get_longest_axis_size() < 0.16,
+			"the official's hand closed round the pole: %s" % fist)
 	var sleds := {"farm_stock_light": "light_class", "supersport_4500": "supersport_4500"}
 	for id: String in sleds:
 		var run := TractorPullRun.new()
