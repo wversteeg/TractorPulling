@@ -39,10 +39,8 @@ var paint := Color(0.72, 0.1, 0.08)
 var paint_dark := Color(0.45, 0.06, 0.05)
 # The trim: a pulling bonnet's top, a farm cab's roof and the hood stripe.
 var trim := Color(0.95, 0.95, 0.93)
-# The rims; a pulling tractor's rim discs and the ring round them.
+# The rims.
 var rim := Color(0.93, 0.88, 0.72)
-var disc := Color(0.25, 0.26, 0.28)
-var ring := Color(0.95, 0.95, 0.93)
 var number := PLAYER_NUMBER
 var driver_shirt := Color(0.16, 0.26, 0.52)
 # The model (TractorModels.STYLES' id), "" for the class's usual tractor.
@@ -71,8 +69,6 @@ static func schemes() -> Dictionary:
 	sport_4500.paint_dark = Color(0.2, 0.2, 0.22)
 	sport_4500.trim = Color(0.92, 0.7, 0.15)
 	sport_4500.rim = Color(0.92, 0.7, 0.15)
-	sport_4500.disc = Color(0.08, 0.08, 0.09)
-	sport_4500.ring = sport_4500.trim
 	sport_4500.driver_shirt = Color(0.8, 0.12, 0.1)
 	var supersport_3600 := TractorLook.new()
 	supersport_3600.name = "Supersport 3.6 t"
@@ -80,32 +76,26 @@ static func schemes() -> Dictionary:
 	supersport_3600.paint_dark = Color(0.62, 0.62, 0.6)
 	supersport_3600.trim = Color(0.78, 0.1, 0.09)
 	supersport_3600.rim = Color(0.78, 0.1, 0.09)
-	supersport_3600.disc = Color(0.12, 0.12, 0.13)
-	supersport_3600.ring = supersport_3600.trim
 	supersport_3600.driver_shirt = Color(0.12, 0.12, 0.13)
 	# A rebuilt farm tractor until the dealer's model is picked, never the
 	# Sport classes' pulling bonnet.
-	supersport_3600.style_id = "ss_square"
+	supersport_3600.style_id = "ss_eighties"
 	var supersport_4500 := TractorLook.new()
 	supersport_4500.name = "Supersport 4.5 t"
 	supersport_4500.paint = Color(0.89, 0.42, 0.08)
 	supersport_4500.paint_dark = supersport_4500.paint.darkened(DARKER)
 	supersport_4500.trim = Color(0.22, 0.23, 0.25)
 	supersport_4500.rim = Color(0.22, 0.23, 0.25)
-	supersport_4500.disc = Color(0.1, 0.1, 0.11)
-	supersport_4500.ring = supersport_4500.trim
 	supersport_4500.driver_shirt = Color(0.92, 0.92, 0.9)
-	# The class's biggest rebuilt farm tractors: a modern one's sloping
-	# hood until the dealer's model is picked.
-	supersport_4500.style_id = "ss_sloped"
+	# The class's biggest rebuilt farm tractors: a modern one's round
+	# nose until the dealer's model is picked.
+	supersport_4500.style_id = "ss_modern"
 	var pro_stock := TractorLook.new()
 	pro_stock.name = "Pro Stock"
 	pro_stock.paint = Color(0.12, 0.42, 0.2)
 	pro_stock.paint_dark = pro_stock.paint.darkened(DARKER)
 	pro_stock.trim = Color(0.78, 0.79, 0.8)
 	pro_stock.rim = Color(0.86, 0.87, 0.89)
-	pro_stock.disc = Color(0.62, 0.63, 0.66)
-	pro_stock.ring = pro_stock.rim
 	pro_stock.driver_shirt = Color(0.95, 0.85, 0.2)
 	# A tractor built for pulling: its eighties-hood model until the
 	# dealer's model is picked.
@@ -117,8 +107,6 @@ static func schemes() -> Dictionary:
 	super_stock.paint_dark = super_stock.paint.darkened(DARKER)
 	super_stock.trim = Color(0.78, 0.79, 0.8)
 	super_stock.rim = Color(0.86, 0.87, 0.89)
-	super_stock.disc = Color(0.62, 0.63, 0.66)
-	super_stock.ring = super_stock.rim
 	super_stock.driver_shirt = Color(0.1, 0.1, 0.11)
 	super_stock.style_id = "st_round"
 	super_stock.sound = EngineLoops.SUPER_STOCK
@@ -151,8 +139,6 @@ func rival(i: int) -> TractorLook:
 	other.paint_dark = other.paint.darkened(DARKER)
 	other.trim = trim
 	other.rim = rim
-	other.disc = disc
-	other.ring = ring
 	other.number = RIVAL_NUMBERS[i % RIVAL_NUMBERS.size()]
 	other.driver_shirt = RIVAL_SHIRTS[i % RIVAL_SHIRTS.size()]
 	# The player's own model left for last, so the parking shows the others.
@@ -170,8 +156,6 @@ func painted(paint_colour: Color, trim_colour: Color, rim_colour: Color) -> Trac
 	out.paint_dark = paint_colour.darkened(DARKER)
 	out.trim = trim_colour
 	out.rim = rim_colour
-	out.disc = disc
-	out.ring = trim_colour
 	out.number = number
 	out.driver_shirt = driver_shirt
 	out.style_id = style_id
