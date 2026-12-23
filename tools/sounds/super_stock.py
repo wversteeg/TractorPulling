@@ -70,7 +70,7 @@ JET = 1.2
 # into the stacks is, how far down it roars, and how much of the sound comes
 # back off everything around the track.
 LOAD_BIAS = 1.2
-LOAD_STRENGTH_SPREAD = 0.4
+IDLE_STRENGTH_SPREAD, LOAD_STRENGTH_SPREAD = 0.46, 0.4
 LOAD_TIMING_SPREAD = 0.12
 STEADY_FLOW = 1.0
 LOW_ROAR = 2.0
@@ -146,10 +146,12 @@ def cycle(rpm, throttle, charge):
     offset = np.array([0, 0.012, -0.008, 0.006, -0.012, 0.004])[cylinder] * 0.35
     amount = (0.16 + 0.84 * throttle) * (charge / FULL_CHARGE) ** 0.42
     amounts = amount * (1 + bias * (1.6 - (1.6 - LOAD_BIAS) * throttle)) \
-        * np.exp(strength * (0.46 + (LOAD_STRENGTH_SPREAD - 0.46) * throttle))
+        * np.exp(strength * (IDLE_STRENGTH_SPREAD
+                             + (LOAD_STRENGTH_SPREAD - IDLE_STRENGTH_SPREAD) * throttle))
     missed = misses < 0.05 * (1 - throttle)
     amounts[missed] *= 0.25
     amounts[np.roll(missed, 1)] *= 1.35  # the next burns what was left
+    # A little late, so that no early firing falls before the loop's start.
     at = (np.arange(firings) + offset + hunting * (0.6 + 0.6 * throttle) + 0.2
           + timing * (0.02 + (LOAD_TIMING_SPREAD - 0.02) * throttle)) \
         / firings * period
@@ -276,6 +278,8 @@ def main():
     for key, x in made.items():
         power = (x ** 2).mean() / loudest
         made[key] = np.tanh(DRIVE * x * level / (power + 3e-3) ** LEVELLING)
+    # Past the soft saturation, idle's gain may be above 1: its loops' peaks
+    # stay far below the pull's, so PEAK is still the pull's.
     rms = {key: np.sqrt((x ** 2).mean()) for key, x in made.items()}
     shut = rms["boost", 6000] / rms["shut", 1500] * 10 ** (IDLE_LEVEL_DB / 20)
     for key in made:

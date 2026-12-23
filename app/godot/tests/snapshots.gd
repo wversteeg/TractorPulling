@@ -21,6 +21,9 @@
 #   time, size             the venue: "day", "sunset" or "evening";
 #                          "club" and the bigger events' sizes
 #   layout                 "easy" or "pro" controls; gear the scripted gear
+#   ballast                the weights drawn at a position, 0 rearmost to 1
+#                          foremost (else as the tractor's file has them; the
+#                          pull itself does not change)
 #   at_m                   how far the sled has been pulled (0: at the start)
 #   camera                 "chase", "close", "cab", "side", or
 #                          "free": from `from` looking at `at`, Vector3s in
@@ -138,6 +141,10 @@ func _set_up(keys: Dictionary) -> void:
 			venue[key] = str(keys[key])
 	_pull.set("autoplay_venue", venue)
 	root.add_child(_pull)
+	if keys.has("ballast"):
+		var weighted: Dictionary = (_pull.get("run") as TractorPullRun).get_dimensions()
+		weighted["ballast_position"] = float(keys["ballast"])
+		(_pull.get("tractor_view") as TractorView).build(weighted)
 	var shown: bool = keys.get("hud", true)
 	for name: String in ["hud", "controls"]:
 		(_pull.get(name) as CanvasItem).visible = shown

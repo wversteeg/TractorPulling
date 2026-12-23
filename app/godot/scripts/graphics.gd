@@ -2,11 +2,13 @@
 # high) and what each level draws. Low is for a slow phone: no shadows,
 # no edge smoothing, the 3D scene drawn at three quarters of the screen's
 # resolution, coarser models sooner, half the particles and round tires.
-# Medium, a phone's default: shadows near the camera, 2x edge smoothing,
-# every particle and the tires squashed on the ground. High, a computer's
-# default: further shadows, 4x edge smoothing, and the materials' finish
-# (the paint's clear coat, the steel's grain: Art.set_high_quality).
-# Things built before a change follow it at their next build.
+# Low is a phone's default until medium is measured on one (docs/
+# future_improvements.md). Medium: shadows near the camera, 2x edge
+# smoothing, every particle and the tires squashed on the ground. High, a
+# computer's default: further shadows, 4x edge smoothing, and the
+# materials' finish (the paint's clear coat, the steel's grain:
+# Art.set_high_quality). All of it follows a change at once but the
+# particles, which follow at the tractor's next build.
 class_name Graphics
 extends RefCounted
 
@@ -26,12 +28,14 @@ const LOD_THRESHOLD_PX: Array[float] = [4.0, 1.0, 1.0]
 # Particles (dust, dirt, smoke, flames): this share of their full count.
 const PARTICLE_SHARE: Array[float] = [0.5, 1.0, 1.0]
 
-static var level := Level.HIGH
+# The device's default until the settings are read, so a phone never draws
+# a frame at a level above its own.
+static var level := default_level()
 
 
-# A phone medium, a computer high.
+# A phone low, a computer high.
 static func default_level() -> Level:
-	return Level.MEDIUM if OS.has_feature("mobile") else Level.HIGH
+	return Level.LOW if OS.has_feature("mobile") else Level.HIGH
 
 
 # The level a settings file names, or `fallback` for a name it does not know.

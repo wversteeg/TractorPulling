@@ -22,6 +22,14 @@ const TRACK_IN_SIGHT_M := 20.0
 # pro_stock_radial_rear.toml, super_stock_rear.toml) [m].
 const PRO_STOCK_TIRE_M := 1.69
 const SUPER_STOCK_TIRE_M := 1.71
+# The room over the driver's head under a roof at least [m].
+const HEADROOM_M := 0.08
+# The same under a roll cell's arches, close over the helmet [m].
+const CELL_HEADROOM_M := 0.03
+# How far the rear weights hang off the ground at least [m].
+const REAR_WEIGHTS_CLEAR_M := 0.2
+# How far from the tractor's iron they may hang at most [m].
+const BOLTED_WITHIN_M := 0.01
 # How far a Pro Stock's bonnet nose stands at least above its weight block.
 const NOSE_OVER_BLOCK_M := 0.05
 
@@ -205,19 +213,20 @@ func _check() -> void:
 			"the knives' clods: %d on %d band points, %d knives" % [
 				marks.clod_count(), counts.z, knives])
 
-	# The weights drawn for their mass at each end: 45 kg suitcase weights,
-	# 70 kg wheel weights a hub, rounded up so a little weight still shows.
+	# The weights drawn for their mass at each end, 45 kg each, rounded up so
+	# a little weight still shows.
 	var view: TractorView = _pull.get("tractor_view")
-	for case: Array in [[400.0, 1.0, Vector2i(9, 0)], [400.0, 0.0, Vector2i(0, 3)],
-			[100.0, 0.5, Vector2i(2, 1)], [0.0, 0.5, Vector2i(0, 0)],
+	for case: Array in [[400.0, 1.0, Vector2i(9, 0)], [400.0, 0.0, Vector2i(0, 9)],
+			[100.0, 0.5, Vector2i(2, 2)], [0.0, 0.5, Vector2i(0, 0)],
 			# Whole numbers of weights that come out a hair over in doubles.
-			[900.0, 0.55, Vector2i(11, 3)], [750.0, 0.44, Vector2i(8, 3)]]:
+			[900.0, 0.55, Vector2i(11, 9)], [900.0, 0.45, Vector2i(9, 11)]]:
 		var weighted := dimensions.duplicate()
 		weighted["ballast_mass_kg"] = case[0]
 		weighted["ballast_position"] = case[1]
 		view.build(weighted)
 		_expect(view.weight_counts() == case[2], "%s kg at %s: %s weights, not %s" % [
 				case[0], case[1], view.weight_counts(), case[2]])
+	_check_rear_weights(view, dimensions)
 	view.build(dimensions)
 	# The rev counter's red zone starts at the engine's governed limit:
 	# 2400 of a dial to 1.25 × 2200 rpm is the last two of nine ticks; a
@@ -600,6 +609,62 @@ func _check_floodlight_reach(venue: VenueView, dimensions: Dictionary) -> void:
 			"the floodlights light the crowd and the far side too (%d along the track)" % spots)
 
 
+# The rear weights where pullers bolt them: behind the axle, under the belly
+# and just ahead of the rear wheels; never on or in the rear tires, nor
+# near the ground.
+func _check_rear_weights(view: TractorView, d: Dictionary) -> void:
+	var heavy := d.duplicate()
+	heavy["ballast_mass_kg"] = 1000.0
+	heavy["ballast_position"] = 0.0
+	view.build(heavy)
+	var tires: Array[AABB] = []
+	for tire: Node in view.find_children("Tire", "Node3D", true, false):
+		tires.append(_box_of(tire))
+	_expect(tires.size() == 4, "four tires: %d" % tires.size())
+	var axle_z := _box_of(view._rear_left).get_center().z
+	# What the weights bolt to: the engine's or a Pro Stock's frame's sides,
+	# the gearbox's or that frame's bottom.
+	var framed := view.find_child("ProFrame", true, false)
+	var engine := view.find_child("EngineBlock", true, false)
+	if engine == null:
+		# A farm tractor's engine model: the pads on it for the weights.
+		engine = view.find_child("WeightMount", true, false)
+	var sides := _box_of(framed if framed != null else engine)
+	var belly := _box_of(framed if framed != null else view.find_child("Gearbox", true, false))
+	var places := Vector3i.ZERO
+	for weight: Node in view.rear_weights_node().get_children():
+		if weight.is_queued_for_deletion() or weight.has_meta("bracket"):
+			continue
+		for plate: Node in weight.get_children():
+			var box := _box_of(plate)
+			_expect(tires.all(func(tire: AABB) -> bool: return not tire.intersects(box)),
+					"%s: a rear weight clear of the tires: %s" % [view.look.style_id, box])
+			_expect(box.position.y > REAR_WEIGHTS_CLEAR_M,
+					"%s: a rear weight off the ground: %.2f m" % [view.look.style_id, box.position.y])
+		# Along the track is -z (TrackSpace.point).
+		if _box_of(weight).position.z > axle_z:
+			places.x += 1
+		elif weight.get_child_count() == 1:
+			places.y += 1
+			if places.y == 1:
+				var top_m := _box_of(weight).end.y
+				_expect(absf(top_m - belly.position.y) < BOLTED_WITHIN_M,
+						"%s: the belly weights against it: %.3f m, its bottom %.3f m" % [
+						view.look.style_id, top_m, belly.position.y])
+		else:
+			places.z += 1
+			if places.z == 1:
+				var left := _box_of(weight.get_child(0))
+				_expect(absf(left.end.x - sides.position.x) < BOLTED_WITHIN_M
+						or absf(left.position.x - sides.end.x) < BOLTED_WITHIN_M,
+						"%s: the side weights against it: %s, %s" % [
+						view.look.style_id, left, sides])
+	_expect(places == Vector3i(4, 4, 4),
+			"%s: weights behind the axle, under the belly, ahead of the wheels: %s" % [
+			view.look.style_id, places])
+	view.build(d)
+
+
 # A tractor behind a roll bar (the Sport classes) is drawn as a pulling
 # tractor, one with a cab as a farm tractor: the run's tractor here is the
 # farm one. The pulling tractor gets its own parts, and its front weights
@@ -622,6 +687,15 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(pulling.find_child(part, true, false) != null, "the pulling tractor's %s" % part)
 	_expect(pulling.find_child("Hood", true, false) == null, "no farm hood on a pulling tractor")
 	_expect(pulling.weight_counts().x > 0, "the weights forward hang on the pulling tractor")
+	# Every model but the Pro and Super Stocks', whose own tractor is checked
+	# with them.
+	var own_style: String = pulling.look.style_id
+	for id: String in TractorModels.STYLES:
+		if TractorModels.STYLES[id].get("layout", "") != "pro_stock":
+			pulling.look.style_id = id
+			_check_rear_weights(pulling, d)
+	pulling.look.style_id = own_style
+	pulling.build(d)
 	var bumper := pulling.find_child("Bumper", true, false) as MeshInstance3D
 	var weights := pulling.front_weights_position()
 	# Along the track is -z (TrackSpace.point).
@@ -723,6 +797,11 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			% fender_front_m + "bonnet (%.2f m)" % -bonnet_box.end.z)
 	_expect(pro.find_children("Rim", "", true, false).size() == 4,
 			"the Pro Stock's polished rims, the models, on all four wheels")
+	for path: String in [TractorView.REAR_RIM, TractorView.FRONT_RIM,
+			TractorView.FARM_REAR_RIM, TractorView.FARM_FRONT_RIM]:
+		var through := _see_through(path)
+		_expect(through == 0, "%s is closed from both sides: %d lines of sight through it"
+				% [path.get_file(), through])
 	# The steering column straight into the housing behind the bonnet; the
 	# driver drawn bigger, the cab camera at his eyes.
 	var housing_box := _box_of(pro.find_child("DashHousing", true, false))
@@ -896,6 +975,10 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(pro.flame_showing(), "a flame out of the Pro Stock's stack, pulling hard")
 	pro._show_flame(1.0, 1.0, false)
 	_expect(not pro.flame_showing(), "no flame from a stopped engine")
+	for id: String in TractorModels.STYLES:
+		if id.begins_with("ps_"):
+			pro.look.style_id = id
+			_check_rear_weights(pro, d)
 	_check_super_stock(pro, d)
 	pro.free()
 	_expect(farm.find_child("Helmet", true, false) == null, "no helmet in a farm cab")
@@ -924,6 +1007,78 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(short.size() >= 2 and Array(short).all(func(id: String) -> bool:
 			return TractorModels.on_pulling_frame(TractorModels.STYLES[id])),
 			"short fenders on pulling tractors only: %s" % short)
+
+
+# Under every roof the driver sits with room over their head, helmet
+# included: the roof's underside well above it.
+func _check_headroom(d: Dictionary) -> void:
+	for id: String in TractorModels.STYLES:
+		var style: Dictionary = TractorModels.STYLES[id]
+		# A Pro Stock's cage and driver are checked with it.
+		if not style["cab"] in ["cab", "canopy", "cage", "cell"] \
+				or style.get("layout", "") == "pro_stock":
+			continue
+		var view := TractorView.new()
+		root.add_child(view)
+		view.look = TractorLook.for_class("Standard 3.5 t", "cab")
+		view.look.style_id = id
+		view.build(d)
+		var driver := view.find_child("Driver", true, false)
+		var head_y := _box_of(driver).end.y
+		var least_m := HEADROOM_M
+		var roof_y := 0.0
+		if style["cab"] == "cell":
+			# The arches' underside, over the helmet.
+			least_m = CELL_HEADROOM_M
+			roof_y = _box_of(view.find_child("Cell", true, false)).end.y \
+					- 2.0 * TractorView.ROLL_BAR_TUBE_M
+		else:
+			roof_y = _box_of(view.find_child("CabRoof", true, false)).position.y
+		_expect(roof_y - head_y > least_m,
+				"%s: %.2f m of room over the driver's head" % [id, roof_y - head_y])
+		view.free()
+
+
+# The Standard class's farm tractors, each built from the farm models made in
+# Blender: a hood of its own from the dash to past the front axle, as high
+# as its style has it; the engine under it, rims, fenders and exhausts; the
+# front weights hung below the grille; no hood shape shared.
+func _check_farm_models(d: Dictionary) -> void:
+	var hoods := {}
+	for id: String in TractorModels.STYLES:
+		if not id.begins_with("farm_"):
+			continue
+		var style: Dictionary = TractorModels.STYLES[id]
+		hoods[style["hood"]] = id
+		var view := TractorView.new()
+		root.add_child(view)
+		view.look = TractorLook.for_class("Standard 3.5 t", "cab")
+		view.look.style_id = id
+		view.build(d)
+		for part: String in ["FarmEngine", "FarmFenderLeft", "FarmFenderRight", "DashColumn"]:
+			_expect(view.find_child(part, true, false) != null, "%s: its %s" % [id, part])
+		_expect(view.find_children("Rim", "", true, false).size() == 4, "%s: four steel rims" % id)
+		_expect(view.find_children("FarmExhaust*", "", true, false).size() >= 1
+				and (view.find_child("FarmCab", true, false) != null) == (style["cab"] == "cab"),
+				"%s: its exhaust, and a cab if its style has one" % id)
+		var hood := view.find_child("ModelBonnet", true, false) as Node3D
+		_expect(hood != null, "%s: its hood a model" % id)
+		if hood != null:
+			var box := _box_of(hood)
+			var body_y := (view.find_child("FarmEngine", true, false) as Node3D) \
+					.get_parent_node_3d().global_position.y
+			var top_m := box.end.y - body_y
+			var usual_m := TractorView.HOOD_TOP_M * float(style["hood_height"])
+			_expect(absf(top_m - usual_m) < 0.06 and -box.position.z > float(d["wheelbase_m"]),
+					"%s: its hood %.2f m up (%.2f), out past the front axle" % [id, top_m, usual_m])
+			var weights := view.front_weights_node()
+			var plates_top_m := weights.position.y + TractorView.FARM_PLATE_HEIGHT_M / 2.0
+			var hood_bottom_m := TractorView.HOOD_TOP_M - TractorView.HOOD_DEPTH_M
+			_expect(plates_top_m < hood_bottom_m,
+					"%s: its front weights (%.2f m) below the hood (%.2f m)" % [id, plates_top_m,
+					hood_bottom_m])
+		view.free()
+	_expect(hoods.size() == 5, "each farm model a hood of its own: %s" % [hoods])
 
 
 # The Super Stock's models, drawn on the Pro Stock's test tractor (`d`): each
@@ -961,6 +1116,7 @@ func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 		var empty_m := middle.size.x
 		_expect(empty_m > bonnet_box.size.x,
 				"%s's weight box wider than its bonnet: %.2f m" % [id, empty_m])
+		_check_rear_weights(view, bare)
 		view.build(ballast)
 		var full_m := _box_of(view.find_child("Bumper", true, false)).size.x
 		var plates := view.front_weights_node().get_children().filter(
@@ -1059,6 +1215,9 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 			and back.get_aabb().position.y + back.position.y
 			>= wall.get_aabb().end.y + wall.position.y - 0.01,
 			"the farm cab's back window above its back wall")
+
+	_check_farm_models(dimensions)
+	_check_headroom(dimensions)
 
 	# One view, built as one class and then another.
 	var view := TractorView.new()
@@ -1237,6 +1396,37 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 	var box_bottom_m: float = sled.get("_rail_z_m") + SledView.BOX_LIFT_M
 	_expect(box_bottom_m > 2.0 * float(dimensions["sled_wheel_radius_m"]),
 			"the box %.2f m up, over the wheels" % box_bottom_m)
+
+
+# How many lines of sight along the axle go through a rim's model (tools/
+# models/rims.py), from its face or its back: past every triangle, or
+# meeting only their backs, which are not drawn.
+static func _see_through(path: String) -> int:
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	var faces := PackedVector3Array()
+	for child: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		faces.append_array(mesh.transform * mesh.mesh.get_faces())
+	model.free()
+	var through := 0
+	# The model's axle is glTF's z, its rim 0.5 m round.
+	for direction: Vector3 in [Vector3.FORWARD, Vector3.BACK]:
+		for radius_m: float in [0.05, 0.2, 0.35, 0.41, 0.46]:
+			for k in 7:
+				var angle := TAU * (k + 0.3) / 7.0
+				var from := Vector3(radius_m * cos(angle), radius_m * sin(angle), 0.0) \
+						- 2.0 * direction
+				var drawn := false
+				for i in range(0, faces.size(), 3):
+					# Godot's front faces go round clockwise.
+					var normal := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i])
+					if normal.dot(direction) < 0.0 and Geometry3D.ray_intersects_triangle(from,
+							direction, faces[i], faces[i + 1], faces[i + 2]) != null:
+						drawn = true
+						break
+				if not drawn:
+					through += 1
+	return through
 
 
 # Whether `node` is part of a model whose name starts with `prefix`.

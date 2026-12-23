@@ -337,8 +337,9 @@ for the big features; they are repeated at the end for completeness.
 - **The ballast as a point.** The weights move only along the tractor, at
   the centre of gravity's height and on its centre line; real front
   weights sit higher and further out, which changes the centre of
-  gravity's height and the pitch inertia more. Wheel weights are not a
-  separate setting.
+  gravity's height and the pitch inertia more. The rear weights are
+  drawn behind the axle, under the belly and ahead of the rear wheels, but
+  the simulation has them all just behind the axle.
 - **The setup screen.** The weights and the pressure are kept for the
   season, not per track, and the screen shows the rear axle's share at
   rest, not what it becomes in the pull. The controls are picked in the
@@ -373,8 +374,8 @@ for the big features; they are repeated at the end for completeness.
   about 115 m), the game's about 10 to 20 m less in every class from
   Sport up, and more in the Supersport 4.5 t (its top pull-offs about 65
   to 95 m): the sled operator sets the sled for the field's average, and
-  the first pull-off's sled is set so the strongest full pull stops at
-  the main round's line, short of the pull-off line. Tuning the sleds,
+  the first pull-off's sled is made heavier by the main round's line and
+  its full pulls, so that seldom two reach the pull-off line. Tuning the sleds,
   the operator's target and the pull-off step against real results would
   bring them closer; it is a change to the shared operator rule (R-5), so
   for every class at once.
@@ -673,9 +674,14 @@ for the big features; they are repeated at the end for completeness.
 ## Models made in Blender
 
 - **More parts from the Blender scripts.** The Pro Stock's and Super
-  Stock's parts, every tractor's tires and the sled are models so far; the
-  rest of the tractors (the lighter classes' bodies, cabs and rims) and
-  the people are still built in code.
+  Stock's parts, the Standard class's farm tractors, every closed cab and
+  tire, and the sled are models so far; the Sport and Supersport classes'
+  bodies, cages and rims, the farm tractors' safety frame and front axle,
+  and the people are still built in code.
+- **The farm tractors drawn without photos.** Their shapes follow the makes
+  that pull in the class from memory, not from photos as the Pro Stock's
+  do; a look at real ones may change the details. Not measured on a phone
+  either: about 24,000 triangles without the tires, the four rims 10,000.
 - **The sled's knives are drawn as fixed.** The eight bars under the pan
   are the same whatever the class's or the operator's knives
   (`sled.knives` count and depth); they only show while the pan is lifted.
@@ -951,3 +957,10 @@ once the sled moves (stick-slip).
   final drive's ratio and inertia at the wheel (`final_drive_ratio`,
   `output_inertia_kg_m2`), which is the same for the pull; shaft loads and
   a broken axle are not modelled.
+
+## Graphics levels
+
+- **Graphics on a phone.** Phones start on the low graphics level (as before
+  there were three). Medium (shadows to 40 m, 2x anti-aliasing, squashed
+  tires) may suit a mid-range phone; measure its frame time on one before
+  making it a phone's default.
