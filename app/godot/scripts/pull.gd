@@ -791,7 +791,7 @@ func _build(error: String) -> bool:
 	sled_view.show_box_mass(dimensions["box_mass_kg"])
 	sled_view.start_run(run.get_snapshot())
 	hud.build(dimensions)
-	engine_sound.configure(dimensions)
+	engine_sound.configure(dimensions, _class_base_look(dimensions).sound)
 	haptics.configure(dimensions)
 	cameras.cab = tractor_view.cab_camera()
 	cameras.reset_framing()

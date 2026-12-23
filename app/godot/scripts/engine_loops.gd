@@ -1,5 +1,5 @@
-# An engine's sound from loops made ahead (tools/sounds/super_stock.py, a
-# model of the engine; no recordings): the throttle shut, open, and open
+# An engine's sound from loops made ahead (tools/sounds, a model of
+# the engine; no recordings): the throttle shut, open, and open
 # under full boost, each at several engine speeds, and a turbo's whistle.
 #
 # Every engine loop holds the same cycles of the engine, firing for firing,
@@ -16,16 +16,46 @@
 class_name EngineLoops
 extends Node
 
-const FOLDER := "res://assets/sounds/super_stock/"
-# The loops there are, by state, and the engine speeds they were made at
-# [rpm] (super_stock.py's STATES).
+const FOLDER := "res://assets/sounds/"
+# The loops' states: the throttle shut, open, and open under full boost.
 const SHUT := "shut"
 const OPEN := "open"
 const BOOST := "boost"
-const SPEEDS_RPM := {
-	SHUT: [1500, 2400, 3840, 6000],
-	OPEN: [1500, 3000, 6000],
-	BOOST: [1920, 3000, 4000, 6000],
+# The engines there are loops of, by their folder:
+# - speeds_rpm: the engine speeds each state's loops were made at [rpm]
+#   (its script's states);
+# - stage_hz: each turbo stage's whistle at full speed [Hz], the biggest
+#   turbo first, and stage_level, its level: the Super Stock's after a video
+#   of a pull (two thin lines at 7 to 8 kHz), the Pro Stock's after one
+#   revved at the line (1.75 kHz rising to 4.3 kHz, the boost still
+#   building);
+# - wheel_low_share: a wheel's speed unboosted, a share of the full, and
+#   wheel_heard_share, below which it is not heard.
+const SUPER_STOCK := "super_stock"
+const PRO_STOCK := "pro_stock"
+const ENGINES := {
+	SUPER_STOCK: {
+		"speeds_rpm": {
+			SHUT: [1500, 2400, 3840, 6000],
+			OPEN: [1500, 3000, 6000],
+			BOOST: [1920, 3000, 4000, 6000],
+		},
+		"stage_hz": [5900.0, 7500.0, 7900.0],
+		"stage_level": [0.25, 0.5, 1.0],
+		"wheel_low_share": 0.16,
+		"wheel_heard_share": 0.22,
+	},
+	PRO_STOCK: {
+		"speeds_rpm": {
+			SHUT: [1350, 2300, 3600, 5400],
+			OPEN: [1350, 2700, 5400],
+			BOOST: [2000, 3000, 4000, 5400],
+		},
+		"stage_hz": [4600.0],
+		"stage_level": [1.0],
+		"wheel_low_share": 0.34,
+		"wheel_heard_share": 0.25,
+	},
 }
 # The engine speed the loops play at when their pitch is 1 [rpm], and the
 # pitches they may have: a stopping engine turns ever slower.
@@ -39,15 +69,9 @@ const FULL_SOUND_BOOST := 0.7
 # between adding up to 1 (right for the firings) and their squares doing so
 # (right for the hiss).
 const BLEND_POWER := 0.85
-# Each stage's whistle at full speed [Hz], the biggest turbo first, and its
-# level, after a video of a Super Stock's pull (two thin lines at 7 to 8 kHz);
-# the wheel's speed unboosted, a share of the full; below the second
-# share it is not heard. The loop whistles at WHISTLE_HZ.
+# The whistle's loop whistles at this pitch [Hz], and grows with the
+# wheel's speed by this power.
 const WHISTLE_HZ := 1000.0
-const STAGE_HZ: Array[float] = [5900.0, 7500.0, 7900.0]
-const STAGE_LEVEL: Array[float] = [0.25, 0.5, 1.0]
-const WHEEL_LOW_SHARE := 0.16
-const WHEEL_HEARD_SHARE := 0.22
 const WHISTLE_POWER := 1.7
 # A wheel spins down by itself, and everything else follows the engine
 # (time constants) [s].
@@ -56,8 +80,15 @@ const FOLLOW_S := 0.04
 # Quieter than this it is silent, and the players stop.
 const SILENT := 1e-3
 
-# The players, by state in SPEEDS_RPM's order, and one for each stage.
+# The engine these are the loops of (ENGINES).
+var engine_name: String
+# The players, by state in the engine's speeds' order, and one for each stage.
 var _engine := {}
+var _speeds_rpm: Dictionary
+var _stage_hz: Array
+var _stage_level: Array
+var _wheel_low_share: float
+var _wheel_heard_share: float
 var _whistles: Array[AudioStreamPlayer] = []
 var _playing := false
 var _target := {}
@@ -69,21 +100,28 @@ var _wheels := PackedFloat64Array()
 var _volume := 0.0
 
 
-func _init() -> void:
-	for state: String in SPEEDS_RPM:
+func _init(engine := SUPER_STOCK) -> void:
+	engine_name = engine
+	var made: Dictionary = ENGINES[engine]
+	_speeds_rpm = made["speeds_rpm"]
+	_stage_hz = made["stage_hz"]
+	_stage_level = made["stage_level"]
+	_wheel_low_share = made["wheel_low_share"]
+	_wheel_heard_share = made["wheel_heard_share"]
+	for state: String in _speeds_rpm:
 		var players: Array[AudioStreamPlayer] = []
-		for rpm: int in SPEEDS_RPM[state]:
+		for rpm: int in _speeds_rpm[state]:
 			players.append(_player("%s_%d" % [state, rpm]))
 		_engine[state] = players
-	for i in STAGE_HZ.size():
+	for i in _stage_hz.size():
 		_whistles.append(_player("whistle"))
-	_wheels.resize(STAGE_HZ.size())
-	_wheels.fill(WHEEL_LOW_SHARE)
+	_wheels.resize(_stage_hz.size())
+	_wheels.fill(_wheel_low_share)
 
 
 func _player(loop: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
-	player.stream = load(FOLDER + loop + ".wav")
+	player.stream = load(FOLDER + engine_name + "/" + loop + ".wav")
 	player.volume_db = _db(0.0)
 	add_child(player)
 	return player
@@ -109,7 +147,7 @@ func advance(delta: float) -> void:
 	var spin_down := 1.0 - exp(-delta / SPIN_DOWN_S)
 	for i in _wheels.size():
 		var boost := stages[i] if running and i < stages.size() else 0.0
-		var speed := lerpf(WHEEL_LOW_SHARE, 1.0, sqrt(clampf(boost, 0.0, 1.0)))
+		var speed := lerpf(_wheel_low_share, 1.0, sqrt(clampf(boost, 0.0, 1.0)))
 		_wheels[i] += (speed - _wheels[i]) * (follow if speed > _wheels[i] else spin_down)
 	if not making():
 		_stop()
@@ -124,14 +162,14 @@ func _set_players() -> void:
 	var pitch := clampf(_rpm / REFERENCE_RPM, PITCH_LOW, PITCH_HIGH)
 	var weights := state_weights(_throttle, _boost)
 	for state: String in _engine:
-		var levels := speed_weights(SPEEDS_RPM[state], _rpm)
+		var levels := speed_weights(_speeds_rpm[state], _rpm)
 		var players: Array[AudioStreamPlayer] = _engine[state]
 		for i in players.size():
 			players[i].pitch_scale = pitch
 			players[i].volume_db = _db(_volume * weights[state] * levels[i])
 	for i in _whistles.size():
-		_whistles[i].pitch_scale = STAGE_HZ[i] * _wheels[i] / WHISTLE_HZ
-		_whistles[i].volume_db = _db(_volume * STAGE_LEVEL[i] * whistle_level(_wheels[i]))
+		_whistles[i].pitch_scale = _stage_hz[i] * _wheels[i] / WHISTLE_HZ
+		_whistles[i].volume_db = _db(_volume * _stage_level[i] * whistle_level(_wheels[i]))
 	if not _playing:
 		_playing = true
 		for player in players():
@@ -182,8 +220,8 @@ static func speed_weights(speeds_rpm: Array, rpm: float) -> PackedFloat64Array:
 
 
 # How loud a stage whistles with its wheel at `speed` (a share of its full).
-static func whistle_level(speed: float) -> float:
-	return pow(clampf((speed - WHEEL_HEARD_SHARE) / (1.0 - WHEEL_HEARD_SHARE), 0.0, 1.0),
+func whistle_level(speed: float) -> float:
+	return pow(clampf((speed - _wheel_heard_share) / (1.0 - _wheel_heard_share), 0.0, 1.0),
 			WHISTLE_POWER)
 
 
@@ -199,6 +237,11 @@ func players() -> Array[AudioStreamPlayer]:
 		all.append_array(_engine[state])
 	all.append_array(_whistles)
 	return all
+
+
+# How many turbo stages whistle.
+func stage_count() -> int:
+	return _whistles.size()
 
 
 # A stage's wheel speed, a share of its full speed, for tests.

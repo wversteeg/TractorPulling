@@ -50,6 +50,9 @@ var style_id := ""
 # The models the rivals drive (the class's dealer's styles), each rival
 # the next; none: the class's usual tractor.
 var rival_styles: Array[String] = []
+# The loops made ahead the class's engine sounds from (EngineLoops.ENGINES),
+# "" for the sound made as it runs.
+var sound := ""
 
 
 # The schemes by the class's name, as the career names it.
@@ -107,6 +110,7 @@ static func schemes() -> Dictionary:
 	# A tractor built for pulling: its eighties-hood model until the
 	# dealer's model is picked.
 	pro_stock.style_id = "ps_square"
+	pro_stock.sound = EngineLoops.PRO_STOCK
 	var super_stock := TractorLook.new()
 	super_stock.name = "Super Stock"
 	super_stock.paint = Color(0.72, 0.08, 0.1)
@@ -117,6 +121,7 @@ static func schemes() -> Dictionary:
 	super_stock.ring = super_stock.rim
 	super_stock.driver_shirt = Color(0.1, 0.1, 0.11)
 	super_stock.style_id = "st_round"
+	super_stock.sound = EngineLoops.SUPER_STOCK
 	return {standard.name: standard, sport_2500.name: sport_2500, sport_4500.name: sport_4500,
 			supersport_3600.name: supersport_3600, supersport_4500.name: supersport_4500,
 			pro_stock.name: pro_stock, super_stock.name: super_stock}
