@@ -418,8 +418,8 @@ struct Loads {
 
 /// The pull-off sled, `steps` pull-off steps heavier, one after the other:
 /// the same as a call for each (the push-down's box gear and the box's
-/// balance are settled at every step). Once every knife is in and a step
-/// changes nothing any more (the box full), it sets the knives
+/// balance are settled at every step). Once a step changes nothing any
+/// more (the box full and every knife in), it sets the knives
 /// kDeeperKnivesStep_m deeper instead, up to kMaxKnifeDepth_m. Negative
 /// `steps` take the step's own changes off again, not that extra depth.
 [[nodiscard]] Params heavier(const Params& params, int steps = 1) noexcept;
