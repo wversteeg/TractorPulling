@@ -22,6 +22,10 @@ const TRACK_IN_SIGHT_M := 20.0
 # pro_stock_radial_rear.toml, super_stock_rear.toml) [m].
 const PRO_STOCK_TIRE_M := 1.69
 const SUPER_STOCK_TIRE_M := 1.71
+# The room over the driver's head under a roof at least [m].
+const HEADROOM_M := 0.08
+# The same under a roll cell's arches, close over the helmet [m].
+const CELL_HEADROOM_M := 0.03
 # How far the rear weights hang off the ground at least [m].
 const REAR_WEIGHTS_CLEAR_M := 0.2
 # How far from the tractor's iron they may hang at most [m].
@@ -946,6 +950,36 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			"short fenders on pulling tractors only: %s" % short)
 
 
+# Under every roof the driver sits with room over their head, helmet
+# included: the roof's underside well above it.
+func _check_headroom(d: Dictionary) -> void:
+	for id: String in TractorModels.STYLES:
+		var style: Dictionary = TractorModels.STYLES[id]
+		# A Pro Stock's cage and driver are checked with it.
+		if not style["cab"] in ["cab", "canopy", "cage", "cell"] \
+				or style.get("layout", "") == "pro_stock":
+			continue
+		var view := TractorView.new()
+		root.add_child(view)
+		view.look = TractorLook.for_class("Standard 3.5 t", "cab")
+		view.look.style_id = id
+		view.build(d)
+		var driver := view.find_child("Driver", true, false)
+		var head_y := _box_of(driver).end.y
+		var least_m := HEADROOM_M
+		var roof_y := 0.0
+		if style["cab"] == "cell":
+			# The arches' underside, over the helmet.
+			least_m = CELL_HEADROOM_M
+			roof_y = _box_of(view.find_child("Cell", true, false)).end.y \
+					- 2.0 * TractorView.ROLL_BAR_TUBE_M
+		else:
+			roof_y = _box_of(view.find_child("CabRoof", true, false)).position.y
+		_expect(roof_y - head_y > least_m,
+				"%s: %.2f m of room over the driver's head" % [id, roof_y - head_y])
+		view.free()
+
+
 # The Standard class's farm tractors, each built from the farm models made in
 # Blender: a hood of its own from the dash to past the front axle, as high
 # as its style has it; the engine under it, rims, fenders and exhausts; the
@@ -1124,6 +1158,7 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 			"the farm cab's back window above its back wall")
 
 	_check_farm_models(dimensions)
+	_check_headroom(dimensions)
 
 	# One view, built as one class and then another.
 	var view := TractorView.new()

@@ -1440,6 +1440,7 @@ func _add_seat_and_driver(racing: bool) -> void:
 	# The driver in blue overalls, seated: People face +z, the tractor -z
 	# (TrackSpace's x); their hips 0.42 m behind their feet, on the seat.
 	var driver := People.one(true, look.driver_shirt)
+	driver.name = "Driver"
 	driver.rotation.y = PI
 	driver.position = TrackSpace.point(DRIVER_FEET_AT.x, DRIVER_FEET_AT.y, DRIVER_FEET_AT.z)
 	driver.scale = Vector3.ONE * grow
