@@ -22,6 +22,8 @@ const TRACK_IN_SIGHT_M := 20.0
 # pro_stock_radial_rear.toml, super_stock_rear.toml) [m].
 const PRO_STOCK_TIRE_M := 1.69
 const SUPER_STOCK_TIRE_M := 1.71
+# How far the rear weights hang off the ground at least [m].
+const REAR_WEIGHTS_CLEAR_M := 0.2
 # How far a Pro Stock's bonnet nose stands at least above its weight block.
 const NOSE_OVER_BLOCK_M := 0.05
 
@@ -198,19 +200,20 @@ func _check() -> void:
 			and counts.z >= fewest and counts.z <= most,
 			"the marks: %s points, %d to %d a mark" % [counts, fewest, most])
 
-	# The weights drawn for their mass at each end: 45 kg suitcase weights,
-	# 70 kg wheel weights a hub, rounded up so a little weight still shows.
+	# The weights drawn for their mass at each end, 45 kg each, rounded up so
+	# a little weight still shows.
 	var view: TractorView = _pull.get("tractor_view")
-	for case: Array in [[400.0, 1.0, Vector2i(9, 0)], [400.0, 0.0, Vector2i(0, 3)],
-			[100.0, 0.5, Vector2i(2, 1)], [0.0, 0.5, Vector2i(0, 0)],
+	for case: Array in [[400.0, 1.0, Vector2i(9, 0)], [400.0, 0.0, Vector2i(0, 9)],
+			[100.0, 0.5, Vector2i(2, 2)], [0.0, 0.5, Vector2i(0, 0)],
 			# Whole numbers of weights that come out a hair over in doubles.
-			[900.0, 0.55, Vector2i(11, 3)], [750.0, 0.44, Vector2i(8, 3)]]:
+			[900.0, 0.55, Vector2i(11, 9)], [900.0, 0.45, Vector2i(9, 11)]]:
 		var weighted := dimensions.duplicate()
 		weighted["ballast_mass_kg"] = case[0]
 		weighted["ballast_position"] = case[1]
 		view.build(weighted)
 		_expect(view.weight_counts() == case[2], "%s kg at %s: %s weights, not %s" % [
 				case[0], case[1], view.weight_counts(), case[2]])
+	_check_rear_weights(view, dimensions)
 	view.build(dimensions)
 	# The rev counter's red zone starts at the engine's governed limit:
 	# 2400 of a dial to 1.25 × 2200 rpm is the last two of nine ticks; a
@@ -541,6 +544,42 @@ func _check_floodlight_reach(venue: VenueView, dimensions: Dictionary) -> void:
 			"the floodlights light the crowd and the far side too (%d along the track)" % spots)
 
 
+# The rear weights where pullers bolt them: behind the axle, under the belly
+# and just ahead of the rear wheels; never on or in the rear tires, nor
+# near the ground.
+func _check_rear_weights(view: TractorView, d: Dictionary) -> void:
+	var heavy := d.duplicate()
+	heavy["ballast_mass_kg"] = 1000.0
+	heavy["ballast_position"] = 0.0
+	view.build(heavy)
+	var tires: Array[AABB] = []
+	for tire: Node in view.find_children("Tire", "Node3D", true, false):
+		tires.append(_box_of(tire))
+	_expect(tires.size() == 4, "four tires: %d" % tires.size())
+	var axle_z := _box_of(view._rear_left).get_center().z
+	var places := Vector3i.ZERO
+	for weight: Node in view.rear_weights_node().get_children():
+		if weight.is_queued_for_deletion() or weight.has_meta("bracket"):
+			continue
+		for plate: Node in weight.get_children():
+			var box := _box_of(plate)
+			_expect(tires.all(func(tire: AABB) -> bool: return not tire.intersects(box)),
+					"%s: a rear weight clear of the tires: %s" % [view.look.style_id, box])
+			_expect(box.position.y > REAR_WEIGHTS_CLEAR_M,
+					"%s: a rear weight off the ground: %.2f m" % [view.look.style_id, box.position.y])
+		# Along the track is -z (TrackSpace.point).
+		if _box_of(weight).position.z > axle_z:
+			places.x += 1
+		elif weight.get_child_count() == 1:
+			places.y += 1
+		else:
+			places.z += 1
+	_expect(places == Vector3i(4, 4, 4),
+			"%s: weights behind the axle, under the belly, ahead of the wheels: %s" % [
+			view.look.style_id, places])
+	view.build(d)
+
+
 # A tractor behind a roll bar (the Sport classes) is drawn as a pulling
 # tractor, one with a cab as a farm tractor: the run's tractor here is the
 # farm one. The pulling tractor gets its own parts, and its front weights
@@ -563,6 +602,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(pulling.find_child(part, true, false) != null, "the pulling tractor's %s" % part)
 	_expect(pulling.find_child("Hood", true, false) == null, "no farm hood on a pulling tractor")
 	_expect(pulling.weight_counts().x > 0, "the weights forward hang on the pulling tractor")
+	_check_rear_weights(pulling, d)
 	var bumper := pulling.find_child("Bumper", true, false) as MeshInstance3D
 	var weights := pulling.front_weights_position()
 	# Along the track is -z (TrackSpace.point).
@@ -902,6 +942,7 @@ func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 		var empty_m := middle.size.x
 		_expect(empty_m > bonnet_box.size.x,
 				"%s's weight box wider than its bonnet: %.2f m" % [id, empty_m])
+		_check_rear_weights(view, bare)
 		view.build(ballast)
 		var full_m := _box_of(view.find_child("Bumper", true, false)).size.x
 		var plates := view.front_weights_node().get_children().filter(
