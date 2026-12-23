@@ -413,11 +413,11 @@ const SMOKE_PUFF_M := 1.0
 # their smoke (SMOKE_FEWEST_PUFFS the least).
 const SMOKE_MOST_PUFFS := 1.8
 # The heaviest smoker (the Pro Stock) denser still than the class below it:
-# this many more puffs, each this much bigger, both fading in as the
-# fourth power of the class's smoke, so a Supersport's hardly changes
-# [share].
-const SMOKE_HEAVIEST_PUFFS := 0.6
-const SMOKE_HEAVIEST_GROW := 0.1
+# this many more puffs, each this much bigger (smaller: its cloud is dense,
+# not huge), both fading in as the fourth power of the class's smoke, so a
+# Supersport's hardly changes [share].
+const SMOKE_HEAVIEST_PUFFS := 0.4
+const SMOKE_HEAVIEST_GROW := -0.1
 # A light smoker's puffs spread and drift and are gone soon; a heavy one's
 # leave the stack fast in a narrow column that the air slows (damping) so
 # the puffs pile up, opaque, and hang longer; between them as the square of
