@@ -15,28 +15,7 @@ import math
 import bpy  # noqa: F401  first: bmesh comes with it
 import bmesh
 
-from parts import aluminium, chrome, cylinder, export, frame, mesh_object, reset, socket
-
-SEGMENTS = 64
-
-
-def lathe(name: str, profile: list, slot, segments: int = SEGMENTS):
-    """A surface of revolution round the y axis through `profile`, a list
-    of (radius, y) points."""
-    bm = bmesh.new()
-    rings = []
-    for r, y in profile:
-        ring = []
-        for j in range(segments):
-            a = 2.0 * math.pi * j / segments
-            ring.append(bm.verts.new((r * math.cos(a), y, r * math.sin(a))))
-        rings.append(ring)
-    for i in range(len(rings) - 1):
-        for j in range(segments):
-            k = (j + 1) % segments
-            bm.faces.new((rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]))
-    bm.normal_update()
-    return mesh_object(name, bm, [slot])
+from parts import aluminium, chrome, cylinder, export, frame, lathe, mesh_object, reset, socket
 
 
 def bolts(y: float, radius_m: float, count: int, size_m: float) -> None:

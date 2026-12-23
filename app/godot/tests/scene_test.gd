@@ -1047,63 +1047,62 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 			+ SledView.BOX_SIZE_M.z, "the sled %.2f m long" % (hook_m - rear_m))
 	var widest := 0.0
 	var tires := 0
-	var covers := 0
-	var fenders := 0
-	var cover_bottom_m := INF
-	var cover_out_m := 0.0
 	for child: Node in sled.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
-		if mesh.name == "Berm" or mesh.name.begins_with("FoldingFender"):
+		if mesh.name == "Berm" or _under(mesh, "FoldingFender"):
 			continue
-		var box := mesh.get_aabb()
-		var corners := [mesh.to_global(box.position), mesh.to_global(box.end)]
-		for corner: Vector3 in corners:
-			widest = maxf(widest, absf(sled.to_local(corner).x))
-		if mesh.name.begins_with("SideCover"):
-			covers += 1
-			for corner: Vector3 in corners:
-				cover_bottom_m = minf(cover_bottom_m, sled.to_local(corner).y)
-				cover_out_m = maxf(cover_out_m, absf(sled.to_local(corner).x))
-		elif mesh.name.begins_with("WheelFender"):
-			fenders += 1
+		var box := _box_in(sled, mesh)
+		widest = maxf(widest, maxf(-box.position.x, box.end.x))
 	tires = sled.get("_wheel_spin").size()
 	_expect(widest <= SledView.WIDTH_M / 2.0 + 0.001,
-			"the sled within its width, fenders and all: %.2f m" % (2.0 * widest))
-	_expect(covers >= 4 and fenders == 2, "side covers %d, fenders %d" % [covers, fenders])
+			"the sled within its width, fenders and all: %.3f m" % (2.0 * widest))
 	_expect(tires == 8, "eight tires on the tandem: %d" % tires)
-	_expect(cover_bottom_m <= SledView.BODY_OVER_PAN_M + 0.001
-			and cover_out_m < SledView.WIDTH_M / 2.0 - 0.2,
-			"the body clad down to the pan (%.2f m), narrower than it (%.2f m)"
-			% [cover_bottom_m, 2.0 * cover_out_m])
-	var rear_section := sled.find_child("RearSection", true, false) as MeshInstance3D
-	var rear_box := rear_section.get_aabb()
-	var rear_bottom_m := sled.to_local(rear_section.to_global(rear_box.position)).y
-	# Its covers rise round the box at its start, the cab on top; the box
-	# wider than the body it slides on.
-	var rear_cover := sled.find_child("RearCover0", true, false) as MeshInstance3D
-	var cover_top_m := sled.to_local(rear_cover.to_global(rear_cover.get_aabb().end)).y
+	# Every part made in Blender is there, with a mesh.
+	var missing: Array[String] = []
+	for part: String in ["Pan", "Knives", "PushPlate", "FoldingFender0", "FoldingFender1", "Mast",
+			"Ram0", "Ram1", "SledBody", "WheelFender0", "WheelFender1", "RearSection", "Engine",
+			"Cab", "WeightBox"]:
+		if not _part_box(sled, part).has_volume():
+			missing.append(part)
+	_expect(missing.is_empty(), "the sled's parts are all there, missing: %s" % [missing])
+	# The body's belly comes down to just over the pan, narrower than it.
+	var body := _part_box(sled, "SledBody")
+	var over_pan_m := body.position.y - SledView.PAN_THICK_M
+	_expect(over_pan_m > 0.0 and over_pan_m <= SledView.BODY_OVER_PAN_M + 0.001
+			and body.end.x < SledView.WIDTH_M / 2.0 - 0.2,
+			"the body down to %.2f m over the pan, narrower than it (%.2f m)"
+			% [over_pan_m, body.size.x])
+	# A cover over each side's tires, clear of them.
+	for i in 2:
+		var cover := _part_box(sled, "WheelFender%d" % i)
+		_expect(cover.end.y > 2.0 * float(dimensions["sled_wheel_radius_m"])
+				and (cover.get_center().x < 0.0) == (i == 0), "the tandem's cover %d" % i)
+	# The rear section's walls rise round the box at its start, the cab on
+	# top; the box wider than the body it slides on.
+	var rear := _part_box(sled, "RearSection")
 	var box_top_m: float = sled.get("_rail_z_m") + SledView.BOX_LIFT_M + SledView.BOX_SIZE_M.y
-	_expect(cover_top_m > box_top_m and SledView.BOX_SIZE_M.x > SledView.BODY_WIDTH_M + 0.4,
-			"the rear covers %.2f m high, over the box's top %.2f m; the box wider than the body"
-			% [cover_top_m, box_top_m])
-	_expect(absf(rear_bottom_m - SledView.COVER_GROUND_M) < 0.01
-			and rear_box.size.x > SledView.WIDTH_M - 0.01,
-			"the rear section closed down to %.2f m, %.2f m wide" % [rear_bottom_m,
-			rear_box.size.x])
-	var pan := sled.find_child("Pan", true, false) as MeshInstance3D
-	var pan_length_m := (pan.mesh as BoxMesh).size.z
-	# The plate hangs on its hinge: where its middle is on the sled.
-	var pan_at := sled.to_local(pan.global_position)
+	_expect(rear.end.y > box_top_m and SledView.BOX_SIZE_M.x > SledView.BODY_WIDTH_M + 0.4,
+			"the rear walls %.2f m high, over the box's top %.2f m; the box wider than the body"
+			% [rear.end.y, box_top_m])
+	_expect(absf(rear.position.y - SledView.COVER_GROUND_M) < 0.01
+			and rear.size.x > SledView.WIDTH_M - 0.03,
+			"the rear section closed down to %.2f m, %.2f m wide" % [rear.position.y, rear.size.x])
+	# The pan hangs on its hinge, its back held up a little.
+	var pan := _part_box(sled, "Pan")
+	var pan_front_m := -pan.position.z
+	var pan_length_m := pan.size.z
 	var middle_m := (hook_m + rear_m) / 2.0
-	_expect(absf(-pan_at.z - pan_length_m / 2.0 - SledView.pan_back_of(dimensions)) < 0.01
+	_expect(absf(-pan.end.z - SledView.pan_back_of(dimensions)) < 0.02
 			and SledView.pan_back_of(dimensions) <= middle_m + 0.001 and pan_length_m > 4.0,
 			"the pan %.1f m long, back to the sled's middle" % pan_length_m)
-	_expect(absf((pan.mesh as BoxMesh).size.x - SledView.WIDTH_M) < 0.001,
-			"the pan as wide as the sled")
+	_expect(absf(pan.size.x - SledView.WIDTH_M) < 0.02, "the pan as wide as the sled")
+	# The push plate's face stands where the tractor's tires meet it.
+	var plate := _part_box(sled, "PushPlate")
+	_expect(plate.size.y > 1.0 and plate.size.x < SledView.WIDTH_M,
+			"the push plate %.2f m high, %.2f m wide" % [plate.size.y, plate.size.x])
 	# The transport wheels by the pan's front half: swung down, on the
 	# track outside it; swung up, on it beside the body (the width check
 	# above has them up, as for the pull).
-	var pan_front_m := -pan_at.z + pan_length_m / 2.0
 	var half_w := SledView.TRANSPORT_WIDTH_M / 2.0
 	var down := 0
 	var up := 0
@@ -1119,7 +1118,7 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 				down += 1
 			elif wanted == 0.0 and by_the_pan \
 					and absf(at.x) + SledView.TRANSPORT_RADIUS_M < SledView.WIDTH_M / 2.0 \
-					and absf(at.y - 0.06 - half_w) < 0.01:
+					and absf(at.y - SledView.PAN_THICK_M - half_w) < 0.01:
 				up += 1
 	_expect(down == 2 and up == 2, "the transport wheels beside the pan: %d down outside it, %d up"
 			% [down, up] + " flat on it")
@@ -1152,7 +1151,7 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 	sled.call("_show_flaps")
 	var flaps_ok := 0
 	for i in 2:
-		var flap := sled.find_child("FoldingFender%d" % i, true, false) as MeshInstance3D
+		var flap := sled.find_child("FoldingFender%d" % i, true, false) as Node3D
 		var tip := sled.to_local(flap.to_global(Vector3(0.0, 0.0, 0.0)))
 		var hinge := sled.to_local((flap.get_parent() as Node3D).global_position)
 		var out_m := absf(tip.x) - absf(hinge.x)
@@ -1179,6 +1178,33 @@ func _check_sled_shape(sled: SledView, dimensions: Dictionary) -> void:
 	var box_bottom_m: float = sled.get("_rail_z_m") + SledView.BOX_LIFT_M
 	_expect(box_bottom_m > 2.0 * float(dimensions["sled_wheel_radius_m"]),
 			"the box %.2f m up, over the wheels" % box_bottom_m)
+
+
+# Whether `node` is part of a model whose name starts with `prefix`.
+static func _under(node: Node, prefix: String) -> bool:
+	while node != null:
+		if node.name.begins_with(prefix):
+			return true
+		node = node.get_parent()
+	return false
+
+
+# A mesh's box in the sled's axes.
+static func _box_in(sled: Node3D, mesh: MeshInstance3D) -> AABB:
+	return sled.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+
+
+# The box round every mesh of the sled's part `part_name`, in the sled's
+# axes; empty if it has none.
+static func _part_box(sled: Node3D, part_name: String) -> AABB:
+	var box := AABB()
+	var part := sled.find_child(part_name, true, false)
+	if part == null:
+		return box
+	for child: Node in part.find_children("*", "MeshInstance3D", true, false):
+		var mesh_box := _box_in(sled, child as MeshInstance3D)
+		box = mesh_box if not box.has_volume() else box.merge(mesh_box)
+	return box
 
 
 # How many people a venue's crowds hold.

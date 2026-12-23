@@ -1,23 +1,27 @@
-# The sled, built in code from the run's sizes, after a modern Dutch
-# transfer sled, 12.5 m long and 2.55 m wide (the most a trailer may be on
-# European roads). Up front the pan, as wide as the sled, slides on the
-# track from just behind the front fenders back to the middle of the sled;
-# above it stands the narrower body, clad from the pan up, in which the
-# weight box rides forward on two rails as the sled advances. The box is
-# open on top: steel slabs as wide as it, stood in from its back towards
-# its front. At the back a tandem axle of dual wheels (eight tires, as wide
-# as the pan) with a fender over each side's, and behind them the rear
-# section, clad all round down to about 30 cm over the track, with the
-# operator's glass cab right at the back and the engine low between the
-# cab and the box, a lamp on a mast and an exhaust stack at the cab's back
-# corners. The hook is on a drawbar out of the body's nose, behind a wide
-# black rubber stop plate and two big rubber fenders in steel frames (the
-# tractor's rear tires stop against them: sled::Fenders), with an orange
-# flag post up front. The push-down shows: as it comes on, the rear wheels
-# are lifted off the track (drawn a little higher than the few centimetres
-# a real sled lifts them, to be seen from the tractor's seat). The lamp is
-# green while the chain pulls on the hook, red once the sled has stopped
-# after the pull (until it drives back), and off otherwise.
+# The sled, fitted from the models made in Blender (tools/models/sled_*.py)
+# to the run's sizes, after the owner's photos of modern Dutch transfer
+# sleds: 12.5 m long and 2.55 m wide (the most a trailer may be on European
+# roads). Up front the pan, a steel deck as wide as the sled with lamps
+# along its edges and the knives bolted under it, slides on the track from
+# just behind the front's push plate back to the middle of the sled. Above
+# it the narrower body: a beam with chevrons along it, on whose rails the
+# weight box rides forward as the sled advances, and a wedge-shaped belly
+# from it down to the pan. The box is open on top: steel slabs as wide as
+# it, stood in from its back towards its front. At the back a tandem axle
+# of dual wheels (eight tires, as wide as the pan) with an angular cover
+# over each side's, and behind them the rear section, clad all round down
+# to about 30 cm over the track, with the operator's glass cab right at the
+# back and the engine low between the cab and the box, a lamp on a mast and
+# an exhaust stack at the cab's back corners. The push-down cylinders stand
+# between the body and the pan's back. The hook is on a tongue out of the
+# front's foot, before a steel push plate with two rubber-faced panels and
+# a notch between them (the tractor's rear tires stop against them:
+# sled::Fenders), with a flag on a mast behind it. The push-down shows: as
+# it comes on, the rear wheels are lifted off the track (drawn a little
+# higher than the few centimetres a real sled lifts them, to be seen from
+# the tractor's seat). The lamp is green while the chain pulls on the hook,
+# red once the sled has stopped after the pull (until it drives back), and
+# off otherwise.
 #
 # Two transport wheels stand either side of the pan, near its front, on
 # arms hinged off the body. Driving back the sled rides on them, swung
@@ -34,24 +38,41 @@ const PAINT := Color(0.97, 0.45, 0.07)
 const PAINT_DARK := Color(0.66, 0.29, 0.05)
 const STEEL := Color(0.27, 0.25, 0.23)
 const DARK := Color(0.1, 0.1, 0.11)
-const TIRE := Color(0.08, 0.08, 0.08)
+const BAND := Color(0.86, 0.85, 0.82)       # the belly and the light panels
+const RIM := Color(0.8, 0.8, 0.82)
+const AMBER := Color(1.0, 0.45, 0.05)
+const TAIL_LAMP := Color(0.75, 0.04, 0.03)
+const WORK_LAMP := Color(1.0, 0.95, 0.82)
+const REFLECTOR := Color(0.86, 0.88, 0.9)
+# How the side lamps and the reflector show by day: a little of their own
+# light (the evening's floodlights do the rest).
+const AMBER_GLOW := 0.9
+const TAIL_GLOW := 0.5
+const REFLECTOR_GLOW := 0.12
 const WEIGHT := Color(0.28, 0.29, 0.31)
 const LAMP_GREEN := Color(0.2, 0.9, 0.25)
 const LAMP_RED := Color(1.0, 0.15, 0.1)
 const LAMP_DARK := Color(0.25, 0.25, 0.25)
-# The fenders: either side of the sled's line, where a tractor's rear tires
-# meet them; their size [m]. How far behind the hook their faces are comes
+# The models, each fitted to its place by _part().
+const MODEL := "res://assets/models/sled_%s.glb"
+# The push plate across the front, on the pan [m]: its half width, its
+# height over the track and how thick it is behind its face, where the
+# tractor's rear tires meet it. How far behind the hook the face is comes
 # with the run's sizes.
-const FENDER_SIDE_M := 0.83
-# The cross beam the fenders hang on, at the tractor's rear tires' height:
-# the chain's hook sits low on the pan's nose (a few centimetres up), the
-# fenders the tires stop against well above it.
-const FENDER_BEAM_Z_M := 0.45
-const FENDER_SIZE_M := Vector3(0.8, 0.95, 0.3)
-# The folding rubber fenders out at the ends, unfolded for the pull: each
-# this wide past the stop plate and this thick [m].
+const PLATE_HALF_M := 1.23
+const PLATE_HEIGHT_M := 1.25
+const PLATE_THICK_M := 0.14
+# The operator's side of the front: the body ends this far behind the
+# plate's frame [m].
+const PLATE_FRAME_M := 0.46
+# The folding fenders at the plate's ends, unfolded for the pull: each this
+# wide past the plate, this high, and this thick; their hinges this far
+# behind the plate's face and their foot this far over the track [m].
 const FOLDING_FENDER_M := 0.8
+const FOLDING_FENDER_HEIGHT_M := 0.95
 const FOLDING_FENDER_THICK_M := 0.15
+const FOLDING_HINGE_BEHIND_M := 0.15
+const FOLDING_FENDER_FOOT_M := 0.075
 # Unfolded, they stand angled forward, towards the tractor, this far from
 # straight out [rad]; they are not rigid: the pull's jolts swing them a
 # little on their hinges, a damped spring about that angle. Its natural
@@ -69,17 +90,13 @@ const FLAP_KICK_RAD_PER_M_S := 0.25
 const FLAP_SHAKE_RAD_PER_M_S := 0.02
 const FLAP_SHAKES_PER_M := 3.0
 const FLAP_MOST_RAD := 0.15
-# The steel frame round each fender: its bars' thickness [m].
-const FENDER_FRAME_M := 0.06
-# The rubber stop plate across the front, over the fenders: this tall over
-# the hook's height and this much wider than the fenders reach, within the
-# sled's width [m].
-const STOP_PLATE_HEIGHT_M := 1.2
-const STOP_PLATE_PAST_M := 0.0
-# The flag post on the front, on the left: its height over the fender,
-# how far in from the fender's outer end, and its flag [m].
-const FLAG_POST_M := 2.2
-const FLAG_POST_IN_M := 0.12
+# The mast behind the plate, on the left, its arm reaching forward with the
+# flag hung under it [m].
+const MAST_BEHIND_FACE_M := 0.68
+const MAST_REACH_M := 0.55
+const MAST_TOP_M := 3.22
+const MAST_SIDE_M := 0.95
+const MAST_WIDTH_M := 0.07
 const FLAG_SIZE_M := Vector2(0.45, 0.3)
 const FLAG := Color(0.9, 0.08, 0.06)
 # The tandem axle: each axle this far ahead and behind of the wheels' point
@@ -89,9 +106,8 @@ const FLAG := Color(0.9, 0.08, 0.06)
 const TANDEM_TIRE_GAP_M := 0.1
 # The gap between the tires side by side [m].
 const WHEEL_CLEAR_M := 0.05
-# How round the sled's parts are: the edges' radius [m].
-const ROUND_M := 0.12
-const ROUND_SMALL_M := 0.05
+# How far a wheel's hub reaches past its tire [m].
+const WHEEL_HUB_M := 0.03
 # The cab at the very back: glass over a steel frame [m]; the engine's low
 # housing ahead of it, hardly seen [m].
 const GLASS := Color(0.55, 0.7, 0.8, 0.35)
@@ -99,15 +115,13 @@ const ENGINE := Color(0.13, 0.13, 0.14)
 const CAB_ACROSS_M := 2.0
 const CAB_LENGTH_M := 1.4
 const CAB_BEHIND_M := 0.1           # the cab's back inside the sled's rear
-const ENGINE_HEIGHT_M := 0.3
+const ENGINE_HEIGHT_M := 0.3      # its block; the air intake stands out of it
 const ENGINE_ACROSS_M := 1.5
 # The sled reaches back at least this far past a weight box starting far
 # behind the wheels [m]. The rear section's covers rise round the box to
-# this far over its top, where the cab stands on four posts at the edges,
-# the box free to start beneath it [m].
+# this far over its top, where the cab stands on the deck across them [m].
 const REAR_PAST_BOX_M := 0.1
 const COVER_OVER_BOX_M := 0.05
-const CAB_POST_M := 0.08
 const RUBBER := Color(0.06, 0.06, 0.06)
 # The sled's look: its width and length, the frame's clearance over the
 # rear wheels' tops, and the weight box's size [m].
@@ -120,50 +134,66 @@ const OPERATOR := Color(0.78, 0.88, 0.15)
 const BERM_FLATNESS := 0.6        # its height, a share of its depth
 const BERM_WIDTH_M := WIDTH_M + 0.2  # across the pan, spilling a little past it
 # The body over the pan: the track the weight box slides on, narrower
-# than the pan and than the box, which rides on its rails overhanging it;
-# clad from just over the pan (or this high over the track behind it) up
-# to its deck, just under the rails' top [m].
+# than the pan and than the box, which rides on its rails overhanging it.
+# Its belly comes down to this over the pan's deck; its beam is this high
+# over the track or higher where the transport wheels turn under it; its
+# deck is just under the rails' top [m].
 const BODY_WIDTH_M := 1.7
-const COVER_THICK_M := 0.04
-const BODY_OVER_PAN_M := 0.1
+const BODY_OVER_PAN_M := 0.08
+const BODY_OVER_WHEELS_M := 1.1
 const COVER_GROUND_M := 0.3
 const BODY_UNDER_BOX_M := 0.02
 # The rear section's deck over the rails [m]; it is clad down to
 # COVER_GROUND_M.
 const DECK_OVER_RAILS_M := 0.1
-# The fenders over the tandem clear the tires by this much [m].
+# The covers over the tandem clear the tires by this much, are this thick,
+# reach this far under the body, and down to this share of the axle's
+# height [m].
 const WHEEL_FENDER_CLEAR_M := 0.12
-const WHEEL_FENDER_PANELS := 6
-const COVER_STRIPE := Color(0.08, 0.08, 0.09)
-# The pan: its front edge this far behind the fenders' faces, under them;
-# it reaches back to the middle of the sled [m]. The body ends this far
-# behind the front's stop plate [m].
+const WHEEL_FENDER_THICK_M := 0.035
+const WHEEL_FENDER_UNDER_M := 0.04
+const WHEEL_FENDER_FOOT := 0.827
+# The pan: its front edge this far behind the push plate's face, under it;
+# it reaches back to the middle of the sled; its deck's thickness and how
+# deep the knives under it reach [m]. The body ends this far behind the
+# front [m].
 const PAN_BEHIND_FACE_M := 0.05
+const PAN_THICK_M := 0.12
+const KNIFE_DEPTH_M := 0.05
+# Where the knives lie under the pan, as shares of its length from its back.
+const KNIVES_FROM := 0.074
+const KNIVES_TO := 0.648
 # Held up by the cylinders, the pan's back stands this high off the track,
 # the pan hinged at its front [m].
 const PAN_BACK_LIFT_M := 0.08
 const FRONT_GAP_M := 0.7
+# The push-down cylinders, either side of the body: this far ahead of the
+# pan's back and to the side, their foot and top over the track, and the
+# rods' radius [m].
+const RAM_AHEAD_M := 0.2
+const RAM_SIDE_M := 1.02
+const RAM_FOOT_M := 0.78
+const RAM_TOP_M := 1.62
+const RAM_SIZE_M := 0.18
+const RAM_ROD_M := 0.045
 # The box rides this far above the rails [m].
 const BOX_LIFT_M := 0.12
-const RAIL_GAP_M := 1.2
 const BOX_SIZE_M := Vector3(2.36, 0.8, 1.9)
 const BOX_WALL_M := 0.05
+const BOX_FLOOR_M := 0.08
 # How far the wheels are drawn lifted with the push-down fully set [m].
 const WHEEL_LIFT_M := 0.15
-const LUGS := 18
 # The transport wheels: their size; this far behind the pan's front edge,
 # and down, standing this far clear outside the pan; up, lying flat on
-# the pan, hub up, this far in from its edge [m]. Over them the body's
-# cladding starts this high, clear of the wheel as it turns: its inner
-# edge rises to about 0.8 m while still under the body [m]. How far down they lift the pan to drive
-# back [m]; and how quickly they go up or down (a share a second: about
-# two seconds).
+# the pan, hub up, this far in from its edge [m]. The body's beam over
+# them is clear of them as they turn (BODY_OVER_WHEELS_M). How far down
+# they lift the pan to drive back [m]; and how quickly they go up or down
+# (a share a second: about two seconds).
 const TRANSPORT_RADIUS_M := 0.4
 const TRANSPORT_WIDTH_M := 0.24
 const TRANSPORT_BEHIND_NOSE_M := 0.55
 const TRANSPORT_CLEAR_OF_PAN_M := 0.03
 const TRANSPORT_ARM_M := 0.05
-const BODY_OVER_WHEELS_M := 0.9
 const PAN_LIFT_M := 0.15
 const TRANSPORT_RATE_PER_S := 0.5
 # A weight in the box [kg]: a steel slab across the box, this thick
@@ -243,56 +273,37 @@ func build(d: Dictionary) -> void:
 	_rail_z_m = rail_z_m
 	_rear_m = rear_of(d)
 	lamp_tension_n = d["take_up_tension_n"]
-	var plate_m := _add_fenders(hook_ahead_m, hook_height_m, d["fender_behind_hook_m"])
-	# The body ends this far behind the stop plate, free of the front: the
-	# operator stands there to take the chain off. The pan runs forward
-	# under the front, its lip under the fenders.
-	var nose_m := plate_m - 0.04 - FRONT_GAP_M
-	var pan_front_m := hook_ahead_m - float(d["fender_behind_hook_m"]) - PAN_BEHIND_FACE_M
+	# The body ends behind the front, free of it: the operator stands there
+	# to take the chain off. The pan runs forward under the push plate.
+	var face_m := hook_ahead_m - float(d["fender_behind_hook_m"])
+	var nose_m := face_m - PLATE_FRAME_M - 0.04 - FRONT_GAP_M
+	var pan_front_m := face_m - PAN_BEHIND_FACE_M
 	var pan_back_m := pan_back_of(d)
-
-	# Two rails on the body from the rear to the nose.
-	var rail_to_m := nose_m - 0.1
-	for side: float in [-1.0, 1.0]:
-		var rail := _rounded(Vector3(0.16, 0.24, rail_to_m - _rear_m), PAINT_DARK, ROUND_SMALL_M,
-				Vector3.AXIS_Z)
-		rail.position = TrackSpace.point((_rear_m + rail_to_m) / 2.0, side * RAIL_GAP_M / 2.0,
-				rail_z_m)
-		add_child(rail)
-	# The hook on the pan's nose, a few centimetres over the track.
-	var hook_plate := Art.box(Vector3(0.4, 0.1, 0.2), DARK, 0.4, 0.6)
-	hook_plate.position = TrackSpace.point(hook_ahead_m - 0.1, 0.0, hook_height_m)
-	_pan.add_child(hook_plate)
-	var ring := Art.instance(_ring(0.06, 0.02), Art.material(DARK, 0.3, 0.8))
-	ring.position = TrackSpace.point(hook_ahead_m, 0.0, hook_height_m)
-	_pan.add_child(ring)
 	_hook.position = TrackSpace.point(hook_ahead_m, 0.0, hook_height_m)
 	_pan.add_child(_hook)
 
-	# The pan: a long steel plate as wide as the sled on the track from
-	# under the front fenders back to the middle of the sled, its leading
-	# edge turned up. (The simulation has its contact's middle at
-	# pan_ahead_of_wheels_m; the plate drawn is the real one's length.)
+	# The pan: a long steel deck as wide as the sled on the track from
+	# under the front back to the middle of the sled. (The simulation has
+	# its contact's middle at pan_ahead_of_wheels_m; the deck drawn is the
+	# real one's length.) The knives under it are in the ground while it is
+	# down and show as it is lifted.
 	add_child(_pan)
 	_pan_length_m = pan_front_m - pan_back_m
 	_pan_hinge.position = TrackSpace.point(pan_front_m, 0.0, 0.0)
 	_pan.add_child(_pan_hinge)
-	var pan := Art.box(Vector3(WIDTH_M, 0.06, _pan_length_m), STEEL, 0.7)
-	pan.name = "Pan"
-	pan.position = TrackSpace.point(-_pan_length_m / 2.0, 0.0, 0.03)
-	_pan_hinge.add_child(pan)
-	var lip := Art.box(Vector3(WIDTH_M, 0.05, 0.35), STEEL, 0.7)
-	lip.position = TrackSpace.point(pan_front_m + 0.12, 0.0, 0.12)
-	lip.rotation.x = 0.7
-	_pan.add_child(lip)
+	var half_m := WIDTH_M / 2.0
+	_part("pan", Vector3(-_pan_length_m, -half_m, 0.0), Vector3(0.0, half_m, PAN_THICK_M),
+			_pan_hinge, "Pan")
+	_part("knives", Vector3(-_pan_length_m * (1.0 - KNIVES_FROM), -half_m, -KNIFE_DEPTH_M),
+			Vector3(-_pan_length_m * (1.0 - KNIVES_TO), half_m, 0.0), _pan_hinge, "Knives")
+	_add_rams(pan_back_m + RAM_AHEAD_M, pan_front_m)
 	var wheels_at_m := nose_m - TRANSPORT_BEHIND_NOSE_M
 	_add_transport_wheels(wheels_at_m)
 
 	# The tandem axle at the back, dual wheels at each end of each axle:
 	# eight tires, together as wide as the sled, their hubs included.
 	add_child(_wheels)
-	var hub_m := Art.RIM_PROUD_M + Art.HUB_REACH_M
-	var tire_m := minf(wheel_width_m, (WIDTH_M - 2.0 * hub_m - 3.0 * WHEEL_CLEAR_M) / 4.0)
+	var tire_m := minf(wheel_width_m, (WIDTH_M - 2.0 * WHEEL_HUB_M - 3.0 * WHEEL_CLEAR_M) / 4.0)
 	var inner_m := tire_m / 2.0 + WHEEL_CLEAR_M / 2.0
 	var outer_m := inner_m + tire_m + WHEEL_CLEAR_M
 	for axle_m: float in [-_tandem_half_m, _tandem_half_m]:
@@ -302,9 +313,8 @@ func build(d: Dictionary) -> void:
 		for side: float in [-1.0, 1.0]:
 			_add_wheel(axle_m, side * inner_m, tire_m)
 			_add_wheel(axle_m, side * outer_m, tire_m)
-	_add_body(rail_z_m, nose_m, pan_back_m, wheels_at_m - TRANSPORT_RADIUS_M - 0.1)
-	_add_rear_section(rail_z_m)
-	_add_flag_post(plate_m)
+	_add_front(face_m)
+	_add_body(rail_z_m, nose_m)
 
 	# The berm, built at a unit size; show_snapshot scales it to the soil.
 	_berm_ahead_m = pan_front_m + 0.25
@@ -334,7 +344,7 @@ func _add_transport_wheels(at_m: float) -> void:
 	var down := Vector2(WIDTH_M / 2.0 + TRANSPORT_CLEAR_OF_PAN_M + TRANSPORT_WIDTH_M / 2.0,
 			TRANSPORT_RADIUS_M)
 	var up := Vector2(WIDTH_M / 2.0 - TRANSPORT_CLEAR_OF_PAN_M - TRANSPORT_RADIUS_M,
-			0.06 + TRANSPORT_WIDTH_M / 2.0)
+			PAN_THICK_M + TRANSPORT_WIDTH_M / 2.0)
 	# The hinge a quarter turn takes the one to the other about (in the
 	# across-up plane, outward and down from up).
 	var hinge := Vector2((down.x - up.y + down.y + up.x) / 2.0, 0.0)
@@ -352,8 +362,7 @@ func _add_transport_wheels(at_m: float) -> void:
 		var spin := Node3D.new()
 		spin.position = TrackSpace.point(0.0, side * arm.x, arm.y)
 		holder.add_child(spin)
-		Art.tire(spin, TRANSPORT_RADIUS_M, TRANSPORT_WIDTH_M, TIRE)
-		Art.rim(spin, TRANSPORT_RADIUS_M * 0.6, TRANSPORT_WIDTH_M, side, 8, Color(0.8, 0.8, 0.82))
+		_add_tire(spin, "small_wheel", TRANSPORT_RADIUS_M, TRANSPORT_WIDTH_M, side)
 		_transport_wheels.append(holder)
 		_transport_spin.append(spin)
 
@@ -442,207 +451,165 @@ func weights_shown() -> int:
 	return -1 if _box_weights == null else _slabs.size()
 
 
-# The front, on the pan (the chain pulls the pan, and lifts its front):
-# a cross beam behind the hook on legs from the pan, on each end a rubber
-# fender facing the tractor at its rear tires' height, the hook on a bar
-# from the beam.
-# Where the stop plate stands along the sled [m].
-func _add_fenders(hook_ahead_m: float, hook_height_m: float, behind_hook_m: float) -> float:
-	var face_m := hook_ahead_m - behind_hook_m
-	var beam_m := face_m - FENDER_SIZE_M.z - 0.06
-	var beam := _painted(Vector3(2.0 * FENDER_SIDE_M + FENDER_SIZE_M.x, 0.12, 0.12), PAINT_DARK)
-	beam.position = TrackSpace.point(beam_m, 0.0, FENDER_BEAM_Z_M)
-	_pan.add_child(beam)
-	# The hook's tongue, low along the pan's nose to the hook.
-	var drawbar := _painted(Vector3(0.14, 0.1, hook_ahead_m - 0.2 - beam_m), PAINT_DARK)
-	drawbar.position = TrackSpace.point((hook_ahead_m - 0.2 + beam_m) / 2.0, 0.0, hook_height_m)
-	_pan.add_child(drawbar)
-	for side: float in [-1.0, 1.0]:
-		var fender := Art.instance(Art.rounded_box(FENDER_SIZE_M, ROUND_SMALL_M, Vector3.AXIS_Z),
-				Art.material(RUBBER, 0.95))
-		fender.position = TrackSpace.point(face_m - FENDER_SIZE_M.z / 2.0, side * FENDER_SIDE_M,
-				FENDER_BEAM_Z_M + 0.1)
-		_pan.add_child(fender)
-		# Its steel frame: a bar along each side and across the top, the
-		# rubber standing proud of it.
-		var frame_depth_m := FENDER_SIZE_M.z * 0.6
-		var frame_x_m := face_m - FENDER_SIZE_M.z + frame_depth_m / 2.0
-		for edge: float in [-1.0, 1.0]:
-			var bar := _painted(Vector3(FENDER_FRAME_M, FENDER_SIZE_M.y, frame_depth_m),
-					PAINT_DARK)
-			bar.position = TrackSpace.point(frame_x_m, side * FENDER_SIDE_M
-					+ edge * (FENDER_SIZE_M.x - FENDER_FRAME_M) / 2.0, FENDER_BEAM_Z_M + 0.1)
-			_pan.add_child(bar)
-		var top := _painted(Vector3(FENDER_SIZE_M.x, FENDER_FRAME_M, frame_depth_m), PAINT_DARK)
-		top.position = TrackSpace.point(frame_x_m, side * FENDER_SIDE_M,
-				FENDER_BEAM_Z_M + 0.1 + (FENDER_SIZE_M.y + FENDER_FRAME_M) / 2.0)
-		_pan.add_child(top)
-		var leg_m := FENDER_BEAM_Z_M + 0.1 - FENDER_SIZE_M.y / 2.0
-		var leg := Art.box(Vector3(0.1, leg_m, 0.1), STEEL, 0.5, 0.5)
-		leg.position = TrackSpace.point(beam_m, side * FENDER_SIDE_M, leg_m / 2.0)
-		_pan.add_child(leg)
-	# The wide rubber plate behind the fenders: what the tractor's tires see
-	# coming back to the sled.
-	var plate := Art.instance(Art.rounded_box(Vector3(2.0 * (FENDER_SIDE_M + FENDER_SIZE_M.x / 2.0
-			+ STOP_PLATE_PAST_M), STOP_PLATE_HEIGHT_M, 0.08), ROUND_M, Vector3.AXIS_Z),
-			Art.material(RUBBER, 0.95))
-	plate.position = TrackSpace.point(beam_m - 0.1, 0.0,
-			FENDER_BEAM_Z_M + 0.1 + STOP_PLATE_HEIGHT_M / 2.0 - FENDER_SIZE_M.y / 2.0)
-	_pan.add_child(plate)
-	# The folding rubber fenders out past the stop plate's ends, unfolded
-	# for the pull, angled forward: wider than the sled's road width,
-	# folded in to travel. Each on a hinge at the plate's end (_show_flaps
-	# turns it).
-	var plate_half_m := FENDER_SIDE_M + FENDER_SIZE_M.x / 2.0 + STOP_PLATE_PAST_M
-	for side: float in [-1.0, 1.0]:
+# A model (tools/models) in its place: fitted to the box between two
+# corners in track axes (x ahead, y left, z up) [m] on `parent`, in the
+# sled's materials.
+func _part(model: String, from: Vector3, to: Vector3, parent: Node3D, part_name: String) -> Node3D:
+	var part := Art.fitted_model(MODEL % model, to - from, _model_material)
+	var middle := (from + to) / 2.0
+	part.position = TrackSpace.point(middle.x, middle.y, middle.z)
+	part.name = part_name
+	parent.add_child(part)
+	return part
+
+
+# The sled's material for a model's slot, by the slot's name.
+static func _model_material(slot: String) -> Material:
+	match slot:
+		"paint_main":
+			return Art.paint(PAINT, 0.45)
+		"paint_dark":
+			return Art.paint(PAINT_DARK, 0.45)
+		"band":
+			return Art.paint(BAND, 0.45)
+		"rim":
+			return Art.paint(RIM, 0.35)
+		"steel":
+			return Art.worn_steel()
+		"frame":
+			return Art.material(DARK, 0.5, 0.3)
+		"engine":
+			return Art.paint(ENGINE, 0.6)
+		"rubber":
+			return Art.material(RUBBER, 0.95)
+		"chrome":
+			return Art.chrome()
+		"aluminium":
+			return Art.aluminium()
+		"amber":
+			return _glowing(AMBER, AMBER_GLOW)
+		"tail_lamp":
+			return _glowing(TAIL_LAMP, TAIL_GLOW)
+		"lamp":
+			return _glowing(WORK_LAMP, AMBER_GLOW)
+		"reflector":
+			return _glowing(REFLECTOR, REFLECTOR_GLOW)
+		"glass":
+			return _glass()
+	push_error("the sled has no material for the slot \"%s\"" % slot)
+	return Art.paint(PAINT, 0.45)
+
+
+static var _slot_materials: Dictionary[String, StandardMaterial3D] = {}
+
+
+# A lamp or reflector in `colour`, with `glow` of its own light.
+static func _glowing(colour: Color, glow: float) -> StandardMaterial3D:
+	var key := colour.to_html()
+	if not _slot_materials.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = colour
+		m.roughness = 0.25
+		m.emission_enabled = true
+		m.emission = colour
+		m.emission_energy_multiplier = glow
+		_slot_materials[key] = m
+	return _slot_materials[key]
+
+
+static func _glass() -> StandardMaterial3D:
+	if not _slot_materials.has("glass"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = GLASS
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.1
+		_slot_materials["glass"] = m
+	return _slot_materials["glass"]
+
+
+# The front, on the pan (the chain pulls the pan, and lifts its front): the
+# push plate with the hook on its foot, a folding fender on a hinge at each
+# end of it, and behind it the mast with the flag under its arm.
+func _add_front(face_m: float) -> void:
+	_part("front", Vector3(face_m - PLATE_THICK_M, -PLATE_HALF_M, 0.0),
+			Vector3(face_m, PLATE_HALF_M, PLATE_HEIGHT_M), _pan, "PushPlate")
+	# The folding fenders, unfolded for the pull, angled forward: wider than
+	# the sled's road width, folded in to travel (_show_flaps turns them).
+	for side: float in [1.0, -1.0]:
 		var pivot := Node3D.new()
-		pivot.position = TrackSpace.point(face_m - FENDER_SIZE_M.z / 2.0, side * plate_half_m,
-				FENDER_BEAM_Z_M + 0.1)
+		pivot.position = TrackSpace.point(face_m - FOLDING_HINGE_BEHIND_M, side * PLATE_HALF_M,
+				FOLDING_FENDER_FOOT_M)
 		pivot.set_meta("side", side)
 		_pan.add_child(pivot)
 		_flaps.append(pivot)
-		var flap := Art.instance(Art.rounded_box(Vector3(FOLDING_FENDER_M, FENDER_SIZE_M.y,
-				FOLDING_FENDER_THICK_M), ROUND_SMALL_M, Vector3.AXIS_Z), Art.material(RUBBER, 0.95))
-		flap.name = "FoldingFender%d" % (0 if side > 0.0 else 1)
-		flap.position = TrackSpace.point(0.0, side * FOLDING_FENDER_M / 2.0, 0.0)
-		pivot.add_child(flap)
-		var hinge := _painted(Vector3(0.08, FENDER_SIZE_M.y, FENDER_SIZE_M.z), PAINT_DARK)
-		hinge.position = TrackSpace.point(face_m - FENDER_SIZE_M.z / 2.0,
-				side * (plate_half_m - 0.04), FENDER_BEAM_Z_M + 0.1)
-		_pan.add_child(hinge)
+		var flap := _part("wing", Vector3(-FOLDING_FENDER_THICK_M / 2.0, 0.0, 0.0),
+				Vector3(FOLDING_FENDER_THICK_M / 2.0, FOLDING_FENDER_M, FOLDING_FENDER_HEIGHT_M),
+				pivot, "FoldingFender%d" % (0 if side > 0.0 else 1))
+		_mirror(flap, side)
 	_show_flaps()
-	return beam_m - 0.1
-
-
-# The body from the nose back to the rear section, narrower than the pan,
-# in the sled's paint with a thin dark stripe: its sides clad from just
-# over the pan (behind the pan, from COVER_GROUND_M; over the tandem, from
-# over the tires) up to its deck, the rails on top for the box; a rounded
-# nose. Over the tandem on each side a fender out to the sled's width.
-func _add_body(rail_z_m: float, nose_m: float, pan_back_m: float, raised_from_m: float) -> void:
-	var top_z_m := rail_z_m + BOX_LIFT_M - BODY_UNDER_BOX_M
-	var arch_half_m := _tandem_half_m + _wheel_height_m + WHEEL_FENDER_CLEAR_M
-	var arch_top_z_m := 2.0 * _wheel_height_m + WHEEL_FENDER_CLEAR_M
-	var half_m := BODY_WIDTH_M / 2.0
-	for side: float in [-1.0, 1.0]:
-		var face_y := side * (half_m - COVER_THICK_M / 2.0)
-		# Over the pan, behind it, and over the tandem.
-		for part: Vector4 in [Vector4(pan_back_m, raised_from_m, BODY_OVER_PAN_M, top_z_m),
-				Vector4(raised_from_m, nose_m, BODY_OVER_WHEELS_M, top_z_m),
-				Vector4(arch_half_m, pan_back_m, COVER_GROUND_M, top_z_m),
-				Vector4(-arch_half_m, arch_half_m, arch_top_z_m, top_z_m)]:
-			if part.y - part.x <= 0.0 or part.w - part.z <= 0.0:
-				continue
-			var cover := _rounded(Vector3(COVER_THICK_M, part.w - part.z, part.y - part.x), PAINT,
-					0.015, Vector3.AXIS_Z)
-			cover.name = "SideCover%d" % get_child_count()
-			cover.position = TrackSpace.point((part.x + part.y) / 2.0, face_y,
-					(part.z + part.w) / 2.0)
-			add_child(cover)
-		var stripe := Art.box(Vector3(0.01, 0.05, nose_m + arch_half_m - 0.2), COVER_STRIPE, 0.6)
-		stripe.position = TrackSpace.point((nose_m - arch_half_m) / 2.0,
-				side * (half_m + 0.005), top_z_m - 0.12)
-		add_child(stripe)
-		_add_wheel_fender(side, arch_top_z_m)
-	var nose := _rounded(Vector3(BODY_WIDTH_M, top_z_m - BODY_OVER_WHEELS_M, 0.12), PAINT,
-			ROUND_M, Vector3.AXIS_Y)
-	nose.position = TrackSpace.point(nose_m - 0.06, 0.0, (top_z_m + BODY_OVER_WHEELS_M) / 2.0)
-	add_child(nose)
-	# The deck along the body's top, from the rear section to the nose,
-	# the rails standing out of it.
-	var deck := _painted(Vector3(BODY_WIDTH_M, 0.04, nose_m + arch_half_m), PAINT_DARK)
-	deck.position = TrackSpace.point((nose_m - arch_half_m) / 2.0, 0.0, top_z_m - 0.02)
-	add_child(deck)
-
-
-# The fender over one side's tandem: a flat top over both axles and quarter
-# arcs down round the front and the rear wheel, from the body's side out to
-# the sled's width.
-func _add_wheel_fender(side: float, arch_top_z_m: float) -> void:
-	var across_m := WIDTH_M / 2.0 - BODY_WIDTH_M / 2.0 + COVER_THICK_M
-	var y_m := side * (WIDTH_M / 2.0 - across_m / 2.0)
-	var radius_m := _wheel_height_m + WHEEL_FENDER_CLEAR_M
-	var top := _painted(Vector3(across_m, 0.06, 2.0 * _tandem_half_m), PAINT_DARK)
-	top.name = "WheelFender%d" % (0 if side > 0.0 else 1)
-	top.position = TrackSpace.point(0.0, y_m, arch_top_z_m)
-	add_child(top)
-	for end: float in [-1.0, 1.0]:
-		var centre_m := end * _tandem_half_m
-		for i in WHEEL_FENDER_PANELS:
-			# From the top (a quarter turn) down to the axle's height.
-			var angle := lerpf(PI / 2.0, 0.0, (float(i) + 0.5) / WHEEL_FENDER_PANELS)
-			var panel := _painted(Vector3(across_m, 0.06,
-					radius_m * PI / 2.0 / WHEEL_FENDER_PANELS + 0.01), PAINT_DARK)
-			panel.position = TrackSpace.point(centre_m + end * radius_m * cos(angle), y_m,
-					_wheel_height_m + radius_m * sin(angle))
-			panel.rotation.x = -end * (PI / 2.0 - angle)
-			add_child(panel)
-
-
-# The rear section behind the tandem: closed all round, as wide as the
-# sled, from COVER_GROUND_M over the track up to its deck, and its covers
-# rising at the sides and the back round the weight box where it starts,
-# open ahead for the box to run out; the engine stands on the deck within
-# them, the cab on top. A dark stripe along it as along the body.
-func _add_rear_section(rail_z_m: float) -> void:
-	var front_m := -(_tandem_half_m + _wheel_height_m + WHEEL_FENDER_CLEAR_M)
-	var deck_z_m := rail_z_m + DECK_OVER_RAILS_M
-	var rear := _rounded(Vector3(WIDTH_M, deck_z_m - COVER_GROUND_M, front_m - _rear_m), PAINT,
-			ROUND_M, Vector3.AXIS_Y)
-	rear.name = "RearSection"
-	rear.position = TrackSpace.point((front_m + _rear_m) / 2.0, 0.0,
-			(deck_z_m + COVER_GROUND_M) / 2.0)
-	add_child(rear)
-	for side: float in [-1.0, 1.0]:
-		# Within the width: proud of the side by a hair.
-		var stripe := Art.box(Vector3(0.006, 0.05, front_m - _rear_m - 2.0 * ROUND_M),
-				COVER_STRIPE, 0.6)
-		stripe.position = TrackSpace.point((front_m + _rear_m) / 2.0, side * (WIDTH_M / 2.0
-				- 0.0025), deck_z_m - 0.15)
-		add_child(stripe)
-	var wall_top_z_m := _cab_floor_z(rail_z_m)
-	for side: float in [-1.0, 1.0]:
-		var wall := _rounded(Vector3(COVER_THICK_M, wall_top_z_m - deck_z_m, front_m - _rear_m),
-				PAINT, 0.015, Vector3.AXIS_Z)
-		wall.name = "RearCover%d" % (0 if side > 0.0 else 1)
-		wall.position = TrackSpace.point((front_m + _rear_m) / 2.0,
-				side * (WIDTH_M - COVER_THICK_M) / 2.0, (deck_z_m + wall_top_z_m) / 2.0)
-		add_child(wall)
-	var back := _rounded(Vector3(WIDTH_M, wall_top_z_m - deck_z_m, COVER_THICK_M), PAINT, 0.015,
-			Vector3.AXIS_Y)
-	back.position = TrackSpace.point(_rear_m + COVER_THICK_M / 2.0, 0.0,
-			(deck_z_m + wall_top_z_m) / 2.0)
-	add_child(back)
-
-
-# The cab's floor over the track: on the rear covers' top, over the box [m].
-static func _cab_floor_z(rail_z_m: float) -> float:
-	return rail_z_m + BOX_LIFT_M + BOX_SIZE_M.y + COVER_OVER_BOX_M
-
-
-# The flag post on the front, on the left: an orange post up from the
-# fender's top with a red flag at its top, as real sleds carry; it rises
-# and falls with the pan.
-func _add_flag_post(plate_m: float) -> void:
-	var at_m := plate_m + 0.1
-	var from_z_m := FENDER_BEAM_Z_M + 0.1 + FENDER_SIZE_M.y / 2.0
-	var out_m := FENDER_SIDE_M + FENDER_SIZE_M.x / 2.0 - FLAG_POST_IN_M
-	var post := _painted(Vector3(0.09, FLAG_POST_M, 0.09), PAINT)
-	post.position = TrackSpace.point(at_m, out_m, from_z_m + FLAG_POST_M / 2.0)
-	_pan.add_child(post)
-	var arm := _painted(Vector3(0.09, 0.09, 0.4), PAINT)
-	arm.position = TrackSpace.point(at_m + 0.2, out_m, from_z_m + FLAG_POST_M)
-	_pan.add_child(arm)
+	var mast_m := face_m - MAST_BEHIND_FACE_M
+	_part("mast", Vector3(mast_m, MAST_SIDE_M - MAST_WIDTH_M / 2.0, PAN_THICK_M),
+			Vector3(mast_m + MAST_REACH_M, MAST_SIDE_M + MAST_WIDTH_M / 2.0, MAST_TOP_M), _pan,
+			"Mast")
 	var cloth := QuadMesh.new()
 	cloth.size = FLAG_SIZE_M
-	var flag_material := Art.material(FLAG, 0.8)
+	var flag_material := Art.material(FLAG, 0.8).duplicate() as StandardMaterial3D
+	flag_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var flag := Art.instance(cloth, flag_material)
-	flag.material_override = flag_material.duplicate()
-	(flag.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
-	flag.rotation.y = PI / 2.0
-	flag.position = TrackSpace.point(at_m + 0.2, out_m - FLAG_SIZE_M.x / 2.0,
-			from_z_m + FLAG_POST_M - FLAG_SIZE_M.y / 2.0)
+	flag.position = TrackSpace.point(mast_m + MAST_REACH_M, MAST_SIDE_M - FLAG_SIZE_M.x / 2.0,
+			MAST_TOP_M - FLAG_SIZE_M.y / 2.0 - 0.09)
 	_pan.add_child(flag)
+
+
+# The models are the left side's: `part`, at its place on the left, moved to
+# and mirrored for the right (`side` -1).
+static func _mirror(part: Node3D, side: float) -> void:
+	part.position.x *= side
+	part.scale.x = side
+
+
+# The push-down cylinders at the pan's back: the barrels on the body, the
+# rods on the pan, sliding up into them as it is lifted.
+func _add_rams(at_m: float, pan_front_m: float) -> void:
+	for side: float in [1.0, -1.0]:
+		var half_m := RAM_SIZE_M / 2.0
+		var ram := _part("ram", Vector3(at_m - half_m, RAM_SIDE_M - half_m, RAM_FOOT_M),
+				Vector3(at_m + half_m, RAM_SIDE_M + half_m, RAM_TOP_M), self,
+				"Ram%d" % (0 if side > 0.0 else 1))
+		_mirror(ram, side)
+		var rod_m := (RAM_FOOT_M + RAM_TOP_M) / 2.0 - PAN_THICK_M
+		var rod := Art.cylinder(RAM_ROD_M, rod_m, Color.WHITE, 12)
+		rod.material_override = Art.chrome()
+		rod.position = TrackSpace.point(at_m - pan_front_m, side * RAM_SIDE_M,
+				PAN_THICK_M + rod_m / 2.0)
+		_pan_hinge.add_child(rod)
+
+
+# The body from the tandem to the nose, narrower than the pan, its belly
+# down to just over it; over the tandem on each side a cover out to the
+# sled's width; and behind it the rear section, closed all round, as wide
+# as the sled, from COVER_GROUND_M over the track up, its walls rising
+# round the weight box where it starts, open ahead for the box to run out,
+# the cab on the deck across them.
+func _add_body(rail_z_m: float, nose_m: float) -> void:
+	var arch_half_m := _tandem_half_m + _wheel_height_m + WHEEL_FENDER_CLEAR_M
+	var half_m := BODY_WIDTH_M / 2.0
+	_part("body", Vector3(-arch_half_m, -half_m, PAN_THICK_M + BODY_OVER_PAN_M),
+			Vector3(nose_m, half_m, rail_z_m + BOX_LIFT_M - BODY_UNDER_BOX_M), self, "SledBody")
+	var cover_half_m := arch_half_m + WHEEL_FENDER_THICK_M
+	for side: float in [1.0, -1.0]:
+		var cover := _part("cover", Vector3(-cover_half_m, half_m - WHEEL_FENDER_UNDER_M,
+				WHEEL_FENDER_FOOT * _wheel_height_m), Vector3(cover_half_m, WIDTH_M / 2.0,
+				2.0 * _wheel_height_m + WHEEL_FENDER_CLEAR_M + WHEEL_FENDER_THICK_M), self,
+				"WheelFender%d" % (0 if side > 0.0 else 1))
+		_mirror(cover, side)
+	_part("rear", Vector3(_rear_m, -WIDTH_M / 2.0, COVER_GROUND_M),
+			Vector3(-arch_half_m, WIDTH_M / 2.0, _cab_floor_z(rail_z_m)), self, "RearSection")
+
+
+# The cab's floor over the track: on the rear section's walls, over the box [m].
+static func _cab_floor_z(rail_z_m: float) -> float:
+	return rail_z_m + BOX_LIFT_M + BOX_SIZE_M.y + COVER_OVER_BOX_M
 
 
 func _add_wheel(x_m: float, side_m: float, width_m: float) -> void:
@@ -650,31 +617,21 @@ func _add_wheel(x_m: float, side_m: float, width_m: float) -> void:
 	spin.position = TrackSpace.point(x_m, side_m, _wheel_height_m)
 	_wheels.add_child(spin)
 	_wheel_spin.append(spin)
-	Art.tire(spin, _wheel_height_m - 0.03, width_m, TIRE)
-	Art.rim(spin, _wheel_height_m * 0.58, width_m, signf(side_m), 8, PAINT)
-	var lugs: Array[Transform3D] = []
-	var lug := BoxMesh.new()
-	lug.size = Vector3(width_m * 0.9, 0.06, 0.06)
-	for i in LUGS:
-		var basis := Basis(Vector3.RIGHT, -TAU * i / LUGS)
-		lugs.append(Transform3D(basis, basis * Vector3(0.0, _wheel_height_m - 0.03, 0.0)))
-	spin.add_child(Art.many(lug, lugs, Art.material(TIRE, 0.95)))
+	_add_tire(spin, "wheel", _wheel_height_m, width_m, signf(side_m))
+
+
+# A wheel's model on its spinning hub, its rim facing out to `side`.
+func _add_tire(spin: Node3D, model: String, radius_m: float, width_m: float, side: float) -> void:
+	var size := Vector3(radius_m, width_m / 2.0, radius_m)
+	_mirror(_part(model, -size, size, spin, "Tire"), side)
 
 
 # The weight box: an open steel box on a tray, the slabs standing in it
 # across its width, the first at its back.
 func _build_box() -> void:
 	var size := BOX_SIZE_M
-	var tray := _painted(Vector3(size.x, 0.08, size.z), PAINT_DARK)
-	tray.position = Vector3(0.0, -size.y / 2.0 + 0.04, 0.0)
-	_box.add_child(tray)
-	for side: float in [-1.0, 1.0]:
-		var wall := _painted(Vector3(BOX_WALL_M, size.y, size.z), PAINT)
-		wall.position = Vector3(side * (size.x - BOX_WALL_M) / 2.0, 0.0, 0.0)
-		_box.add_child(wall)
-		var end := _painted(Vector3(size.x, size.y, BOX_WALL_M), PAINT)
-		end.position = Vector3(0.0, 0.0, side * (size.z - BOX_WALL_M) / 2.0)
-		_box.add_child(end)
+	_part("box", Vector3(-size.z, -size.x, -size.y) / 2.0, Vector3(size.z, size.x, size.y) / 2.0,
+			_box, "WeightBox")
 	# Every place a slab can go, the back one first (down the track is -z,
 	# so the box's back is +z): show_box_mass() loads as many as the box's
 	# mass makes.
@@ -685,7 +642,7 @@ func _build_box() -> void:
 	slab.size = Vector3(size.x - 2.0 * BOX_WALL_M - 0.04, slab_height_m, SLAB_THICK_M)
 	for i in BOX_SLABS:
 		var z_m := size.z / 2.0 - BOX_WALL_M - SLAB_GAP_M - (i + 0.5) * (SLAB_THICK_M + SLAB_GAP_M)
-		slabs.append(Transform3D(Basis(), Vector3(0.0, -size.y / 2.0 + 0.08 + slab_height_m / 2.0,
+		slabs.append(Transform3D(Basis(), Vector3(0.0, -size.y / 2.0 + BOX_FLOOR_M + slab_height_m / 2.0,
 				z_m)))
 	_slab_places = slabs
 	_box_weights = Art.many(slab, slabs, Art.material(WEIGHT, 0.6, 0.4))
@@ -696,73 +653,31 @@ func _build_box() -> void:
 	add_child(_box)
 
 
-# The cab at the very back of the rear section's deck: glass on a steel
-# frame, the roof in the sled's paint, the operator seated facing the
-# tractor; the engine's low dark housing between the cab and the box's
-# rear at its start; the exhaust stack and the lamp's mast at the cab's
-# back corners. The cab stands on four posts at the sled's edges, clear of
-# the box: a class whose box starts far behind the wheels (its weight
-# levers the pan up for the start) has it start beneath the cab, and the
-# engine then sits out of sight.
+# The cab at the very back on the rear section's deck, the operator seated
+# in it facing the tractor; the engine's low dark block between the cab and
+# the box's rear at its start; the exhaust stack and the lamp's mast at the
+# cab's back corners. A class whose box starts far behind the wheels has it
+# start beneath the cab, and no engine shown.
 func _build_cab(rail_z_m: float, box_rear_m: float) -> void:
 	var cab_back_m := _rear_m + CAB_BEHIND_M
 	var cab_front_m := cab_back_m + CAB_LENGTH_M
 	var cab_x_m := (cab_back_m + cab_front_m) / 2.0
 	var deck_z_m := _cab_floor_z(rail_z_m)
-	var post_z_m := rail_z_m + DECK_OVER_RAILS_M
-	for x_m: float in [cab_back_m + CAB_POST_M, cab_front_m - CAB_POST_M]:
-		for side: float in [-1.0, 1.0]:
-			var post := _painted(Vector3(CAB_POST_M, deck_z_m - post_z_m, CAB_POST_M), PAINT_DARK)
-			# Half in the rear cover, clear of the box.
-			post.position = TrackSpace.point(x_m, side * (WIDTH_M / 2.0 - COVER_THICK_M
-					- CAB_POST_M / 2.0 + 0.03), (post_z_m + deck_z_m) / 2.0)
-			add_child(post)
-	var floor := Art.box(Vector3(CAB_ACROSS_M + 0.1, 0.06, CAB_LENGTH_M + 0.1), STEEL, 0.5, 0.5)
-	floor.position = TrackSpace.point(cab_x_m, 0.0, deck_z_m + 0.03)
-	add_child(floor)
-	var seat := Art.box(Vector3(0.45, 0.1, 0.45), DARK)
-	seat.position = TrackSpace.point(cab_x_m - 0.15, 0.0, deck_z_m + 0.45)
-	add_child(seat)
-	var stand := Art.box(Vector3(0.1, 0.4, 0.1), DARK)
-	stand.position = TrackSpace.point(cab_x_m - 0.15, 0.0, deck_z_m + 0.2)
-	add_child(stand)
-	var controls := _painted(Vector3(0.5, 0.5, 0.25), PAINT_DARK)
-	controls.position = TrackSpace.point(cab_x_m + 0.35, 0.3, deck_z_m + 0.35)
-	add_child(controls)
+	_part("cab", Vector3(cab_back_m, -CAB_ACROSS_M / 2.0, deck_z_m),
+			Vector3(cab_front_m, CAB_ACROSS_M / 2.0, deck_z_m + CANOPY_M), self, "Cab")
 	# In a high-visibility shirt, seated facing the tractor (TrackSpace's x
 	# is the world's -z; People face +z), their hips on the seat.
 	var operator := People.one(true, OPERATOR)
 	operator.rotation.y = PI
 	operator.position = TrackSpace.point(cab_x_m + 0.27, 0.0, deck_z_m + 0.05)
 	add_child(operator)
-	var glass_material := StandardMaterial3D.new()
-	glass_material.albedo_color = GLASS
-	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_material.roughness = 0.1
-	var glass := Art.instance(Art.rounded_box(Vector3(CAB_ACROSS_M, CANOPY_M, CAB_LENGTH_M),
-			ROUND_M, Vector3.AXIS_Y), glass_material)
-	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	glass.position = TrackSpace.point(cab_x_m, 0.0, deck_z_m + CANOPY_M / 2.0)
-	add_child(glass)
-	for x_m: float in [cab_back_m, cab_front_m]:
-		for side: float in [-1.0, 1.0]:
-			var post := Art.box(Vector3(0.06, CANOPY_M, 0.06), DARK, 0.5, 0.4)
-			post.position = TrackSpace.point(x_m - signf(x_m - cab_x_m) * ROUND_M * 0.3,
-					side * (CAB_ACROSS_M / 2.0 - ROUND_M * 0.3), deck_z_m + CANOPY_M / 2.0)
-			add_child(post)
-	var canopy := _rounded(Vector3(CAB_ACROSS_M + 0.15, 0.1, CAB_LENGTH_M + 0.15), PAINT,
-			ROUND_M, Vector3.AXIS_Y)
-	canopy.position = TrackSpace.point(cab_x_m, 0.0, deck_z_m + CANOPY_M)
-	add_child(canopy)
 	var engine_from_m := cab_front_m + 0.1
 	var engine_to_m := box_rear_m - 0.1
 	if engine_to_m - engine_from_m > 0.2:
-		var engine := Art.instance(Art.rounded_box(Vector3(ENGINE_ACROSS_M, ENGINE_HEIGHT_M,
-				engine_to_m - engine_from_m), ROUND_SMALL_M, Vector3.AXIS_Z),
-				Art.paint(ENGINE, 0.6))
-		engine.position = TrackSpace.point((engine_from_m + engine_to_m) / 2.0, 0.0,
-				post_z_m + ENGINE_HEIGHT_M / 2.0)
-		add_child(engine)
+		var deck_m := rail_z_m + DECK_OVER_RAILS_M
+		_part("engine", Vector3(engine_from_m, -ENGINE_ACROSS_M / 2.0, deck_m),
+				Vector3(engine_to_m, ENGINE_ACROSS_M / 2.0, deck_m + ENGINE_HEIGHT_M), self,
+				"Engine")
 	var corner_y_m := CAB_ACROSS_M / 2.0 + 0.12
 	var stack_from_m := deck_z_m
 	var stack_m := deck_z_m + CANOPY_M + 0.4 - stack_from_m
@@ -782,11 +697,6 @@ func _build_cab(rail_z_m: float, box_rear_m: float) -> void:
 	_lamp.material_override = _lamp_material
 	_lamp.position = TrackSpace.point(cab_back_m + 0.2, corner_y_m, deck_z_m + CANOPY_M + 0.6)
 	add_child(_lamp)
-
-
-# A part in the sled's glossy paint with its edges along `along` rounded.
-static func _rounded(size: Vector3, colour: Color, radius_m: float, along: int) -> MeshInstance3D:
-	return Art.instance(Art.rounded_box(size, radius_m, along), Art.paint(colour, 0.45))
 
 
 # A part in the sled's glossy paint.
@@ -929,12 +839,3 @@ func pan_back_lift_m() -> float:
 
 func _show_pushdown(share: float) -> void:
 	_wheels.position = TrackSpace.point(0.0, 0.0, share * WHEEL_LIFT_M)
-
-
-static func _ring(radius_m: float, thickness_m: float) -> TorusMesh:
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = radius_m - thickness_m
-	mesh.outer_radius = radius_m + thickness_m
-	mesh.rings = 12
-	mesh.ring_segments = 6
-	return mesh

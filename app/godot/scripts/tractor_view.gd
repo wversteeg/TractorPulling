@@ -905,30 +905,7 @@ func _add_model_bonnet(hood: Node3D, length_m: float, top_m: float, depth_m: flo
 # forward, y up, z across (glTF's axes): turned a quarter to run along the
 # track (TrackSpace's x is Godot's -z). Empty if the model has no size.
 func _fitted_model(path: String, along_m: float, across_m: float, up_m: float) -> Node3D:
-	var holder := Node3D.new()
-	var model := (load(path) as PackedScene).instantiate() as Node3D
-	var box := AABB()
-	var first := true
-	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		var part := mesh.transform * mesh.get_aabb()
-		box = part if first else box.merge(part)
-		first = false
-		for i in mesh.get_surface_override_material_count():
-			var slot := mesh.mesh.surface_get_material(i)
-			mesh.set_surface_override_material(i, _model_material(
-					slot.resource_name if slot != null else ""))
-	if first or box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
-		push_error("model %s has no size" % path)
-		model.free()
-		return holder
-	model.rotation.y = PI / 2.0
-	model.scale = Vector3(along_m / box.size.x, up_m / box.size.y, across_m / box.size.z)
-	var centre := box.get_center()
-	model.position = TrackSpace.point(-centre.x * model.scale.x, centre.z * model.scale.z,
-			-centre.y * model.scale.y)
-	holder.add_child(model)
-	return holder
+	return Art.fitted_model(path, Vector3(along_m, across_m, up_m), _model_material)
 
 
 # The tractor's material for a model's slot, by the slot's name.

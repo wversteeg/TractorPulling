@@ -267,6 +267,9 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/frame.py
 .venv-models/bin/python tools/models/roll_cage.py
 .venv-models/bin/python tools/models/rims.py
+.venv-models/bin/python tools/models/sled_front.py
+.venv-models/bin/python tools/models/sled_body.py
+.venv-models/bin/python tools/models/sled_cab.py
 # The Super Stock's sound (tools/sounds): loops made from a model of the
 # engine, with numpy and scipy (pinned; never needed by the game or its
 # build), written to app/godot/assets/sounds
