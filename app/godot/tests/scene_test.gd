@@ -1694,7 +1694,14 @@ func _check_smoke() -> void:
 	club.look = TractorLook.for_class("Standard 3.5 t", "cab")
 	club.build((_pull.get("run") as TractorPullRun).get_dimensions())
 	var club_smoke := club.smoke_level
+	var club_pillar := club.pillar_m()
+	club.look = TractorLook.for_class("Pro Stock", "roll_bar")
+	club.build((_pull.get("run") as TractorPullRun).get_dimensions())
+	var pro_pillar := club.pillar_m()
 	club.free()
+	_expect(club_pillar == 0.0 and is_equal_approx(pro_pillar, TractorView.SMOKE_PILLAR_M),
+			"a black pillar out of the Pro Stock's stack, none from the club's: %.1f, %.1f m" % [
+			club_pillar, pro_pillar])
 	_expect(is_equal_approx(club_smoke, TractorLook.schemes()["Standard 3.5 t"].smoke)
 			and club_smoke < TractorLook.DEFAULT_SMOKE,
 			"the club's farm tractor smokes as its class: %.2f" % club_smoke)
