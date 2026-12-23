@@ -688,6 +688,20 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(pulling.find_child(part, true, false) != null, "the pulling tractor's %s" % part)
 	_expect(pulling.find_child("RimDisc", true, false) == null, "no flat disc over a deep rim")
 	_expect(pulling.weight_counts().x > 0, "the weights forward hang on the pulling tractor")
+	var painted := pulling.front_weights_node().get_children().filter(
+			func(plate: Node) -> bool: return not plate.is_queued_for_deletion())
+	var back := d.duplicate()
+	back["ballast_position"] = 0.0
+	pulling.build(back)
+	for weight: Node in pulling.rear_weights_node().get_children():
+		if not weight.is_queued_for_deletion() and not weight.has_meta("bracket"):
+			painted.append_array(weight.get_children())
+	_expect(painted.size() > pulling.weight_counts().y - 1 and painted.all(
+			func(plate: Node) -> bool:
+				var paint := (plate as MeshInstance3D).material_override as StandardMaterial3D
+				return paint != null and paint.albedo_color in [pulling.look.paint,
+						pulling.look.paint_dark]),
+			"a Sport tractor's weights in its paint, front and rear")
 	# Every model but the Pro and Super Stocks', whose own tractor is checked
 	# with them.
 	var own_style: String = pulling.look.style_id

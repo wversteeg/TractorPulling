@@ -1954,7 +1954,7 @@ func _show_weights(d: Dictionary) -> void:
 			_front_weights.add_child(bracket)
 		for i in plates:
 			var plate := Art.box(Vector3(0.68, FARM_PLATE_HEIGHT_M if _farm or _sport else 0.5, PLATE_THICK_M),
-					WEIGHT if i % 2 == 0 else WEIGHT.darkened(0.2), 0.6)
+					_weight_colour(i), 0.6)
 			plate.position = TrackSpace.point(0.03 + i * PLATE_PITCH_M, 0.0, 0.0)
 			_front_weights.add_child(plate)
 	_show_rear_weights(clampi(ceili((1.0 - position_share) * mass_kg / PLATE_KG
@@ -2001,13 +2001,21 @@ func _show_rear_weights(count: int) -> void:
 				[Vector3(ahead_m, y_m, AHEAD_MIDDLE_M), Vector3(ahead_m, -y_m, AHEAD_MIDDLE_M)])
 
 
+# A suitcase weight's colour, every other one a shade off so they can be
+# counted: yellow; a Sport tractor's in its paint, as the owner's photos show.
+func _weight_colour(index: int) -> Color:
+	if _sport:
+		return look.paint if index % 2 == 0 else look.paint_dark
+	return WEIGHT if index % 2 == 0 else WEIGHT.darkened(0.2)
+
+
 # One rear weight, in one piece or two (`at_m`: x ahead of the axle, y left,
-# z up): dark on a tractor with a weight box, as its front ones, else yellow.
+# z up): dark on a tractor with a weight box, as its front ones, else as
+# _weight_colour() has it.
 func _add_rear_weight(index: int, size: Vector3, at_m: Array[Vector3]) -> void:
 	var weight := Node3D.new()
-	var colour := WEIGHT if index % 2 == 0 else WEIGHT.darkened(0.2)
-	if _weight_box or _pro_stock:
-		colour = PULLER_DARK.lightened(0.06 * (index % 2))
+	var colour := PULLER_DARK.lightened(0.06 * (index % 2)) if _weight_box or _pro_stock \
+			else _weight_colour(index)
 	for at in at_m:
 		var plate := Art.box(size, colour, 0.5, 0.3)
 		plate.position = TrackSpace.point(at.x, at.y, at.z)
