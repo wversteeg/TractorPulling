@@ -1689,9 +1689,15 @@ func _check_smoke() -> void:
 	var medium := tractor._shimmer.visible
 	Graphics.level = level
 	_expect(high and not medium, "the heat shimmers over the stack on high only")
-	_expect(is_equal_approx(tractor.smoke_level, TractorLook.schemes()["Standard 3.5 t"].smoke)
-			or is_equal_approx(tractor.smoke_level, TractorLook.DEFAULT_SMOKE),
-			"the farm tractor smokes as its class: %.2f" % tractor.smoke_level)
+	# A tractor in the club's class smokes as its look has it.
+	var club := TractorView.new()
+	club.look = TractorLook.for_class("Standard 3.5 t", "cab")
+	club.build((_pull.get("run") as TractorPullRun).get_dimensions())
+	var club_smoke := club.smoke_level
+	club.free()
+	_expect(is_equal_approx(club_smoke, TractorLook.schemes()["Standard 3.5 t"].smoke)
+			and club_smoke < TractorLook.DEFAULT_SMOKE,
+			"the club's farm tractor smokes as its class: %.2f" % club_smoke)
 
 
 # The engine's sound: a six at 2500 rpm fires at 125 Hz; louder at full

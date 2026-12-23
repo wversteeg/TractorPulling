@@ -15,7 +15,9 @@ uniform float waves = 5.0;
 
 void vertex() {
 	vec3 up = normalize(MODEL_MATRIX[1].xyz);
-	vec3 side = normalize(cross(up, INV_VIEW_MATRIX[2].xyz));
+	vec3 side = cross(up, INV_VIEW_MATRIX[2].xyz);
+	// Seen from straight above or below, any side will do: the camera's.
+	side = dot(side, side) > 1e-6 ? normalize(side) : INV_VIEW_MATRIX[0].xyz;
 	vec3 facing = cross(side, up);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(side, 0.0), vec4(up, 0.0), vec4(facing, 0.0),
 			MODEL_MATRIX[3]);

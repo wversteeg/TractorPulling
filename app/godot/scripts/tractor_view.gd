@@ -667,6 +667,7 @@ func _take_down() -> void:
 	_rear_weights = Node3D.new()
 	_smoke = CPUParticles3D.new()
 	_shimmer = MeshInstance3D.new()
+	_shimmer_material = null
 	_flame = Node3D.new()
 	_cockpit = _body
 	_dirt.clear()
@@ -1837,6 +1838,9 @@ func _add_shimmer() -> void:
 	_shimmer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shimmer_material = ShaderMaterial.new()
 	_shimmer_material.shader = HEAT_SHIMMER
+	# Drawn before the smoke and the flame (which sit in its column), so its
+	# copy of the screen (taken after the opaque pass) never covers them.
+	_shimmer_material.render_priority = Material.RENDER_PRIORITY_MIN
 	_shimmer.material_override = _shimmer_material
 	_shimmer.position = _smoke.position + Vector3(0.0, SHIMMER_HEIGHT_M / 2.0, 0.0)
 	_shimmer.visible = false
@@ -2132,7 +2136,8 @@ func _show_smoke(s: Dictionary) -> void:
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
 	_smoke.color = Color(TractorView.smoke_colour(black), thick)
-	_shimmer.visible = running and Graphics.level == Graphics.Level.HIGH
+	_shimmer.visible = running and Graphics.level == Graphics.Level.HIGH \
+			and _shimmer_material != null
 	if _shimmer.visible:
 		_shimmer_material.set_shader_parameter("strength", lerpf(SHIMMER_IDLE, 1.0, fuel))
 	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * _smoke_push
