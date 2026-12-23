@@ -337,8 +337,9 @@ for the big features; they are repeated at the end for completeness.
 - **The ballast as a point.** The weights move only along the tractor, at
   the centre of gravity's height and on its centre line; real front
   weights sit higher and further out, which changes the centre of
-  gravity's height and the pitch inertia more. Wheel weights are not a
-  separate setting.
+  gravity's height and the pitch inertia more. The rear weights are
+  drawn behind the axle, under the belly and ahead of the rear wheels, but
+  the simulation has them all just behind the axle.
 - **The setup screen.** The weights and the pressure are kept for the
   season, not per track, and the screen shows the rear axle's share at
   rest, not what it becomes in the pull. The controls are picked in the

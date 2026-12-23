@@ -8,7 +8,9 @@
 # (big rounded ones, or short ones over the tires' tops), a high-backed
 # seat and a silver roll bar.
 # The weights show where the puller set them: suitcase weights on the
-# front bracket, wheel weights on the rear hubs, in proportion.
+# front bracket, and at the rear a stack behind the axle between the
+# wheels, then slabs under the belly, then plates just ahead of the rear
+# wheels, in proportion; never on the wheels.
 #
 # The body pitches about the rear axle; the rear wheels turn at their
 # sides' speeds and the front wheels steer. Smoke rises with the fuel,
@@ -334,21 +336,44 @@ const PLATE_PITCH_M := 0.05
 # block's.
 const SIDE_PLATE_HEIGHT := 0.86
 const SIDE_PLATE_LENGTH := 0.82
-# The weights at the sizes they come in, so any class's ballast draws
-# right: a suitcase weight on the front bracket, a wheel weight on a rear
-# hub [kg]; and as many as the bracket and a hub take.
+# The gearbox behind the engine: width, height and length, its middle ahead
+# of the rear axle; the engine's width. The same on every tractor, whatever
+# its hood, so the rear weights bolt to them [m].
+const GEARBOX_SIZE_M := Vector3(0.75, 0.62, 0.9)
+const GEARBOX_AHEAD_M := 0.2
+const ENGINE_WIDTH_M := 0.5
+# The weights as they come, so any class's ballast draws right [kg]; and
+# as many as the front bracket takes.
 const PLATE_KG := 45.0
-const DISC_KG := 70.0
 const MAX_PLATES := 12
-const MAX_DISCS_A_SIDE := 4
+# The rear weights: as many behind the axle, then under the belly, then
+# ahead of the rear wheels (each there a pair of half plates, one a side).
+const MAX_BEHIND := 4
+const MAX_BELLY := 4
+const MAX_AHEAD := 4
+# Behind the axle, above the drawbar: a plate's width and height, the
+# stack's front face and bottom against the axle [m].
+const BEHIND_SIZE_M := Vector2(0.6, 0.42)
+const BEHIND_FROM_M := GEARBOX_AHEAD_M - GEARBOX_SIZE_M.z / 2.0 - 0.02
+const BEHIND_BOTTOM_M := -0.2
+# Behind a Pro Stock's plate instead, above its hitch tower.
+const PRO_BEHIND_BOTTOM_M := -0.15
+# Under the belly, one behind the other from here ahead of the axle: a
+# slab's width, height and length, the step, and their top (under the
+# gearbox; a Pro Stock's under its frame) [m].
+const BELLY_SIZE_M := Vector3(0.6, 0.1, 0.14)
+const BELLY_FROM_M := 0.3
+const BELLY_PITCH_M := 0.15
+const BELLY_TOP_M := -GEARBOX_SIZE_M.y / 2.0
+# Ahead of the rear wheels, on the tractor's sides: a half plate's height
+# and length, clear of the tire, against the engine's side [m].
+const AHEAD_SIZE_M := Vector2(0.38, 0.3)
+const AHEAD_CLEAR_OF_TIRE_M := 0.12
+const AHEAD_HALF_WIDTH_M := ENGINE_WIDTH_M / 2.0
+const AHEAD_MIDDLE_M := -0.05
 # Taken off before rounding up, so a share that is a whole number of weights
 # in doubles a hair over does not draw one more.
 const WEIGHT_COUNT_TOLERANCE := 1e-6
-# A wheel weight's thickness, the step from one to the next, and the gap
-# that keeps the first clear of the hub cap [m].
-const DISC_THICKNESS_M := 0.06
-const DISC_PITCH_M := 0.065
-const DISC_CLEAR_OF_CAP_M := 0.005
 # Slip above which the rear tires throw dirt, and where they throw most.
 const DIRT_FROM_SLIP := 0.08
 const DIRT_FULL_SLIP := 0.5
@@ -496,6 +521,8 @@ var _weight_block := false
 var _cell_half_width_m := CELL_HALF_WIDTH_M
 # A Pro Stock's layout ("layout" "pro_stock"): its own front, cockpit and cage.
 var _pro_stock := false
+# Half the width of its frame, between the rear tires [m].
+var _pro_frame_half_width_m := 0.4
 # A Super Stock's weight box ("nose" "wide_box"): its rounded ends, left and
 # right, outside the ballast's plates (_show_weights()).
 var _box_ends: Array[Node3D] = []
@@ -713,12 +740,14 @@ func _build_body(d: Dictionary) -> void:
 # axle beam.
 func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: float,
 		axle_height_m: float) -> void:
-	var gearbox := Art.box(Vector3(0.75, 0.62, 0.9), IRON, 0.5, 0.3)
-	gearbox.position = TrackSpace.point(0.2, 0.0, 0.0)
+	var gearbox := Art.box(GEARBOX_SIZE_M, IRON, 0.5, 0.3)
+	gearbox.name = "Gearbox"
+	gearbox.position = TrackSpace.point(GEARBOX_AHEAD_M, 0.0, 0.0)
 	_body.add_child(gearbox)
 	var trumpets := Art.axle_cylinder(0.09, rear_track_m - 0.2, IRON, 12, 0.5, 0.3)
 	_body.add_child(trumpets)
-	var engine := Art.box(Vector3(0.5, 0.55, wheelbase_m - 0.4), IRON, 0.5, 0.3)
+	var engine := Art.box(Vector3(ENGINE_WIDTH_M, 0.55, wheelbase_m - 0.4), IRON, 0.5, 0.3)
+	engine.name = "EngineBlock"
 	engine.position = TrackSpace.point(0.5 + (wheelbase_m - 0.4) / 2.0, 0.0, 0.05)
 	_body.add_child(engine)
 	var front_z_m := _front_radius_m - axle_height_m
@@ -748,9 +777,10 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 			(top_m + bonnet_bottom_m) / 2.0)
 	_body.add_child(bonnet)
 	var frame_bottom_m := PRO_FRAME_BOTTOM_M - _axle_height_m
+	_pro_frame_half_width_m = minf(width_m + PRO_FRAME_WIDER_M,
+			between_tires_m - 2.0 * PRO_FRAME_CLEAR_OF_TIRES_M) / 2.0
 	var frame := _fitted_model(PRO_FRAME, front_m - PRO_FRAME_BACK_M,
-			minf(width_m + PRO_FRAME_WIDER_M, between_tires_m - 2.0 * PRO_FRAME_CLEAR_OF_TIRES_M),
-			bottom_m - frame_bottom_m)
+			2.0 * _pro_frame_half_width_m, bottom_m - frame_bottom_m)
 	frame.name = "ProFrame"
 	frame.position = TrackSpace.point((PRO_FRAME_BACK_M + front_m) / 2.0, 0.0,
 			(bottom_m + frame_bottom_m) / 2.0)
@@ -1636,13 +1666,18 @@ func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
 # the cage's back hoop, shielding the driver from the driveline and tires.
 func _add_rear_shield(rear_track_m: float, rear_width_m: float) -> void:
 	var width_m := rear_track_m - rear_width_m - 2.0 * SHIELD_CLEAR_OF_TIRE_M
-	var back_m := CELL_HOOPS_M[0] - ROLL_BAR_TUBE_M - SHIELD_BEHIND_CAGE_M
+	var back_m := _shield_back_m()
 	var bottom_m := -_rear_radius_m * SHIELD_BELOW_AXLE
 	var top_m := molded_fender_underside_m(back_m) + SHIELD_INTO_FENDER_M
 	var shield := _fitted_model(REAR_PLATE, SHIELD_DEPTH_M, width_m, top_m - bottom_m)
 	shield.name = "RearShield"
 	shield.position = TrackSpace.point(back_m + SHIELD_DEPTH_M / 2.0, 0.0, (top_m + bottom_m) / 2.0)
 	_body.add_child(shield)
+
+
+# Where the plate behind the seat has its back [m, ahead of the axle].
+func _shield_back_m() -> float:
+	return CELL_HOOPS_M[0] - ROLL_BAR_TUBE_M - SHIELD_BEHIND_CAGE_M
 
 
 # The molded fender's underside above `x_m` behind the rear axle (x_m < 0),
@@ -1750,13 +1785,6 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 				Art.material(look.ring, 0.5))
 		ring.position = cover.position
 		spin.add_child(ring)
-	# A wheel weight's place: on the hub, outboard of the rim and its cap.
-	var weights := Node3D.new()
-	weights.name = "weights"
-	weights.set_meta("outward", outward)
-	weights.position = TrackSpace.point(0.0, outward * (width_m * 0.5 + Art.RIM_PROUD_M
-			+ Art.HUB_REACH_M + DISC_CLEAR_OF_CAP_M + DISC_THICKNESS_M / 2.0), 0.0)
-	spin.add_child(weights)
 
 
 # The tire drawn squashed on the ground: its rubber the squashing shader,
@@ -1830,21 +1858,17 @@ func _add_model_rim(spin: Node3D, path: String, radius_m: float, width_m: float,
 	spin.add_child(rim)
 
 
-# Suitcase weights on the front bracket and wheel weights on the rear hubs,
-# each in proportion to the mass of the ballast at that end.
+# Suitcase weights on the front bracket and the rear weights between and
+# just ahead of the rear wheels, each in proportion to the mass of the
+# ballast at that end.
 func _show_weights(d: Dictionary) -> void:
 	# The last pull's weights come off first, at both ends.
-	var holders: Array[Node3D] = []
-	for spin: Node3D in [_rear_left, _rear_right]:
-		var holder := spin.get_node_or_null("weights") as Node3D
-		if holder != null:
-			holders.append(holder)
-	for parent: Node3D in [_front_weights] + holders:
+	for parent: Node3D in [_front_weights, _rear_weights]:
 		for child in parent.get_children():
 			child.queue_free()
 	var mass_kg: float = d["ballast_mass_kg"]
 	var position_share: float = d["ballast_position"]
-	# Each end gets its share of the mass, in plates or discs of their size.
+	# Each end gets its share of the mass, in plates of their size.
 	# Rounded up, so a little weight at an end still shows.
 	var plates := clampi(ceili(position_share * mass_kg / PLATE_KG - WEIGHT_COUNT_TOLERANCE), 0,
 			MAX_PLATES)
@@ -1905,15 +1929,60 @@ func _show_weights(d: Dictionary) -> void:
 					WEIGHT if i % 2 == 0 else WEIGHT.darkened(0.2), 0.6)
 			plate.position = TrackSpace.point(0.03 + i * PLATE_PITCH_M, 0.0, 0.0)
 			_front_weights.add_child(plate)
-	var discs := mini(ceili((1.0 - position_share) * mass_kg / 2.0 / DISC_KG
-			- WEIGHT_COUNT_TOLERANCE), MAX_DISCS_A_SIDE)
-	for holder: Node3D in holders:
-		var outward: float = holder.get_meta("outward")
-		for i in discs:
-			var disc := Art.axle_cylinder(_rear_radius_m * 0.42, DISC_THICKNESS_M,
-					WEIGHT.darkened(0.1), 20, 0.6)
-			disc.position = TrackSpace.point(0.0, outward * i * DISC_PITCH_M, 0.0)
-			holder.add_child(disc)
+	_show_rear_weights(clampi(ceili((1.0 - position_share) * mass_kg / PLATE_KG
+			- WEIGHT_COUNT_TOLERANCE), 0, MAX_BEHIND + MAX_BELLY + MAX_AHEAD))
+
+
+# `count` weights at the rear, where pullers bolt them: stacked behind the
+# axle first, then under the belly, then on the sides just ahead of the
+# rear wheels. The simulation has them all as one point just behind the axle.
+func _show_rear_weights(count: int) -> void:
+	if count <= 0:
+		return
+	# On the tractor's own iron: behind a Pro Stock's plate, under its frame
+	# and on the frame's sides.
+	var behind_m := BEHIND_FROM_M
+	var bottom_m := BEHIND_BOTTOM_M
+	var belly_m := BELLY_TOP_M
+	var half_width_m := AHEAD_HALF_WIDTH_M
+	if _pro_stock:
+		behind_m = _shield_back_m()
+		bottom_m = PRO_BEHIND_BOTTOM_M
+		belly_m = PRO_FRAME_BOTTOM_M - _axle_height_m
+		half_width_m = _pro_frame_half_width_m
+	var behind := mini(count, MAX_BEHIND)
+	# The shelf the stack stands on, back from the axle housing.
+	var shelf := Art.box(Vector3(BEHIND_SIZE_M.x * 0.8, 0.03, behind * PLATE_PITCH_M), IRON)
+	shelf.set_meta("bracket", true)
+	shelf.position = TrackSpace.point(behind_m - behind * PLATE_PITCH_M / 2.0, 0.0,
+			bottom_m - 0.015)
+	_rear_weights.add_child(shelf)
+	for i in behind:
+		_add_rear_weight(i, Vector3(BEHIND_SIZE_M.x, BEHIND_SIZE_M.y, PLATE_THICK_M),
+				[Vector3(behind_m - (i + 0.5) * PLATE_PITCH_M, 0.0,
+				bottom_m + BEHIND_SIZE_M.y / 2.0)])
+	for i in clampi(count - MAX_BEHIND, 0, MAX_BELLY):
+		_add_rear_weight(i, BELLY_SIZE_M, [Vector3(BELLY_FROM_M + (i + 0.5) * BELLY_PITCH_M, 0.0,
+				belly_m - BELLY_SIZE_M.y / 2.0)])
+	var ahead_m := _rear_radius_m + AHEAD_CLEAR_OF_TIRE_M + AHEAD_SIZE_M.y / 2.0
+	for i in clampi(count - MAX_BEHIND - MAX_BELLY, 0, MAX_AHEAD):
+		var y_m := half_width_m + (i + 0.5) * PLATE_PITCH_M
+		_add_rear_weight(i, Vector3(PLATE_THICK_M, AHEAD_SIZE_M.x, AHEAD_SIZE_M.y),
+				[Vector3(ahead_m, y_m, AHEAD_MIDDLE_M), Vector3(ahead_m, -y_m, AHEAD_MIDDLE_M)])
+
+
+# One rear weight, in one piece or two (`at_m`: x ahead of the axle, y left,
+# z up): dark on a tractor with a weight box, as its front ones, else yellow.
+func _add_rear_weight(index: int, size: Vector3, at_m: Array[Vector3]) -> void:
+	var weight := Node3D.new()
+	var colour := WEIGHT if index % 2 == 0 else WEIGHT.darkened(0.2)
+	if _weight_box or _pro_stock:
+		colour = BONNET_DARK.lightened(0.06 * (index % 2))
+	for at in at_m:
+		var plate := Art.box(size, colour, 0.5, 0.3)
+		plate.position = TrackSpace.point(at.x, at.y, at.z)
+		weight.add_child(plate)
+	_rear_weights.add_child(weight)
 
 
 # The exhaust as the model has it, and the smoke from it: one stack up
@@ -2253,22 +2322,25 @@ func front_weights_position() -> Vector3:
 	return _front_weights.global_position
 
 
-# The weights drawn: suitcase weights on the front bracket (x) and wheel
-# weights on each rear hub (y).
+# The rear weights' node, its children the weights (and their shelf, marked
+# with the "bracket" meta).
+func rear_weights_node() -> Node3D:
+	return _rear_weights
+
+
+# The weights drawn: at the front (x) and at the rear (y).
 func weight_counts() -> Vector2i:
-	var plates := 0
-	for child: Node in _front_weights.get_children():
-		# The bracket is not a weight.
-		if not child.is_queued_for_deletion() and child is MeshInstance3D \
+	return Vector2i(_count_weights(_front_weights), _count_weights(_rear_weights))
+
+
+func _count_weights(holder: Node3D) -> int:
+	var count := 0
+	for child: Node in holder.get_children():
+		# A bracket is not a weight.
+		if not child.is_queued_for_deletion() and child is Node3D \
 				and not child.has_meta("bracket"):
-			plates += 1
-	var discs := 0
-	var holder := _rear_left.get_node_or_null("weights")
-	if holder != null:
-		for child: Node in holder.get_children():
-			if not child.is_queued_for_deletion():
-				discs += 1
-	return Vector2i(plates, discs)
+			count += 1
+	return count
 
 
 # A camera at the driver's eyes, looking ahead: it turns and pitches with
