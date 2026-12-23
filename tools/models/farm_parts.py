@@ -2,7 +2,7 @@
 gearbox under the hood, the closed cab with a flat or a rounded roof, the
 rear fenders (round, or a flat top), the steel rims, the exhaust with
 its silencer, the safety frame of the one without a cab and the front axle
-(the Sport tractors' too). Each is written as .blend and a preview to art/models/, and
+(every tractor's). Each is written as .blend and a preview to art/models/, and
 .glb to app/godot/assets/models/.
 
 Run from the repository root: python tools/models/farm_parts.py [name ...]

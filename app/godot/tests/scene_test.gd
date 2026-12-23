@@ -866,6 +866,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	pro.look.style_id = "ps_square"
 	d["max_net_power_w"] = 1.85e6
 	pro.build(d)
+	_check_front_axle(pro, "the Pro Stock")
 	var cockpit := pro.find_child("LowCockpit", true, false) as Node3D
 	_expect(cockpit != null and cockpit.position.y < 0.0
 			and cockpit.find_child("Helmet", true, false) != null
@@ -1136,6 +1137,7 @@ func _check_supersport_models() -> void:
 			view.look.style_id = id
 			_check_rear_weights(view, d)
 			_check_low_bonnet(view, id, SUPERSPORT_TIRE_M)
+			_check_front_axle(view, "%s, %s" % [model_class, id])
 			var named := "%s, %s" % [model_class, id]
 			var bonnet := _bonnet_box(view)
 			var cage := _box_of(view.find_child("Cell", true, false))
@@ -1254,7 +1256,7 @@ func _check_farm_models(d: Dictionary) -> void:
 				"%s: its exhaust, and a cab if its style has one" % id)
 		_check_front_axle(view, id)
 		var frame := view.find_child("SafetyFrame", true, false) as Node3D
-		_expect((frame != null) == (style["cab"] == "open"),
+		_expect((frame != null) == (style["cab"] != "cab"),
 				"%s: a safety frame if it has no cab" % id)
 		if frame != null:
 			var frame_box := _box_of(frame)
@@ -1302,12 +1304,16 @@ func _check_front_axle(view: TractorView, named: String) -> void:
 		var moved: Array[Vector3] = []
 		for side: String in ["Left", "Right"]:
 			var arm: Node3D = view.find_child("SteerArm" + side, true, false)
-			_expect(is_equal_approx(arm.rotation.y, steering_rad),
+			# In the world, so the model's stretch to the track counts too: the
+			# model's x is forward, the world's -z.
+			var ahead := arm.global_basis.x
+			_expect(is_equal_approx(ahead.length(), 1.0) and is_equal_approx(
+					Vector3.FORWARD.signed_angle_to(ahead, Vector3.UP), steering_rad),
 					"%s: the %s steering arm turned with its wheel" % [named, side])
-			moved.append(arm.position + arm.basis * Vector3(-view._steer_arm_m, 0.0, 0.0))
+			moved.append(arm.global_position - ahead * view._steer_arm_m)
 		_expect(view._steer_arm_m > 0.1
-				and ((moved[0] + moved[1]) / 2.0).distance_to(rod.position) < 0.001,
-				"%s: the tie rod between the arms' ends: %s, %s" % [named, moved, rod.position])
+				and ((moved[0] + moved[1]) / 2.0).distance_to(rod.global_position) < 0.001,
+				"%s: the tie rod between the arms' ends: %s, %s" % [named, moved, rod.global_position])
 	view._steer_axle(0.0)
 
 

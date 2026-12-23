@@ -250,7 +250,7 @@ const FARM_FRAME_LENGTH_M := 0.2
 # How far its top stands over where the style's cab roof would be, clear of
 # the driver's head [m].
 const FARM_FRAME_OVER_M := 0.2
-# The front axle, the farm and the Sport tractors': its box along the track
+# Every tractor's front axle: its box along the track
 # and up (the model's, about the wheels' middles) [m].
 const FRONT_AXLE := "res://assets/models/front_axle.glb"
 const FRONT_AXLE_BOX_M := 0.2
@@ -494,11 +494,12 @@ var _wheelbase_m := 0.0
 var _rear_deflection_m := 0.0
 var _front_deflection_m := 0.0
 var _front_right_steer := Node3D.new()
-# The front axle's moving parts (_steer_axle()), and its arms' length in the
-# model [m]; a Pro Stock's axle has none.
+# The front axle's moving parts (_steer_axle()), its arms' length [m] and
+# how the model was scaled to the track.
 var _steer_arms: Array[Node3D] = []
 var _tie_rod: Node3D
 var _steer_arm_m := 0.0
+var _axle_scale := Vector3.ONE
 var _front_left := Node3D.new()
 var _front_right := Node3D.new()
 var _front_weights := Node3D.new()
@@ -808,10 +809,17 @@ func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: floa
 	axle.name = "FrontAxle"
 	axle.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m)
 	_body.add_child(axle)
-	_steer_arms = [axle.find_child("SteerArmLeft", true, false),
-			axle.find_child("SteerArmRight", true, false)]
+	var left: Node3D = axle.find_child("SteerArmLeft", true, false)
+	var right: Node3D = axle.find_child("SteerArmRight", true, false)
 	_tie_rod = axle.find_child("TieRod", true, false)
-	_steer_arm_m = -_tie_rod.position.x
+	if left == null or right == null or _tie_rod == null:
+		push_error("the front axle's model has no steering arms or tie rod")
+		_tie_rod = null
+		return
+	_steer_arms = [left, right]
+	_axle_scale = left.get_parent_node_3d().scale
+	_steer_arm_m = -_tie_rod.position.x * _axle_scale.x
+	_steer_axle(0.0)
 
 
 # A Pro Stock's front, the models made in Blender: its bonnet from the
@@ -2073,14 +2081,15 @@ func hitch_position() -> Vector3:
 
 
 # The front axle's arms turned about their kingpins with the wheels, the tie
-# rod between their ends carried along.
+# rod between their ends carried along. The model is stretched to the
+# track: the arms are not, so they turn as far as the wheels do.
 func _steer_axle(steering_rad: float) -> void:
 	if _tie_rod == null:
 		return
 	for arm in _steer_arms:
-		arm.rotation.y = steering_rad
-	_tie_rod.position.x = -_steer_arm_m * cos(steering_rad)
-	_tie_rod.position.z = _steer_arm_m * sin(steering_rad)
+		arm.basis = Basis.from_scale(_axle_scale.inverse()) * Basis(Vector3.UP, steering_rad)
+	_tie_rod.position.x = -_steer_arm_m * cos(steering_rad) / _axle_scale.x
+	_tie_rod.position.z = _steer_arm_m * sin(steering_rad) / _axle_scale.z
 
 
 func show_snapshot(s: Dictionary, delta: float) -> void:
