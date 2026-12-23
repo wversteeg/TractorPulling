@@ -2,8 +2,8 @@
 # (easy, with the clutch assist, or pro, every pedal on its own) and the
 # steering (the on-screen slider, or tilting the phone) and the guidance
 # (the HUD's line on what to do next in a turn, on or off) and the sound
-# (the engine heard, or not) and the graphics (high: the paint's clear
-# coat, the steel's grain and smoothed edges; low for a slower phone);
+# (the engine heard, or not) and the graphics (Graphics: low for a slower
+# phone, medium, high with the paint's clear coat and the steel's grain);
 # "haptics" opens the Haptics menu
 # (HapticsScreen); "debug" (for testing) shows a line on the HUD with the
 # rear wheels' speed against the ground's and their slip. Each tap applies
@@ -22,7 +22,7 @@ extends MenuPanel
 signal changed(pro: bool, tilt: bool, guidance: bool)
 signal sound_changed(on: bool)
 signal debug_changed(on: bool)
-signal graphics_changed(high: bool)
+signal graphics_changed(level: Graphics.Level)
 signal haptics_requested
 signal done
 signal new_career_requested(rung: int, keep_money: bool)
@@ -66,8 +66,9 @@ var sound_off_button: TouchButton
 var haptics_button: TouchButton
 var debug_on_button: TouchButton
 var debug_off_button: TouchButton
-var graphics_high_button: TouchButton
 var graphics_low_button: TouchButton
+var graphics_medium_button: TouchButton
+var graphics_high_button: TouchButton
 var new_career_button: TouchButton
 var start_button: TouchButton
 var money_button: TouchButton
@@ -81,7 +82,7 @@ var _tilt := false
 var _guidance := true
 var _sound := true
 var _debug := false
-var _high_graphics := true
+var _graphics := Graphics.Level.HIGH
 var _tilt_available := true
 # The first tap on "New career" made: the next one starts it.
 var _career_asked := false
@@ -134,9 +135,11 @@ func _ready() -> void:
 	haptics_button = _button(feel, "Choose  ›", Rect2(
 			Vector2(CARD_PADDING + inner - 2.0 * PAIR_BUTTON.x - PAIR_GAP, _row_y(1)),
 			Vector2(2.0 * PAIR_BUTTON.x + PAIR_GAP, PAIR_BUTTON.y)))
-	pair = _row(feel, 2, "Graphics", "Low for a slower phone", "High", "Low")
-	graphics_high_button = pair[0]
-	graphics_low_button = pair[1]
+	var three := _row_of_three(feel, 2, "Graphics", "Low for a slower phone", "Low", "Mid",
+			"High")
+	graphics_low_button = three[0]
+	graphics_medium_button = three[1]
+	graphics_high_button = three[2]
 	pair = _row(feel, 3, "Debug", "Wheel speed and slip on screen", "On", "Off")
 	debug_on_button = pair[0]
 	debug_off_button = pair[1]
@@ -169,8 +172,9 @@ func _ready() -> void:
 	haptics_button.tapped.connect(func() -> void: haptics_requested.emit())
 	debug_on_button.tapped.connect(func() -> void: _pick_debug(true))
 	debug_off_button.tapped.connect(func() -> void: _pick_debug(false))
-	graphics_high_button.tapped.connect(func() -> void: _pick_graphics(true))
-	graphics_low_button.tapped.connect(func() -> void: _pick_graphics(false))
+	graphics_low_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.LOW))
+	graphics_medium_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.MEDIUM))
+	graphics_high_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.HIGH))
 	done_button.tapped.connect(func() -> void: done.emit())
 	new_career_button.tapped.connect(_ask_new_career)
 	start_button.tapped.connect(_next_start)
@@ -194,8 +198,8 @@ func _ready() -> void:
 func release_buttons() -> void:
 	for button: TouchButton in [easy_button, pro_button, slider_button, tilt_button,
 			guidance_on_button, guidance_off_button, sound_on_button, sound_off_button,
-			haptics_button, debug_on_button, debug_off_button, graphics_high_button,
-			graphics_low_button, new_career_button, start_button,
+			haptics_button, debug_on_button, debug_off_button, graphics_low_button,
+			graphics_medium_button, graphics_high_button, new_career_button, start_button,
 			money_button, keep_money_button, done_button]:
 		button.release()
 
@@ -244,6 +248,20 @@ func _row(card: Panel, row: int, name: String, note: String, first: String,
 	return [a, b]
 
 
+# A row with three buttons in the place of a pair's two.
+func _row_of_three(card: Panel, row: int, name: String, note: String, first: String,
+		second: String, third: String) -> Array[TouchButton]:
+	_row_text(card, row, name, note)
+	var width := (2.0 * PAIR_BUTTON.x - PAIR_GAP) / 3.0
+	var x := card.size.x - CARD_PADDING - 2.0 * PAIR_BUTTON.x - PAIR_GAP
+	var buttons: Array[TouchButton] = []
+	for text: String in [first, second, third]:
+		buttons.append(_button(card, text, Rect2(Vector2(x, _row_y(row)),
+				Vector2(width, PAIR_BUTTON.y))))
+		x += width + PAIR_GAP
+	return buttons
+
+
 func _text(parent: Control, text: String, rect: Rect2, font_size: int, colour: Color) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -273,9 +291,9 @@ func _button(parent: Control, text: String, rect: Rect2, icon: String = "") -> T
 # steer by tilting; `rungs` the career's rungs, lowest first.
 func show_settings(pro: bool, tilt: bool, tilt_available: bool, guidance: bool = true,
 		rungs := PackedStringArray(), sound: bool = true, debug: bool = false,
-		high_graphics: bool = true) -> void:
+		graphics := Graphics.Level.HIGH) -> void:
 	_sound = sound
-	_high_graphics = high_graphics
+	_graphics = graphics
 	_debug = debug
 	_pro = pro
 	_tilt = tilt
@@ -360,14 +378,14 @@ func _pick_debug(on: bool) -> void:
 	debug_changed.emit(on)
 
 
-func _pick_graphics(high: bool) -> void:
-	_high_graphics = high
+func _pick_graphics(level: Graphics.Level) -> void:
+	_graphics = level
 	_career_asked = false
 	_start_shown = false
 	_money_shown_eur = -1
 	_keep_shown = false
 	_show()
-	graphics_changed.emit(high)
+	graphics_changed.emit(level)
 
 
 func _show() -> void:
@@ -381,8 +399,9 @@ func _show() -> void:
 	sound_off_button.selected = not _sound
 	debug_on_button.selected = _debug
 	debug_off_button.selected = not _debug
-	graphics_high_button.selected = _high_graphics
-	graphics_low_button.selected = not _high_graphics
+	graphics_low_button.selected = _graphics == Graphics.Level.LOW
+	graphics_medium_button.selected = _graphics == Graphics.Level.MEDIUM
+	graphics_high_button.selected = _graphics == Graphics.Level.HIGH
 	new_career_button.text = "Sure? Tap again" if _career_asked else "New career"
 	start_button.text = "Start: %d" % (_start_rung + 1)
 	keep_money_button.text = "Money: keep" if _keep_money else "Money: start"

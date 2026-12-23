@@ -228,7 +228,7 @@ static func paint(colour: Color, roughness: float = 0.4) -> StandardMaterial3D:
 	return m
 
 
-# The graphics quality (GameSettings.high_graphics): high gives the
+# The graphics quality (Graphics: high only): high gives the
 # tractor's paint its clear coat and brushed steel its grain; low leaves
 # them out, for a phone's frame. Materials already made follow a change.
 static var high_quality := true
@@ -339,10 +339,7 @@ static func fitted_model(path: String, size_m: Vector3, surface: Callable) -> No
 		var part := mesh.transform * mesh.get_aabb()
 		box = part if first else box.merge(part)
 		first = false
-		for i in mesh.get_surface_override_material_count():
-			var slot := mesh.mesh.surface_get_material(i)
-			mesh.set_surface_override_material(i,
-					surface.call(slot.resource_name if slot != null else ""))
+		_surface_mesh(mesh, surface)
 	var from := model.find_child("socket_from", true, false) as Node3D
 	var to := model.find_child("socket_to", true, false) as Node3D
 	if from != null and to != null:
@@ -359,6 +356,19 @@ static func fitted_model(path: String, size_m: Vector3, surface: Callable) -> No
 			-centre.y * model.scale.y)
 	holder.add_child(model)
 	return holder
+
+
+# Every surface under `model` in the material `surface` gives for its slot.
+static func surface_model(model: Node, surface: Callable) -> void:
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		_surface_mesh(node as MeshInstance3D, surface)
+
+
+static func _surface_mesh(mesh: MeshInstance3D, surface: Callable) -> void:
+	for i in mesh.get_surface_override_material_count():
+		var slot := mesh.mesh.surface_get_material(i)
+		mesh.set_surface_override_material(i,
+				surface.call(slot.resource_name if slot != null else ""))
 
 
 # A tractor's metallic paint in `colour` (paint() is the plain gloss).

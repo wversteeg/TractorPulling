@@ -267,6 +267,8 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/frame.py
 .venv-models/bin/python tools/models/roll_cage.py
 .venv-models/bin/python tools/models/rims.py
+.venv-models/bin/python tools/models/farm_hoods.py
+.venv-models/bin/python tools/models/farm_parts.py
 .venv-models/bin/python tools/models/sled_front.py
 .venv-models/bin/python tools/models/sled_body.py
 .venv-models/bin/python tools/models/sled_cab.py

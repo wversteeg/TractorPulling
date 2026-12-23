@@ -21,7 +21,7 @@ PRO_STOCK = Engine(
     },
     full_charge=7.0,
     top_rpm=5400.0,
-    stacks_m=(1.45, 1.45),
+    stacks_m=(1.45, 1.45),  # one stack, heard on both sides
     steepening_s=0.26e-3,
     jet=1.4,
     load_bias=0.6,

@@ -183,7 +183,7 @@ def cycle(engine, rpm, throttle, charge):
     gas, pipes = np.tile(gas, 3), np.tile(pipes, 3)
 
     flow = np.clip(gas, 0, 3) ** 1.6 * rpm / engine.top_rpm
-    # Three turbos and the pipes even the flow out under load.
+    # The turbos and the pipes even the flow out under load.
     steady = engine.steady_flow * throttle
     flow = (1 - steady) * flow + steady * flow.mean()
     sides = []

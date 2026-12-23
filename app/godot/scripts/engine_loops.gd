@@ -27,7 +27,8 @@ const BOOST := "boost"
 # - stage_hz: each turbo stage's whistle at full speed [Hz], the biggest
 #   turbo first, and stage_level, its level: the Super Stock's after a video
 #   of a pull (two thin lines at 7 to 8 kHz), the Pro Stock's after one
-#   revved at the line (1.75 kHz rising to 4.3 kHz as the boost builds);
+#   revved at the line (1.75 kHz rising to 4.3 kHz, the boost still
+#   building);
 # - wheel_low_share: a wheel's speed unboosted, a share of the full, and
 #   wheel_heard_share, below which it is not heard.
 const SUPER_STOCK := "super_stock"
