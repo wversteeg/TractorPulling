@@ -39,8 +39,8 @@ const DUST_SIZE_M := 1.6
 const DUST_GROWS := 3.5
 const DUST_FASTEST_M_S := 1.4
 # Dust rises from this ground speed either way (backing up too), or any
-# slip [m/s]; the track raises
-# none from this moisture on, the most when bone dry.
+# slip [m/s]; the track raises none from this moisture on, the most when
+# bone dry.
 const DUST_FROM_SPEED_M_S := 0.3
 const DUST_GONE_MOISTURE := 0.4
 const DUST_MOST_ALPHA := 0.85
@@ -142,6 +142,11 @@ func throw_speed_m_s() -> float:
 
 func clod_amount() -> int:
 	return _clods.amount if _clods != null else 0
+
+
+# How many fine-spray puffs it throws: none at the low graphics level.
+func spray_amount() -> int:
+	return _spray.amount if _spray != null else 0
 
 
 func raises_dust() -> bool:
