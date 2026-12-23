@@ -676,11 +676,10 @@ for the big features; they are repeated at the end for completeness.
 - **More parts from the Blender scripts.** The Pro Stock's and Super
   Stock's parts, the Standard, Sport and Supersport classes' tractors,
   every closed cab and tire, and the sled are models so far; the farm
-  tractors' safety frame and front axle, and the people are still built in
-  code.
-- **The Supersport shares the Pro Stock's fenders, cage and frame.** Real
-  ones also have squared, flat-topped fenders and square cages, weights
-  bolted ahead of the rear wheels in packs, and curved front weights.
+  tractors' safety frame and front axle are still built in code.
+- **The people hold still.** The driver's hands stay where they hold the
+  steering wheel while it turns under them, nobody leans or looks round,
+  and the crowd sways and hops but does not wave or cheer with its arms.
 - **The farm tractors drawn without photos.** Their shapes follow the makes
   that pull in the class from memory, not from photos as the Pro Stock's
   do; a look at real ones may change the details. Not measured on a phone

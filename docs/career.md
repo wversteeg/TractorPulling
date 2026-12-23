@@ -51,35 +51,37 @@ order of the engine each allows, then the Grand National classes that
 still pull a farm tractor.
 
 **Each class's tractor is bought from its dealer (game choice).** A new
-career starts at the Standard 3.5 t dealer, and a class the player has not
-pulled in yet at its own: the season waits for the tractor. The dealer
-sells five models of the class's tractor and eight colours
+career starts at the Standard 3.5 t dealer, and a class the player has
+not pulled in yet at its own: the season waits for the tractor. The
+dealer sells five models of the class's tractor and eight colours
 (`[garage.dealer]` in each class's garage file); for now the models only
-look different (`TractorModels` in the game), each pulling the same, so the
-choice is the player's taste: a later version may give them their own
-engines or weights. The Standard 3.5 t's are farm tractors, the Sport
-classes' pulling tractors under a modern pulling bonnet, and the
-Supersport classes' farm tractors rebuilt for pulling, as the class's real
-ones are (videos and the ETPC results: an IHC 1066, a Ford 8970): each
-keeps its maker's hood and grille, as the rules ask, on a pulling frame,
-no cab but a full roll cage round the seat (the class asks one: arched
-hoops over the driver's helmet), one big stack off the single turbo (one
-turbo, one stage) and a big weight box ahead of the grille. A driver on a pulling frame, Sport or
-Supersport, wears a helmet. The rear tires are drawn as fitted: the
-modified farm tires' tall lugs or the puller tires' many low bars. The prices are a part of the money a class's player
-has: the Standard 3.5 t's models cost € 1,500, with € 2,500 to start,
-so they leave the € 1,000 the garage was balanced for; the Sport 2.5 t's
-€ 40,000, the Sport 4.5 t's € 60,000, the Supersport 3.6 t's € 120,000,
-the Supersport 4.5 t's € 250,000 (the same rebuilt farm tractors as the
-3.6 t's, the class's biggest), Pro Stock's € 400,000 and Super Stock's
-€ 500,000 (three models of their own: long, low hoods, the driver low between the rear wheels, one
-huge stack): about what such a tractor costs, more than a career brings
-up from the class below, so a player starts each new class broke and at
-the back (owner: not with ten upgrades bought at once), and the
-cheapest is always theirs
-(`garage::model_price_eur`: never dearer than the money there is). The
-garage's paint shop paints the tractor another colour between events
-(€ 300, 500 and 700). The rivals drive the dealer's other models.
+look different (`TractorModels` in the game), each pulling the same, so
+the choice is the player's taste: a later version may give them their
+own engines or weights. The Standard 3.5 t's are farm tractors, the
+Sport classes' pulling tractors under a modern pulling bonnet, and the
+Supersport classes' farm tractors rebuilt for pulling, as the class's
+real ones are (videos and the ETPC results: an IHC 1066, a Ford 8970):
+each keeps its maker's hood and grille, as the rules ask, on a pulling
+frame, no cab but a full roll cage round the seat (the class asks one:
+arched hoops over the driver's helmet), one big stack off the single
+turbo (one turbo, one stage) and a big weight box ahead of the grille. A
+driver on a pulling frame, Sport or Supersport, wears a helmet. The rear
+tires are drawn as fitted: the modified farm tires' tall lugs or the
+puller tires' many low bars. The prices are a part of the money a
+class's player has: the Standard 3.5 t's models cost € 1,500, with €
+2,500 to start, so they leave the € 1,000 the garage was balanced for;
+the Sport 2.5 t's € 40,000, the Sport 4.5 t's € 60,000, the Supersport
+3.6 t's € 120,000, the Supersport 4.5 t's € 250,000 (the same rebuilt
+farm tractors as the 3.6 t's, the class's biggest), Pro Stock's €
+400,000 and Super Stock's € 500,000 (three models of their own: long,
+low hoods, the driver low between the rear wheels, one huge stack):
+about what such a tractor costs, more than a career brings up from the
+class below, so a player starts each new class broke and at the back
+(owner: not with ten upgrades bought at once), and the cheapest is
+always theirs (`garage::model_price_eur`: never dearer than the money
+there is). The garage's paint shop paints the tractor another colour
+between events (€ 300, 500 and 700). The rivals drive the dealer's other
+models.
 
 **Every class has its own tractor (game choice).** The weight goes up and
 down along the way (3.5, 2.5, 4.5, 3.4, 3.6, 4.5, then 3.5 t), and each

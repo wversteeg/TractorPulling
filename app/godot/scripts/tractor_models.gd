@@ -37,7 +37,8 @@
 # - nose: a rebuilt tractor's weight box, below;
 # - fenders: "round" (an arc), "flat" (a flat top over the wheel, a modern
 #   tractor's), "wide" (an arc wider than the tire), "low" (a Sport
-#   tractor's, close over the tire) or "molded" (a rebuilt tractor's: the
+#   tractor's, close over the tire), "squared" (a Supersport's, a flat top
+#   between two slopes) or "molded" (a rebuilt tractor's: the
 #   Blender model assets/models/rear_fender.glb, made by
 #   tools/models/rear_fender.py, with a plate behind the seat under them:
 #   shield "black" or "paint");
@@ -62,6 +63,11 @@
 #   ends outside its weights; "supersport_box": a Supersport's; both in
 #   their box_finish: "black", "stainless" or "paint";
 # - weights: the plates on the box, dark, or "paint" (the body's);
+# - weight: a Supersport's weights' shape on its sides (its own parts:
+#   tools/models/supersport_parts.py), "suitcase" (ribbed) or "round" (its
+#   edge cut flat); they hang ahead of the rear wheels, on arms, first;
+# - fender_lamps: two round lamps on each rear fender's front;
+# - cage "open": a cage with flat-topped hoops and rails running out behind;
 # - rims: "polished", deep and shining all round; "deep", the front ones
 #   painted; "ringed", dark ones with a ring in the trim;
 # - stack "pair": two short wide pipes side by side, their tops cut
@@ -139,7 +145,8 @@ const STYLES := {
 			"bonnet_top_m": 1.75, "bonnet_width_m": 0.9, "hood_height": 1.0,
 			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "black",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 1.85,
-			"stack_top_m": 2.3, "stack_width": 0.95, "fenders": "molded", "rear_end": "model",
+			"stack_top_m": 2.3, "stack_width": 0.95, "fenders": "molded",
+			"fender_lamps": true, "rear_end": "model", "weight": "suitcase", "cage": "open",
 			"shield": "paint", "nose": "supersport_box", "box_finish": "paint",
 			"weights": "paint", "rail": "paint", "rims": "polished", "beacon": false,
 			"roof_lamps": false, "grille_lamps": true, "chrome": true},
@@ -147,7 +154,8 @@ const STYLES := {
 			"bonnet_top_m": 1.75, "bonnet_width_m": 0.94, "hood_height": 1.0,
 			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "white",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 2.25,
-			"stack_top_m": 2.3, "stack_width": 1.0, "fenders": "molded", "rear_end": "model",
+			"stack_top_m": 2.3, "stack_width": 1.0, "fenders": "squared",
+			"fender_lamps": false, "rear_end": "model", "weight": "suitcase", "cage": "open",
 			"shield": "black", "nose": "supersport_box", "box_finish": "black",
 			"weights": "black", "rail": "paint", "rims": "polished", "beacon": false,
 			"roof_lamps": false, "grille_lamps": true, "chrome": true},
@@ -155,7 +163,8 @@ const STYLES := {
 			"bonnet_top_m": 1.75, "bonnet_width_m": 0.98, "hood_height": 1.0,
 			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "black",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 1.8,
-			"stack_top_m": 2.28, "stack_width": 1.05, "fenders": "molded", "rear_end": "model",
+			"stack_top_m": 2.28, "stack_width": 1.05, "fenders": "molded",
+			"fender_lamps": false, "rear_end": "model", "weight": "round", "cage": "open",
 			"shield": "paint", "nose": "supersport_box", "box_finish": "black",
 			"weights": "black", "rail": "paint", "rims": "polished", "beacon": false,
 			"roof_lamps": false, "grille_lamps": true, "chrome": false},
@@ -163,7 +172,8 @@ const STYLES := {
 			"bonnet_top_m": 1.75, "bonnet_width_m": 0.98, "hood_height": 1.0,
 			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "black",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 2.0,
-			"stack_top_m": 2.28, "stack_width": 0.8, "fenders": "molded", "rear_end": "model",
+			"stack_top_m": 2.28, "stack_width": 0.8, "fenders": "molded",
+			"fender_lamps": false, "rear_end": "model", "weight": "suitcase", "cage": "open",
 			"shield": "black", "nose": "supersport_box", "box_finish": "black",
 			"weights": "black", "rail": "paint", "rims": "ringed", "beacon": false,
 			"roof_lamps": false, "grille_lamps": true, "chrome": false},
@@ -174,7 +184,8 @@ const STYLES := {
 			"bonnet_top_m": 1.75, "bonnet_width_m": 0.88, "hood_height": 1.0,
 			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "paint",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 2.2,
-			"stack_top_m": 2.36, "stack_width": 0.95, "fenders": "molded", "rear_end": "model",
+			"stack_top_m": 2.36, "stack_width": 0.95, "fenders": "squared",
+			"fender_lamps": true, "rear_end": "model", "weight": "suitcase", "cage": "open",
 			"shield": "paint", "nose": "supersport_box", "box_finish": "black",
 			"weights": "paint", "rail": "black", "rims": "polished", "beacon": false,
 			"roof_lamps": false, "grille_lamps": true, "chrome": true},
@@ -182,7 +193,8 @@ const STYLES := {
 			"bonnet_top_m": 1.75, "bonnet_width_m": 0.86, "hood_height": 1.0,
 			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "black",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 2.45,
-			"stack_top_m": 2.24, "stack_width": 0.8, "fenders": "molded", "rear_end": "model",
+			"stack_top_m": 2.24, "stack_width": 0.8, "fenders": "squared",
+			"fender_lamps": false, "rear_end": "model", "weight": "suitcase", "cage": "open",
 			"shield": "black", "nose": "supersport_box", "box_finish": "black",
 			"weights": "black", "rail": "black", "rims": "deep", "beacon": false,
 			"roof_lamps": false, "grille_lamps": true, "chrome": true},
@@ -190,7 +202,8 @@ const STYLES := {
 			"bonnet_top_m": 1.75, "bonnet_width_m": 0.92, "hood_height": 1.0,
 			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "black",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 1.85,
-			"stack_top_m": 2.34, "stack_width": 0.85, "fenders": "molded", "rear_end": "model",
+			"stack_top_m": 2.34, "stack_width": 0.85, "fenders": "molded",
+			"fender_lamps": false, "rear_end": "model", "weight": "suitcase", "cage": "open",
 			"shield": "paint", "nose": "supersport_box", "box_finish": "black",
 			"weights": "black", "rail": "black", "rims": "deep", "beacon": false,
 			"roof_lamps": false, "grille_lamps": true, "chrome": false},
@@ -199,7 +212,8 @@ const STYLES := {
 			"bonnet_top_m": 1.7, "bonnet_width_m": 0.96, "hood_height": 1.0,
 			"hood_reach": PRO_STOCK_REACH_M, "seat": "low", "cab": "cell", "cell": "chrome",
 			"cab_height": 1.0, "roof": "flat", "stack": "huge", "stack_ahead": 2.0,
-			"stack_top_m": 2.2, "stack_width": 1.1, "fenders": "molded", "rear_end": "model",
+			"stack_top_m": 2.2, "stack_width": 1.1, "fenders": "squared",
+			"fender_lamps": true, "rear_end": "model", "weight": "suitcase",
 			"shield": "black", "nose": "supersport_box", "box_finish": "paint",
 			"weights": "paint", "rail": "black", "rims": "polished", "beacon": false,
 			"roof_lamps": false, "grille_lamps": true, "chrome": true},
