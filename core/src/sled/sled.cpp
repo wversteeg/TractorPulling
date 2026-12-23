@@ -306,7 +306,21 @@ Params adjusted(const Params& params, const Adjustment& adjustment, int times) n
 }
 
 Params heavier(const Params& params, int steps) noexcept {
-    return adjusted(params, params.pull_off_step, steps);
+    Params out = adjusted(params, params.pull_off_step, std::min(steps, 0));
+    for (int i = 0; i < steps; ++i) {
+        const Params next = adjusted(out, params.pull_off_step);
+        // Once a step changes nothing an Adjustment does (the box full,
+        // every knife in), none after it would either, and a pull-off's
+        // full pulls would only be pulled again: the operator sets the
+        // knives deeper instead.
+        const bool unchanged = next.box_mass_kg == out.box_mass_kg &&
+                               next.knives.count == out.knives.count &&
+                               next.knives.depth_m == out.knives.depth_m &&
+                               next.pushdown_start_m == out.pushdown_start_m;
+        const bool used_up = unchanged && out.knives.count > 0;
+        out = used_up ? adjusted(next, {.knife_depth_m = kDeeperKnivesStep_m}) : next;
+    }
+    return out;
 }
 
 namespace {

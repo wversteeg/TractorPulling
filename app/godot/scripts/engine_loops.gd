@@ -40,7 +40,7 @@ const FULL_SOUND_BOOST := 0.7
 # (right for the hiss).
 const BLEND_POWER := 0.85
 # Each stage's whistle at full speed [Hz], the biggest turbo first, and its
-# level, after a video of a Super Stock's pull (one thin line at 7 to 8 kHz);
+# level, after a video of a Super Stock's pull (two thin lines at 7 to 8 kHz);
 # the wheel's speed unboosted, a share of the full; below the second
 # share it is not heard. The loop whistles at WHISTLE_HZ.
 const WHISTLE_HZ := 1000.0

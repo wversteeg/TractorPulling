@@ -400,7 +400,7 @@ inline constexpr int kMostPracticeSteps = 15;
 /// A practice pull's sled, `steps` of the sled operator's steps heavier
 /// than `sled` (negative: lighter), as the operator changes it at an
 /// event: heavier as for a pull-off (sled::heavier(): the pull-off step's
-/// weight in the box and knives), lighter as after a short test pull (the
+/// weight in the box and knives, then deeper knives), lighter as after a short test pull (the
 /// knives out and the push-down a step's worth, Rules::step_m, later;
 /// once those are used up, weight out of the box, as much a share each
 /// step as the operator takes, with no floor). Always taken from the

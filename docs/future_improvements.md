@@ -709,6 +709,12 @@ for the big features; they are repeated at the end for completeness.
   to its `.glb`, and CI compares it with the script as committed, so a
   script changed without regenerating its model fails.
 
+- **Weights on the rear hubs are not real.** The ballast at the back is
+  drawn as yellow discs on the rear wheels' hubs; the owner notes real
+  pulling tractors do not carry it there. Where it goes instead touches
+  more than the drawing (the weights' places, the pit board, the tuning),
+  so it is a change of its own.
+
 ## The venue
 
 - **A replay on the big screen.** After a run the screen shows the day's
