@@ -31,7 +31,7 @@ loop until finished()
       end
     end
     opt round over
-      Event -> Event : qualifiers; pull-off sled heavier\nby the strongest full pull
+      Event -> Event : qualifiers; pull-off sled heavier\nby the main round's line and full pulls
     end
   end
 end

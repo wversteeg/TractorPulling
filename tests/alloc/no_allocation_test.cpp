@@ -275,6 +275,7 @@ TEST(NoAllocation, AnEventWithAPlayer) {
                              .sled_target_m = 94.0,
                              .step_m = 5.0,
                              .max_steps_per_change = 4,
+                             .first_pull_off_max_steps = 8,
                              .trouble_share = std::nullopt};
     const field::Venue venue{.track = track::testing::reference_params(),
                              .sled = sled::testing::reference_params(),

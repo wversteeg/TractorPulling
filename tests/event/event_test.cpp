@@ -31,6 +31,7 @@ constexpr Rules kRules{.full_pull_m = 100.0,
                        .sled_target_m = 90.0,
                        .step_m = 5.0,
                        .max_steps_per_change = 4,
+                       .first_pull_off_max_steps = 8,
                        .trouble_share = std::nullopt};
 
 std::vector<int> in_order(int count) {
@@ -117,6 +118,8 @@ TEST(EventRules, RejectsNonsense) {
     EXPECT_EQ(with([](Rules& r) { r.repull_after_pulls = 2; }), ParamError::kTurnsOutOfOrder);
     EXPECT_EQ(with([](Rules& r) { r.step_m = 0.0; }), ParamError::kStepNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.max_steps_per_change = 0; }), ParamError::kMaxStepsNotPositive);
+    EXPECT_EQ(with([](Rules& r) { r.first_pull_off_max_steps = 0; }),
+              ParamError::kFirstPullOffMaxStepsNotPositive);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = 1.0; }),
               ParamError::kOperatorJudgementOutOfRange);
     EXPECT_EQ(with([](Rules& r) { r.trouble_share = std::nan(""); }),
@@ -1060,20 +1063,59 @@ TEST(Event, CountsAFurtherPullOffRound) {
     EXPECT_TRUE(last_checked);
 }
 
-// The pull-off sled is heavier by enough steps that the strongest full pull
-// so far would stop at the line: a pull good for 120 m takes four.
-TEST(Event, PullOffSledMatchesTheStrongestFullPull) {
-    Event event = make(5);
+// The main round on `test_m` by the test puller, `full_pulls` of the others
+// at the line it left, the rest short: the line, and how many steps heavier
+// the first pull-off's sled is.
+struct FirstPullOff {
+    double line_m = 0.0;
+    int steps = 0;
+};
+
+FirstPullOff first_pull_off(double test_m, int full_pulls) {
+    Event event = make(12, sled::testing::reference_params(), with_three_lines());
     const int before = knives(event);
-    for (const double reach : {95.0, 120.0, 104.0}) {
-        event.record(reach);
+    while (event.decision_due() || next_of(event).kind != PullKind::kPullOff) {
+        if (event.decision_due()) {
+            event.decide(true);
+            continue;
+        }
+        const Pull pull = next_of(event);
+        if (pull.kind == PullKind::kTest) {
+            event.record(test_m);
+            continue;
+        }
+        const double short_by_m = pull.puller <= full_pulls ? 0.0 : 5.0;
+        event.record(event.full_pull_m() - short_by_m);
     }
-    ASSERT_EQ(event.decision_due(), 0);
-    event.decide(true);
-    event.record(101.0);
-    event.record(97.0);
-    ASSERT_EQ(next_of(event).kind, PullKind::kPullOff);
-    EXPECT_EQ(knives(event), before + 4);
+    return {.line_m = event.main_line_m(), .steps = knives(event) - before};
+}
+
+// A full pull was stopped at the line and shows no margin; the line does.
+// On the 100 m line the pull-off is on the sled nearly as it was, with its
+// line at 120 m; the further out the main round's line already was, the
+// heavier its sled, up to the class's most.
+TEST(Event, TheFirstPullOffIsTheHeavierTheFurtherOutTheLineWas) {
+    constexpr int kFullPulls = 3;
+    const auto expect = [](double test_m, double line_m, int steps) {
+        const FirstPullOff made = first_pull_off(test_m, kFullPulls);
+        EXPECT_EQ(made.line_m, line_m);
+        EXPECT_EQ(made.steps, steps) << line_m;
+    };
+    expect(95.0, 100.0, 1);
+    expect(101.0, 110.0, 4);
+    expect(107.0, 115.0, 6);
+    expect(112.0, 120.0, 8);
+}
+
+// Every full pull more than there are places makes it a step heavier still,
+// up to the same most; without one it is a single step, whatever the line.
+TEST(Event, TheFirstPullOffIsHeavierForMoreFullPullsThanPlaces) {
+    const int places = kRules.pull_off_places;
+    EXPECT_EQ(first_pull_off(95.0, places).steps, 1);
+    EXPECT_EQ(first_pull_off(95.0, places + 3).steps, 3);
+    EXPECT_EQ(first_pull_off(101.0, places + 3).steps, 7);
+    EXPECT_EQ(first_pull_off(112.0, places + 3).steps, kRules.first_pull_off_max_steps);
+    EXPECT_EQ(first_pull_off(112.0, 0).steps, 1);
 }
 
 // When several pullers reach the pull-off line (120 m) again, another,
@@ -1123,17 +1165,14 @@ TEST(Event, ASecondPullOffTakesTheMostStepsAtOnce) {
     EXPECT_EQ(knives_in_round[2] - knives_in_round[1], kRules.max_steps_per_change);
 }
 
-// Full pulls stopped at the line (as a run stops them), or within a step of
-// it, show no margin: the
-// first pull-off is as many steps heavier as the operator changes at once,
-// a second twice that, and a third heavier still, as far as the sled goes.
-TEST(Event, FullPullsStoppedAtTheLineMakeThePullOffsFarHeavier) {
+// A further pull-off follows full pulls on the pull-off line: at least the
+// most at once heavier after a first of one step, twice that for a third.
+TEST(Event, FurtherPullOffsAreFarHeavier) {
     Event event = make(5);
     std::array<int, 4> knives_in_round{};
     knives_in_round[0] = knives(event);
     const std::vector<Pull> pulls = run(event, [&](const Pull& p) {
         if (p.kind != PullKind::kPullOff) {
-            // One at the line, one a little past it: no margin either.
             constexpr std::array<double, 5> kMain = {95.0, 95.0, 95.0, 100.0, 101.0};
             return kMain.at(static_cast<std::size_t>(p.puller));
         }
@@ -1145,8 +1184,8 @@ TEST(Event, FullPullsStoppedAtTheLineMakeThePullOffsFarHeavier) {
     });
     EXPECT_EQ(pulls.back().pull_off_round, 3);
     const int steps = kRules.max_steps_per_change;
-    EXPECT_EQ(knives_in_round[1] - knives_in_round[0], steps) << "the most at once";
-    EXPECT_EQ(knives_in_round[2] - knives_in_round[1], 2 * steps) << "twice that";
+    EXPECT_EQ(knives_in_round[1] - knives_in_round[0], 1) << "the line at 100 m";
+    EXPECT_EQ(knives_in_round[2] - knives_in_round[1], steps) << "the most at once";
     EXPECT_GT(knives_in_round[3], knives_in_round[2]) << "heavier still, up to the sled's most";
 }
 
