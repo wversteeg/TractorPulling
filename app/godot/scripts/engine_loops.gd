@@ -7,9 +7,9 @@
 # stream (AudioStreamSynchronized), at one pitch, the engine's speed: so all
 # are always at the same crank angle, and the loops blended between (the two
 # nearest speeds of each state) add up instead of beating against each other.
-# The louder or quieter of them follow the throttle and the boost. Each turbo stage whistles on its own,
-# its pitch with its wheel's speed: up with its stage's boost, and slowly
-# down again on its own once the throttle shuts.
+# The louder or quieter of them follow the throttle and the boost. Each turbo
+# stage whistles on its own, its pitch with its wheel's speed: up with its
+# stage's boost, and slowly down again on its own once the throttle shuts.
 #
 # Never AudioServer.lock() to set several players at once: Android's driver
 # does not wait for it, but plays a whole buffer of silence (some 22 ms).
