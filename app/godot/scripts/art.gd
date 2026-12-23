@@ -228,7 +228,7 @@ static func paint(colour: Color, roughness: float = 0.4) -> StandardMaterial3D:
 	return m
 
 
-# The graphics quality (GameSettings.high_graphics): high gives the
+# The graphics quality (Graphics: high only): high gives the
 # tractor's paint its clear coat and brushed steel its grain; low leaves
 # them out, for a phone's frame. Materials already made follow a change.
 static var high_quality := true

@@ -957,3 +957,10 @@ once the sled moves (stick-slip).
   final drive's ratio and inertia at the wheel (`final_drive_ratio`,
   `output_inertia_kg_m2`), which is the same for the pull; shaft loads and
   a broken axle are not modelled.
+
+## Graphics levels
+
+- **Graphics on a phone.** Phones start on the low graphics level (as before
+  there were three). Medium (shadows to 40 m, 2x anti-aliasing, squashed
+  tires) may suit a mid-range phone; measure its frame time on one before
+  making it a phone's default.

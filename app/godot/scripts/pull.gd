@@ -297,8 +297,8 @@ func _ready() -> void:
 	settings_screen.debug_changed.connect(func(on: bool) -> void:
 		hud.debug = on
 		_keep_settings())
-	settings_screen.graphics_changed.connect(func(high: bool) -> void:
-		_set_graphics(high)
+	settings_screen.graphics_changed.connect(func(level: Graphics.Level) -> void:
+		_set_graphics(level)
 		_keep_settings())
 	settings_screen.haptics_requested.connect(func() -> void:
 		haptics_screen.show_haptics(haptics.enabled_by_key())
@@ -437,7 +437,7 @@ func _ready() -> void:
 		tilt = settings.tilt
 		hud.guidance = settings.guidance
 		hud.debug = settings.debug
-		_set_graphics(settings.high_graphics)
+		_set_graphics(settings.graphics)
 		engine_sound.enabled = settings.sound
 		haptics.set_enabled_by_key(settings.haptics)
 		var error := event.load_career(career_path)
@@ -474,7 +474,7 @@ func _keep_settings() -> void:
 	settings.guidance = hud.guidance
 	settings.sound = engine_sound.enabled
 	settings.debug = hud.debug
-	settings.high_graphics = Art.high_quality
+	settings.graphics = Graphics.level
 	settings.haptics = haptics.enabled_by_key()
 	var error := settings.write(settings_path)
 	if error != OK:
@@ -1057,11 +1057,10 @@ func _offer_restart() -> void:
 	controls.reset_fingers()
 
 
-# The graphics quality: the materials' (Art.set_high_quality) and the
-# scene's anti-aliasing, 4x on high, none on low.
-func _set_graphics(high: bool) -> void:
-	Art.set_high_quality(high)
-	get_viewport().msaa_3d = Viewport.MSAA_4X if high else Viewport.MSAA_DISABLED
+# The graphics level (Graphics): the materials, edge smoothing, the 3D
+# scene's resolution, the models' detail and the sun's shadows.
+func _set_graphics(level: Graphics.Level) -> void:
+	Graphics.apply(level, get_viewport(), sun)
 
 
 # The run stands still: the restart choice or the exit menu is up.
@@ -1072,7 +1071,7 @@ func _stands_still() -> bool:
 func _show_settings() -> void:
 	settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
 			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
-			engine_sound.enabled, hud.debug, Art.high_quality)
+			engine_sound.enabled, hud.debug, Graphics.level)
 	_set_screen(Screen.SETTINGS)
 
 
@@ -1576,7 +1575,7 @@ func _add_world() -> void:
 	add_child(world)
 	# Lit for the day until the first pull's event says otherwise.
 	VenueView.light(world, sun, "day")
-	sun.shadow_enabled = true
-	# Shadows only near the camera, where the tractor and the sled are.
-	sun.directional_shadow_max_distance = 60.0
+	# Shadows only near the camera, where the tractor and the sled are, as
+	# the graphics level has them.
+	Graphics.apply(Graphics.level, get_viewport(), sun)
 	add_child(sun)
