@@ -306,7 +306,17 @@ Params adjusted(const Params& params, const Adjustment& adjustment, int times) n
 }
 
 Params heavier(const Params& params, int steps) noexcept {
-    return adjusted(params, params.pull_off_step, steps);
+    Params out = adjusted(params, params.pull_off_step, 0);
+    for (int i = 0; i < steps; ++i) {
+        const Params next = adjusted(out, params.pull_off_step);
+        // With the box full and every knife in, the step would leave the
+        // sled as it was, and a pull-off's full pulls would only be pulled
+        // again: the operator sets the knives deeper instead.
+        const bool used_up =
+            next.box_mass_kg <= out.box_mass_kg && next.knives.count <= out.knives.count;
+        out = used_up ? adjusted(next, {.knife_depth_m = kDeeperKnivesStep_m}) : next;
+    }
+    return out;
 }
 
 namespace {

@@ -445,6 +445,33 @@ TEST(Sled, PullOffStepsAreHeavierEverywhere) {
     }
 }
 
+// A full box and every knife in leave the step nothing to add: it sets the
+// knives deeper, up to their most, so a further pull-off is not pulled on
+// the same sled again.
+TEST(Sled, AHeavierStepSetsTheKnivesDeeperOnceTheBoxIsFullAndTheKnivesAreIn) {
+    const Params light = reference_params();
+    // Through adjusted(): the heavy box starts where the sled balances.
+    Params sled =
+        adjusted(light, {.box_mass_kg = light.box_max_mass_kg - 500.0 - light.box_mass_kg});
+    sled.pull_off_step = {.box_mass_kg = 500.0, .knives = 1};
+    sled.knives.count = kMaxKnives - 2;
+    sled.knives.depth_m = 0.06;
+    ASSERT_EQ(validate(sled), std::nullopt);
+    const Params full = heavier(sled, 2);
+    EXPECT_EQ(full.box_mass_kg, sled.box_max_mass_kg);
+    EXPECT_EQ(full.knives.count, kMaxKnives);
+    EXPECT_EQ(full.knives.depth_m, sled.knives.depth_m) << "the last knife went in";
+    const Params deeper = heavier(full, 2);
+    EXPECT_NEAR(deeper.knives.depth_m, full.knives.depth_m + 2 * kDeeperKnivesStep_m, 1e-12);
+    EXPECT_EQ(deeper.knives.depth_m, heavier(sled, 4).knives.depth_m) << "steps add up";
+    EXPECT_EQ(validate(deeper), std::nullopt);
+    for (int metre = 0; metre <= 100; ++metre) {
+        ASSERT_GE(at(deeper, metre).resistance_n, at(full, metre).resistance_n) << metre;
+    }
+    EXPECT_GT(at(deeper, 100.0).resistance_n, at(full, 100.0).resistance_n);
+    EXPECT_EQ(heavier(full, 100).knives.depth_m, kMaxKnifeDepth_m);
+}
+
 // The operator's changes add up, either way, and stay within what the sled
 // can take: no negative box, knives within their count and depth, the
 // push-down on the track.
