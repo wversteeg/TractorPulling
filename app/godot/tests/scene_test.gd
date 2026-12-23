@@ -355,9 +355,42 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			and clay[0].r - clay[0].b > sand[0].r - sand[0].b - 0.05,
 			"the track's colour: sand paler, clay redder, wet darker")
 	_check_clay(venue, dimensions)
+	_check_dirt()
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The rear tires' dirt: none while the tread grips, thrown faster the
+# more it slips, no faster than the most; the dust from a dry track as the
+# tractor rolls, none from a wet one. The sled raises dust alone.
+func _check_dirt() -> void:
+	var spray := DirtSpray.new()
+	var shades := VenueView.track_colours(0.5, 0.1)
+	spray.set_soil(shades, 0.1)
+	spray.show_tread(0.1, 2.0)
+	var gripping := spray.throwing()
+	var rolling_dust := spray.raises_dust()
+	spray.show_tread(2.0, 2.0)
+	var slow_m_s := spray.throw_speed_m_s()
+	spray.show_tread(8.0, 2.0)
+	var fast_m_s := spray.throw_speed_m_s()
+	spray.show_tread(100.0, 2.0)
+	var fastest_m_s := spray.throw_speed_m_s()
+	spray.set_soil(shades, DirtSpray.DUST_GONE_MOISTURE)
+	spray.show_tread(8.0, 2.0)
+	var wet_dust := spray.raises_dust()
+	spray.free()
+	_expect(not gripping and rolling_dust and slow_m_s > 0.0 and fast_m_s > slow_m_s
+			and is_equal_approx(fastest_m_s, DirtSpray.THROW_FASTEST_M_S) and not wet_dust,
+			"the dirt thrown at %.1f, %.1f, %.1f m/s; dust rolling %s, on a wet track %s" % [
+				slow_m_s, fast_m_s, fastest_m_s, rolling_dust, wet_dust])
+	var sled := DirtSpray.new(true)
+	sled.set_soil(shades, 0.1)
+	sled.show_tread(0.0, 3.0)
+	_expect(sled.raises_dust() and not sled.throwing() and sled.clod_amount() == 0,
+			"the sled raises dust, throws no clods")
+	sled.free()
 
 
 # The prepared clay: the track's shader from the medium graphics level up
