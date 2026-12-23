@@ -90,8 +90,11 @@ constexpr std::int64_t kIntoSuperStock_eur = 90000;
 constexpr int kPromoSeasons = 2;
 constexpr double kPromotedShareMin = 0.35;
 constexpr double kPromotedShareMax = 0.65;
+// The championship places that move up (careers/tractor_path.toml).
+constexpr int kPromotionPlace = 2;
 
-void expect_promoted_about_half_built(const char* file, std::int64_t money_eur) {
+void expect_promoted_about_half_built(const char* file, std::int64_t money_eur,
+                                      int worst_place = kLastPlace) {
     const SeasonDefinition d = season_named(file);
     for (const std::uint64_t seed : {std::uint64_t{0}, std::uint64_t{1}}) {
         garage::Career career = garage::new_career(d.garage.catalogue);
@@ -104,11 +107,15 @@ void expect_promoted_about_half_built(const char* file, std::int64_t money_eur) 
         const double share = seasons->back().garage_share;
         EXPECT_GE(share, kPromotedShareMin) << file << ", seed " << seed;
         EXPECT_LE(share, kPromotedShareMax) << file << ", seed " << seed;
+        EXPECT_LE(seasons->back().championship_place, worst_place) << file << ", seed " << seed;
     }
 }
 
+// Promo is easier than top: there to learn the tractor and start its
+// upgrades, not to be stuck in for a third season (owner).
 TEST(CareerSim, ASupersport45PlayerIsPromotedAboutHalfBuilt) {
-    expect_promoted_about_half_built("supersport_4500_promo.toml", kIntoSupersport45_eur);
+    expect_promoted_about_half_built("supersport_4500_promo.toml", kIntoSupersport45_eur,
+                                     kPromotionPlace);
 }
 
 TEST(CareerSim, AProStockPlayerIsPromotedAboutHalfBuilt) {
