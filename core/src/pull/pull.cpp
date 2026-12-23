@@ -20,13 +20,24 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (!std::isfinite(params.start_y_m)) {
         return ParamError::kStartPosition;
     }
+    if (!collision::valid(params.solids)) {
+        return ParamError::kSolids;
+    }
     return std::nullopt;
 }
 
-Model::Model(const vehicle::Model& tractor, const sled::Params& sled, const track::Model& track,
-             double start_y_m) noexcept
-    : tractor_(tractor), sled_(sled), track_(track), start_y_m_(start_y_m) {
+Model::Model(const vehicle::Model& tractor, const track::Model& track,
+             const Params& params) noexcept
+    : tractor_(tractor),
+      sled_(params.sled),
+      track_(track),
+      start_y_m_(params.start_y_m),
+      solid_count_(params.solids.count) {
     sled_start_m_ = initial_state(*this).sled.position_m;
+    for (std::size_t i = 0; i < solid_count_; ++i) {
+        solids_[i] = collision::box_of(params.solids.at[i]);
+        solids_[i].x_m += start_line_m();
+    }
 }
 
 std::optional<Model> Model::create(const Params& params) noexcept {
@@ -38,7 +49,7 @@ std::optional<Model> Model::create(const Params& params) noexcept {
     if (!tractor || !track) {
         return std::nullopt;
     }
-    return Model{*tractor, params.sled, *track, params.start_y_m};
+    return Model{*tractor, *track, params};
 }
 
 ChainForce chain_force(const sled::Chain& chain, const ChainEnd& hitch,
@@ -98,7 +109,122 @@ ChainEnd hook_at(const sled::Params& sled, const sled::State& state) noexcept {
             .velocity_y_m_s = hook.velocity_y_m_s};
 }
 
+// An outline `behind_m` to `ahead_m` along `heading` from the point at
+// `x_m`, `y_m`, which is on its middle line.
+collision::Box outline(double x_m, double y_m, const math::SinCos& heading, double behind_m,
+                       double ahead_m, double half_width_m) noexcept {
+    const double middle_m = 0.5 * (ahead_m - behind_m);
+    return {.x_m = x_m + middle_m * heading.cos,
+            .y_m = y_m + middle_m * heading.sin,
+            .heading = heading,
+            .half_length_m = 0.5 * (ahead_m + behind_m),
+            .half_width_m = half_width_m};
+}
+
+// Out of what the tractor has run into, and no further into it.
+double stop_tractor(chassis::State& body, const Model& model, const collision::Contact& contact,
+                    chassis::Obstacle obstacle) noexcept {
+    obstacle.normal_x = contact.normal_x;
+    obstacle.normal_y = contact.normal_y;
+    obstacle.x_m = contact.x_m;
+    obstacle.y_m = contact.y_m;
+    const double impulse_n_s =
+        chassis::stop_against(body, model.tractor().params().chassis, obstacle);
+    body.position_m += contact.depth_m * contact.normal_x;
+    body.lateral_position_m += contact.depth_m * contact.normal_y;
+    return impulse_n_s;
+}
+
+void stop_at_the_solids(State& state, const Model& model) noexcept {
+    for (const collision::Box& solid : model.solids()) {
+        const std::optional<collision::Contact> contact =
+            collision::contact(tractor_box(model, state.tractor.chassis), solid);
+        if (contact) {
+            stop_tractor(state.tractor.chassis, model, *contact, {});
+        }
+    }
+}
+
+void stop_at_the_sled(State& state, const Model& model) noexcept {
+    const sled::Params& params = model.sled();
+    sled::State& sled = state.sled;
+    if (params.body.length_m <= 0.0) {
+        return;
+    }
+    const collision::Box box = sled_box(params, sled);
+    const std::optional<collision::Contact> contact =
+        collision::contact(tractor_box(model, state.tractor.chassis), box);
+    if (!contact) {
+        return;
+    }
+    // On the chain the sled gives way along its own line, by its mass; held
+    // or driving itself back it does not. Its sideways swing is left out.
+    const double along = contact->normal_x * box.heading.cos + contact->normal_y * box.heading.sin;
+    const double inverse_mass_per_kg = state.sled_mode == SledMode::kOnTheChain
+                                           ? 1.0 / (params.frame_mass_kg + params.box_mass_kg)
+                                           : 0.0;
+    const double impulse_n_s =
+        stop_tractor(state.tractor.chassis, model, *contact,
+                     {.velocity_x_m_s = sled.velocity_m_s * box.heading.cos,
+                      .velocity_y_m_s = sled.velocity_m_s * box.heading.sin,
+                      .inverse_mass_per_kg = along * along * inverse_mass_per_kg});
+    if (state.sled_mode == SledMode::kOnTheChain) {
+        // Slowed, never pushed back: friction holds it.
+        sled.velocity_m_s =
+            std::max(sled.velocity_m_s - impulse_n_s * along * inverse_mass_per_kg, 0.0);
+    }
+}
+
+// The sled drives itself back, but not into the tractor: it waits where
+// going on would take it further into it.
+void drive_back(State& state, const Model& model, double dt_s) noexcept {
+    const sled::Params& params = model.sled();
+    const sled::State before = state.sled;
+    sled::drive_back(state.sled, params, model.sled_start_m(), model.start_y_m(), dt_s);
+    if (params.body.length_m <= 0.0) {
+        return;
+    }
+    const collision::Box tractor = tractor_box(model, state.tractor.chassis);
+    const auto depth_m = [&](const sled::State& sled) {
+        const std::optional<collision::Contact> contact =
+            collision::contact(sled_box(params, sled), tractor);
+        return contact ? contact->depth_m : 0.0;
+    };
+    const double next_m = depth_m(state.sled);
+    if (next_m > 0.0 && next_m > depth_m(before)) {
+        state.sled.position_m = before.position_m;
+        state.sled.lateral_position_m = before.lateral_position_m;
+        state.sled.heading_rad = before.heading_rad;
+        state.sled.velocity_m_s = 0.0;
+    }
+}
+
 }  // namespace
+
+collision::Box tractor_box(const Model& model, const chassis::State& body) noexcept {
+    const vehicle::Footprint footprint = vehicle::footprint(model.tractor().params());
+    return outline(body.position_m, body.lateral_position_m, math::sin_cos_any(body.heading_rad),
+                   footprint.behind_m, footprint.ahead_m, footprint.half_width_m);
+}
+
+collision::Box sled_box(const sled::Params& sled, const sled::State& state) noexcept {
+    return outline(state.position_m, state.lateral_position_m, math::sin_cos_any(state.heading_rad),
+                   sled.body.length_m - sled.hook_ahead_of_wheels_m,
+                   sled.hook_ahead_of_wheels_m - sled.body.front_behind_hook_m,
+                   0.5 * sled.body.width_m);
+}
+
+collision::Solid parked(const vehicle::Params& tractor, double x_m, double y_m,
+                        double heading_rad) noexcept {
+    const vehicle::Footprint footprint = vehicle::footprint(tractor);
+    const collision::Box box = outline(x_m, y_m, math::sin_cos_any(heading_rad), footprint.behind_m,
+                                       footprint.ahead_m, footprint.half_width_m);
+    return {.x_m = box.x_m,
+            .y_m = box.y_m,
+            .heading_rad = heading_rad,
+            .length_m = 2.0 * box.half_length_m,
+            .width_m = 2.0 * box.half_width_m};
+}
 
 ChainEnd hitch_end(const Model& model, const State& state) noexcept {
     return hitch_at(model, state);
@@ -191,9 +317,11 @@ Output step(State& state, const Model& model, const vehicle::Input& input, doubl
             state.sled.yaw_rate_rad_s = 0.0;
             break;
         case SledMode::kDrivingBack:
-            sled::drive_back(state.sled, sled, model.sled_start_m(), model.start_y_m(), dt_s);
+            drive_back(state, model, dt_s);
             break;
     }
+    stop_at_the_solids(state, model);
+    stop_at_the_sled(state, model);
     return out;
 }
 

@@ -1,0 +1,56 @@
+@startuml collision_classes
+title Collision (tp::collision): solid outlines on the ground
+hide empty members
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+package "tp::collision" {
+  class Solid <<struct>> {
+    +x_m, y_m : double, its middle on the track
+    +heading_rad : double
+    +length_m, width_m : double
+  }
+  class Solids <<struct>> {
+    +at : array<Solid, kMaxSolids>
+    +count : size_t
+  }
+  class Box <<struct>> {
+    +x_m, y_m : double
+    +heading : math::SinCos
+    +half_length_m, half_width_m : double
+  }
+  class Contact <<struct>> {
+    +normal_x, normal_y : double, the way out
+    +depth_m : double
+    +x_m, y_m : double, the middle of the overlap
+  }
+  class "collision functions" as Fns <<free functions>> {
+    +valid(const Solids&) : bool
+    +box_of(const Solid&) : Box
+    +contact(const Box&, const Box& other) : optional<Contact>
+    --
+    kMaxSolids 8
+  }
+  Solids *-- Solid
+  Fns ..> Solids
+  Fns ..> Box
+  Fns ..> Contact
+}
+package "tp::chassis" {
+  class Obstacle <<struct>> {
+    +normal_x, normal_y : double
+    +x_m, y_m : double
+    +velocity_x_m_s, velocity_y_m_s : double
+    +inverse_mass_per_kg : double, 0 for a wall
+  }
+  class "stop_against(State&, const Params&, const Obstacle&) : impulse [N·s]" as Stop <<free function>>
+  Stop ..> Obstacle
+}
+class "pull::step" as Step
+Step ..> Fns : where they overlap
+Step ..> Stop : the body stopped, no bounce,\nsliding freely along
+note bottom of Fns
+  the separating axis test: the shortest way out,
+  square to a side of either rectangle
+end note
+@enduml

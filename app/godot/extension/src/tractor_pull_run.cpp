@@ -1,8 +1,10 @@
 #include "tractor_pull_run.hpp"
 
 #include "tp/core/chassis/chassis.hpp"
+#include "tp/core/collision/collision.hpp"
 #include "tp/core/crew/log_reading.hpp"
 #include "tp/core/engine/engine.hpp"
+#include "tp/core/pull/pull.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/turn/turn.hpp"
 #include "tp/core/units/constants.hpp"
@@ -32,11 +34,13 @@
 #include "tractor_pull_event.hpp"
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/char_string.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/vector3.hpp>
 
 namespace tp::godot_binding {
 
@@ -108,6 +112,8 @@ const char* describe(session::SetupError error) {
             return "invalid steps per frame";
         case session::SetupError::kStartPosition:
             return "the sled must start well inside the lane";
+        case session::SetupError::kSolids:
+            return "invalid solids round the track";
     }
     return "invalid setup";
 }
@@ -239,6 +245,45 @@ void TractorPullRun::set_parking(double x_m, double right_of_lane_m, double head
 
 void TractorPullRun::clear_parking() {
     parking_.reset();
+}
+
+godot::String TractorPullRun::set_solids(const godot::Array& solids, const godot::Array& parked) {
+    if (!setup_ || !frames_.empty()) {
+        return "the solids are placed after a setup, before the run starts";
+    }
+    session::Setup setup = *setup_;
+    setup.solids = {};
+    const auto add = [&](const collision::Solid& solid) {
+        if (setup.solids.count == collision::kMaxSolids) {
+            return false;
+        }
+        setup.solids.at[setup.solids.count] = solid;
+        ++setup.solids.count;
+        return true;
+    };
+    bool fits = true;
+    for (std::int64_t i = 0; i < solids.size(); ++i) {
+        const godot::Dictionary solid = solids[i];
+        fits = add({.x_m = solid.get("x_m", 0.0),
+                    .y_m = solid.get("y_m", 0.0),
+                    .heading_rad = solid.get("heading_rad", 0.0),
+                    .length_m = solid.get("length_m", 0.0),
+                    .width_m = solid.get("width_m", 0.0)}) &&
+               fits;
+    }
+    for (std::int64_t i = 0; i < parked.size(); ++i) {
+        const godot::Vector3 at = parked[i];
+        fits = add(pull::parked(setup.tractor, at.x, at.y, at.z)) && fits;
+    }
+    if (!fits) {
+        return "too many solids round the track";
+    }
+    if (const auto error = session::validate(setup)) {
+        return describe(*error);
+    }
+    session_ = session::Session::create(setup);
+    setup_ = setup;
+    return session_ ? godot::String{} : godot::String{"inconsistent tractor, sled or track"};
 }
 
 void TractorPullRun::set_controls(double throttle, double clutch_pedal, std::int64_t gear,
@@ -439,7 +484,9 @@ godot::Dictionary TractorPullRun::get_dimensions() const {
     const soil::Composition soil = track::composition_at(setup_->ground, 0.0);
     out["clay_fraction"] = soil.clay_fraction;
     out["moisture"] = soil.moisture;
-    out["fender_behind_hook_m"] = setup_->sled.fenders.behind_hook_m;
+    out["fender_behind_hook_m"] = setup_->sled.body.front_behind_hook_m;
+    out["sled_length_m"] = setup_->sled.body.length_m;
+    out["sled_width_m"] = setup_->sled.body.width_m;
     out["take_up_tension_n"] = turn::kTakeUpTension_n;
     out["restart_before_m"] = turn::kRestartBefore_m;
     return out;
@@ -950,6 +997,8 @@ void TractorPullRun::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_parking", "x_m", "right_of_lane_m", "heading_rad"),
                          &TractorPullRun::set_parking, DEFVAL(0.0));
     ClassDB::bind_method(D_METHOD("clear_parking"), &TractorPullRun::clear_parking);
+    ClassDB::bind_method(D_METHOD("set_solids", "solids", "parked"), &TractorPullRun::set_solids,
+                         DEFVAL(godot::Array()));
     ClassDB::bind_method(D_METHOD("set_controls", "throttle", "clutch_pedal", "gear", "steering",
                                   "brake_left", "brake_right"),
                          &TractorPullRun::set_controls);

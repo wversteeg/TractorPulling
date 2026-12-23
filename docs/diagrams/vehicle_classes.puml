@@ -127,6 +127,7 @@ package "tp::vehicle" {
   TuningFns ..> Params
   class "vehicle functions" as VehicleFns <<free functions>> {
     +validate(const Params&) : optional<ParamError>
+    +footprint(const Params&) : Footprint (half width, behind, ahead)
     +validate(const Brakes&) : optional<BrakesError>
     +validate(const Differential&) : optional<DifferentialError>
     +initial_state(const Model&) : State

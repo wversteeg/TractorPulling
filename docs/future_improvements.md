@@ -300,16 +300,19 @@ for the big features; they are repeated at the end for completeness.
   pull a tractor with the drive out back. A tractor standing on a
   stretched chain in the pull, the clutch pressed, stays put until the
   pull ends.
-- **No collisions.** Apart from the sled's fenders while the chain is on
-  (backing up to it, and backing off after the pull), the tractor drives
-  through the sled, the fence and the parked tractors; nothing stops it
-  but the driver.
+- **Collisions are plain.** The tractor stops against the sled, the fences,
+  the crowd's banks and stand and the parked tractors as a rigid rectangle
+  (out to its tires, not its front weights), without a bounce, friction or
+  damage; what it hits never gives way, but for a sled on its chain, and
+  that only along its own line. A stop does not pitch the tractor. People
+  on the track, light masts, boards and what stands past the track's end
+  are not solid, and the sled itself hits only the tractor.
 - **The ground beside the track.** Off the lane, in the parking and on the
   way back, the tractor rolls on the track's own soil; grass or a gravel
   lane would grip and roll differently.
 - **The sled drives back by the clock.** It goes straight back at a steady
   2 m/s (`sled::kDriveBack_m_s`), without an engine or physics of its own,
-  and through anything in its way.
+  and waits only for the player's tractor in its way.
 - **The official's flag.** Green after the tractor has stood ready for 2 s,
   the chain tight; there is no false start (moving before the flag only
   lowers it again) and no time limit on the way to the sled or for the
