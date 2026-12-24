@@ -4,7 +4,9 @@
 // about the hips, and the arms follow the steering wheel, each vertex as
 // far as it is along the arm (UV.x, People.arm_reach(): the hands turn
 // with the wheel, the elbows bend after them). Everyone else keeps the
-// defaults, which move nothing.
+// defaults, which move nothing. A standing official walks (Flagman): the
+// legs swing about the hips and the right arm the other way from the
+// shoulder, each vertex as its UV2 says (People.walk_swing()).
 shader_type spatial;
 
 uniform vec4 shirt : source_color = vec4(0.2, 0.4, 0.8, 1.0);
@@ -33,6 +35,13 @@ uniform float lean_rad = 0.0;
 uniform float sway_rad = 0.0;
 uniform float lap_y = 0.5;
 uniform float chest_y = 0.8;
+// The walk: the left leg swung forward by this now (the right back), about
+// the hips; the right arm swung forward with it by `arm_share` of it
+// [rad, m].
+uniform float walk_rad = 0.0;
+uniform float walk_hips_y = 0.92;
+uniform vec3 walk_shoulder = vec3(-0.24, 1.43, 0.0);
+uniform float arm_share = 0.7;
 
 varying vec4 part;
 
@@ -45,6 +54,16 @@ vec3 turned(vec3 v, vec3 axis, float angle) {
 
 void vertex() {
 	part = COLOR;
+	// Walking: forward is +z; turning about +x by a negative angle swings
+	// a foot (below the hips) forward.
+	vec3 walk_hips = vec3(0.0, walk_hips_y, 0.0);
+	float leg = -walk_rad * UV2.x;
+	VERTEX = walk_hips + turned(VERTEX - walk_hips, vec3(1.0, 0.0, 0.0), leg);
+	NORMAL = turned(NORMAL, vec3(1.0, 0.0, 0.0), leg);
+	// The right arm forward with the left leg.
+	float arm = -walk_rad * arm_share * UV2.y;
+	VERTEX = walk_shoulder + turned(VERTEX - walk_shoulder, vec3(1.0, 0.0, 0.0), arm);
+	NORMAL = turned(NORMAL, vec3(1.0, 0.0, 0.0), arm);
 	float reach = UV.x;
 	// The body leans; the hands stay on the wheel, the arms between.
 	float body = smoothstep(lap_y, chest_y, VERTEX.y) * (1.0 - reach);

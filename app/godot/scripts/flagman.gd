@@ -12,13 +12,19 @@
 # Its cloth faces the tractor and flies out away from the body, so the
 # driver sees all of it. In the evening (use_lamp()) the official signals
 # with a glowing light wand instead, as officials do at night pulls: a
-# cloth is hard to see under floodlights, a lit wand is not.
+# cloth is hard to see under floodlights, a lit wand is not. An official
+# with nothing in hand (empty_handed()) helps at the sled or reads where it
+# stopped. Moved from one place to the next (stand()), an official walks
+# there: the legs and the free arm swing with the steps, as far as the pace.
 class_name Flagman
 extends Node3D
 
 const RED := Color(0.9, 0.12, 0.1)
 const GREEN := Color(0.15, 0.75, 0.25)
 const SHIRT := Color(0.95, 0.95, 0.92)
+# The helpers with nothing in hand wear a high-visibility orange shirt, so
+# they read apart from the flag officials.
+const HELPER_SHIRT := Color(1.0, 0.45, 0.05)
 const POLE_M := 1.0
 const POLE_RADIUS_M := 0.012
 const CLOTH_M := Vector2(0.8, 0.6)
@@ -53,6 +59,19 @@ const LAMP_OFF := Color(0.25, 0.22, 0.2)
 # Each official's cloth ripples out of step with the other's: its phase,
 # from its instance id, somewhere in a full wave [rad].
 const FULL_WAVE_RAD := TAU
+# A step's length, the legs' swing at a walk and the pace of that walk;
+# faster, they swing no further. Moved further than JUMP_M in a frame, an
+# official is put there, not walked. The swing eases in and out over
+# WALK_EASE_S [m, rad, m/s, m, s].
+const STEP_M := 0.75
+const WALK_SWING_RAD := deg_to_rad(24.0)
+const WALK_M_S := 1.4
+const JUMP_M := 1.0
+const WALK_EASE_S := 0.25
+# The arms swing this share of the legs' swing; an empty hand hangs this
+# far out from the side [rad].
+const ARM_SHARE := 0.7
+const HANGING_RAD := deg_to_rad(6.0)
 
 var _shoulder := Node3D.new()
 var _hand := Node3D.new()
@@ -69,13 +88,24 @@ var _shown := ""
 var _raise := 0.0
 var _use_lamp := false
 var _time_s := 0.0
+var _body_material: ShaderMaterial
+var _arm_material: ShaderMaterial
+# How far the official has come since the last frame, how far through the
+# step they are, and how widely they swing now [m, rad, 0..1].
+var _moved_m := 0.0
+var _step_rad := 0.0
+var _pace := 0.0
+var _empty_handed := false
 
 
 func _ready() -> void:
 	var shirt := People.material(SHIRT)
+	_arm_material = shirt
 	var person := MeshInstance3D.new()
 	person.mesh = People.official()
-	person.material_override = shirt
+	# The body's own material: its legs swing with this official's steps.
+	_body_material = People.material(SHIRT)
+	person.material_override = _body_material
 	add_child(person)
 	_shoulder.position = People.SHOULDER_M
 	add_child(_shoulder)
@@ -164,6 +194,8 @@ func _build_lamp() -> void:
 
 # Stands at `at` (on the ground), facing `facing` (a point to look at).
 func stand(at: Vector3, facing: Vector3) -> void:
+	var moved := at.distance_to(position)
+	_moved_m += moved if moved < JUMP_M else 0.0
 	position = at
 	var level := Vector3(facing.x, at.y, facing.z)
 	if not level.is_equal_approx(at):
@@ -173,8 +205,28 @@ func stand(at: Vector3, facing: Vector3) -> void:
 # A light wand instead of the flag (the evening), or the flag.
 func use_lamp(lamp: bool) -> void:
 	_use_lamp = lamp
-	_flag.visible = not lamp
-	_lamp.visible = lamp
+	_flag.visible = not lamp and not _empty_handed
+	_lamp.visible = lamp and not _empty_handed
+
+
+# Nothing in hand, in an orange shirt: the arm hangs (show_signal() raises
+# nothing). After _ready() (in the tree) for the shirt.
+func empty_handed() -> void:
+	_empty_handed = true
+	use_lamp(_use_lamp)
+	for m: ShaderMaterial in [_body_material, _arm_material]:
+		if m != null:
+			m.set_shader_parameter("shirt", HELPER_SHIRT)
+
+
+func holds_nothing() -> bool:
+	return _empty_handed
+
+
+# The legs' swing now: + the left leg forward [rad].
+func walk_rad() -> float:
+	var swing: Variant = _body_material.get_shader_parameter("walk_rad") if _body_material else null
+	return float(swing) if swing != null else 0.0
 
 
 # The signal: green or red, raised from 0 (held out low) to 1 (overhead),
@@ -182,14 +234,33 @@ func use_lamp(lamp: bool) -> void:
 # does not read as "stop"; the flag is red, held low.
 func show_signal(green: bool, raise: float, wave: bool, delta: float, lit: bool = true) -> void:
 	_time_s += delta
+	_walk(delta)
 	_green = green
 	_lit = lit
 	_raise = clampf(raise, 0.0, 1.0)
 	_show_colour()
+	if _empty_handed:
+		# The free left arm hangs a little out and swings back with the
+		# left leg's step forward.
+		_shoulder.rotation = Vector3(walk_rad() * ARM_SHARE, 0.0, HANGING_RAD)
+		_hand.rotation = Vector3.ZERO
+		return
 	var swing := sin(_time_s * WAVE_PER_S) * WAVE_RAD if wave else 0.0
 	var arm_rad := lerpf(ARM_LOW_RAD, ARM_HIGH_RAD, _raise) + swing
 	_shoulder.rotation = Vector3(0.0, 0.0, arm_rad)
 	_hand.rotation = Vector3(0.0, 0.0, lerpf(FLAG_LOW_RAD, FLAG_HIGH_RAD, _raise) - arm_rad + swing)
+
+
+# The steps since the last frame: the legs swing through a step per
+# STEP_M walked, as widely as the pace, easing in and out.
+func _walk(delta: float) -> void:
+	if delta <= 0.0 or _body_material == null:
+		return
+	var pace := clampf(_moved_m / delta / WALK_M_S, 0.0, 1.0)
+	_step_rad = wrapf(_step_rad + _moved_m / STEP_M * PI, 0.0, TAU)
+	_moved_m = 0.0
+	_pace = move_toward(_pace, pace, delta / WALK_EASE_S)
+	_body_material.set_shader_parameter("walk_rad", sin(_step_rad) * WALK_SWING_RAD * _pace)
 
 
 # The cloth's and the wand's colours, set only when they change.
