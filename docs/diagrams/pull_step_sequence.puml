@@ -20,7 +20,8 @@ Chain --> Step : tension along the hook-to-hitch line\n(zero when slack or unhoo
 Step -> Step : equal and opposite:\nDrawbar{pull, lift, side} on the hitch (body frame),\nHookForce{forward, up, side} on the hook (sled frame)
 Step -> Track : surface_at(x, y) under the left and the right rear tires\nand the front axle; surface_across(pan, its width),\nsurface_at(sled wheels)
 Track --> Step : the ground under each contact\n(the hard and weak spots there included)
-Step -> Vehicle : step(tractor, input, Ground{rear_left, rear_right, front}, drawbar)\n(see the vehicle step)
+Step -> Step : relief(): how high and steep the ground is under\neach axle, on a berm left lying or the pile
+Step -> Vehicle : step(tractor, input, Ground{rear_left, rear_right, front, relief}, drawbar)\n(see the vehicle step)
 Vehicle --> Step : tractor output
 Step -> Sled : loads(state, hook force, Ground{pan, wheels})
 Sled --> Step : pan / wheel loads, box position,\npush-down, resistance

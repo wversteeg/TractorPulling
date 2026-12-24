@@ -93,6 +93,10 @@ package "tp::sled" {
     +yaw_rate_rad_s : double
     +wheel_side_deflection_m : double
   }
+  class Heap <<struct>> {
+    +mass_kg, x_m, y_m : double
+    +heading : math::SinCos
+  }
   class HookForce <<struct>> {
     +forward_n : double
     +up_n : double
@@ -133,6 +137,8 @@ package "tp::sled" {
     +advance(State&, const Prediction&, forward_n, dt_s)
     +collect(State&, const Params&, thrown_soil_m3_s, dt_s)
     +drive_back(State&, start_x_m, start_y_m, dt_s) : bool
+    +heap(const Params&, const State&) : Heap, the berm
+    +mound(const Params&, const Heap&) : terrain::Mound
     +kDriveBack_m_s : double = 2
     +kPanHalfWidth_m : double = 1 (where the pan meets a track's spots)
     +hash_append(Fnv1a&, const State&)
@@ -150,6 +156,7 @@ package "tp::sled" {
   SledFns ..> Conditions
   SledFns ..> Ground
   SledFns ..> Loads
+  SledFns ..> Heap
   SledFns ..> Prediction
   SledFns ..> ParamError
 }

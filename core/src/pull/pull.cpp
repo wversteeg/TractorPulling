@@ -23,6 +23,9 @@ std::optional<ParamError> validate(const Params& params) noexcept {
     if (!collision::valid(params.solids)) {
         return ParamError::kSolids;
     }
+    if (!terrain::valid(params.pile)) {
+        return ParamError::kPile;
+    }
     return std::nullopt;
 }
 
@@ -32,8 +35,10 @@ Model::Model(const vehicle::Model& tractor, const track::Model& track,
       sled_(params.sled),
       track_(track),
       start_y_m_(params.start_y_m),
-      solid_count_(params.solids.count) {
+      solid_count_(params.solids.count),
+      pile_(params.pile) {
     sled_start_m_ = initial_state(*this).sled.position_m;
+    pile_.x_m += start_line_m();
     for (std::size_t i = 0; i < solid_count_; ++i) {
         solids_[i] = collision::box_of(params.solids.at[i]);
         solids_[i].x_m += start_line_m();
@@ -182,6 +187,9 @@ void stop_at_the_sled(State& state, collision::Box& tractor, const Model& model)
 void drive_back(State& state, const Model& model, double dt_s) noexcept {
     const sled::Params& params = model.sled();
     const sled::State before = state.sled;
+    if (state.sled.berm_kg > 0.0) {
+        state.left_berm = sled::heap(params, state.sled);
+    }
     sled::drive_back(state.sled, params, model.sled_start_m(), model.start_y_m(), dt_s);
     if (params.body.length_m <= 0.0) {
         return;
@@ -201,7 +209,75 @@ void drive_back(State& state, const Model& model, double dt_s) noexcept {
     }
 }
 
+// `mound` under a pair of tires `ahead_m` of the rear axle, their middles
+// `half_track_m` to either side.
+chassis::Rise rise_under(const terrain::Mound& mound, const chassis::State& body,
+                         const math::SinCos& heading, double ahead_m,
+                         double half_track_m) noexcept {
+    const double x_m = body.position_m + ahead_m * heading.cos;
+    const double y_m = body.lateral_position_m + ahead_m * heading.sin;
+    const terrain::Spot left =
+        terrain::spot(mound, x_m - half_track_m * heading.sin, y_m + half_track_m * heading.cos);
+    const terrain::Spot right =
+        terrain::spot(mound, x_m + half_track_m * heading.sin, y_m - half_track_m * heading.cos);
+    const double slope_x = (left.slope_x + right.slope_x) / kSides;
+    const double slope_y = (left.slope_y + right.slope_y) / kSides;
+    const double forward = slope_x * heading.cos + slope_y * heading.sin;
+    const double sideways = slope_y * heading.cos - slope_x * heading.sin;
+    return {.height_m = (left.height_m + right.height_m) / kSides,
+            .slope = forward,
+            .rate_m_s = forward * body.velocity_m_s +
+                        sideways * (body.lateral_velocity_m_s + ahead_m * body.yaw_rate_rad_s)};
+}
+
+chassis::Rise operator+(const chassis::Rise& a, const chassis::Rise& b) noexcept {
+    return {.height_m = a.height_m + b.height_m,
+            .slope = a.slope + b.slope,
+            .rate_m_s = a.rate_m_s + b.rate_m_s};
+}
+
+// No part of a tractor `length_m` long touches the mound.
+bool clear_of(const terrain::Mound& mound, const chassis::State& body, double length_m) noexcept {
+    const double reach_m = terrain::reach_m(mound) + length_m;
+    return mound.height_m <= 0.0 || std::abs(body.position_m - mound.x_m) > reach_m ||
+           std::abs(body.lateral_position_m - mound.y_m) > reach_m;
+}
+
 }  // namespace
+
+sled::Heap berm(const Model& model, const State& state) noexcept {
+    return state.left_berm.mass_kg > 0.0 ? state.left_berm : sled::heap(model.sled(), state.sled);
+}
+
+chassis::Relief relief(const Model& model, const State& state) noexcept {
+    const chassis::State& body = state.tractor.chassis;
+    const chassis::Params& frame = model.tractor().params().chassis;
+    const double length_m = frame.wheelbase_m + frame.rear_track_m;
+    const bool lies = state.left_berm.mass_kg > 0.0 ||
+                      (state.sled_mode != SledMode::kOnTheChain && state.sled.berm_kg > 0.0);
+    const terrain::Mound berm_mound =
+        lies ? sled::mound(model.sled(), berm(model, state)) : terrain::Mound{};
+    const bool off_berm = clear_of(berm_mound, body, length_m);
+    const bool off_pile = clear_of(model.pile(), body, length_m);
+    if (off_berm && off_pile) {
+        return {};
+    }
+    const math::SinCos heading = math::sin_cos_any(body.heading_rad);
+    const double front_m = chassis::front_ahead_m(frame, body);
+    chassis::Relief out;
+    const auto add = [&](const terrain::Mound& mound) {
+        out.rear = out.rear + rise_under(mound, body, heading, 0.0, frame.rear_track_m / kSides);
+        out.front =
+            out.front + rise_under(mound, body, heading, front_m, frame.front_track_m / kSides);
+    };
+    if (!off_berm) {
+        add(berm_mound);
+    }
+    if (!off_pile) {
+        add(model.pile());
+    }
+    return out;
+}
 
 collision::Box tractor_box(const Model& model, const chassis::State& body) noexcept {
     const vehicle::Footprint footprint = vehicle::footprint(model.tractor().params());
@@ -289,7 +365,8 @@ Output step(State& state, const Model& model, const vehicle::Input& input, doubl
         .rear_left = track.surface_at(rear_axle_m, body.lateral_position_m + half_track_y_m),
         .rear_right = track.surface_at(rear_axle_m, body.lateral_position_m - half_track_y_m),
         .front = track.surface_at(rear_axle_m + frame.wheelbase_m,
-                                  body.lateral_position_m + frame.wheelbase_m * heading.sin)};
+                                  body.lateral_position_m + frame.wheelbase_m * heading.sin),
+        .relief = relief(model, state)};
     const sled::Ground sled_ground{
         .pan = track.surface_across(
             sled_wheels_m + sled.pan_ahead_of_wheels_m,

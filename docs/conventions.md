@@ -34,6 +34,7 @@ Right-handed, body fixed to the tractor chassis:
 - Body points (centre of gravity, hitch, wheelie bar tip, front axle) are given relative to the rear axle with the tractor level: x forward, z up. A point (x, z) pitched by θ lies at (x cos θ − z sin θ, x sin θ + z cos θ).
 - Moments about the rear axle are nose-up positive: a force (F_x, F_z) at (x, z) gives x F_z − z F_x.
 - Contact forces (front tires, wheelie bar) are vertical and push only; rolling drag acts backwards at the ground.
+- The ground is at z = 0 but for heaps of soil (`terrain::Mound`): pitch and heights stay measured from the flat, a slope is positive rising forwards.
 
 ## Along the track
 
