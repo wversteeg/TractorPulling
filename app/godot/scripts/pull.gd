@@ -298,6 +298,9 @@ func _ready() -> void:
 	settings_screen.debug_changed.connect(func(on: bool) -> void:
 		hud.debug = on
 		_keep_settings())
+	settings_screen.fps_changed.connect(func(on: bool) -> void:
+		hud.show_fps = on
+		_keep_settings())
 	settings_screen.graphics_changed.connect(func(level: Graphics.Level) -> void:
 		_set_graphics(level)
 		_keep_settings())
@@ -438,6 +441,7 @@ func _ready() -> void:
 		tilt = settings.tilt
 		hud.guidance = settings.guidance
 		hud.debug = settings.debug
+		hud.show_fps = settings.fps
 		_set_graphics(settings.graphics)
 		engine_sound.enabled = settings.sound
 		haptics.set_enabled_by_key(settings.haptics)
@@ -475,6 +479,7 @@ func _keep_settings() -> void:
 	settings.guidance = hud.guidance
 	settings.sound = engine_sound.enabled
 	settings.debug = hud.debug
+	settings.fps = hud.show_fps
 	settings.graphics = Graphics.level
 	settings.haptics = haptics.enabled_by_key()
 	var error := settings.write(settings_path)
@@ -1090,7 +1095,7 @@ func _stands_still() -> bool:
 func _show_settings() -> void:
 	settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
 			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
-			engine_sound.enabled, hud.debug, Graphics.level)
+			engine_sound.enabled, hud.debug, Graphics.level, hud.show_fps)
 	_set_screen(Screen.SETTINGS)
 
 

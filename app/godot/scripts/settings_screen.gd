@@ -6,7 +6,8 @@
 # phone, medium, high with the paint's clear coat and the steel's grain);
 # "haptics" opens the Haptics menu
 # (HapticsScreen); "debug" (for testing) shows a line on the HUD with the
-# rear wheels' speed against the ground's and their slip. Each tap applies
+# rear wheels' speed against the ground's and their slip; "frame rate" shows
+# the frames a second under the buttons at the top right. Each tap applies
 # at once; the game keeps them on the device (GameSettings). "New career"
 # starts over, the garage's start money and nothing bought, on a second
 # tap: the first asks to be sure. "Start" (for testing a class) picks the
@@ -22,6 +23,7 @@ extends MenuPanel
 signal changed(pro: bool, tilt: bool, guidance: bool)
 signal sound_changed(on: bool)
 signal debug_changed(on: bool)
+signal fps_changed(on: bool)
 signal graphics_changed(level: Graphics.Level)
 signal haptics_requested
 signal done
@@ -66,6 +68,8 @@ var sound_off_button: TouchButton
 var haptics_button: TouchButton
 var debug_on_button: TouchButton
 var debug_off_button: TouchButton
+var fps_on_button: TouchButton
+var fps_off_button: TouchButton
 var graphics_low_button: TouchButton
 var graphics_medium_button: TouchButton
 var graphics_high_button: TouchButton
@@ -82,6 +86,7 @@ var _tilt := false
 var _guidance := true
 var _sound := true
 var _debug := false
+var _fps := false
 var _graphics := Graphics.Level.HIGH
 var _tilt_available := true
 # The first tap on "New career" made: the next one starts it.
@@ -126,6 +131,9 @@ func _ready() -> void:
 	pair = _row(driving, 2, "Guidance", "What to do next, on screen", "On", "Off")
 	guidance_on_button = pair[0]
 	guidance_off_button = pair[1]
+	pair = _row(driving, 3, "Debug", "Wheel speed and slip on screen", "On", "Off")
+	debug_on_button = pair[0]
+	debug_off_button = pair[1]
 	var feel := _card(layout, FEEL_RECT, "Sound, look and feel")
 	pair = _row(feel, 0, "Engine", "Heard on the track", "On", "Off")
 	sound_on_button = pair[0]
@@ -140,9 +148,9 @@ func _ready() -> void:
 	graphics_low_button = three[0]
 	graphics_medium_button = three[1]
 	graphics_high_button = three[2]
-	pair = _row(feel, 3, "Debug", "Wheel speed and slip on screen", "On", "Off")
-	debug_on_button = pair[0]
-	debug_off_button = pair[1]
+	pair = _row(feel, 3, "Frame rate", "Frames a second, top right", "On", "Off")
+	fps_on_button = pair[0]
+	fps_off_button = pair[1]
 	_hint = _text(layout, "", HINT_RECT, HINT_SIZE, GarageArt.DIM)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -172,6 +180,8 @@ func _ready() -> void:
 	haptics_button.tapped.connect(func() -> void: haptics_requested.emit())
 	debug_on_button.tapped.connect(func() -> void: _pick_debug(true))
 	debug_off_button.tapped.connect(func() -> void: _pick_debug(false))
+	fps_on_button.tapped.connect(func() -> void: _pick_fps(true))
+	fps_off_button.tapped.connect(func() -> void: _pick_fps(false))
 	graphics_low_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.LOW))
 	graphics_medium_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.MEDIUM))
 	graphics_high_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.HIGH))
@@ -198,7 +208,8 @@ func _ready() -> void:
 func release_buttons() -> void:
 	for button: TouchButton in [easy_button, pro_button, slider_button, tilt_button,
 			guidance_on_button, guidance_off_button, sound_on_button, sound_off_button,
-			haptics_button, debug_on_button, debug_off_button, graphics_low_button,
+			haptics_button, debug_on_button, debug_off_button, fps_on_button, fps_off_button,
+			graphics_low_button,
 			graphics_medium_button, graphics_high_button, new_career_button, start_button,
 			money_button, keep_money_button, done_button]:
 		button.release()
@@ -291,8 +302,9 @@ func _button(parent: Control, text: String, rect: Rect2, icon: String = "") -> T
 # steer by tilting; `rungs` the career's rungs, lowest first.
 func show_settings(pro: bool, tilt: bool, tilt_available: bool, guidance: bool = true,
 		rungs := PackedStringArray(), sound: bool = true, debug: bool = false,
-		graphics := Graphics.Level.HIGH) -> void:
+		graphics := Graphics.Level.HIGH, fps: bool = false) -> void:
 	_sound = sound
+	_fps = fps
 	_graphics = graphics
 	_debug = debug
 	_pro = pro
@@ -378,6 +390,16 @@ func _pick_debug(on: bool) -> void:
 	debug_changed.emit(on)
 
 
+func _pick_fps(on: bool) -> void:
+	_fps = on
+	_career_asked = false
+	_start_shown = false
+	_money_shown_eur = -1
+	_keep_shown = false
+	_show()
+	fps_changed.emit(on)
+
+
 func _pick_graphics(level: Graphics.Level) -> void:
 	_graphics = level
 	_career_asked = false
@@ -399,6 +421,8 @@ func _show() -> void:
 	sound_off_button.selected = not _sound
 	debug_on_button.selected = _debug
 	debug_off_button.selected = not _debug
+	fps_on_button.selected = _fps
+	fps_off_button.selected = not _fps
 	graphics_low_button.selected = _graphics == Graphics.Level.LOW
 	graphics_medium_button.selected = _graphics == Graphics.Level.MEDIUM
 	graphics_high_button.selected = _graphics == Graphics.Level.HIGH

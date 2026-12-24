@@ -3,8 +3,9 @@
 # the phone), whether the HUD says what to do next in a turn, whether the
 # engine is heard, which haptics the phone gives (by Haptics.KEYS), and
 # whether the HUD shows the debug line (the wheels' speed and slip, for
-# testing). A missing or unreadable file gives the defaults: easy, with the
-# slider, guided, with sound and every haptic, no debug line.
+# testing) and the frame rate. A missing or unreadable file gives the
+# defaults: easy, with the slider, guided, with sound and every haptic, no
+# debug line and no frame rate.
 class_name GameSettings
 extends RefCounted
 
@@ -20,6 +21,7 @@ var tilt := false
 var guidance := true
 var sound := true
 var debug := false
+var fps := false
 # The graphics level (Graphics.Level): by default high on a computer, low
 # on a phone, where the frame time is tight.
 var graphics := Graphics.default_level()
@@ -37,6 +39,7 @@ static func read(path: String) -> GameSettings:
 		settings.guidance = bool(file.get_value(HUD_SECTION, "guidance", true))
 		settings.sound = bool(file.get_value(SOUND_SECTION, "on", true))
 		settings.debug = bool(file.get_value(HUD_SECTION, "debug", false))
+		settings.fps = bool(file.get_value(HUD_SECTION, "fps", false))
 		if file.has_section_key(GRAPHICS_SECTION, "level"):
 			settings.graphics = Graphics.from_name(
 					String(file.get_value(GRAPHICS_SECTION, "level")), settings.graphics)
@@ -58,6 +61,7 @@ func write(path: String) -> Error:
 	file.set_value(HUD_SECTION, "guidance", guidance)
 	file.set_value(SOUND_SECTION, "on", sound)
 	file.set_value(HUD_SECTION, "debug", debug)
+	file.set_value(HUD_SECTION, "fps", fps)
 	file.set_value(GRAPHICS_SECTION, "level", Graphics.NAMES[graphics])
 	for key: String in haptics:
 		file.set_value(HAPTICS_SECTION, key, bool(haptics[key]))
