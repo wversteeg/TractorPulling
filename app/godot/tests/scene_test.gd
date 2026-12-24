@@ -459,7 +459,8 @@ func _check_helpers() -> void:
 	_expect(People.walk_swing(Vector3(0.1, 0.1, 0.0)) == Vector2(1.0, 0.0)
 			and People.walk_swing(Vector3(-0.1, 0.1, 0.0)) == Vector2(-1.0, 0.0)
 			and People.walk_swing(Vector3(0.0, 1.2, 0.0)) == Vector2.ZERO
-			and People.walk_swing(Vector3(-0.27, 0.8, 0.05)).y == 1.0,
+			and People.walk_swing(Vector3(-0.27, 0.8, 0.05)) == Vector2(0.0, 1.0)
+			and People.walk_swing(Vector3(0.0, 0.5, 0.0)).x == 0.0,
 			"the legs swing below the hips, the right arm from the shoulder, the chest not")
 	var official := Flagman.new()
 	root.add_child(official)
@@ -491,8 +492,10 @@ func _check_helpers() -> void:
 	var hook := Vector2(-3.0, 0.5)
 	var home: Vector2 = _pull.hook_man_home(hook, 4.5)
 	_expect(home.y == -4.5 and home.x < hook.x
+			and absf(_pull.hook_man_target({"stage": "to_the_sled"}, hook, home).y - hook.y)
+				> 1.18 + 0.3
 			and _pull.hook_man_target({"stage": "taking_up_slack"}, hook, home).distance_to(hook)
-				< 1.5
+				< 2.0
 			and _pull.hook_man_target({"stage": "pulling"}, hook, home) == home,
 			"the hook-man by the hook while the chain goes on, at his place otherwise")
 	var far := Vector2(62.0, 0.3)

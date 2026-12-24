@@ -44,6 +44,7 @@ const OFFICIAL_THIGH_Y_M := 0.8
 const OFFICIAL_RIGHT_ARM_X_M := -0.19
 const OFFICIAL_RIGHT_SHOULDER_M := Vector3(-0.24, 1.43, 0.0)
 const OFFICIAL_UPPER_ARM_Y_M := 1.3
+const OFFICIAL_CROTCH_M := 0.04
 # The seated driver's arms reach from the shoulders (this far behind the
 # feet) to the hands on the wheel (this far): each vertex of an arm carries
 # how far along it is, 0 at the shoulder to 1 at the hand (its UV's x), so
@@ -158,7 +159,11 @@ static func walk_swing(point: Vector3) -> Vector2:
 	var arm := 0.0
 	if point.x < OFFICIAL_RIGHT_ARM_X_M and point.y < OFFICIAL_RIGHT_SHOULDER_M.y:
 		arm = 1.0 - smoothstep(OFFICIAL_UPPER_ARM_Y_M, OFFICIAL_RIGHT_SHOULDER_M.y, point.y)
-	return Vector2(signf(point.x) * leg, arm)
+	# The hanging hand is below the hips but is the arm's, not a leg's;
+	# between the legs the side eases from one to the other, so the crotch
+	# does not stretch.
+	var side := clampf(point.x / OFFICIAL_CROTCH_M, -1.0, 1.0)
+	return Vector2(0.0 if arm > 0.0 else side * leg, arm)
 
 
 # How far along a seated driver's arm a point is, 0 at the shoulder (or

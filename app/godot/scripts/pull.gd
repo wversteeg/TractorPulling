@@ -124,13 +124,15 @@ const END_FLAGMAN_FROM_M := 80.0
 const END_FLAGMAN_AHEAD_M := 12.0
 const END_FLAGMAN_CLEAR_M := 15.0
 const END_FLAGMAN_WALK_M_S := 1.5
-# The two officials with nothing in hand: the hook-man by the sled's hook
-# while the tractor backs in and the chain goes on, then a step aside at
+# The two officials with nothing in hand: the hook-man by the sled's hook,
+# just ahead of the sled and out to the side clear of the widest tractor's
+# rear tires (a Pro Stock's are 2.35 m over), while the tractor backs in
+# and the chain goes on, then a step aside at
 # the lane's right edge, this far behind the hook at the start; and the
 # official who reads where the sled stopped, waiting at the right edge
 # this far down the track and walking briskly beside it once it has
 # stopped, there until it is back at the start [m, m/s].
-const HOOK_MAN_ASIDE_M := 0.9
+const HOOK_MAN_ASIDE_M := 1.8
 const HOOK_MAN_AHEAD_M := 0.3
 const HOOK_MAN_BEHIND_M := 1.5
 const HOOK_MAN_WALK_M_S := 1.4
