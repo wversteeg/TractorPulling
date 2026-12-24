@@ -18,6 +18,8 @@ namespace {
 constexpr std::array<EventSize, 3> kSizes = {EventSize::kSmall, EventSize::kClub, EventSize::kBig};
 constexpr std::array<TimeOfDay, 3> kTimes = {TimeOfDay::kDay, TimeOfDay::kSunset,
                                              TimeOfDay::kEvening};
+constexpr std::array<Weather, 3> kWeathers = {Weather::kSunny, Weather::kCloudy,
+                                              Weather::kOvercast};
 
 std::optional<EventSize> size_named(std::string_view text) {
     for (const EventSize size : kSizes) {
@@ -32,6 +34,15 @@ std::optional<TimeOfDay> time_named(std::string_view text) {
     for (const TimeOfDay time : kTimes) {
         if (name_of(time) == text) {
             return time;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<Weather> weather_named(std::string_view text) {
+    for (const Weather weather : kWeathers) {
+        if (name_of(weather) == text) {
+            return weather;
         }
     }
     return std::nullopt;
@@ -65,7 +76,7 @@ std::string text_or(const toml::table& table, std::string_view key, std::string_
 }
 
 // One [[season.events]] entry: its name and track, and how the game dresses
-// it (a club event in the day when the file says nothing).
+// it (a sunny club event in the day when the file says nothing).
 Result<SeasonRound> read_round(const toml::table* round, std::string_view source,
                                std::string_view base, const ReadFile& read) {
     const std::optional<std::string> name =
@@ -85,12 +96,20 @@ Result<SeasonRound> read_round(const toml::table* round, std::string_view source
         return detail::make_error(source, "season.events.time",
                                   R"(must be "day", "sunset" or "evening")");
     }
+    const std::optional<Weather> weather = weather_named(text_or(*round, "weather", "sunny"));
+    if (!weather) {
+        return detail::make_error(source, "season.events.weather",
+                                  R"(must be "sunny", "cloudy" or "overcast")");
+    }
     auto track = load_track(resolve(base, *track_path), read);
     if (!track) {
         return track.error();
     }
-    return SeasonRound{
-        .name = *name, .track = track.value(), .size = *size, .time_of_day = *time_of_day};
+    return SeasonRound{.name = *name,
+                       .track = track.value(),
+                       .size = *size,
+                       .time_of_day = *time_of_day,
+                       .weather = *weather};
 }
 
 Result<SeasonDefinition> read_season(const toml::table& root, std::string_view source,
@@ -212,6 +231,18 @@ std::string_view name_of(TimeOfDay time) noexcept {
             return "evening";
     }
     return "day";
+}
+
+std::string_view name_of(Weather weather) noexcept {
+    switch (weather) {
+        case Weather::kSunny:
+            return "sunny";
+        case Weather::kCloudy:
+            return "cloudy";
+        case Weather::kOvercast:
+            return "overcast";
+    }
+    return "sunny";
 }
 
 Result<SeasonDefinition> parse_season(std::string_view toml_text, std::string_view source_name,

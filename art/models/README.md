@@ -32,6 +32,9 @@ on from) and a preview render, and the `.glb` the game loads to
 | `farm_fender_round`, `farm_fender_flat` | `farm_parts.py` | the farm tractors' right rear fender (`TractorView`; the left one mirrored) |
 | `farm_frame` | `farm_parts.py` | the safety frame of the farm tractor without a cab (`TractorView`, `SafetyFrame`; `cab` "open") |
 | `front_axle` | `farm_parts.py` | every tractor's front axle (`TractorView`, `FrontAxle`): the steering arms and the tie rod meshes of their own, moved with the wheels |
+| `seat_farm`, `seat_racing`, `wheel_farm`, `wheel_racing` | `cockpit.py` | the seat and the steering wheel (`TractorView`, `SEAT`, `STEERING_WHEEL`): the farm tractors' and closed cabs', and the pulling tractors' |
+| `dashboard`, `dash_column` | `cockpit.py` | the dashboard round the game's dials, and the column under a farm or Sport tractor's (`Dashboard`, `DashColumn`) |
+| `weight_suitcase`, `weight_bracket`, `weight_slab` | `weights.py` | the ballast (`TractorView._show_weights`): a farm tractor's front suitcases and their bracket, side weights, and the slabs behind the axle, under the belly and on a Sport tractor's bumper; the slot `weight` in the weights' colour |
 | `farm_rim_rear`, `farm_rim_front` | `farm_parts.py` | the farm tractors' steel rims, slot `rim` (`TractorView`) |
 | `sport_hood_sixties`, `sport_hood_seventies`, `sport_hood_wedge`, `sport_hood_boxy`, `sport_hood_nineties`, `sport_hood_modern` | `sport_hoods.py` | the Sport classes' hoods (`TractorView`, `ModelBonnet`; the style's `hood`), the first two open at the sides |
 | `sport_engine`, `sport_frame`, `sport_bumper`, `sport_stack` | `sport_parts.py` | the Sport classes' engine with its headers and turbo, the frame (slot `rail`: the style's `rail`), the bumper and the straight stack (`TractorView`) |

@@ -82,7 +82,8 @@ const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Scr
 # A scripted run's look (the snapshot tool): the class's look by its name
 # (TractorLook.schemes(); empty, by the tractor's protection), a dealer
 # model (TractorModels' style; empty, the class's own), and the venue's
-# "size" and "time" (VenueView.set_look; empty, a club event in the day).
+# "size", "time" and "weather" (VenueView.set_look; empty, a sunny club
+# event in the day).
 @export var autoplay_class := ""
 @export var autoplay_model := ""
 @export var autoplay_venue := {}
@@ -297,6 +298,9 @@ func _ready() -> void:
 	settings_screen.debug_changed.connect(func(on: bool) -> void:
 		hud.debug = on
 		_keep_settings())
+	settings_screen.fps_changed.connect(func(on: bool) -> void:
+		hud.show_fps = on
+		_keep_settings())
 	settings_screen.graphics_changed.connect(func(level: Graphics.Level) -> void:
 		_set_graphics(level)
 		_keep_settings())
@@ -437,6 +441,7 @@ func _ready() -> void:
 		tilt = settings.tilt
 		hud.guidance = settings.guidance
 		hud.debug = settings.debug
+		hud.show_fps = settings.fps
 		_set_graphics(settings.graphics)
 		engine_sound.enabled = settings.sound
 		haptics.set_enabled_by_key(settings.haptics)
@@ -474,6 +479,7 @@ func _keep_settings() -> void:
 	settings.guidance = hud.guidance
 	settings.sound = engine_sound.enabled
 	settings.debug = hud.debug
+	settings.fps = hud.show_fps
 	settings.graphics = Graphics.level
 	settings.haptics = haptics.enabled_by_key()
 	var error := settings.write(settings_path)
@@ -770,7 +776,7 @@ func _build(error: String) -> bool:
 		"clay_fraction": dimensions.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION),
 		"moisture": dimensions.get("moisture", VenueView.DEFAULT_MOISTURE)}
 	venue_view.set_look(look)
-	VenueView.light(world, sun, venue_view.look()["time"])
+	VenueView.light(world, sun, venue_view.look()["time"], venue_view.look()["weather"])
 	# In the evening the officials signal with light wands, not flags.
 	for official: Flagman in [flagman, end_flagman]:
 		official.use_lamp(venue_view.look()["time"] == "evening")
@@ -1078,9 +1084,12 @@ func _offer_restart() -> void:
 
 
 # The graphics level (Graphics): the materials, edge smoothing, the 3D
-# scene's resolution, the models' detail and the sun's shadows.
+# scene's resolution, the models' detail, the sun's shadows, the sky's
+# clouds and the venue's reflections.
 func _set_graphics(level: Graphics.Level) -> void:
 	Graphics.apply(level, get_viewport(), sun)
+	VenueView.light(world, sun, venue_view.look()["time"], venue_view.look()["weather"])
+	venue_view.set_reflections(Graphics.reflections())
 
 
 # The run stands still: the restart choice or the exit menu is up.
@@ -1091,7 +1100,7 @@ func _stands_still() -> bool:
 func _show_settings() -> void:
 	settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
 			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
-			engine_sound.enabled, hud.debug, Graphics.level)
+			engine_sound.enabled, hud.debug, Graphics.level, hud.show_fps)
 	_set_screen(Screen.SETTINGS)
 
 

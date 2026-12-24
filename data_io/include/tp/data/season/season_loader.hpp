@@ -24,17 +24,25 @@ enum class EventSize : std::uint8_t { kSmall, kClub, kBig };
 /// in the evening under floodlights.
 enum class TimeOfDay : std::uint8_t { kDay, kSunset, kEvening };
 
+/// The weather at an event, for the game's sky and light: sunny, cloudy, or
+/// overcast. Only how the venue looks: the track's grip comes from its own
+/// data (an event in the rain pulls under cover, on a prepared track).
+enum class Weather : std::uint8_t { kSunny, kCloudy, kOvercast };
+
 /// The names season files use for them ("small", "club", "big"; "day",
-/// "sunset", "evening").
+/// "sunset", "evening"; "sunny", "cloudy", "overcast").
 [[nodiscard]] std::string_view name_of(EventSize size) noexcept;
 [[nodiscard]] std::string_view name_of(TimeOfDay time) noexcept;
+[[nodiscard]] std::string_view name_of(Weather weather) noexcept;
 
-/// One event of a season: where it is pulled, and how big and when.
+/// One event of a season: where it is pulled, how big, when and in what
+/// weather.
 struct SeasonRound {
     std::string name;
     Track track;
     EventSize size = EventSize::kClub;
     TimeOfDay time_of_day = TimeOfDay::kDay;
+    Weather weather = Weather::kSunny;
 };
 
 /// Everything a season file describes (see data/seasons/): the class's

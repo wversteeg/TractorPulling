@@ -431,8 +431,10 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			"no full-pull banner at a small pull: %s" % banners)
 	_check_track_end(venue, dimensions)
 	venue.set_look({"time": "nonsense", "size": "huge"})
-	_expect(venue.look()["size"] == "club" and venue.look()["time"] == "day",
-			"unknown looks fall back to a club event in the day")
+	_expect(venue.look()["size"] == "club" and venue.look()["time"] == "day"
+			and venue.look()["weather"] == "sunny",
+			"unknown looks fall back to a sunny club event in the day")
+	_check_weather(venue, dimensions)
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
 	var wet := VenueView.track_colours(0.8, 0.25)
@@ -445,6 +447,60 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The weather: read from the event, it covers more of the sky the heavier
+# it is, the sun dimmer and its shadows softer, the ambient light fuller
+# and the haze thicker; the clouds drawn but on low; the venue reflected in
+# the paint at high only.
+func _check_weather(venue: VenueView, dimensions: Dictionary) -> void:
+	venue.set_look({"weather": "overcast"})
+	_expect(venue.look()["weather"] == "overcast", "the event's weather: %s" % venue.look())
+	var world := VenueView.environment()
+	var sun := DirectionalLight3D.new()
+	var lit := {}
+	for weather: String in ["sunny", "cloudy", "overcast"]:
+		VenueView.light(world, sun, "day", weather)
+		var sky := world.environment.sky.sky_material as ShaderMaterial
+		lit[weather] = [float(sky.get_shader_parameter("cover")), sun.light_energy,
+				sun.shadow_opacity, world.environment.ambient_light_energy,
+				world.environment.fog_density]
+	for i in 5:
+		var rising: bool = i == 0 or i >= 3
+		var sunny: float = lit["sunny"][i]
+		var cloudy: float = lit["cloudy"][i]
+		var overcast: float = lit["overcast"][i]
+		_expect(sunny < cloudy and cloudy < overcast if rising
+				else sunny > cloudy and cloudy > overcast,
+				"the heavier the weather, the more cloud, the less sun: %s" % lit)
+	var level := Graphics.level
+	for case: Array in [[Graphics.Level.LOW, 0, false], [Graphics.Level.MEDIUM, 4, false],
+			[Graphics.Level.HIGH, 5, true]]:
+		Graphics.level = case[0]
+		VenueView.light(world, sun, "day", "cloudy")
+		var octaves: int = (world.environment.sky.sky_material as ShaderMaterial) \
+				.get_shader_parameter("octaves")
+		venue.set_reflections(Graphics.reflections())
+		var probe := venue.reflections()
+		_expect(octaves == case[1] and (probe != null) == case[2],
+				"the sky's clouds and the reflections at level %d: %d, %s"
+				% [case[0], octaves, probe])
+		if probe != null:
+			# Only the venue's own things in its picture, not the tractor.
+			var tractor_view: Node3D = _pull.get("tractor_view")
+			var tractor_mesh := tractor_view.find_children("*", "MeshInstance3D", true, false)
+			var venue_mesh := venue.find_children("*", "MultiMeshInstance3D", true, false)
+			_expect(probe.cull_mask & 1 == 0 and not venue_mesh.is_empty()
+					and (venue_mesh[0] as VisualInstance3D).get_layer_mask_value(
+						VenueView.REFLECTED_LAYER)
+					and not tractor_mesh.is_empty()
+					and not (tractor_mesh[0] as VisualInstance3D).get_layer_mask_value(
+						VenueView.REFLECTED_LAYER),
+					"the reflections take the venue but not the tractor")
+	Graphics.level = level
+	venue.set_reflections(Graphics.reflections())
+	world.free()
+	sun.free()
 
 
 # What the tractor stops against is what is drawn: at each size of event the
@@ -859,7 +915,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			painted.append_array(weight.get_children())
 	_expect(painted.size() > pulling.weight_counts().y - 1 and painted.all(
 			func(plate: Node) -> bool:
-				var paint := (plate as MeshInstance3D).material_override as StandardMaterial3D
+				var paint := _slot_material(plate, "weight")
 				return paint != null and paint.albedo_color in [pulling.look.paint,
 						pulling.look.paint_dark]),
 			"a Sport tractor's weights in its paint, front and rear")
@@ -910,6 +966,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	d["max_net_power_w"] = 1.85e6
 	pro.build(d)
 	_check_front_axle(pro, "the Pro Stock")
+	_check_cockpit(pro, "the Pro Stock", "racing")
 	var cockpit := pro.find_child("LowCockpit", true, false) as Node3D
 	_expect(cockpit != null and cockpit.position.y < 0.0
 			and cockpit.find_child("Helmet", true, false) != null
@@ -968,12 +1025,6 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	# front down the track, and over the wheel's rim at both dials.
 	var eye := pro.cab_camera().global_position
 	var dash_box := _box_of(pro.find_child("Dashboard", true, false))
-	# The wheel: its column's mount but the column.
-	var wheel_box := AABB()
-	for part: Node in pro.find_child("SteeringColumn", true, false).get_parent().get_children():
-		if part.name != "SteeringColumn":
-			var box := _box_of(part)
-			wheel_box = box if wheel_box.size == Vector3.ZERO else wheel_box.merge(box)
 	var over_bonnet := _sightline_y(eye, Vector2(bonnet_box.position.z, bonnet_box.end.y),
 			dash_box.position.z)
 	_expect(dash_box.end.y < over_bonnet,
@@ -982,12 +1033,9 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	var dials := pro.find_child("Dashboard", true, false).find_children("*Dial", "", true, false)
 	_expect(dials.size() == 2, "the Pro Stock's two dials: %d" % dials.size())
 	for dial: Node in dials:
-		var dial_box := _box_of(dial)
-		var over_rim := _sightline_y(eye, Vector2(dial_box.get_center().z, dial_box.position.y),
-				wheel_box.position.z)
-		_expect(wheel_box.end.y < over_rim,
-				"the Pro Stock's wheel rim (top %.2f m) under the sightline to a dial (%.2f m)" % [
-				wheel_box.end.y, over_rim])
+		var over_m := _wheel_over_line_m(pro, dial)
+		_expect(over_m < 0.0,
+				"the Pro Stock's wheel under the sightline to a dial: %.3f m over it" % over_m)
 	# The plate behind the seat, the model: between the tires, up under the
 	# fenders, behind the cage's back hoop (covering it, the cage not
 	# through it).
@@ -1298,6 +1346,8 @@ func _check_farm_models(d: Dictionary) -> void:
 				and (view.find_child("FarmCab", true, false) != null) == (style["cab"] == "cab"),
 				"%s: its exhaust, and a cab if its style has one" % id)
 		_check_front_axle(view, id)
+		_check_cockpit(view, id, "farm")
+		_check_suitcases(view, d, id)
 		var frame := view.find_child("SafetyFrame", true, false) as Node3D
 		_expect((frame != null) == (style["cab"] != "cab"),
 				"%s: a safety frame if it has no cab" % id)
@@ -1329,6 +1379,84 @@ func _check_farm_models(d: Dictionary) -> void:
 					hood_bottom_m])
 		view.free()
 	_expect(hoods.size() == 5, "each farm model a hood of its own: %s" % [hoods])
+
+
+# The seat, the steering wheel and the dashboard, the models: the driver on
+# the seat, the seat down to the floor, the wheel as big as the hands hold
+# it, each dial inside a bezel that does not cover its face.
+func _check_cockpit(view: TractorView, named: String, kind: String) -> void:
+	var seat := view.find_child("Seat", true, false) as Node3D
+	var seat_box := _box_of(seat)
+	var driver_box := _box_of(view.find_child("Driver", true, false))
+	_expect(_has_model(seat, TractorView.SEAT % kind)
+			and _has_model(view._steering_wheel, TractorView.STEERING_WHEEL % kind),
+			"%s: a %s seat and steering wheel" % [named, kind])
+	var floor_y := view._cockpit.global_position.y + TractorView.CAB_FLOOR_M
+	_expect(seat_box.intersects(driver_box) and absf(seat_box.position.y - floor_y) < 0.05,
+			"%s: the seat under the driver, on the floor (%.2f m): %s" % [named, floor_y, seat_box])
+	var rim_m := _box_of(view._steering_wheel).size.x / 2.0
+	_expect(absf(rim_m - TractorView.WHEEL_RADIUS_M) < 0.03,
+			"%s: the steering wheel's rim %.3f m out" % [named, rim_m])
+	var panel := view.find_child("Dashboard", true, false) as Node3D
+	_expect(_has_model(panel, TractorView.DASHBOARD), "%s: the dashboard a model" % named)
+	var dials := panel.find_children("*Dial", "", true, false)
+	_expect(dials.size() == 2 and dials.all(func(dial: Node) -> bool:
+			var at := (dial as Node3D).position
+			# Nothing of the panel over the dial's face, as near as the ticks.
+			return _in_front(panel, at, TractorView.GAUGE_RADIUS_M * 0.95) == 0),
+			"%s: two dials, their faces clear" % named)
+
+
+# The corners of the dashboard's model that stand before a dial's face,
+# within `radius_m` of its middle `at` [m, in the panel].
+func _in_front(panel: Node3D, at: Vector3, radius_m: float) -> int:
+	var count := 0
+	for node: Node in panel.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.name.ends_with("Dial") or mesh.mesh is BoxMesh:
+			continue
+		var to_panel := panel.global_transform.affine_inverse() * mesh.global_transform
+		for i in mesh.mesh.get_surface_count():
+			for corner: Vector3 in mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				var p := to_panel * corner
+				if p.z > at.z + 0.007 and Vector2(p.x - at.x, p.y - at.y).length() < radius_m:
+					count += 1
+	return count
+
+
+func _has_model(under: Node, path: String) -> bool:
+	return under.find_children("*", "", true, false).any(
+			func(n: Node) -> bool: return n.scene_file_path == path)
+
+
+# A farm tractor's front weights: suitcases side by side on their bracket,
+# one beside the other about the tractor's middle, clear of the front tires
+# and ahead of the axle.
+func _check_suitcases(view: TractorView, d: Dictionary, named: String) -> void:
+	var full := d.duplicate()
+	full["ballast_mass_kg"] = TractorView.PLATE_KG * TractorView.MAX_PLATES
+	full["ballast_position"] = 1.0
+	view.build(full)
+	var hung := view.front_weights_node().get_children().filter(
+			func(p: Node) -> bool: return not p.is_queued_for_deletion())
+	var cases := hung.filter(func(p: Node) -> bool: return not p.has_meta("bracket"))
+	_expect(cases.size() == TractorView.MAX_PLATES and hung.size() == cases.size() + 1
+			and cases.all(func(p: Node) -> bool: return _has_model(p, TractorView.SUITCASE)),
+			"%s: %d suitcases on a bracket" % [named, cases.size()])
+	var row := _box_of(cases[0])
+	for i in range(1, cases.size()):
+		var next := _box_of(cases[i])
+		_expect(not next.intersects(_box_of(cases[i - 1])),
+				"%s: suitcase %d beside the one before" % [named, i])
+		row = row.merge(next)
+	var left := _box_of(view._front_left)
+	var right := _box_of(view._front_right)
+	_expect(absf(row.get_center().x - view.global_position.x) < 0.01
+			and row.position.x > minf(left.end.x, right.end.x)
+			and row.end.x < maxf(left.position.x, right.position.x)
+			and row.end.z < left.get_center().z,
+			"%s: the row of them ahead between the front tires: %s" % [named, row])
+	view.build(d)
 
 
 # The front axle's stubs end in the wheels, its arms turn with them, and the
@@ -1381,6 +1509,7 @@ func _check_sport_models(dimensions: Dictionary) -> void:
 			view.look.style_id = id
 			view.build(d)
 			_check_front_axle(view, id)
+			_check_cockpit(view, id, "farm" if style["cab"] == "cab" else "racing")
 			var named := "%s, %.2f m" % [id, wheelbase_m]
 			for part: String in ["ModelFenderLeft", "ModelFenderRight", "DashColumn"]:
 				_expect(view.find_child(part, true, false) != null, "%s: its %s" % [named, part])
@@ -1492,13 +1621,28 @@ func _check_low_bonnet(view: TractorView, id: String, tire_m: float) -> void:
 	_expect(dash_box.end.y < _sightline_y(eye,
 			Vector2(bonnet_box.position.z, bonnet_box.end.y), dash_box.position.z),
 			"%s's dash under the line over the bonnet" % id)
-	var rim_box := _box_of(view._steering_wheel)
 	for dial: Node in view.find_child("Dashboard", true, false).find_children("*Dial", "", true,
 			false):
-		var dial_box := _box_of(dial)
-		_expect(rim_box.end.y < _sightline_y(eye,
-				Vector2(dial_box.get_center().z, dial_box.position.y), rim_box.position.z),
-				"%s's wheel rim under the line to the %s" % [id, dial.name])
+		var over_m := _wheel_over_line_m(view, dial)
+		_expect(over_m < 0.0, "%s's wheel under the line to the %s: %.3f m over it" % [
+				id, dial.name, over_m])
+
+
+# How far the steering wheel's highest point against the driver's line to a
+# dial's foot stands over that line [m], below 0 under it. Point by point: a
+# box round the tilted wheel has its rim's top where only its hub reaches.
+func _wheel_over_line_m(view: TractorView, dial: Node) -> float:
+	var eye := view.cab_camera().global_position
+	var dial_box := _box_of(dial)
+	var foot := Vector2(dial_box.get_center().z, dial_box.position.y)
+	var over_m := -INF
+	for node: Node in view._steering_wheel.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for i in mesh.mesh.get_surface_count():
+			for corner: Vector3 in mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				var p := mesh.global_transform * corner
+				over_m = maxf(over_m, p.y - _sightline_y(eye, foot, p.z))
+	return over_m
 
 
 # The material a model wears in one of its slots, by the slot's name.

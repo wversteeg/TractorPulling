@@ -4,11 +4,13 @@
 # resolution, coarser models sooner, half the particles and round tires.
 # Low is a phone's default until medium is measured on one (docs/
 # future_improvements.md). Medium: shadows near the camera, 2x edge
-# smoothing, every particle and the tires squashed on the ground. High, a
-# computer's default: further shadows, 4x edge smoothing, and the
+# smoothing, every particle, the tires squashed on the ground and the sky's
+# clouds. High, a computer's default: further shadows, 4x edge smoothing,
+# finer clouds, the venue reflected in the paint and chrome, and the
 # materials' finish (the paint's clear coat, the steel's grain:
-# Art.set_high_quality). All of it follows a change at once but the
-# particles, which follow at the tractor's next build.
+# Art.set_high_quality). Low draws the sky without its clouds. All of it
+# follows a change at once but the particles, which follow at the
+# tractor's next build.
 class_name Graphics
 extends RefCounted
 
@@ -27,6 +29,9 @@ const SHADOW_DISTANCE_M: Array[float] = [0.0, 40.0, 60.0]
 const LOD_THRESHOLD_PX: Array[float] = [4.0, 1.0, 1.0]
 # Particles (dust, dirt, smoke, flames): this share of their full count.
 const PARTICLE_SHARE: Array[float] = [0.5, 1.0, 1.0]
+# The sky's clouds drawn with this many octaves of detail; none, only the
+# sky's gradient greyed by the weather, at 0 (shaders/sky.gdshader).
+const SKY_OCTAVES: Array[int] = [0, 4, 5]
 
 # The device's default until the settings are read, so a phone never draws
 # a frame at a level above its own.
@@ -47,6 +52,17 @@ static func from_name(name: String, fallback: Level) -> Level:
 # The tires drawn squashed by their load (TractorView), or round.
 static func tires_squash() -> bool:
 	return level >= Level.MEDIUM
+
+
+# The sky's cloud detail (VenueView.light()).
+static func sky_octaves() -> int:
+	return SKY_OCTAVES[level]
+
+
+# The venue reflected in the paint and chrome (VenueView.set_reflections()),
+# or only the sky.
+static func reflections() -> bool:
+	return level == Level.HIGH
 
 
 # How many of `full` particles to emit; at least one.

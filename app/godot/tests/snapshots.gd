@@ -18,8 +18,9 @@
 #   class                  the class's look by its name ("Pro Stock"; empty,
 #                          by the tractor's protection)
 #   model                  a dealer model (TractorModels: "ps_curved")
-#   time, size             the venue: "day", "sunset" or "evening";
-#                          "club" and the bigger events' sizes
+#   time, size, weather    the venue: "day", "sunset" or "evening";
+#                          "club" and the bigger events' sizes; "sunny",
+#                          "cloudy" or "overcast"
 #   layout                 "easy" or "pro" controls; gear the scripted gear
 #   ballast                the weights drawn at a position, 0 rearmost to 1
 #                          foremost (else as the tractor's file has them; the
@@ -136,7 +137,7 @@ func _set_up(keys: Dictionary) -> void:
 	_pull.set("autoplay_class", str(keys.get("class", "")))
 	_pull.set("autoplay_model", str(keys.get("model", "")))
 	var venue := {}
-	for key: String in ["time", "size"]:
+	for key: String in ["time", "size", "weather"]:
 		if keys.has(key):
 			venue[key] = str(keys[key])
 	_pull.set("autoplay_venue", venue)

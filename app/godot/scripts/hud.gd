@@ -29,7 +29,9 @@
 # testing) a line under the bars shows the rear wheels' surface speed, each
 # side's and their mean, against the ground speed, and the tires' slip: a
 # tractor that bogs with its wheels no faster than the ground is geared
-# too tall for the grip; it gives way to the ending's line. It only shows the run's snapshot.
+# too tall for the grip; it gives way to the ending's line. With
+# `show_fps` on (the settings) the frames a second show small at the top
+# right, just under the row of buttons. It only shows the run's snapshot.
 class_name Hud
 extends Control
 
@@ -64,6 +66,11 @@ const ENDING_TOP := 230.0
 # The debug line, under the front bar.
 const DEBUG_TOP := FRONT_TOP + BAR_HEIGHT + 12.0
 const DEBUG_COLOUR := Color(0.6, 0.9, 1.0)
+# The frame rate: this far under the buttons along the top right
+# (DriveControls' top row), refreshed this often [px, s].
+const FPS_GAP := 4.0
+const FPS_WIDTH := 160.0
+const FPS_REFRESH_S := 0.5
 const ENDING_FONT_SIZE := 40
 # How long it stays, and how long it takes to fade out at the end [s].
 const ENDING_SHOWN_S := 4.0
@@ -162,6 +169,14 @@ var guidance := true
 # The debug line is shown (the settings' debug).
 var debug := false
 var _debug := Label.new()
+# The frame rate is shown (the settings' frame rate).
+var show_fps := false:
+	set(on):
+		show_fps = on
+		_fps.visible = on
+		_fps_left_s = 0.0
+var _fps := Label.new()
+var _fps_left_s := 0.0
 # The rear tires' rolling radius, for their surface speed [m].
 var _rear_radius_m := 0.0
 # The officials' signal: "green", "red" or "off".
@@ -184,7 +199,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for label: Label in [_pull, _numbers, _pushdown_label, _front, _turn, _ending, _lamp,
-			_gauge, _debug]:
+			_gauge, _debug, _fps]:
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", OUTLINE)
 		add_child(label)
@@ -218,6 +233,14 @@ func _ready() -> void:
 	_debug.position = Vector2(MARGIN, DEBUG_TOP)
 	_debug.add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
 	_debug.add_theme_color_override("font_color", DEBUG_COLOUR)
+	_fps.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_fps.offset_right = -DriveControls.MARGIN
+	_fps.offset_left = -DriveControls.MARGIN - FPS_WIDTH
+	_fps.offset_top = DriveControls.GAP + DriveControls.SMALL_BUTTON.y + FPS_GAP
+	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_fps.add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
+	_fps.add_theme_color_override("font_color", DEBUG_COLOUR)
+	_fps.visible = show_fps
 	_gauge.position = GAUGE_CENTRE + Vector2(-GAUGE_RADIUS, GAUGE_RADIUS * 0.25)
 	_gauge.size.x = 2.0 * GAUGE_RADIUS
 	_gauge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -337,12 +360,30 @@ func show_ending(text: String, full_pull: bool = false) -> void:
 # The ending's line goes after ENDING_SHOWN_S, fading out over its last
 # ENDING_FADE_S: it is not needed on the way back to the bay.
 func _process(delta: float) -> void:
+	if show_fps:
+		_fps_left_s -= delta
+		if _fps_left_s <= 0.0:
+			_fps.text = fps_text(Engine.get_frames_per_second())
+			_fps_left_s = FPS_REFRESH_S
 	if _ending_left_s <= 0.0:
 		return
 	_ending_left_s -= delta
 	_ending.modulate.a = clampf(_ending_left_s / ENDING_FADE_S, 0.0, 1.0)
 	if _ending_left_s <= 0.0:
 		_ending.text = ""
+
+
+# The frame rate as shown.
+static func fps_text(frames_per_s: float) -> String:
+	return "%d fps" % roundi(frames_per_s)
+
+
+func fps_shown() -> String:
+	return _fps.text if _fps.visible else ""
+
+
+func fps_rect() -> Rect2:
+	return _fps.get_global_rect()
 
 
 func ending_shown() -> String:
