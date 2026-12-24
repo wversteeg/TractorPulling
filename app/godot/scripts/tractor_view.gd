@@ -2418,6 +2418,11 @@ func _show_driver(s: Dictionary, delta: float) -> void:
 			float(s["tractor_pitch_rad"]), 0.0)
 	if _driver_last == Vector4.INF or delta > DRIVER_JUMP_S:
 		_driver_last = now
+		_driver_lean = Vector2.ZERO
+		_driver_lean_rate = Vector2.ZERO
+		_driver_nod = 0.0
+		_driver_nod_rate = 0.0
+		_driver_accel = Vector2.ZERO
 	var pitch_rate := (now.z - _driver_last.z) / delta
 	now.w = pitch_rate
 	var forward := (now.x - _driver_last.x) / delta

@@ -531,6 +531,33 @@ func _check_driver_motion(tractor: TractorView) -> void:
 	var arrays := driver.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var reaches: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	# The rim in the driver's own space: the driver is drawn bigger in a
+	# Pro Stock (PRO_DRIVER_SCALE).
+	var to_driver := (tractor.global_transform.affine_inverse() * driver.global_transform)
+	var rim_m := TractorView.WHEEL_RADIUS_M / to_driver.basis.get_scale().x
+	# No triangle torn: its corners reach alike (none part arm, part chest
+	# or thigh).
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var torn := 0
+	for t in range(0, indices.size(), 3):
+		var a := reaches[indices[t]].x
+		var b := reaches[indices[t + 1]].x
+		var c := reaches[indices[t + 2]].x
+		if maxf(a, maxf(b, c)) - minf(a, minf(b, c)) > 0.5:
+			torn += 1
+	_expect(torn == 0, "no triangle of the driver part arm, part body: %d" % torn)
+	# Nothing in trousers reaches (the thighs), in either driver's model.
+	var legs := 0
+	for model: String in ["driver", "driver_pro"]:
+		var parts := People.mesh(model).surface_get_arrays(0)
+		var colours: PackedColorArray = parts[Mesh.ARRAY_COLOR]
+		var reach: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV]
+		var at: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+		for i in colours.size():
+			var trousers := is_equal_approx(colours[i].a, People.PARTS["trousers"].a)
+			if trousers and (reach[i].x > 0.0 or People.arm_reach(at[i]) > 0.0):
+				legs += 1
+	_expect(legs == 0, "the driver's legs stay put as the wheel turns: %d" % legs)
 	var off_rim := 0
 	var hands := 0
 	for i in points.size():
@@ -538,7 +565,7 @@ func _check_driver_motion(tractor: TractorView) -> void:
 			hands += 1
 			var out := points[i] - centre
 			var radius_m := (out - axis * out.dot(axis)).length()
-			if absf(radius_m - TractorView.WHEEL_RADIUS_M) > 0.1:
+			if absf(radius_m - rim_m) > 0.1:
 				off_rim += 1
 	_expect(hands > 100 and off_rim < hands / 10,
 			"the hands on the wheel's rim: %d of %d off it" % [off_rim, hands])

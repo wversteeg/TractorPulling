@@ -49,7 +49,8 @@ const OFFICIAL_UPPER_ARM_Y_M := 1.3
 # how far along it is, 0 at the shoulder to 1 at the hand (its UV's x), so
 # person.gdshader turns the hands with the wheel and bends the arms after
 # them. An arm is above the lap and either out beside the chest or ahead of
-# it; the belt and the legs are not [m].
+# it; the belt and the legs are not, nor anything in trousers (the thighs'
+# tops rise past the lap where they meet the seat) [m].
 const DRIVER_SHOULDER_Z_M := -0.28
 const DRIVER_HAND_Z_M := 0.06
 const DRIVER_LAP_Y_M := 0.55
@@ -195,7 +196,8 @@ static func mesh(name: String) -> ArrayMesh:
 			points.append_array(arrays[Mesh.ARRAY_VERTEX])
 			if name.begins_with("driver"):
 				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-					reaches.append(Vector2(arm_reach(point), 0.0))
+					var reach := 0.0 if slot == "trousers" else arm_reach(point)
+					reaches.append(Vector2(reach, 0.0))
 			elif name == "official":
 				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 					swings.append(walk_swing(point))
