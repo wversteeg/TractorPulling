@@ -2297,6 +2297,21 @@ func _add_dirt(side_m: float, axle_height_m: float) -> void:
 	_dirt.append(spray)
 
 
+# The sled's push plate at `face` (global), hooked on behind: each tire's
+# throw stops there. `hooked` false, or the plate not behind the tires
+# (turned towards it, driven past it): no plate.
+func set_dirt_room(face: Vector3, hooked: bool) -> void:
+	var forward := -global_transform.basis.z
+	for spray in _dirt:
+		spray.set_room_m(dirt_room_m(forward.dot(spray.global_position - face), hooked))
+
+
+# The room behind a tire for its throw: how far behind it the plate is,
+# if it is hooked on and behind; else none to keep to (INF) [m].
+static func dirt_room_m(behind_m: float, hooked: bool) -> float:
+	return behind_m if hooked and behind_m > 0.0 else INF
+
+
 # Drawn as a pulling tractor (behind a roll bar) rather than a farm one.
 func pulling_look() -> bool:
 	return _pulling_look
