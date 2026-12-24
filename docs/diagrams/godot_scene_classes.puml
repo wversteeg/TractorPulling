@@ -338,7 +338,6 @@ package "GDScript (app/godot/scripts)" {
     +{static} ENGINES : Dictionary, by name
     +engine_name : String
     +max_power_w : float
-    +stage_count() : int
     +show_snapshot(s)
     +advance(delta)
     +blowing_off() : bool

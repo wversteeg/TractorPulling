@@ -225,7 +225,7 @@ for the big features; they are repeated at the end for completeness.
 
 - **The other classes' sound.** Only the Super Stock, the Supersports and the Pro Stock have
   loops made ahead (`tools/sounds`, `engine_loops.gd`), cut from
-  recordings or from a model of the engine; the other diesels still have the sound made as it runs
+  recordings; the other diesels still have the sound made as it runs
   (`engine_sound.gd`), to be replaced the same way, class by class.
 - **A turbo's size.** The engine's sound takes a turbo's size from its
   full boost: a small, high-boost turbo sounds as a big one. A turbo's own

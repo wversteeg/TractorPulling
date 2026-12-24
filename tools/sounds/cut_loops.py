@@ -14,11 +14,23 @@ whole cycles apart: every firing of such a loop then falls on the crank's grid,
 and two loops blended never cancel in one place and add up in another.
 """
 
+from pathlib import Path
+
 import numpy as np
 from scipy import signal
 from scipy.io import wavfile
 
-from engine_model import CYCLES, CYLINDERS, RATE_HZ, REFERENCE_RPM, SAMPLES_PER_CYCLE
+SOUNDS = Path(__file__).resolve().parents[2] / "app/godot/assets/sounds"
+RATE_HZ = 48000  # of the recordings
+# The engine cycles (two turns each) in a loop, and the speed it plays at when
+# its pitch is 1 [rpm].
+CYCLES = 96
+REFERENCE_RPM = 3000
+# Samples a cycle in every file: 44.1 kHz at REFERENCE_RPM. One rate for all:
+# the mixer rounds each file's step by its rate and pitch, so files of other
+# rates would slowly slide off the shared crank angle.
+SAMPLES_PER_CYCLE = 1764
+CYLINDERS = 6
 
 FIRINGS = CYCLES * CYLINDERS
 N = SAMPLES_PER_CYCLE // CYLINDERS  # samples a firing

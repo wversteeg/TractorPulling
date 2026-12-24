@@ -360,15 +360,6 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["engine_omega_rad_s"] = s.engine_omega_rad_s;
     out["engine_running"] = s.engine_running;
     out["boost"] = s.boost;
-    // One for each stage fitted; a single turbo's is the boost itself.
-    const std::size_t later_stages = setup_->tractor.engine.later_stage_count;
-    if (later_stages > 0) {
-        godot::PackedFloat64Array stages;
-        for (std::size_t i = 0; i <= later_stages; ++i) {
-            stages.push_back(s.stage_boost.at(i));
-        }
-        out["stage_boost"] = stages;
-    }
     out["fuel"] = s.fuel;
     out["engine_power_w"] = s.engine_power_w;
     out["gear"] = s.gear;

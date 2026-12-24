@@ -98,9 +98,6 @@ Snapshot blend(const Snapshot& from, const Snapshot& to, double alpha) noexcept 
     out.front_ground_m = lerp(from.front_ground_m, to.front_ground_m, alpha);
     out.engine_omega_rad_s = lerp(from.engine_omega_rad_s, to.engine_omega_rad_s, alpha);
     out.boost = lerp(from.boost, to.boost, alpha);
-    for (std::size_t i = 0; i < out.stage_boost.size(); ++i) {
-        out.stage_boost.at(i) = lerp(from.stage_boost.at(i), to.stage_boost.at(i), alpha);
-    }
     out.fuel = lerp(from.fuel, to.fuel, alpha);
     out.engine_power_w = lerp(from.engine_power_w, to.engine_power_w, alpha);
     out.throttle = lerp(from.throttle, to.throttle, alpha);
@@ -300,7 +297,6 @@ Snapshot Session::snapshot() const noexcept {
             .engine_omega_rad_s = tractor.engine.omega_rad_s,
             .engine_running = tractor.engine.running,
             .boost = tractor.engine.boost,
-            .stage_boost = tractor.engine.stage_boost,
             .fuel = output_.tractor.engine.fuel,
             .engine_power_w =
                 engine::output_power_w(output_.tractor.engine, tractor.engine.omega_rad_s),

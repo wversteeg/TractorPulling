@@ -112,8 +112,7 @@ public:
     /// where the clutch slips along the pedal's travel:
     /// clutch_full_grip_pedal and clutch_bite_pedal
     /// (clutch::engagement_range); methanol, whether the engine burns it,
-    /// and turbo_stages, how many it has (their boosts in get_snapshot()'s
-    /// stage_boost, with more than one).
+    /// and turbo_stages, how many it has.
     /// {} before setup().
     [[nodiscard]] godot::Dictionary get_dimensions() const;
     /// get_dimensions()'s keys that are the tractor's alone, for `as_given`
