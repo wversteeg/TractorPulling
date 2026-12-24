@@ -2,8 +2,8 @@
 // 0 the shirt, 0.5 skin, more a fixed colour (trousers, shoes, hair).
 // The seated driver moves (TractorView): the body leans back and sways
 // about the hips, and the arms follow the steering wheel, each vertex as
-// far as it is along the arm (UV.x, People.arm_reach(): the hands turn
-// with the wheel, the elbows bend after them). Everyone else keeps the
+// far as it is along the arm (UV.x, People.arm_reach()): the hands turn
+// with the wheel, the elbows move after them. Everyone else keeps the
 // defaults, which move nothing. A standing official walks (Flagman): the
 // legs swing about the hips and the right arm the other way from the
 // shoulder, each vertex as its UV2 says (People.walk_swing()).
@@ -23,11 +23,15 @@ vec3 to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
-// The steering wheel's middle and axis, and how far it is turned [m, rad,
-// in the person's own space].
+// The steering wheel's middle and axis, where the left hand holds its rim
+// (the right hand's mirrored), and how far the hands are turned with it
+// [m, rad, in the person's own space].
 uniform vec3 wheel_centre = vec3(0.0);
 uniform vec3 wheel_axis = vec3(0.0, 1.0, 0.0);
-uniform float wheel_rad = 0.0;
+uniform vec3 left_grip = vec3(0.0);
+uniform float hands_rad = 0.0;
+// Along the arm, where the wrist starts to turn with the hand.
+const float WRIST_REACH = 0.8;
 // The body about the hips: leaning back (positive) and to the person's
 // left (positive), above the lap fully by the chest [m, rad].
 uniform vec3 hips = vec3(0.0);
@@ -73,8 +77,14 @@ void vertex() {
 	NORMAL = turned(turned(NORMAL, vec3(1.0, 0.0, 0.0), -lean_rad * body),
 			vec3(0.0, 0.0, 1.0), -sway_rad * body);
 	VERTEX = hips + from_hips;
-	VERTEX = wheel_centre + turned(VERTEX - wheel_centre, wheel_axis, wheel_rad * reach);
-	NORMAL = turned(NORMAL, wheel_axis, wheel_rad * reach);
+	// The hand goes round with the rim; the arm is carried along by as much
+	// as it reaches, not turned about the wheel: its elbow stays low.
+	vec3 grip = left_grip * vec3(sign(VERTEX.x), 1.0, 1.0);
+	vec3 carried = turned(grip - wheel_centre, wheel_axis, hands_rad)
+			- (grip - wheel_centre);
+	float hand = hands_rad * smoothstep(WRIST_REACH, 1.0, reach);
+	VERTEX = grip + turned(VERTEX - grip, wheel_axis, hand) + carried * reach;
+	NORMAL = turned(NORMAL, wheel_axis, hand);
 }
 
 void fragment() {
