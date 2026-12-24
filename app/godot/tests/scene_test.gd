@@ -2772,25 +2772,28 @@ func _check_engine_loops() -> void:
 	_expect(after > 0.6 and after < 0.95, "the turbo spins down slowly: %.2f" % after)
 	sound.configure(pro_stock, TractorLook.for_class("Pro Stock", "cab").sound)
 	_expect(sound.made_ahead == loops, "the same engine again: the same loops")
-	# A Supersport 3.6 t, a diesel cut from held speeds: louder pulling than
-	# revved up, and its turbo blows off.
-	sound.configure({"engine_cylinders": 6, "full_boost_bar": 3.0, "methanol": false,
-			"max_net_power_w": 7.5e5}, TractorLook.for_class("Supersport 3.6 t", "cab").sound)
-	loops = sound.made_ahead
-	_expect(loops.engine_name == EngineLoops.SUPERSPORT_3600, "a Supersport 3.6 t: its own loops")
-	_check_loops_alike(loops)
-	run.call(3000.0, 1.0, 1.0, 0.0, 1.0)
-	var revved := db_to_linear(loops.players()[0].volume_db)
-	run.call(3000.0, 1.0, 1.0, 8e5, 1.0)
-	_expect(loops.players()[0].playing and loops.state_level(EngineLoops.BOOST) > 0.9
-			and db_to_linear(loops.players()[0].volume_db) > 1.5 * revved
-			and absf(loops.players()[0].pitch_scale - 1.0) < 0.01,
-			"the Supersport at full power: its loops, louder than unloaded")
-	run.call(3000.0, 0.0, 0.1, 0.0, 0.1)
-	_expect(loops.blowing_off(), "the Supersport let off: its turbo blows off")
+	# The Supersports, diesels cut from held speeds, each its own: louder
+	# pulling than revved up, and their turbos blow off.
+	var supersports := {"Supersport 3.6 t": EngineLoops.SUPERSPORT_3600,
+			"Supersport 4.5 t": EngineLoops.SUPERSPORT_4500}
+	for label: String in supersports:
+		sound.configure({"engine_cylinders": 6, "full_boost_bar": 3.0, "methanol": false,
+				"max_net_power_w": 7.5e5}, TractorLook.for_class(label, "cab").sound)
+		loops = sound.made_ahead
+		_expect(loops.engine_name == supersports[label], "a %s: its own loops" % label)
+		_check_loops_alike(loops)
+		run.call(3000.0, 1.0, 1.0, 0.0, 1.0)
+		var revved := db_to_linear(loops.players()[0].volume_db)
+		run.call(3000.0, 1.0, 1.0, 8e5, 1.0)
+		_expect(loops.players()[0].playing and loops.state_level(EngineLoops.BOOST) > 0.9
+				and db_to_linear(loops.players()[0].volume_db) > 1.5 * revved
+				and absf(loops.players()[0].pitch_scale - 1.0) < 0.01,
+				"the %s at full power: its loops, louder than unloaded" % label)
+		run.call(3000.0, 0.0, 0.1, 0.0, 0.1)
+		_expect(loops.blowing_off(), "the %s let off: its turbo blows off" % label)
 	# Another engine next: these loops fall silent and stop.
 	sound.configure({"engine_cylinders": 6, "full_boost_bar": 4.0},
-			TractorLook.for_class("Supersport 4.5 t", "cab").sound)
+			TractorLook.for_class("Sport 4.5 t", "cab").sound)
 	run.call(1500.0, 0.0, 0.0, 0.0, 1.0)
 	_expect(not loops.players()[0].playing and sound.making(),
 			"an engine without loops of its own: the loops stop")

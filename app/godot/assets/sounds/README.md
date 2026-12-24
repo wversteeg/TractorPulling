@@ -3,9 +3,9 @@
 Made by scripts in `tools/sounds/`: each engine as seamless loops (throttle shut, open, and open at
 full power, each at several engine speeds).
 
-- `super_stock/` and `supersport_3600/`: cut by `tools/sounds/super_stock.py` and `supersport_3600.py`
+- `super_stock/`, `supersport_3600/` and `supersport_4500/`: cut by `tools/sounds/super_stock.py` and `supersport.py`
   from recordings the game's owner had made with Claude and supplied on 2026-12-24 for use in the
-  game; they are not in the repository. For each an engine held at five speeds (of the Super Stock's
+  game; they are not in the repository. For each an engine held at five to seven speeds (of the Super Stock's
   the lowest four are used) and its turbos blowing off (`held_*`, `blow_off`); for the Super Stock a
   pull as well (38 s: `boost_*`). The held sets came with the licence of engine-sim, copyright 2022
   AngeTheGreat (Ange Yaghi), MIT: `LICENSE-engine-sim.txt`, which the exported games carry.
