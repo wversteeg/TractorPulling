@@ -24,6 +24,8 @@ inline constexpr double kSpinClutchRate = 4.0;
 /// falling and ease the clutch back before it is low. The foot is slow and
 /// the engine's speed follows the clutch late, so a driver who only heard
 /// how high the revs are would always be too late, and swing them.
+/// Read from one input to the next, unfiltered: the engine's inertia keeps
+/// the trend smooth, and a filter only delays it (the foot then turns more).
 inline constexpr double kRevsAhead_s = 0.2;
 
 /// The sled has pulled the engine down once it is this share of its rated

@@ -22,7 +22,8 @@ constexpr double kSwing_share = 0.1;
 
 // How often the engine swings between the clutch first coming up and it
 // being fully in, but for a tractor rearing onto its wheelie bar: its tires
-// flare and catch as it bounces there, whatever the driver does.
+// flare and catch as it bounces there, whatever the driver does: a swing
+// that touches the bar at any point is left out whole.
 int swings_in_the_launch(std::span<const session::LogSample> samples, double launch_s,
                          double rated_rad_s) {
     const double least_rad_s = kSwing_share * rated_rad_s;
