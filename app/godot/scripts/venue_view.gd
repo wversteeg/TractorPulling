@@ -277,6 +277,10 @@ const HAZE_DENSITY := 0.0009
 # track, taken once, this far round the lane and this high [m].
 const REFLECTION_ROUND_M := 30.0
 const REFLECTION_HEIGHT_M := 14.0
+# The render layer the venue's own things are on as well, the only one the
+# probe takes: the tractor, the sled and the officials move, so they stay
+# out of its single picture (a tractor would show a frozen copy of itself).
+const REFLECTED_LAYER := 2
 # A full pull's show at a big event: flames from the banner's poles and
 # fireworks over the line, for this long [s].
 const SHOW_S := 3.0
@@ -404,7 +408,7 @@ func build(d: Dictionary) -> void:
 		_add_scenery(length_m, lane_m)
 		_add_farmland(length_m, lane_m)
 		_add_horizon(length_m)
-		_add_reflections(length_m, lane_m)
+		_reflections = null
 		_parking = null
 		_parking_built = -1
 	if _parking_built != _parking_layout:
@@ -420,6 +424,8 @@ func build(d: Dictionary) -> void:
 			_add_parking_lights(_parking, lane_m, lights)
 		_parking_built = _parking_layout
 	_lane_m = lane_m
+	if Graphics.reflections() and _reflections == null:
+		_take_reflections()
 	# A rebuild freed the flags: up again as they were.
 	show_flags(_test_pull, _best_m)
 	if full_pull_m != _full_pull_m:
@@ -461,8 +467,13 @@ func look() -> Dictionary:
 # The venue reflected in the paint and chrome at the high graphics level
 # (Graphics.reflections()), else only the sky.
 func set_reflections(on: bool) -> void:
+	if on == (_reflections != null):
+		return
 	if _reflections != null:
-		_reflections.visible = on
+		_reflections.free()
+		_reflections = null
+	elif _sizes != Vector3.ZERO:
+		_take_reflections()
 
 
 func reflections() -> ReflectionProbe:
@@ -470,18 +481,30 @@ func reflections() -> ReflectionProbe:
 
 
 # One probe over the whole track, the stands and the lights round it, taken
-# once when the venue is built: the tractor's paint and chrome show the
-# crowd, the stands and the floodlights, not only the sky.
-func _add_reflections(length_m: float, lane_m: float) -> void:
+# once when it is made (a new one each time the venue is built or the level
+# turns it on): the tractor's paint and chrome show the crowd, the stands
+# and the floodlights, not only the sky. It takes only the venue's own
+# things (REFLECTED_LAYER).
+func _take_reflections() -> void:
+	var length_m := _sizes.x
+	var lane_m := _lane_m
+	_on_reflected_layer(self)
 	_reflections = ReflectionProbe.new()
+	_reflections.cull_mask = 1 << (REFLECTED_LAYER - 1)
 	_reflections.update_mode = ReflectionProbe.UPDATE_ONCE
 	_reflections.size = Vector3(lane_m + 2.0 * REFLECTION_ROUND_M, REFLECTION_HEIGHT_M,
 			length_m + 2.0 * REFLECTION_ROUND_M)
 	_reflections.position = TrackSpace.point(length_m / 2.0, 0.0, REFLECTION_HEIGHT_M / 2.0)
 	_reflections.origin_offset = Vector3(0.0, 1.5 - REFLECTION_HEIGHT_M / 2.0, 0.0)
 	_reflections.box_projection = false
-	_reflections.visible = Graphics.reflections()
 	add_child(_reflections)
+
+
+func _on_reflected_layer(node: Node) -> void:
+	for child: Node in node.get_children():
+		if child is VisualInstance3D:
+			(child as VisualInstance3D).set_layer_mask_value(REFLECTED_LAYER, true)
+		_on_reflected_layer(child)
 
 
 func _size() -> Dictionary:

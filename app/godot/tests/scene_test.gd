@@ -480,10 +480,22 @@ func _check_weather(venue: VenueView, dimensions: Dictionary) -> void:
 		var octaves: int = (world.environment.sky.sky_material as ShaderMaterial) \
 				.get_shader_parameter("octaves")
 		venue.set_reflections(Graphics.reflections())
-		_expect(octaves == case[1] and venue.reflections() != null
-				and venue.reflections().visible == case[2],
+		var probe := venue.reflections()
+		_expect(octaves == case[1] and (probe != null) == case[2],
 				"the sky's clouds and the reflections at level %d: %d, %s"
-				% [case[0], octaves, venue.reflections().visible])
+				% [case[0], octaves, probe])
+		if probe != null:
+			# Only the venue's own things in its picture, not the tractor.
+			var tractor_view: Node3D = _pull.get("tractor_view")
+			var tractor_mesh := tractor_view.find_children("*", "MeshInstance3D", true, false)
+			var venue_mesh := venue.find_children("*", "MultiMeshInstance3D", true, false)
+			_expect(probe.cull_mask & 1 == 0 and not venue_mesh.is_empty()
+					and (venue_mesh[0] as VisualInstance3D).get_layer_mask_value(
+						VenueView.REFLECTED_LAYER)
+					and not tractor_mesh.is_empty()
+					and not (tractor_mesh[0] as VisualInstance3D).get_layer_mask_value(
+						VenueView.REFLECTED_LAYER),
+					"the reflections take the venue but not the tractor")
 	Graphics.level = level
 	venue.set_reflections(Graphics.reflections())
 	world.free()

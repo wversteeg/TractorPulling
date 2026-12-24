@@ -8,8 +8,9 @@
 # clouds. High, a computer's default: further shadows, 4x edge smoothing,
 # finer clouds, the venue reflected in the paint and chrome, and the
 # materials' finish (the paint's clear coat, the steel's grain:
-# Art.set_high_quality). Low draws the sky without its clouds. All of it follows a change at once but the
-# particles, which follow at the tractor's next build.
+# Art.set_high_quality). Low draws the sky without its clouds. All of it
+# follows a change at once but the particles, which follow at the
+# tractor's next build.
 class_name Graphics
 extends RefCounted
 
