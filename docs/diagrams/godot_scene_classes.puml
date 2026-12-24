@@ -152,7 +152,13 @@ package "GDScript (app/godot/scripts)" {
     +floodlight_masts() : Array[Vector2], at sunset and in the evening
     +rival_lights() : Array[Vector2], a post behind each rival's bay
     +track_end() : TrackEnd
-    +show_screen_live(target, delta)
+    +show_screen_live(target, delta, caption)
+    +dress() : Array[Color]
+    +{static} dress_for(own) : Array[Color]
+    +set_haze(on)
+    +pennants() : Array[Color]
+    +flash_spots() : Array[Vector3]
+    +beams() : Array[MeshInstance3D]
     +show_screen_standings(rows)
     +cheering_s() : float : since a full pull, INF after
     +{static} jacket_share(look) : float
@@ -165,7 +171,9 @@ package "GDScript (app/godot/scripts)" {
     +pile_at_m() : Vector2
     +trailer_count() : int
     +has_screen() : bool
-    +show_live(target, delta) : a TV camera, 12 Hz
+    +show_live(target, delta, caption) : a TV camera, 12 Hz
+    +{static} caption(name, pulled_m) : String
+    +caption_shown() : String
     +show_standings(rows)
     +screen_mode() : String
     +screen_lines() : PackedStringArray

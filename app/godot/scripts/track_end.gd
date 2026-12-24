@@ -83,11 +83,19 @@ const STANDINGS_TITLE := "TODAY'S STANDINGS"
 const PANEL := Color(0.02, 0.03, 0.08)
 const TITLE := Color(1.0, 0.75, 0.15)
 const LINE_TEXT := Color(0.93, 0.94, 0.96)
+# The live picture's caption, as television shows it: a dark bar along its
+# foot, this high, this far in from the edges, with the puller's name and
+# the distance [px].
+const CAPTION_HEIGHT_PX := 34
+const CAPTION_IN_PX := 10
+const CAPTION_BAR := Color(0.02, 0.03, 0.08, 0.85)
 
 var _screen_view: SubViewport = null
 var _tv: Camera3D = null
 var _standings: Control = null
 var _standings_text: Label = null
+var _caption: ColorRect = null
+var _caption_text: Label = null
 var _mode := "none"
 var _lines := PackedStringArray()
 var _since_s := 0.0
@@ -306,6 +314,7 @@ func _add_screen(x_m: float, y_m: float) -> void:
 	_tv.far = 600.0
 	_screen_view.add_child(_tv)
 	_add_standings_panel()
+	_add_caption()
 
 	var quad := QuadMesh.new()
 	quad.size = SCREEN_SIZE_M
@@ -340,10 +349,39 @@ func _add_standings_panel() -> void:
 	_standings.add_child(_standings_text)
 
 
+func _add_caption() -> void:
+	_caption = ColorRect.new()
+	_caption.color = CAPTION_BAR
+	_caption.position = Vector2(CAPTION_IN_PX, SCREEN_PIXELS.y - CAPTION_HEIGHT_PX - CAPTION_IN_PX)
+	_caption.size = Vector2(SCREEN_PIXELS.x - 2 * CAPTION_IN_PX, CAPTION_HEIGHT_PX)
+	_caption.visible = false
+	_screen_view.add_child(_caption)
+	_caption_text = Label.new()
+	_caption_text.position = Vector2(10, 2)
+	_caption_text.size = _caption.size - Vector2(20, 4)
+	_caption_text.add_theme_font_size_override("font_size", 22)
+	_caption_text.add_theme_color_override("font_color", LINE_TEXT)
+	_caption_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption_text.clip_text = true
+	_caption.add_child(_caption_text)
+
+
+# The caption for the live picture: who pulls (none in practice) and how
+# far the sled is down the track.
+static func caption(name: String, pulled_m: float) -> String:
+	var distance := "%.2f m" % maxf(pulled_m, 0.0)
+	return distance if name.is_empty() else "%s   %s" % [name, distance]
+
+
+# What the live picture's caption says, "" when none shows (for the tests).
+func caption_shown() -> String:
+	return _caption_text.text if _caption != null and _caption.visible else ""
+
+
 # During the run: the TV camera follows `target` (the tractor, in Godot's
 # space) from beside the track, a little ahead of it; the screen redrawn
 # SCREEN_RATE_HZ times a second.
-func show_live(target: Vector3, delta: float) -> void:
+func show_live(target: Vector3, delta: float, caption_text := "") -> void:
 	if _screen_view == null:
 		return
 	if _mode != "live":
@@ -355,6 +393,8 @@ func show_live(target: Vector3, delta: float) -> void:
 	if _since_s < 1.0 / SCREEN_RATE_HZ:
 		return
 	_since_s = 0.0
+	_caption.visible = not caption_text.is_empty()
+	_caption_text.text = caption_text
 	# Godot's -z is down the track, -x the track's right.
 	var along_m := -target.z
 	_tv.position = TrackSpace.point(along_m + TV_AHEAD_M, -TV_OUT_M - _lane_m / 2.0, TV_HEIGHT_M)
@@ -368,6 +408,7 @@ func show_standings(rows: Array) -> void:
 	if _screen_view == null:
 		return
 	_mode = "standings"
+	_caption.visible = false
 	_lines = PackedStringArray()
 	for row: PackedStringArray in rows.slice(0, STANDINGS_LINES):
 		_lines.append("%s %s  %s" % [row[0].lpad(3), row[1], row[2]])

@@ -27,7 +27,14 @@
 # FLOODLIGHTS); the track's soil sets its colour (track_colours()). Past the
 # end a pile of dirt across the track, and the event's trailers and pop-up
 # tents behind it: at a club or big event a trailer with a big screen
-# showing the run and the standings (TrackEnd).
+# showing the run (the puller's name and the distance along its foot) and
+# the standings (TrackEnd).
+#
+# Dressed in the class's colours (set_look()'s "dress", dress()): bunting
+# along the fences and across the grandstand's front, the stand's flags.
+# In the evening the haze shows the floodlights' beams (from the medium
+# graphics level: set_haze()); at sunset and in the evening cameras flash
+# in the crowd at a full pull.
 #
 # The people, trees, tents, barn and flags are Kenney's CC0 models
 # (assets/kenney); the rest is built here. Copies of a thing are one
@@ -316,6 +323,49 @@ const FLAG_SHADER := preload("res://shaders/flag.gdshader")
 const FLAGS: Array[Color] = [Color(0.85, 0.12, 0.1), Color(0.95, 0.95, 0.95),
 		Color(0.1, 0.3, 0.7), Color(0.95, 0.6, 0.1)]
 const FLAG_SIZE_M := Vector2(1.6, 1.0)
+# The event dressed in the class's colours: its own (set_look()'s "dress",
+# the class's paint), white (dark grey for a white class) and a third that
+# stands out from it, yellow or (for a yellow class) blue. Colours closer
+# than DRESS_CLOSE (RGB distance) count as alike.
+const DRESS_WHITE := Color(0.95, 0.95, 0.94)
+const DRESS_DARK := Color(0.12, 0.12, 0.14)
+const DRESS_YELLOW := Color(0.98, 0.76, 0.1)
+const DRESS_BLUE := Color(0.1, 0.3, 0.72)
+const DRESS_CLOSE := 0.4
+# Bunting: pennants on a string along the fences' top rail and across the
+# grandstand's front, one every BUNTING_EVERY_M, each this wide and long,
+# the fences' strings in spans of FENCE_BUNTING_SPAN_M, sagging so much at
+# their middle [m].
+const BUNTING_SHADER := preload("res://shaders/bunting.gdshader")
+const BUNTING_EVERY_M := 0.4
+const PENNANT_M := Vector2(0.24, 0.32)
+const FENCE_BUNTING_SPAN_M := 10.0
+const FENCE_BUNTING_HEIGHT_M := 1.1
+const FENCE_BUNTING_SAG_M := 0.12
+const STAND_BUNTING_BELOW_ROOF_M := 0.3
+const STAND_BUNTING_SAG_M := 0.45
+const BUNTING_STRING := Color(0.15, 0.15, 0.15)
+# In the evening the haze shows the floodlights' beams: a cone from the
+# lamp (this wide there) this share of the way to the ground, as wide as
+# this share of the light's spread (its bright core), scattering this much
+# at the lamp. Only from the medium graphics level up (set_haze())
+# [m, share, share, -].
+const BEAM_SHADER := preload("res://shaders/beam.gdshader")
+const BEAM_LAMP_RADIUS_M := 0.5
+const BEAM_REACH := 0.6
+const BEAM_CORE_SHARE := 0.2
+const BEAM_STRENGTH := 0.09
+# Cameras and phones flashing in the crowd at a full pull, at sunset and in
+# the evening (lost in daylight): one in FLASH_ONE_IN of the crowd holds one
+# up, this far above where they stand or sit and this far towards the track
+# (held out in front of the face), each flash a spot this big, all within
+# this share of the cheer [m, share].
+const FLASH_SHADER := preload("res://shaders/camera_flash.gdshader")
+const FLASH_ONE_IN := 5
+const FLASH_HEIGHT_M := {"standing": 1.65, "seated": 1.2}
+const FLASH_TOWARDS_TRACK_M := 0.35
+const FLASH_SIZE_M := 0.4
+const FLASH_WITHIN := 0.8
 const FLAG_POLE_M := 2.4
 # The officials' flags beside the lane, waving: a yellow TEST flag down
 # the track from the start line for a test pull, where the driver sees it
@@ -383,6 +433,18 @@ var _parking_masts: Array[Vector2] = []
 var _grass_material: StandardMaterial3D = null
 var _field_corner := Vector2.ZERO
 var _rival_lights: Array[Vector2] = []
+# The dressing gathered as the venue is built, drawn at its end: the
+# pennants and their colours, the strings (pairs of points), where the
+# cameras flash, and the evening's beams.
+var _pennants: Array[Transform3D] = []
+var _pennant_colours: Array[Color] = []
+var _strings := PackedVector3Array()
+var _flashes: Array[Vector3] = []
+var _flash_material: ShaderMaterial = null
+var _beams: Array[MeshInstance3D] = []
+# Its own random numbers, so the dressing leaves the rest of the venue as
+# it was.
+var _dress_random := RandomNumberGenerator.new()
 
 
 # How far the clay reaches behind the start line: past the sled's rear,
@@ -411,6 +473,12 @@ func build(d: Dictionary) -> void:
 		_full_pull_m = -1.0
 		# The same venue at every launch.
 		_random.seed = 2026
+		_dress_random.seed = 2026
+		_pennants.clear()
+		_pennant_colours.clear()
+		_strings.clear()
+		_flashes.clear()
+		_flash_material = null
 		_add_ground(length_m, lane_m, clay_behind_start_m(d))
 		for side: float in [-1.0, 1.0]:
 			_add_fence(length_m, lane_m, side)
@@ -431,6 +499,8 @@ func build(d: Dictionary) -> void:
 		_add_scenery(length_m, lane_m)
 		_add_farmland(length_m, lane_m)
 		_add_horizon(length_m)
+		_add_bunting()
+		_add_flashes()
 		_reflections = null
 		_parking = null
 		_parking_built = -1
@@ -480,6 +550,7 @@ func set_look(event: Dictionary) -> void:
 				else "sunny",
 		"clay_fraction": float(track.get("clay_fraction", DEFAULT_CLAY_FRACTION)),
 		"moisture": float(track.get("moisture", DEFAULT_MOISTURE)),
+		"dress": event["dress"] if event.get("dress") is Color else FLAGS[0],
 	}
 
 
@@ -558,6 +629,9 @@ func _process(delta: float) -> void:
 		return
 	_cheer_s += delta
 	_crowd_material.set_shader_parameter("cheer_s", _cheer_s if _cheer_s <= CHEER_S else 1000.0)
+	if _flash_material != null:
+		_flash_material.set_shader_parameter("cheer_s",
+				_cheer_s if _cheer_s <= CHEER_S else 1000.0)
 
 
 # How long since the full pull the crowd cheers for, or INF [s].
@@ -977,6 +1051,13 @@ func _add_fence(length_m: float, lane_m: float, side: float) -> void:
 		rail.position = TrackSpace.point((from_m + to_m) / 2.0,
 				side * (lane_m / 2.0 + FENCE_OUT_M + past_lane_m(side)), height_m)
 		add_child(_quiet(rail))
+	var fence_y_m := side * (lane_m / 2.0 + FENCE_OUT_M + past_lane_m(side))
+	var span_from_m := from_m
+	while span_from_m + BUNTING_EVERY_M < to_m:
+		var span_to_m := minf(span_from_m + FENCE_BUNTING_SPAN_M, to_m)
+		_string(TrackSpace.point(span_from_m, fence_y_m, FENCE_BUNTING_HEIGHT_M),
+				TrackSpace.point(span_to_m, fence_y_m, FENCE_BUNTING_HEIGHT_M), FENCE_BUNTING_SAG_M)
+		span_from_m = span_to_m
 
 	# Straw bales two high inside the fence, a few knocked askew.
 	var bales: Array[Transform3D] = []
@@ -1056,13 +1137,20 @@ func _add_grandstand(lane_m: float) -> void:
 	back.position = TrackSpace.point(middle_m, back_y_m, roof_z_m / 2.0)
 	add_child(_quiet(back))
 	var x_m := stand_along_m.x
+	var flag := 0
+	var stand_dress := dress()
 	while x_m <= stand_along_m.y + 0.1:
 		var pole := Art.cylinder(0.08, roof_z_m, STEEL, 8)
 		pole.position = TrackSpace.point(x_m, base_y_m - 0.5, roof_z_m / 2.0)
 		add_child(_quiet(pole))
-		_add_flag(TrackSpace.point(x_m, base_y_m - 0.5, roof_z_m),
-				FLAGS[int(x_m) % FLAGS.size()], x_m)
-		x_m += along_m / 6.0
+		_add_flag(TrackSpace.point(x_m, base_y_m - 0.5, roof_z_m), stand_dress[flag % 2], x_m)
+		flag += 1
+		var next_m := x_m + along_m / 6.0
+		if next_m <= stand_along_m.y + 0.1:
+			var bunting_z_m := roof_z_m - STAND_BUNTING_BELOW_ROOF_M
+			_string(TrackSpace.point(x_m, base_y_m - 0.5, bunting_z_m),
+					TrackSpace.point(next_m, base_y_m - 0.5, bunting_z_m), STAND_BUNTING_SAG_M)
+		x_m = next_m
 	var sign := Art.label(_size()["sign"], 180, Color.WHITE, ROOF.darkened(0.4))
 	sign.position = TrackSpace.point(middle_m, base_y_m - 1.0, roof_z_m - 0.5)
 	sign.rotation.y = PI / 2.0
@@ -1142,6 +1230,11 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 		_crowd_material.set_shader_parameter("shoulder_out_m", People.SHOULDER_M.x)
 	for transform in transforms:
 		_crowd_at.append(Vector2(-transform.origin.z, -transform.origin.x))
+		if _dress_random.randi() % FLASH_ONE_IN == 0:
+			var up_m: float = FLASH_HEIGHT_M["seated" if seated else "standing"]
+			var at := transform * Vector3(0.0, up_m, 0.0)
+			# Godot's x is the track's right: the track's middle at x 0.
+			_flashes.append(at - Vector3(signf(at.x) * FLASH_TOWARDS_TRACK_M, 0.0, 0.0))
 	var models := People.crowd(seated)
 	for k in models.size():
 		var places: Array[Transform3D] = []
@@ -1154,6 +1247,145 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 			custom.append(Color(shirts[i].r, shirts[i].g, shirts[i].b, _random.randf()))
 			white.append(Color.WHITE)
 		add_child(_quiet(Art.many(models[k], places, _crowd_material, white, custom)))
+
+
+# The event's dress (DRESS_*): the class's colour, white or dark, and the
+# third that stands out.
+func dress() -> Array[Color]:
+	return dress_for(_look.get("dress", FLAGS[0]))
+
+
+static func dress_for(own: Color) -> Array[Color]:
+	var second := DRESS_DARK if _alike(own, DRESS_WHITE) else DRESS_WHITE
+	var third := DRESS_BLUE if _alike(own, DRESS_YELLOW) else DRESS_YELLOW
+	return [own, second, third]
+
+
+static func _alike(a: Color, b: Color) -> bool:
+	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length() < DRESS_CLOSE
+
+
+# A string of bunting from `a` to `b` (Godot's space), sagging `sag_m` at
+# its middle, its pennants in the dress's colours in turn.
+func _string(a: Vector3, b: Vector3, sag_m: float) -> void:
+	var colours := dress()
+	var along := b - a
+	var count := maxi(roundi(along.length() / BUNTING_EVERY_M), 1)
+	# The pennant's width along its local z: turned to lie along the string.
+	var turn := Basis(Vector3.UP, atan2(along.x, along.z))
+	var last := a
+	for i in range(1, count + 1):
+		var share := float(i) / count
+		var at := a + along * share - Vector3(0.0, 4.0 * sag_m * share * (1.0 - share), 0.0)
+		_strings.append(last)
+		_strings.append(at)
+		last = at
+		if i < count:
+			var swing := Basis(Vector3.UP, _dress_random.randf_range(-0.15, 0.15))
+			_pennants.append(Transform3D(turn * swing, at))
+			_pennant_colours.append(colours[_pennants.size() % colours.size()])
+
+
+# The bunting gathered by _string(): its pennants, and its strings as lines.
+func _add_bunting() -> void:
+	if _pennants.is_empty():
+		return
+	var material := ShaderMaterial.new()
+	material.shader = BUNTING_SHADER
+	add_child(_quiet(Art.many(pennant_mesh(), _pennants, material, _pennant_colours)))
+	var lines := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _strings
+	lines.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+	var string := StandardMaterial3D.new()
+	string.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	string.albedo_color = BUNTING_STRING
+	add_child(_quiet(Art.instance(lines, string)))
+
+
+# A pennant: a triangle hanging from the string along its local z, its
+# tip down (UV.y 0 on the string, 1 at the tip, for the wind).
+static func pennant_mesh() -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0.0, 0.0, -PENNANT_M.x / 2.0),
+			Vector3(0.0, 0.0, PENNANT_M.x / 2.0), Vector3(0.0, -PENNANT_M.y, 0.0)])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT])
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0),
+			Vector2(0.5, 1.0)])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+# The crowd's cameras (gathered by _add_crowd()), at sunset and in the
+# evening: each flashes at two moments of its own in the cheer.
+func _add_flashes() -> void:
+	if _flashes.is_empty() or _look["time"] == "day":
+		return
+	var spot := QuadMesh.new()
+	spot.size = Vector2(FLASH_SIZE_M, FLASH_SIZE_M)
+	_flash_material = ShaderMaterial.new()
+	_flash_material.shader = FLASH_SHADER
+	_flash_material.set_shader_parameter("flash_for_s", CHEER_S * FLASH_WITHIN)
+	var places: Array[Transform3D] = []
+	var moments: Array[Color] = []
+	for at in _flashes:
+		places.append(Transform3D(Basis(), at))
+		moments.append(Color(_dress_random.randf(), _dress_random.randf(), 0.0, 0.0))
+	add_child(_quiet(Art.many(spot, places, _flash_material, [], moments)))
+
+
+# The haze lit by a floodlight from `lamp` to `ground` (Godot's space).
+func _add_beam(parent: Node3D, lamp: Vector3, ground: Vector3) -> void:
+	ground = lamp.lerp(ground, BEAM_REACH)
+	var length_m := lamp.distance_to(ground)
+	var cone := CylinderMesh.new()
+	cone.top_radius = BEAM_LAMP_RADIUS_M
+	cone.bottom_radius = length_m * tan(deg_to_rad(FLOODLIGHT_SPREAD_DEG) / 2.0) * BEAM_CORE_SHARE
+	cone.height = length_m
+	cone.radial_segments = 16
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var material := ShaderMaterial.new()
+	material.shader = BEAM_SHADER
+	material.set_shader_parameter("colour", FLOODLIGHT)
+	material.set_shader_parameter("strength", BEAM_STRENGTH)
+	var beam := Art.instance(cone, material)
+	# A cylinder stands along +y, its top up: turned to point from the
+	# ground up to the lamp.
+	beam.basis = Basis(Quaternion(Vector3.UP, (lamp - ground).normalized()))
+	beam.position = (lamp + ground) / 2.0
+	beam.visible = Graphics.level >= Graphics.Level.MEDIUM
+	parent.add_child(_quiet(beam))
+	_beams.append(beam)
+
+
+# The floodlights' beams shown in the haze, or not (the graphics level).
+func set_haze(on: bool) -> void:
+	for beam in beams():
+		beam.visible = on
+
+
+# For the tests: the dressing as built.
+func pennants() -> Array[Color]:
+	return _pennant_colours
+
+
+func flash_spots() -> Array[Vector3]:
+	return _flashes if _flash_material != null else [] as Array[Vector3]
+
+
+func beams() -> Array[MeshInstance3D]:
+	# A rebuild frees the beams it replaces.
+	var live: Array[MeshInstance3D] = []
+	for beam in _beams:
+		if is_instance_valid(beam):
+			live.append(beam)
+	_beams = live
+	return _beams
 
 
 # A shirt, or on a grey day or in the evening often a dark jacket
@@ -1377,6 +1609,8 @@ func _add_mast(parent: Node3D, at: Vector2, aim: Vector2, inward: float,
 	spot.position = TrackSpace.point(at.x, at.y - 2.0 * inward, height_m)
 	parent.add_child(spot)
 	spot.look_at(TrackSpace.point(aim.x, aim.y, 0.0), Vector3.UP)
+	if _look["time"] == "evening":
+		_add_beam(parent, spot.position, TrackSpace.point(aim.x, aim.y, 0.0))
 
 
 # Where the floodlight masts stand, along the track and over the parking
@@ -1399,10 +1633,11 @@ func track_end() -> TrackEnd:
 	return _track_end
 
 
-# The big screen during the run: the TV camera on `target`.
-func show_screen_live(target: Vector3, delta: float) -> void:
+# The big screen during the run: the TV camera on `target`, `caption`
+# (TrackEnd.caption()) along its foot.
+func show_screen_live(target: Vector3, delta: float, caption := "") -> void:
 	if _track_end != null:
-		_track_end.show_live(target, delta)
+		_track_end.show_live(target, delta, caption)
 
 
 # The big screen after the run: the day's standings
