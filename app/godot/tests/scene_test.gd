@@ -566,6 +566,12 @@ func _check_helpers() -> void:
 			and _pull.unhooker_target({"stage": "to_the_parking", "chain_hooked": false},
 				far, place, 4.5) == place,
 			"the unhooking official follows the sled, at its hook till the chain is off, then back")
+	_expect(_pull.unhooker_pace_m_s({"stage": "pulling"}, 20.0) == _pull.UNHOOKER_RUN_M_S
+			and _pull.unhooker_pace_m_s({"stage": "releasing"}, 20.0) == _pull.UNHOOKER_RUN_M_S
+			and _pull.unhooker_pace_m_s({"stage": "releasing"}, 1.0) == _pull.UNHOOKER_WALK_M_S
+			and _pull.unhooker_pace_m_s({"stage": "to_the_parking"}, 60.0)
+				== _pull.UNHOOKER_WALK_M_S,
+			"the unhooking official runs after the sled, walks back")
 
 
 # The driver moves: the arms (only they) follow the wheel, the hands on its

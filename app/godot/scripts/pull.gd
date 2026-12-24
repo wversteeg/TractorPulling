@@ -142,7 +142,8 @@ const UNHOOKER_FOLLOW_M := 8.0
 const UNHOOKER_AT_HOOK_M := Vector2(0.4, -0.5)
 const UNHOOKER_RUN_M_S := 6.0
 const UNHOOKER_WALK_M_S := 1.4
-# Further than this from where they go, the helpers run [m].
+# Further than this from the sled or its hook, the unhooking official runs
+# (he walks back) [m].
 const RUN_FROM_M := 3.0
 # The side view of the hitch only the last metre before the chain goes on:
 # further out the driver needs the view behind to steer [m].
@@ -1487,7 +1488,7 @@ func _show_helpers(s: Dictionary, delta: float) -> void:
 	_hook_man_at = _hook_man_at.move_toward(to, HOOK_MAN_WALK_M_S * delta)
 	_place_helper(hook_man, _hook_man_at, to, hook)
 	to = unhooker_target(s, hook, unhooker_home(_hook_start, _left_m), _left_m)
-	var pace := UNHOOKER_RUN_M_S if _unhooker_at.distance_to(to) > RUN_FROM_M else UNHOOKER_WALK_M_S
+	var pace := unhooker_pace_m_s(s, _unhooker_at.distance_to(to))
 	_unhooker_at = _unhooker_at.move_toward(to, pace * delta)
 	_place_helper(unhooker, _unhooker_at, to, hook)
 	for helper: Flagman in [hook_man, unhooker]:
@@ -1519,6 +1520,13 @@ static func hook_man_target(s: Dictionary, hook: Vector2, home: Vector2) -> Vect
 	if str(s.get("stage", "")) in ["to_the_sled", "taking_up_slack"]:
 		return hook + Vector2(HOOK_MAN_AHEAD_M, -HOOK_MAN_ASIDE_M)
 	return home
+
+
+# How fast the unhooking official goes: at a run after the sled and to its
+# hook while far from it, walking otherwise (and back to his place) [m/s].
+static func unhooker_pace_m_s(s: Dictionary, to_go_m: float) -> float:
+	var after_the_sled := str(s.get("stage", "")) in ["pulling", "releasing"]
+	return UNHOOKER_RUN_M_S if after_the_sled and to_go_m > RUN_FROM_M else UNHOOKER_WALK_M_S
 
 
 # The unhooking official's place between pulls: at the lane's right edge,
