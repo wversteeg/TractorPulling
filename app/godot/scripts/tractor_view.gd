@@ -332,6 +332,9 @@ const DRIVER_FEET_AT := Vector3(0.37, 0.0, 0.3)
 const WHEEL_TILT_RAD := 0.85
 const WHEEL_RADIUS_M := 0.18
 const STEERING_RATIO := 12.0
+# The hands turn with the wheel's rim, less and less up to this far, and
+# let it slide through them beyond: the arms never cross [rad].
+const HANDS_MOST_RAD := 0.8
 # The seated driver moves with the tractor (_show_driver()): the body is
 # pressed back as the tractor speeds up and swung out in a turn, on a
 # spring of this frequency and damping, this far for each m/s² up to the
@@ -1383,6 +1386,7 @@ func _add_seat_and_driver(racing: bool) -> void:
 	_driver_material.set_shader_parameter("wheel_centre", to_driver * mount.position)
 	_driver_material.set_shader_parameter("wheel_axis",
 			(to_driver.basis * mount.basis.y).normalized())
+	_driver_material.set_shader_parameter("left_grip", People.left_grip(driver.mesh))
 	_driver_material.set_shader_parameter("hips", People.DRIVER_HIPS_M)
 	_driver_material.set_shader_parameter("lap_y", People.DRIVER_LAP_Y_M)
 	_driver_head = driver.get_node_or_null("Helmet") as Node3D
@@ -2473,7 +2477,8 @@ func _show_driver(s: Dictionary, delta: float) -> void:
 				- pitch_accel * DRIVER_NOD_PER_PITCH_ACCEL * head * head) * step_s
 		_driver_nod += _driver_nod_rate * step_s
 	_driver_nod = clampf(_driver_nod, -DRIVER_NOD_MOST_RAD, DRIVER_NOD_MOST_RAD)
-	_driver_material.set_shader_parameter("lean_rad", _driver_lean.x)
+	_driver_material.set_shader_parameter("lean_rad", body_lean_rad(_driver_lean.x,
+			_cab_camera != null and _cab_camera.current))
 	_driver_material.set_shader_parameter("sway_rad", _driver_lean.y)
 	if _driver_head != null:
 		_driver_head.transform = driver_head_transform(_driver_lean.x, _driver_lean.y,
@@ -2492,6 +2497,18 @@ static func driver_head_transform(lean_rad: float, sway_rad: float, nod_rad: flo
 	return Transform3D(body, hips - body * hips) * Transform3D(nod, neck - nod * neck)
 
 
+# How far the body is drawn leaning: from the driver's own eyes (`in_cab`)
+# never forward, as braking tips it, or its collar would come before the cab
+# camera, which stays where it is.
+static func body_lean_rad(lean_rad: float, in_cab: bool) -> float:
+	return maxf(lean_rad, 0.0) if in_cab else lean_rad
+
+
+# How far the hands are turned with the steering wheel turned `wheel_rad`.
+static func hands_rad(wheel_rad: float) -> float:
+	return HANDS_MOST_RAD * tanh(wheel_rad / HANDS_MOST_RAD)
+
+
 # The driver's lean back and sway, and the head's nod [rad].
 func driver_motion() -> Vector3:
 	return Vector3(_driver_lean.x, _driver_lean.y, _driver_nod)
@@ -2502,7 +2519,8 @@ func driver_motion() -> Vector3:
 func show_cockpit(s: Dictionary) -> void:
 	_steering_wheel.rotation.y = float(s["steering_rad"]) * STEERING_RATIO
 	if _driver_material != null:
-		_driver_material.set_shader_parameter("wheel_rad", _steering_wheel.rotation.y)
+		_driver_material.set_shader_parameter("hands_rad",
+				hands_rad(_steering_wheel.rotation.y))
 	var revs := clampf(float(s["engine_omega_rad_s"]) / (_rated_rad_s * REV_COUNTER_HEADROOM),
 			0.0, 1.0)
 	_rev_needle.rotation.z = NEEDLE_SWEEP_RAD * (0.5 - revs)

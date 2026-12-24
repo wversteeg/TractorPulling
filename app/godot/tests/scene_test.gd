@@ -756,11 +756,20 @@ func _check_driver_motion(tractor: TractorView) -> void:
 	var material: ShaderMaterial = tractor.get("_driver_material")
 	var driver := tractor.find_child("Driver", true, false) as MeshInstance3D
 	_expect(material != null and driver != null
-			and is_equal_approx(float(material.get_shader_parameter("wheel_rad")),
-				(tractor.get("_steering_wheel") as Node3D).rotation.y),
+			and is_equal_approx(float(material.get_shader_parameter("hands_rad")),
+				TractorView.hands_rad((tractor.get("_steering_wheel") as Node3D).rotation.y)),
 			"the driver's hands turn with the steering wheel")
 	if material == null or driver == null:
 		return
+	_expect(absf(TractorView.hands_rad(0.1) - 0.1) < 0.001
+			and TractorView.hands_rad(3.0) <= TractorView.HANDS_MOST_RAD
+			and TractorView.hands_rad(3.0) > 0.7
+			and TractorView.hands_rad(-3.0) == -TractorView.hands_rad(3.0),
+			"the hands turn with the wheel, then let it slide through")
+	_expect(TractorView.body_lean_rad(-0.1, true) == 0.0
+			and TractorView.body_lean_rad(0.1, true) == 0.1
+			and TractorView.body_lean_rad(-0.1, false) == -0.1,
+			"braking tips the body forward, but not into the cab camera")
 	# The hands on the wheel's rim: as far from its axis as the rim.
 	var centre: Vector3 = material.get_shader_parameter("wheel_centre")
 	var axis: Vector3 = material.get_shader_parameter("wheel_axis")
@@ -793,6 +802,11 @@ func _check_driver_motion(tractor: TractorView) -> void:
 			if trousers and reach[i].x > 0.0:
 				legs += 1
 	_expect(legs == 0, "the driver's legs stay put as the wheel turns: %d" % legs)
+	var grip: Vector3 = material.get_shader_parameter("left_grip")
+	var grip_out := grip - centre
+	_expect(grip.x > 0.0
+			and absf((grip_out - axis * grip_out.dot(axis)).length() - rim_m) < 0.05,
+			"the left hand's grip on the rim: %s round %s" % [grip, centre])
 	var off_rim := 0
 	var hands := 0
 	for i in points.size():
