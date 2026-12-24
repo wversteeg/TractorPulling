@@ -32,14 +32,14 @@ int swings_in_the_launch(std::span<const session::LogSample> samples, double lau
     double highest_rad_s = 0.0;
     double lowest_rad_s = 0.0;
     for (const session::LogSample& s : samples) {
-        const double time_s = s.time_s;
+        const auto time_s = static_cast<double>(s.time_s);
         if (time_s < launch_s) {
             continue;
         }
         if (time_s > launch_s + 1.0 && s.clutch_pedal <= 0.0F) {
             break;
         }
-        const double omega_rad_s = s.engine_omega_rad_s;
+        const auto omega_rad_s = static_cast<double>(s.engine_omega_rad_s);
         const bool on_the_bar_now = s.wheelie_bar_load_n > 0.0F;
         on_the_bar = on_the_bar || on_the_bar_now;
         if (falling) {
