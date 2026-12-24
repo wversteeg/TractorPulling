@@ -634,12 +634,18 @@ func _check_helpers() -> void:
 	_expect(is_equal_approx(place.x, 80.0) and -place.y > 6.0 + VenueView.CLAY_PAST_LANE_M
 			and _pull.unhooker_target({"stage": "pulling"}, far, place) == place
 			and unhook.distance_to(far) < 1.0
+			and _pull.unhooker_target({"stage": "releasing", "chain_hooked": false},
+				far, place) == place
 			and _pull.unhooker_target({"stage": "to_the_parking", "chain_hooked": false},
 				far, place) == place,
-			"the unhooking official waits beside the track at 80 m, at the hook once the sled stops")
+			"the unhooking official waits beside the track at 80 m, at the hook till the chain is off")
 	_expect(_pull.unhooker_pace_m_s({"stage": "pulling"}, 20.0) == _pull.UNHOOKER_WALK_M_S
-			and _pull.unhooker_pace_m_s({"stage": "releasing"}, 20.0) == _pull.UNHOOKER_RUN_M_S
-			and _pull.unhooker_pace_m_s({"stage": "releasing"}, 1.0) == _pull.UNHOOKER_WALK_M_S
+			and _pull.unhooker_pace_m_s({"stage": "releasing", "chain_hooked": true}, 20.0)
+				== _pull.UNHOOKER_RUN_M_S
+			and _pull.unhooker_pace_m_s({"stage": "releasing", "chain_hooked": true}, 1.0)
+				== _pull.UNHOOKER_WALK_M_S
+			and _pull.unhooker_pace_m_s({"stage": "releasing", "chain_hooked": false}, 20.0)
+				== _pull.UNHOOKER_WALK_M_S
 			and _pull.unhooker_pace_m_s({"stage": "to_the_parking"}, 60.0)
 				== _pull.UNHOOKER_WALK_M_S,
 			"the unhooking official runs to the stopped sled, walks back")

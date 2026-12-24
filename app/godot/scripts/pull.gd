@@ -131,18 +131,20 @@ const END_FLAGMAN_WALK_M_S := 1.5
 # the hook at the start; and the official who takes the chain off again
 # (the distance is read by GPS): waiting off the track beside it at this
 # share of the full-pull line (about 80 m), at a run to the sled's hook once
-# it has stopped, then walking back. During a pull only the two flag
-# officials are on the track: the helpers stand this far out past the
-# lane's right-hand chalk line, beside the clay [m, m/s, share].
+# it has stopped until the chain is off, then walking back [m, m/s,
+# share]. During a pull only the two flag officials are on the track: the
+# helpers stand past the clay beside the lane's right-hand chalk line, by
+# this margin [m].
 const HOOK_MAN_ASIDE_M := 1.8
 const HOOK_MAN_AHEAD_M := 0.3
 const HOOK_MAN_BEHIND_M := 1.5
 const HOOK_MAN_WALK_M_S := 1.4
 const UNHOOKER_HOME_SHARE := 0.8
-const OFF_TRACK_M := 2.0
 const UNHOOKER_AT_HOOK_M := Vector2(0.4, -0.5)
 const UNHOOKER_RUN_M_S := 6.0
 const UNHOOKER_WALK_M_S := 1.4
+const OFF_CLAY_M := 0.5
+const OFF_TRACK_M := VenueView.CLAY_PAST_LANE_M + OFF_CLAY_M
 # Further than this from the sled's hook, the unhooking official runs (he
 # walks back) [m].
 const RUN_FROM_M := 3.0
@@ -1547,7 +1549,7 @@ static func hook_man_target(s: Dictionary, hook: Vector2, home: Vector2) -> Vect
 # How fast the unhooking official goes: at a run to the stopped sled's
 # hook while far from it, walking otherwise (and back to his place) [m/s].
 static func unhooker_pace_m_s(s: Dictionary, to_go_m: float) -> float:
-	var to_the_hook := str(s.get("stage", "")) == "releasing"
+	var to_the_hook := _chain_to_unhook(s)
 	return UNHOOKER_RUN_M_S if to_the_hook and to_go_m > RUN_FROM_M else UNHOOKER_WALK_M_S
 
 
@@ -1557,13 +1559,18 @@ static func unhooker_home(full_pull_m: float, lane_m: float) -> Vector2:
 	return Vector2(full_pull_m * UNHOOKER_HOME_SHARE, -(lane_m / 2.0 + OFF_TRACK_M))
 
 
-# Where the unhooking official goes: to the hook once the sled has stopped
-# (the chain then comes off), his place beside the track otherwise, also
-# while the sled is pulled [m].
+# Where the unhooking official goes: to the hook once the sled has stopped,
+# until the chain is off (the tractor then backs away), his place beside
+# the track otherwise, also while the sled is pulled [m].
 static func unhooker_target(s: Dictionary, hook: Vector2, home: Vector2) -> Vector2:
-	if str(s.get("stage", "")) == "releasing":
+	if _chain_to_unhook(s):
 		return hook + UNHOOKER_AT_HOOK_M
 	return home
+
+
+# The sled has stopped and the chain is still on.
+static func _chain_to_unhook(s: Dictionary) -> bool:
+	return str(s.get("stage", "")) == "releasing" and bool(s.get("chain_hooked", false))
 
 
 # The chain from the hitch to the hook, or lying on the track in front of
