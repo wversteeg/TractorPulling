@@ -121,12 +121,14 @@ package "GDScript (app/godot/scripts)" {
     +show_distance(sled_m)
     +excitement() : float
     +banner_at_m() : float
-    +set_look(event) : size, time, track soil
+    +set_look(event) : size, time, weather, track soil
     +look() : Dictionary
     +celebrate() : a big event's full-pull show
     +show_running() : bool
     +{static} environment() : WorldEnvironment
-    +{static} light(world, sun, time)
+    +{static} light(world, sun, time, weather)
+    +set_reflections(on) : the venue in the paint, at high
+    +reflections() : ReflectionProbe
     +{static} track_colours(clay_fraction, moisture) : Array[Color]
     +{static} past_lane_m(side) : float
     +{static} clay_behind_start_m(dimensions) : float : the dirt past the sled's rear
@@ -189,6 +191,8 @@ package "GDScript (app/godot/scripts)" {
     +{static} from_name(name, fallback) : Level
     +{static} tires_squash() : bool
     +{static} particles(full) : int
+    +{static} sky_octaves() : int : the clouds' detail, none on low
+    +{static} reflections() : bool
     +{static} apply(level, viewport, sun)
   }
   class People <<static>> {

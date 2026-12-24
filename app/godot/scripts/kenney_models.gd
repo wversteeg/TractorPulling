@@ -2,7 +2,6 @@
 # as scenes: the tents, the barn and the clouds.
 class_name KenneyModels
 
-const CLOUD := "res://assets/kenney/platformer/cloud.glb"
 const TENTS := "res://assets/kenney/racing/decoration-tents.glb"
 const BARN := "res://assets/kenney/city/building-garage.glb"
 
