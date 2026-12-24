@@ -25,10 +25,10 @@ package "GDScript (app/godot/scripts)" {
     +event : TractorPullEvent
     +flagman, end_flagman : Flagman
     +hook_man, unhooker : Flagman, nothing in hand
-    +{static} hook_man_home(hook_start, left_m) : Vector2
+    +{static} hook_man_home(hook_start, lane_m) : Vector2
     +{static} hook_man_target(snapshot, hook, home) : Vector2
-    +{static} unhooker_home(hook_start, left_m) : Vector2
-    +{static} unhooker_target(snapshot, hook, home, left_m) : Vector2
+    +{static} unhooker_home(full_pull_m, lane_m) : Vector2
+    +{static} unhooker_target(snapshot, hook, home) : Vector2
     +{static} unhooker_pace_m_s(snapshot, to_go_m) : float
     +{static} crowd_share(result, full_pull_m) : float
     +parked : Array[TractorView]
