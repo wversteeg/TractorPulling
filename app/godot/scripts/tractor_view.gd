@@ -24,45 +24,30 @@ extends Node3D
 const TIRE := Color(0.08, 0.08, 0.08)
 const IRON := Color(0.22, 0.22, 0.24)
 const FRAME := Color(0.06, 0.06, 0.06)
+const CAGE_WHITE := Color(0.88, 0.88, 0.86)
 const CHROME := Color(0.8, 0.8, 0.82)
 const TAIL_LAMP := Color(0.9, 0.06, 0.03)
 const WEIGHT := Color(0.9, 0.72, 0.1)
 # Nearly clear and colourless: the cab and the driver show through it.
 const GLASS := Color(0.92, 0.94, 0.94, 0.15)
 const LAMP := Color(1.0, 0.95, 0.75)
-const DIRT := Color(0.45, 0.31, 0.19)
-const DUST := Color(0.66, 0.54, 0.42)
-# A pulling tractor's bonnet: the dark of its lower panels and grille
-# (its top is the look's trim), its width and height and how round it is,
-# how far its top falls to the nose [m, rad]; its lamp strips.
-const BONNET_DARK := Color(0.08, 0.08, 0.09)
-const BONNET_WIDTH_M := 0.72
-const BONNET_TOP_M := 0.82        # its back top edge, above the rear axle
-const BONNET_HEIGHT_M := 0.8
-const BONNET_ROUND_M := 0.2
-const BONNET_FALL_RAD := 0.09
-const LAMP_STRIP_M := Vector3(0.18, 0.035, 0.02)
-# Its front frame: two black rails under the bonnet out past the front
-# axle to a bumper, where the weights hang [m].
-const FRAME_RAIL_M := Vector2(0.1, 0.16)
-const FRAME_RAILS_APART_M := 0.5
+# The dark of a pulling tractor's frame and grille.
+const PULLER_DARK := Color(0.08, 0.08, 0.09)
 # The pulling tractor's front frame: past the bonnet's nose to the bumper,
 # at this height above the front axle, and the bumper's depth [m].
 const FRAME_PAST_HOOD_M := 0.15
 const FRAME_ABOVE_FRONT_AXLE_M := 0.3
 const BUMPER_DEPTH_M := 0.14
-# A Pro Stock's frame rails start this far ahead of the rear axle, in the
-# gearbox [m].
-const FRAME_FROM_GEARBOX_M := 0.45
 # A pulling tractor's bonnet, frame and stack are drawn for one of this
 # wheelbase (the Sport 2.5 t's) and grow with a longer one: a heavier class
 # pulls a bigger tractor, its bonnet wider and taller [m]. No smaller than
 # drawn, and at most this much bigger.
 const BODY_WHEELBASE_M := 2.2
 const BODY_MOST_SCALE := 1.4
-# A weight rack (a model's "rack" nose) reaches this far past the hood's
-# nose, instead of the bumper's FRAME_PAST_HOOD_M [m].
-const RACK_PAST_HOOD_M := 0.5
+# A Pro Stock's rims' radius, a share of their tires'; how thick a ring round
+# a dark rim's lip is [m].
+const PRO_RIM_SHARE := 0.62
+const RIM_RING_M := 0.022
 # A pulling turbo's big stack (a model's "fat" one): this much thicker and
 # longer than the usual one.
 const FAT_STACK_RADIUS := 1.5
@@ -79,18 +64,9 @@ const HOOD_TOP_M := 0.65          # above the rear axle
 # over the engine, where a Pro Stock's frame rails reach up to [m].
 const HOOD_DEPTH_M := 0.5
 const HOOD_PAST_FRONT_AXLE_M := 0.3
-# A model's low seat (its "seat": "low", a Pro Stock's): the floor, the
-# seat, the driver, the controls and the cage this much lower, the driver
-# down between the rear wheels [m].
-const LOW_SEAT_DROP_M := 0.32
-# A model's "huge" stack (a Pro Stock's): this much thicker, and shorter
-# than the usual one, out of the hood ahead of the cage, this far ahead of
-# the rear axle unless the model says (its stack_ahead) [m].
+# A model's "huge" stack (a Pro Stock's or a Supersport's): this much
+# thicker than the usual one, out of the hood ahead of the cage.
 const HUGE_STACK_RADIUS := 2.2
-const HUGE_STACK_LENGTH := 0.78
-const HUGE_STACK_AHEAD_M := 1.4
-# A farm hood's top rounds over this share of its half width.
-const HOOD_TOP_ROUND := 0.35
 # A farm hood starts this far ahead of the rear axle, at the dashboard [m].
 const HOOD_BACK_M := 0.75
 const CAB_ROOF_M := 1.75          # above the rear axle
@@ -106,21 +82,14 @@ const BEACON_RADIUS_M := 0.07
 const WORK_LAMP_M := Vector3(0.12, 0.08, 0.06)
 # A pulling tractor's roll bar: a hoop behind the seat, clear of the
 # driver's helmet, above the rear axle and behind it [m].
-const ROLL_BAR_TOP_M := 1.62
+const SPORT_ROLL_BAR_TOP_M := 1.86
 const ROLL_BAR_BEHIND_M := 0.36
-const ROLL_BAR_BRACE_BEHIND_M := 0.8
 const ROLL_BAR_TUBE_M := 0.035
-# A Supersport driver's cell: its half width (just wider than the seat),
-# the top of its arches over the helmet, above the rear axle, its hoops
-# along the tractor (behind the seat to before the face), the segments of
-# each arch, and the ladder's rungs up each side, as shares of the posts'
-# height [m]. A Pro Stock's cage is wider, out to its fenders' inner decks
-# (_cell_half_width_m).
+# A driver's cage: its least half width (just wider than the seat; it is
+# as wide as its fenders' inner decks let it, _cell_half_width_m), and its
+# hoops along the tractor, behind the seat to before the face [m].
 const CELL_HALF_WIDTH_M := 0.34
-const CELL_TOP_M := 1.86
 const CELL_HOOPS_M: Array[float] = [-0.42, -0.12, 0.2]
-const CELL_ARCH_SEGMENTS := 8         # a multiple of 4: the bars meet its quarters
-const CELL_RUNGS: Array[float] = [0.35, 0.65]
 # The cab camera: at the seated driver's eyes, a little in front of the
 # face so the head does not fill the view, above the rear axle [m]; and
 # its near plane, close enough for the steering wheel [m].
@@ -130,43 +99,17 @@ const CAB_NEAR_M := 0.05
 # The eyes look a little down, at the road ahead over the dashboard, so the
 # wheel and the gauges sit in the bottom of the view [rad].
 const EYES_DOWN_RAD := 0.2
-# A flat fender's inner wall reaches down to this share of its height over
-# the axle: the axle housing's top.
-const FLAT_FENDER_WALL_FROM := 0.25
-# A flat fender: this far over its tire [m]; its flat top this long and
-# its middle this far ahead of the axle (negative: behind), each a share
-# of its height over the axle; an end slope this long, falling this steeply
-# [rad] (or less: _flat_slope_rad); its panels this thick, and the lamp
-# this far back from its top's front [m].
-const FLAT_FENDER_GAP_M := 0.05
-const FLAT_FENDER_LENGTH := 0.95
-const FLAT_FENDER_MIDDLE := -0.15
-const FLAT_FENDER_SLOPE := 0.4
-const FLAT_FENDER_SLOPE_RAD := 0.75
-const FLAT_FENDER_THICKNESS_M := 0.04
-const FLAT_FENDER_LAMP_BACK_M := 0.1
-# A short fender: an arc over the top of the tire, from this angle ahead
-# of the axle to this one behind it (0 straight ahead, π/2 straight up)
-# [rad], this close over the tire and this much wider than it [m]; the
-# round and wide fenders' arc runs from the cab to the front of the wheel.
-const SHORT_FENDER_FROM_RAD := 0.85
-const SHORT_FENDER_TO_RAD := 2.15
-const SHORT_FENDER_GAP_M := 0.07
-const SHORT_FENDER_WIDER_M := 0.04
 # The molded fender's model and the tire it was built for (radius and
 # width, tools/models/rear_fender.py) [m]: it is scaled to this tractor's.
 const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
-# How far a Pro Stock's stack reaches further down into a model bonnet
-# [m]: the curved and modern ones' tops fall below the flat hood's where
-# the stack stands; on the classic's flat top the extra length is hidden
-# inside the bonnet, so one value serves all three.
-const MODEL_BONNET_STACK_SINK_M := 0.2
 # A model bonnet's file, by its name (tools/models/bonnets.py).
 const MODEL_BONNET := "res://assets/models/bonnet_%s.glb"
 # A tire model by its tread, or "front" (tools/models/tires.py).
 const MODEL_TIRE := "res://assets/models/tire_%s.glb"
 # The tires squashed on the ground (shaders/tire.gdshader).
 const TIRE_SHADER := preload("res://shaders/tire.gdshader")
+const HEAT_SHIMMER := preload("res://shaders/heat_shimmer.gdshader")
+const SMOKE_COLUMN := preload("res://shaders/smoke_column.gdshader")
 # A Pro Stock's front weight block (tools/models/weight_block.py).
 const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 # A Super Stock's parts (tools/models/super_stock_parts.py): its stacks by
@@ -174,6 +117,30 @@ const WEIGHT_BLOCK := "res://assets/models/weight_block.glb"
 # end (the left one; the right one mirrored).
 const MODEL_STACK := "res://assets/models/stack_%s.glb"
 const WIDE_BOX := "res://assets/models/weight_box.glb"
+# A Supersport's weight box (tools/models/supersport_bonnets.py).
+const SUPERSPORT_BOX := "res://assets/models/ss_weight_box.glb"
+# Its own parts (tools/models/supersport_parts.py): the squared fender, a
+# fender's round lamps, the cage with rails, the arm for the weights ahead
+# of the rear wheels, and a weight by its shape ("suitcase" or "round").
+const SQUARED_FENDER := "res://assets/models/ss_fender.glb"
+const FENDER_LAMPS := "res://assets/models/ss_fender_lamps.glb"
+const OPEN_CAGE := "res://assets/models/ss_cage.glb"
+const WEIGHT_ARM := "res://assets/models/ss_weight_arm.glb"
+const SHAPED_WEIGHT := "res://assets/models/ss_weight_%s.glb"
+# The arm's size and its middle, from the weights' middle at the frame's
+# side (the model's box) [m].
+const WEIGHT_ARM_M := Vector3(0.9, 0.26, 0.32)
+const WEIGHT_ARM_AT_M := Vector3(0.15, 0.13, -0.06)
+# The lamps: their size, and where they stand on each fender over the tire
+# it was made for, their middle in from the tire's inner side [m].
+const FENDER_LAMPS_M := Vector3(0.1, 0.3, 0.15)
+const SQUARED_LAMPS_AT_M := Vector2(0.4, 0.92)
+const MOLDED_LAMPS_AT_M := Vector2(0.42, 0.86)
+const FENDER_LAMPS_IN_M := 0.06
+# The back slope of the squared fender (FENDER_PATH in the script), over the
+# tire it was made for: from its back end to its top [m].
+const SQUARED_FENDER_BACK_M := Vector2(-0.66, 0.72)
+const SQUARED_FENDER_TOP_M := Vector2(-0.42, 0.93)
 const WIDE_BOX_END := "res://assets/models/weight_box_end.glb"
 const WIDE_BOX_END_WIDTH_M := 0.17
 # The pair of stacks: a pipe's width, and each one's middle this far off
@@ -243,7 +210,7 @@ const PRO_BOX_HEIGHT_M := 0.4
 # seat to just ahead of the wheel, its middle this far ahead of the back
 # hoop's feet; its tube.
 const PRO_CAGE_LENGTH_M := 0.776
-const PRO_CAGE_HEIGHT_M := 1.45
+const PRO_CAGE_HEIGHT_M := 1.53
 const PRO_CAGE_MIDDLE_AHEAD_M := 0.38
 const PRO_CAGE_TUBE_M := 0.028
 # The seat dropped less than a Supersport's, the driver a grown man of
@@ -277,6 +244,18 @@ const FARM_ENGINE_BACK_M := 0.5
 const FARM_ENGINE_PAST_AXLE_M := 0.1
 const FARM_ENGINE_HEIGHT_M := 0.55
 const FARM_ENGINE_UP_M := 0.05
+const FARM_FRAME := "res://assets/models/farm_frame.glb"
+# How far behind the rear axle its posts stand, and its box along the track
+# (the model's, about the posts) [m].
+const FARM_FRAME_BEHIND_M := 0.42
+const FARM_FRAME_LENGTH_M := 0.2
+# How far its top stands over where the style's cab roof would be, clear of
+# the driver's head [m].
+const FARM_FRAME_OVER_M := 0.2
+# Every tractor's front axle: its box along the track
+# and up (the model's, about the wheels' middles) [m].
+const FRONT_AXLE := "res://assets/models/front_axle.glb"
+const FRONT_AXLE_BOX_M := 0.2
 const FARM_CAB := "res://assets/models/farm_cab_%s.glb"
 const FARM_FENDER := "res://assets/models/farm_fender_%s.glb"
 const FARM_REAR_RIM := "res://assets/models/farm_rim_rear.glb"
@@ -295,9 +274,41 @@ const FARM_EXHAUST := "res://assets/models/farm_exhaust.glb"
 const FARM_FENDER_TIRE_RADIUS_M := 0.8
 const FARM_FENDER_WIDTH_M := 0.57
 # A farm tractor's suitcase weights hang below its grille: this high over
-# the front axle, plates this high [m].
+# the front axle, and they and a Sport tractor's slabs this tall [m].
 const FARM_WEIGHTS_UP_M := 0.16
 const FARM_PLATE_HEIGHT_M := 0.4
+# The Sport tractors' parts made in Blender (tools/models/sport_hoods.py and
+# sport_parts.py). The frame: from in the gearbox [m, ahead of the rear axle],
+# its rails this high, the bumper this wide and high (on a 2.2 m wheelbase;
+# they grow with the tractor) [m].
+const SPORT_HOOD := "res://assets/models/sport_hood_%s.glb"
+const SPORT_PART := "res://assets/models/sport_%s.glb"
+const SPORT_FRAME_BACK_M := 0.55
+const SPORT_RAIL_M := 0.16
+const SPORT_BUMPER_M := Vector2(0.82, 0.18)
+const RAIL_GREY := Color(0.42, 0.43, 0.45)
+# The engine: ahead of the hood's back [m], its share of the hood's length
+# (the rest is the nose), its width, its sump below the rails [m], and how
+# far up the hood it reaches.
+const SPORT_ENGINE_AHEAD_M := 0.09
+const SPORT_ENGINE_SHARE := 0.72
+const SPORT_ENGINE_WIDTH_M := 0.46
+# The hoods open at the sides, and the engine's width under a closed one,
+# its turbo and headers inside it [m].
+const SPORT_OPEN_HOODS: Array[String] = ["sixties", "seventies"]
+const SPORT_CLOSED_ENGINE_WIDTH_M := 0.33
+const SPORT_SUMP_BELOW_M := 0.05
+const SPORT_ENGINE_UP_SHARE := 0.6
+# The roll bar over its braces, and the cage: long and wide [m]. The cage
+# stands centred over the rear axle, round the seat.
+const SPORT_ROLL_BAR_M := Vector2(0.44, 0.9)
+const SPORT_CAGE_M := Vector2(0.72, 0.72)
+const SPORT_REAR_RIM_SHARE := 0.64
+const SPORT_FRONT_RIM_SHARE := 0.6
+# The width of the tire the low fenders are made over [m].
+const SPORT_FENDER_TIRE_WIDTH_M := 0.62
+# How far the stack's foot stands down in the hood [m].
+const SPORT_STACK_SINK_M := 0.15
 const ENGINE_METAL := Color(0.13, 0.13, 0.14)
 const STACK_METAL := Color(0.58, 0.58, 0.61)
 const STACK_ROUGHNESS := 0.24
@@ -312,8 +323,6 @@ const HITCH_WIDTH_M := 0.17
 const HITCH_BELOW_M := 0.075
 # How far the hook reaches back past the hitch point [m].
 const HITCH_HOOK_PAST_M := 0.02
-const ARC_FENDER_FROM_RAD := 0.25
-const ARC_FENDER_TO_RAD := PI - 0.55
 # The steering wheel: its hub ahead of and above the rear axle, tilted back
 # towards the driver [m, rad]; turned this many times the front wheels'
 # angle (the steering box's ratio).
@@ -323,6 +332,18 @@ const DRIVER_FEET_AT := Vector3(0.37, 0.0, 0.3)
 const WHEEL_TILT_RAD := 0.85
 const WHEEL_RADIUS_M := 0.18
 const STEERING_RATIO := 12.0
+# What the driver sits at, made in Blender (tools/models/cockpit.py): the
+# seat and the steering wheel by kind ("farm" or "racing"), the dashboard
+# round its gauges and the column under a farm tractor's.
+const SEAT := "res://assets/models/seat_%s.glb"
+const STEERING_WHEEL := "res://assets/models/wheel_%s.glb"
+const DASHBOARD := "res://assets/models/dashboard.glb"
+const DASH_COLUMN := "res://assets/models/dash_column.glb"
+# A box of the model's own size, for a part drawn as big as it was made
+# (cockpit.py's UNIT_M, weights.py's bracket) [m].
+const MADE_SIZE_M := 0.2
+const VINYL := Color(0.05, 0.05, 0.055)
+const PIPING := Color(0.8, 0.79, 0.75)
 # The dashboard behind the wheel: a panel leaning back towards the driver
 # with a rev counter and a boost gauge [m, rad]. The needles sweep this far
 # from rest to the top of their dial [rad].
@@ -349,11 +370,7 @@ const NEEDLE := Color(0.9, 0.2, 0.1)
 const TREADS: Array[String] = ["farm", "cut", "puller", "radial"]
 # A big painted weight box on the front (a model's "box" nose): its size
 # beside the bonnet's width, its height and depth [m].
-const BOX_WIDER_M := 0.16
-const BOX_HEIGHT_M := 0.42
-const BOX_DEPTH_M := 0.38
 # How far the box's middle sits above the frame's end, a share of its height.
-const BOX_RISE := 0.3
 # A front weight's thickness and the step from one to the next [m].
 const PLATE_THICK_M := 0.045
 const PLATE_PITCH_M := 0.05
@@ -371,6 +388,14 @@ const ENGINE_WIDTH_M := 0.5
 # as many as the front bracket takes.
 const PLATE_KG := 45.0
 const MAX_PLATES := 12
+# The weights made in Blender (tools/models/weights.py): a suitcase, seen
+# from its side, the bracket a row of them hangs on, and a flat slab.
+const SUITCASE := "res://assets/models/weight_suitcase.glb"
+const WEIGHT_BRACKET := "res://assets/models/weight_bracket.glb"
+const WEIGHT_SLAB := "res://assets/models/weight_slab.glb"
+# A front suitcase's length, and a Sport tractor's front slab's width [m].
+const SUITCASE_LENGTH_M := 0.4
+const FRONT_SLAB_WIDTH_M := 0.68
 # The rear weights: as many behind the axle, then under the belly, then
 # ahead of the rear wheels (each there a pair of half plates, one a side).
 const MAX_BEHIND := 4
@@ -399,9 +424,10 @@ const AHEAD_MIDDLE_M := -0.05
 # Taken off before rounding up, so a share that is a whole number of weights
 # in doubles a hair over does not draw one more.
 const WEIGHT_COUNT_TOLERANCE := 1e-6
-# Slip above which the rear tires throw dirt, and where they throw most.
-const DIRT_FROM_SLIP := 0.08
-const DIRT_FULL_SLIP := 0.5
+# Where the rear tires throw their dirt from: behind the axle and above
+# the ground, as shares of the tire's radius.
+const DIRT_BEHIND_AXLE := 0.75
+const DIRT_ABOVE_GROUND := 0.25
 # The smoke: an engine of SMOKE_REFERENCE_POWER_W (the farm stock
 # class's) makes SMOKE_PUFFS puffs over their lifetime; a more powerful
 # one burns more fuel, so more and bigger puffs, as the square root of
@@ -412,9 +438,6 @@ const SMOKE_SIZE_MAX := 5.5
 # The puffs stop growing in number from this size on (the phone's budget);
 # bigger engines' puffs are only bigger and blown out faster.
 const SMOKE_PUFFS_MOST_SIZE := 3.5
-# The size from which an engine's full fuel smokes jet black (soot()): a
-# Supersport's already; bigger engines' smoke is only more of it.
-const SOOT_FULL_SIZE := 3.5
 # How black the smoke burns (soot, 0 to 1) at full fuel: a pulling
 # engine's full fuel is rich, so mostly black already; blacker still
 # while the turbo lags behind the fuel (too little air) and as the load
@@ -424,15 +447,90 @@ const SOOT_FULL_SIZE := 3.5
 const SOOT_BASE := 0.7
 const SOOT_RICH := 0.6
 const SOOT_LUGGING := 0.4
-# Soot is the fuel burnt in all, not its share: an engine of the reference
-# power (the farm stock class's) burns little, so its smoke stays grey
-# (this share of the soot); a Supersport's and bigger (SOOT_FULL_SIZE)
-# all of it. Between them as the smoke's size (smoke_size_of()).
+# How black a class burns goes with its smoke (TractorLook.smoke): the
+# club's farm tractors (little smoke) only this share of the soot, so
+# their smoke stays grey; the Pro Stock's (1) all of it, jet black; each
+# class between them by its smoke.
 const SOOT_SMALL_ENGINE := 0.25
+# A class's smoke (TractorLook.smoke) also sets how many puffs: the least
+# smoking class's this share of the engine's, the Pro Stock's all; each
+# puff smaller by SMOKE_SMALLEST_PUFF at the least; both as the square of
+# the smoke, so the Pro Stock's column stands out from the classes below
+# it [share].
+const SMOKE_FEWEST_PUFFS := 0.3
+const SMOKE_SMALLEST_PUFF := 0.5
+# A puff's size out of the stack, before it grows (SMOKE_SMALLEST_PUFF,
+# the engine's size): big enough that the puffs run together [m].
+const SMOKE_PUFF_M := 1.0
+# The Pro Stock's column (TractorLook.smoke 1) has this many times the
+# puffs of the engine's size; the classes below it fewer, as the square of
+# their smoke (SMOKE_FEWEST_PUFFS the least).
+const SMOKE_MOST_PUFFS := 1.8
+# The heaviest smoker (the Pro Stock) denser still than the class below it:
+# this many more puffs, each this much bigger (smaller: its cloud is dense,
+# not huge), both fading in as the fourth power of the class's smoke, so a
+# Supersport's hardly changes [share].
+const SMOKE_HEAVIEST_PUFFS := 0.4
+const SMOKE_HEAVIEST_GROW := -0.1
+# A light smoker's puffs spread and drift and are gone soon; a heavy one's
+# leave the stack fast in a narrow column that the air slows (damping) so
+# the puffs pile up, opaque, and hang longer; between them as the square of
+# the class's smoke [s, deg, m/s²].
+const SMOKE_LIFETIME_S := 2.2
+const SMOKE_COLUMN_LIFETIME_S := 3.2
+const SMOKE_SPREAD_DEG := 12.0
+const SMOKE_COLUMN_SPREAD_DEG := 4.0
+const SMOKE_DAMPING := 0.6
+const SMOKE_COLUMN_DAMPING := 6.0
+# A heavy smoker's puffs leave the top of its pillar (SMOKE_PILLAR_*) this
+# many times as hard as a light smoker's leave its stack [share].
+const SMOKE_COLUMN_PUSH := 1.0
+# A heavy smoker's puff where it leaves the pillar, as a share of its size,
+# so it starts as wide as the pillar's top; how far it spreads by the end
+# of its life; and how thick it still is halfway [share].
+const SMOKE_COLUMN_FOOT := 0.5
+const SMOKE_COLUMN_SPREADS := 3.0
+const SMOKE_COLUMN_THICK := 1.0
+# ... and still at four fifths of its life, before it clears [share].
+const SMOKE_COLUMN_LATE := 0.6
+# A heavy smoker blows a solid black pillar straight out of its stack, as
+# wide as the pipe, high into the air before it spreads into a cloud: the
+# Pro Stock's this high, a class below it as the square of its smoke, none
+# under SMOKE_PILLAR_FROM (the square); as wide at its top. It leans back
+# as the tractor drives on, the smoke leaving the stack at about
+# SMOKE_PILLAR_EXIT_M_S. It grows with the fuel from SMOKE_PILLAR_FROM_FUEL
+# (none below it, idling in the bay) to its full height from
+# SMOKE_PILLAR_FULL_FUEL, solid black whatever the fuel; a
+# shorter class's pillar is narrower too, by its share of the height
+# [m, share, m/s].
+const SMOKE_PILLAR_M := 6.0
+const SMOKE_PILLAR_FROM := 0.15
+const SMOKE_PILLAR_TOP_M := 3.2
+const SMOKE_PILLAR_EXIT_M_S := 30.0
+const SMOKE_PILLAR_FROM_FUEL := 0.3
+const SMOKE_PILLAR_FULL_FUEL := 0.6
+# The pillar thins out from this share of its reach up (the shader's
+# fade_from), and the puffs leave all along that part of it, so the one
+# runs into the other [share].
+const SMOKE_PILLAR_FADE_FROM := 0.6
+# A stack's radius until the model has set it [m].
+const DEFAULT_STACK_RADIUS_M := 0.06
+# The smoke rises warm out of the stack (SMOKE_RISE) and drifts with a
+# light wind across the track, standing in for the air's drag towards
+# it (SMOKE_WIND, the same breeze as the dust's) [m/s²].
+const SMOKE_RISE := 0.6
+const SMOKE_WIND := Vector3(0.35, 0.0, 0.25)
+# The heat over the stack: the air shimmers (the scene behind it bent a
+# little, at the high graphics level only: it reads the screen back), in
+# a column this wide and tall, the more with more fuel; out of every
+# engine, the methanol one too, which shows nothing else [m, share].
+const SHIMMER_WIDTH_M := 0.45
+const SHIMMER_HEIGHT_M := 1.2
+const SHIMMER_IDLE := 0.25
 # A bigger engine blows its smoke out harder, so higher: the puffs leave
 # the stack this much faster per unit of the smoke's size (as a power of
 # it), a pulling engine's column standing high over the track.
-const SMOKE_PRESSURE_POWER := 1.0
+const SMOKE_PRESSURE_POWER := 0.6
 # The smoke's colour from clean (light grey, little fuel) to sooty (jet
 # black, as a pulling engine on full fuel blows); and below this fuel the
 # stack shows nothing. Each puff thins out (to clear) as it rises, its
@@ -457,16 +555,10 @@ const FLAME_OUTER := Color(1.0, 0.28, 0.05, 0.85)
 const FLAME_INNER := Color(1.0, 0.78, 0.25, 0.95)
 const FLAME_OUTER_WIDTH := 0.75
 const FLAME_INNER_WIDTH := 0.4
-# Methanol burns without soot, so its stacks blow only a thin pale haze
-# (this thick at full fuel) of fewer puffs, and its flame is pale and
-# bluish.
-const HAZE := Color(0.86, 0.88, 0.92)
-const HAZE_THICK := 0.12
-const HAZE_PUFFS := 0.4
+# Methanol burns without soot, so its stacks blow no smoke at all (only
+# the heat's shimmer), and its flame is pale and bluish.
 const METHANOL_FLAME_OUTER := Color(0.42, 0.6, 1.0, 0.4)
 const METHANOL_FLAME_INNER := Color(1.0, 0.86, 0.66, 0.6)
-# Speed from which the rolling tires raise dust [m/s].
-const DUST_FROM_SPEED_M_S := 0.3
 
 # The tractor's colours and number (its class's, or a rival's); set
 # before build(). A new look builds the tractor again.
@@ -492,11 +584,30 @@ var _wheelbase_m := 0.0
 var _rear_deflection_m := 0.0
 var _front_deflection_m := 0.0
 var _front_right_steer := Node3D.new()
+# The front axle's moving parts (_steer_axle()), its arms' length [m] and
+# how the model was scaled to the track.
+var _steer_arms: Array[Node3D] = []
+var _tie_rod: Node3D
+var _steer_arm_m := 0.0
+var _axle_scale := Vector3.ONE
 var _front_left := Node3D.new()
 var _front_right := Node3D.new()
 var _front_weights := Node3D.new()
 var _rear_weights := Node3D.new()
 var _smoke := CPUParticles3D.new()
+# The heat's shimmer over the stack (SHIMMER_*), and its material.
+var _shimmer := MeshInstance3D.new()
+var _shimmer_material: ShaderMaterial
+# The heavy smoker's pillar (SMOKE_PILLAR_*): leaning about its foot at the
+# stack's top, its height (0: none), and the pipe's radius [m].
+var _pillar_foot := Node3D.new()
+var _pillar := MeshInstance3D.new()
+var _pillar_material: ShaderMaterial
+var _pillar_m := 0.0
+var _pillar_top_m := SMOKE_PILLAR_TOP_M
+var _stack_radius_m := DEFAULT_STACK_RADIUS_M
+# Where the puffs leave the stack's top, in the body [m].
+var _stack_out := Vector3.ZERO
 # The flame at the stack's top, shown while the engine pulls hard enough
 # (_show_flame()); and whether this engine can make one.
 var _flame := Node3D.new()
@@ -510,9 +621,11 @@ var _cockpit: Node3D = _body
 # How far the hood reaches past the front axle, and how much wider it is
 # than the usual (the model's hood_reach, hood_width) [m, share].
 var _hood_reach_m := HOOD_PAST_FRONT_AXLE_M
-var _hood_width := 1.0
-var _dirt: Array[CPUParticles3D] = []
-var _dust: Array[CPUParticles3D] = []
+# The rear tires' dirt, right then left (as built, from the right).
+var _dirt: Array[DirtSpray] = []
+var _soil_shades := VenueView.track_colours(VenueView.DEFAULT_CLAY_FRACTION,
+		VenueView.DEFAULT_MOISTURE)
+var _soil_moisture := VenueView.DEFAULT_MOISTURE
 # What the tractor was built for (its look and sizes): built again when
 # that changes, as after a move up to the next class.
 var _built_for := ""
@@ -523,12 +636,11 @@ var _pulling_look := false
 # as a share [m, m, share].
 var _style: Dictionary = TractorModels.STYLES["farm_classic"]
 var _hood_top_m := HOOD_TOP_M
-# How much a "sloped" hood falls to its nose [rad].
-var _hood_fall_rad := 0.0
 # A farm tractor (the Standard class's): its parts the farm models.
 var _farm := false
+# A Sport tractor: a farm hood on a pulling frame, models made in Blender.
+var _sport := false
 var _cab_roof_m := CAB_ROOF_M
-var _bonnet_share := 1.0
 # Half the cab's width, from the rear track [m].
 var _cab_half_width_m := 0.5
 # How much bigger than drawn the pulling tractor's body is (BODY_WHEELBASE_M).
@@ -536,13 +648,6 @@ var _body_scale := 1.0
 # A rebuilt tractor's farm hood, as much wider and taller (1 on a farm or a
 # bonnet tractor); how far its frame reaches past the nose [m].
 var _hood_scale := 1.0
-var _frame_past_hood_m := FRAME_PAST_HOOD_M
-# The front of the frame: its depth (a bumper, or a weight box) [m].
-var _bumper_depth_m := BUMPER_DEPTH_M
-# A weight box on the front (a model's "box" nose), its plates the weights.
-var _weight_box := false
-# A Pro Stock's weight block (nose "block"), the model, its weights on its sides.
-var _weight_block := false
 # The cage's half width: a Pro Stock's (molded fenders) as wide as its
 # fenders' decks leave between the rear tires, as on the owner's photo [m].
 var _cell_half_width_m := CELL_HALF_WIDTH_M
@@ -563,6 +668,11 @@ var _rated_rad_s := 230.0
 # How much more smoke than the reference engine's this one makes
 # (smoke_size_of()).
 var smoke_size := 1.0
+# How much this tractor smokes, 0 (none) to 1 (TractorLook.smoke; none on
+# methanol), as its class's look has it.
+var smoke_level := TractorLook.DEFAULT_SMOKE
+# How hard the stack blows its puffs out, times the reference engine's.
+var _smoke_push := 1.0
 # Whether the engine has a turbo (a full boost): only then can it lag
 # behind the fuel.
 var _turbo := true
@@ -590,7 +700,8 @@ func _notification(what: int) -> void:
 func _free_loose_parts() -> void:
 	for part: Node in [_body, _hitch, _rear_left, _rear_right, _front_left_steer,
 			_front_right_steer, _front_left, _front_right, _front_weights, _rear_weights,
-			_smoke, _flame, _steering_wheel, _rev_needle, _boost_needle]:
+			_smoke, _shimmer, _pillar_foot, _pillar, _flame, _steering_wheel, _rev_needle,
+			_boost_needle]:
 		if part.get_parent() == null:
 			part.free()
 
@@ -610,6 +721,12 @@ func build(d: Dictionary) -> void:
 		_built_for = built_for
 		_build_body(d)
 	_show_weights(d)
+	# The track's soil colours the dirt and sets how dusty it is.
+	_soil_moisture = float(d.get("moisture", VenueView.DEFAULT_MOISTURE))
+	_soil_shades = VenueView.track_colours(
+			float(d.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION)), _soil_moisture)
+	for spray in _dirt:
+		spray.set_soil(_soil_shades, _soil_moisture)
 	_methanol = bool(d.get("methanol", false))
 	_colour_flame()
 	_size_smoke(TractorView.smoke_size_of(float(d.get("max_net_power_w", 0.0))))
@@ -620,8 +737,8 @@ func build(d: Dictionary) -> void:
 
 # The look and the sizes the tractor is drawn from; the weights are not.
 func _shape_of(d: Dictionary) -> String:
-	var sizes: Array = [look.name, look.paint, look.paint_dark, look.trim, look.rim, look.disc,
-			look.ring, look.number, look.driver_shirt, look.style_id]
+	var sizes: Array = [look.name, look.paint, look.paint_dark, look.trim, look.rim, look.number,
+			look.driver_shirt, look.style_id]
 	for key: String in ["protection", "wheelbase_m", "rear_axle_height_m", "rear_track_m",
 			"front_track_m", "rear_tire_radius_m", "rear_tire_width_m", "rear_tire_tread",
 			"front_tire_radius_m",
@@ -639,21 +756,29 @@ func _take_down() -> void:
 	_body.queue_free()
 	_body = Node3D.new()
 	_cab_camera = null
-	_hood_fall_rad = 0.0
 	_hitch = Marker3D.new()
 	_rear_left = Node3D.new()
 	_rear_right = Node3D.new()
 	_front_left_steer = Node3D.new()
 	_front_right_steer = Node3D.new()
+	_steer_arms.clear()
+	_tie_rod = null
 	_front_left = Node3D.new()
 	_front_right = Node3D.new()
 	_front_weights = Node3D.new()
 	_rear_weights = Node3D.new()
 	_smoke = CPUParticles3D.new()
+	_shimmer = MeshInstance3D.new()
+	_shimmer_material = null
+	_pillar_foot = Node3D.new()
+	_pillar = MeshInstance3D.new()
+	_pillar_material = null
+	_pillar_m = 0.0
+	_stack_out = Vector3.ZERO
+	_stack_radius_m = DEFAULT_STACK_RADIUS_M
 	_flame = Node3D.new()
 	_cockpit = _body
 	_dirt.clear()
-	_dust.clear()
 	_steering_wheel = Node3D.new()
 	_rev_needle = Node3D.new()
 	_boost_needle = Node3D.new()
@@ -686,29 +811,22 @@ func _build_body(d: Dictionary) -> void:
 	_style = TractorModels.style(look.style_id, d.get("protection", "cab"))
 	# A pulling or a rebuilt tractor: on a pulling frame, its parts drawn.
 	var pulling := TractorModels.on_pulling_frame(_style)
-	var bonnet: bool = _style["body"] == TractorModels.PULLING
 	_pulling_look = pulling
 	_farm = _style["body"] == TractorModels.FARM
+	_sport = _style["body"] == TractorModels.SPORT
 	_pro_stock = _style.get("layout", "") == "pro_stock"
 	_body_scale = clampf(wheelbase_m / BODY_WHEELBASE_M, 1.0, BODY_MOST_SCALE) \
 			if pulling else 1.0
-	# A rebuilt tractor's farm hood grows with the tractor as a bonnet does.
-	_hood_scale = _body_scale if not bonnet else 1.0
+	# The hood grows with the tractor.
+	_hood_scale = _body_scale
 	_hood_top_m = HOOD_TOP_M * float(_style["hood_height"])
-	_frame_past_hood_m = RACK_PAST_HOOD_M if _style.get("nose", "bumper") == "rack" \
-			else FRAME_PAST_HOOD_M
 	_box_ends.clear()
-	_weight_box = _style.get("nose", "bumper") in ["box", "block", "wide_box"]
-	_weight_block = _style.get("nose", "bumper") == "block"
 	_cell_half_width_m = CELL_HALF_WIDTH_M
-	if _style.get("fenders", "") == "molded":
+	if _pro_stock:
 		_cell_half_width_m = maxf(CELL_HALF_WIDTH_M, rear_track_m / 2.0 - rear_width_m / 2.0
 				- MOLDED_FENDER_INSIDE_TIRE_M * rear_width_m / MOLDED_FENDER_TIRE_WIDTH_M
 				- CELL_CLEAR_OF_FENDER_M)
-	_bumper_depth_m = BOX_DEPTH_M if _weight_box else BUMPER_DEPTH_M
-	_bonnet_share = float(_style["hood_height"])
 	_hood_reach_m = float(_style.get("hood_reach", HOOD_PAST_FRONT_AXLE_M))
-	_hood_width = float(_style.get("hood_width", 1.0))
 	_cab_roof_m = CAB_FLOOR_M + (CAB_ROOF_M - CAB_FLOOR_M) * float(_style["cab_height"])
 	# On round tires (the low graphics level) the rear axle stands its rest
 	# deflection higher; a snapshot sets it again (_show_squash).
@@ -719,24 +837,23 @@ func _build_body(d: Dictionary) -> void:
 	if _style.get("seat", "") == "low":
 		_cockpit = Node3D.new()
 		_cockpit.name = "LowCockpit"
-		_cockpit.position = TrackSpace.point(PRO_COCKPIT_AHEAD_M if _pro_stock else 0.0, 0.0,
-				-(PRO_SEAT_DROP_M if _pro_stock else LOW_SEAT_DROP_M))
+		_cockpit.position = TrackSpace.point(PRO_COCKPIT_AHEAD_M, 0.0, -PRO_SEAT_DROP_M)
 		_body.add_child(_cockpit)
 	_add_driveline(wheelbase_m, rear_track_m, front_track_m, axle_height_m)
 	if _pro_stock:
 		_add_pro_stock_front(wheelbase_m, rear_track_m - rear_width_m)
-	elif bonnet:
-		_add_bonnet(wheelbase_m)
+		if _style.has("weight"):
+			_add_weight_arms()
 	else:
 		_add_hood(wheelbase_m)
-	if pulling and not _pro_stock:
-		_add_front_frame(wheelbase_m, axle_height_m)
+	if _sport:
+		_add_sport_frame(wheelbase_m)
 	_add_cab(rear_track_m)
-	_add_fenders(rear_track_m, rear_width_m, 12 if pulling else 7)
+	_add_fenders(rear_track_m, rear_width_m)
 	_add_hitch_and_bar(d, axle_height_m, rear_track_m)
 
-	_add_rear_wheel(_rear_left, rear_track_m / 2.0, rear_width_m, pulling)
-	_add_rear_wheel(_rear_right, -rear_track_m / 2.0, rear_width_m, pulling)
+	_add_rear_wheel(_rear_left, rear_track_m / 2.0, rear_width_m)
+	_add_rear_wheel(_rear_right, -rear_track_m / 2.0, rear_width_m)
 	# The front axle sits at the front tires' radius above the ground.
 	var front_axle := TrackSpace.point(wheelbase_m, 0.0, _front_radius_m - axle_height_m)
 	for pair: Array in [[_front_left_steer, _front_left, 1.0],
@@ -755,7 +872,7 @@ func _build_body(d: Dictionary) -> void:
 				PRO_BOX_BOTTOM_M + PRO_BOX_HEIGHT_M / 2.0 - axle_height_m)
 	elif pulling:
 		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m
-				+ _frame_past_hood_m + _bumper_depth_m / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M, 0.0,
+				+ FRAME_PAST_HOOD_M + BUMPER_DEPTH_M / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M, 0.0,
 				_front_radius_m - axle_height_m + FRAME_ABOVE_FRONT_AXLE_M)
 	else:
 		_front_weights.position = TrackSpace.point(wheelbase_m + _hood_reach_m + 0.05,
@@ -785,18 +902,41 @@ func _add_driveline(wheelbase_m: float, rear_track_m: float, front_track_m: floa
 		model.position = TrackSpace.point((front_m + FARM_ENGINE_BACK_M) / 2.0, 0.0,
 				FARM_ENGINE_UP_M)
 		_body.add_child(model)
+	elif _sport:
+		# On the frame, up to under the hood's sheet: open to see on the
+		# older ones.
+		var bottom_m := _sport_frame_top_m() - (SPORT_RAIL_M + SPORT_SUMP_BELOW_M) * _body_scale
+		var top_m := _sport_frame_top_m() + SPORT_ENGINE_UP_SHARE \
+				* (_hood_top_m * _hood_scale - _sport_frame_top_m())
+		var length_m := SPORT_ENGINE_SHARE * (wheelbase_m + _hood_reach_m - HOOD_BACK_M)
+		var model := _fitted_model(SPORT_PART % "engine", length_m,
+				(SPORT_ENGINE_WIDTH_M if String(_style["hood"]) in SPORT_OPEN_HOODS
+				else SPORT_CLOSED_ENGINE_WIDTH_M) * _body_scale, top_m - bottom_m)
+		model.name = "SportEngine"
+		model.position = TrackSpace.point(HOOD_BACK_M + SPORT_ENGINE_AHEAD_M + length_m / 2.0, 0.0,
+				(top_m + bottom_m) / 2.0)
+		_body.add_child(model)
 	else:
 		var engine := Art.box(Vector3(ENGINE_WIDTH_M, 0.55, wheelbase_m - 0.4), IRON, 0.5, 0.3)
 		engine.name = "EngineBlock"
 		engine.position = TrackSpace.point(0.5 + (wheelbase_m - 0.4) / 2.0, 0.0, 0.05)
 		_body.add_child(engine)
 	var front_z_m := _front_radius_m - axle_height_m
-	var beam := Art.box(Vector3(front_track_m - 0.25, 0.14, 0.18), IRON, 0.5, 0.3)
-	beam.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m)
-	_body.add_child(beam)
-	var pivot := Art.box(Vector3(0.3, 0.3, 0.4), IRON)
-	pivot.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m + 0.2)
-	_body.add_child(pivot)
+	var axle := _fitted_model(FRONT_AXLE, FRONT_AXLE_BOX_M, front_track_m, FRONT_AXLE_BOX_M)
+	axle.name = "FrontAxle"
+	axle.position = TrackSpace.point(wheelbase_m, 0.0, front_z_m)
+	_body.add_child(axle)
+	var left: Node3D = axle.find_child("SteerArmLeft", true, false)
+	var right: Node3D = axle.find_child("SteerArmRight", true, false)
+	_tie_rod = axle.find_child("TieRod", true, false)
+	if left == null or right == null or _tie_rod == null:
+		push_error("the front axle's model has no steering arms or tie rod")
+		_tie_rod = null
+		return
+	_steer_arms = [left, right]
+	_axle_scale = left.get_parent_node_3d().scale
+	_steer_arm_m = -_tie_rod.position.x * _axle_scale.x
+	_steer_axle(0.0)
 
 
 # A Pro Stock's front, the models made in Blender: its bonnet from the
@@ -822,11 +962,16 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 	var frame := _fitted_model(PRO_FRAME, front_m - PRO_FRAME_BACK_M,
 			2.0 * _pro_frame_half_width_m, bottom_m - frame_bottom_m)
 	frame.name = "ProFrame"
+	if _style.get("rail", "paint") == "black":
+		for mesh: Node in frame.find_children("*", "MeshInstance3D", true, false):
+			(mesh as MeshInstance3D).material_override = Art.paint(PULLER_DARK, 0.35)
 	frame.position = TrackSpace.point((PRO_FRAME_BACK_M + front_m) / 2.0, 0.0,
 			(bottom_m + frame_bottom_m) / 2.0)
 	_body.add_child(frame)
 	var wide: bool = _style["nose"] == "wide_box"
-	var box := _fitted_model(WIDE_BOX if wide else WEIGHT_BLOCK, PRO_BOX_LENGTH_M,
+	var path := WIDE_BOX if wide else SUPERSPORT_BOX if _style["nose"] == "supersport_box" \
+			else WEIGHT_BLOCK
+	var box := _fitted_model(path, PRO_BOX_LENGTH_M,
 			width_m + PRO_BOX_WIDER_M, PRO_BOX_HEIGHT_M)
 	if wide:
 		for side: float in [1.0, -1.0]:
@@ -857,7 +1002,8 @@ func _add_pro_stock_front(wheelbase_m: float, between_tires_m: float) -> void:
 # over the helmet, its front hoop over the dash; black, chrome or the
 # paint, as the model has it (_model_material(), slot "cage").
 func _add_model_cage() -> void:
-	var cage := _fitted_model(PRO_CAGE, PRO_CAGE_LENGTH_M,
+	var cage := _fitted_model(OPEN_CAGE if _style.get("cage", "") == "open" else PRO_CAGE,
+			PRO_CAGE_LENGTH_M,
 			2.0 * (_cell_half_width_m + PRO_CAGE_TUBE_M), PRO_CAGE_HEIGHT_M)
 	cage.name = "Cell"
 	cage.position = TrackSpace.point(CELL_HOOPS_M[0] + PRO_CAGE_MIDDLE_AHEAD_M, 0.0,
@@ -882,79 +1028,16 @@ func _add_hood(wheelbase_m: float) -> void:
 	var hood := Node3D.new()
 	hood.name = "Hood"
 	_body.add_child(hood)
-	var fall_rad := 0.0
-	if shape == "sloped" and not _farm:
-		# Falling to the nose from the windscreen.
-		fall_rad = atan2(0.18 * float(_style["hood_height"]), length_m)
-	_hood_fall_rad = fall_rad
 	hood.position = TrackSpace.point(back_m, 0.0, 0.0)
-	hood.rotation.x = -fall_rad
-	# Wider and taller on a bigger rebuilt tractor (sideways and up only).
-	hood.scale = Vector3(_hood_scale * _hood_width, _hood_scale, 1.0)
+	# Wider and taller on a bigger tractor (sideways and up only).
+	hood.scale = Vector3(_hood_scale, _hood_scale, 1.0)
 	if _farm:
 		# A model of its own for each shape, its fall and its lamps in it.
 		_add_model_bonnet(hood, FARM_HOOD % shape, length_m, top_m, depth_m)
 		return
-	var block_height_m := depth_m if shape != "round" else depth_m * 0.55
-	var body_m := length_m
-	var block := Art.box(Vector3(HOOD_WIDTH_M, block_height_m, body_m), look.paint, 0.35)
-	block.material_override = Art.metal_paint(look.paint)
-	# Its bottom where the usual hood's is, over the engine.
-	block.position = TrackSpace.point(body_m / 2.0, 0.0,
-			HOOD_TOP_M - HOOD_DEPTH_M + block_height_m / 2.0)
-	hood.add_child(block)
-	var top := Art.instance(Art.cylinder_mesh(HOOD_WIDTH_M / 2.0, HOOD_WIDTH_M / 2.0, body_m, 18),
-			Art.metal_paint(look.paint))
-	top.rotation.x = PI / 2.0
-	# Square: a gently rounded top; round: a full half round down the sides.
-	top.scale = Vector3(1.0, 1.0, HOOD_TOP_ROUND if shape != "round" else 1.25)
-	top.position = TrackSpace.point(body_m / 2.0, 0.0,
-			top_m - (0.0 if shape != "round" else HOOD_WIDTH_M * 0.62))
-	hood.add_child(top)
-	for side: float in [-1.0, 1.0]:
-		var stripe := Art.box(Vector3(0.02, 0.06, length_m * 0.8), look.trim)
-		stripe.position = TrackSpace.point(length_m * 0.55, side * (HOOD_WIDTH_M / 2.0 + 0.005),
-				top_m - 0.12)
-		hood.add_child(stripe)
-		for i in 6:
-			var louvre := Art.box(Vector3(0.02, 0.03, 0.18), look.paint_dark)
-			louvre.position = TrackSpace.point(length_m - 0.35, side * (HOOD_WIDTH_M / 2.0 + 0.005),
-					top_m - 0.22 - i * 0.05)
-			hood.add_child(louvre)
-	# The grille, its bars (chrome on a model that has them) and the lamps.
-	var grille_top_m := top_m - 0.05
-	var grille_height_m := depth_m * 1.1
-	var grille := Art.box(Vector3(HOOD_WIDTH_M - 0.06, grille_height_m, 0.04), FRAME, 0.6)
-	grille.position = TrackSpace.point(length_m + 0.01, 0.0, grille_top_m - grille_height_m / 2.0)
-	hood.add_child(grille)
-	var bars := int(grille_height_m / 0.1)
-	var modern := shape == "sloped"
-	var bar_colour := CHROME if _style["chrome"] or not modern else IRON
-	for i in bars:
-		var bar := Art.box(Vector3(HOOD_WIDTH_M - 0.1, 0.025, 0.03), bar_colour, 0.25, 0.8)
-		if bar_colour == CHROME:
-			bar.material_override = Art.chrome()
-		bar.position = TrackSpace.point(length_m + 0.03, 0.0, grille_top_m - 0.03 - i * 0.1)
-		hood.add_child(bar)
-	if _style["grille_lamps"] and shape == "sloped":
-		# Lamp strips across the nose, a modern tractor's.
-		for side: float in [-1.0, 1.0]:
-			var strip := Art.instance(_box_mesh(Vector3(0.2, 0.04, 0.02)), _lamp(LAMP, 1.5))
-			strip.position = TrackSpace.point(length_m + 0.05, side * 0.16, top_m - 0.12)
-			hood.add_child(strip)
-	else:
-		for side: float in [-1.0, 1.0]:
-			var lamp := Art.axle_cylinder(0.07, 0.05, LAMP, 12, 0.1)
-			lamp.rotation = Vector3(PI / 2.0, 0.0, 0.0)
-			var at_m := 0.22 if shape != "round" else 0.27
-			lamp.position = TrackSpace.point(length_m + 0.04, side * at_m, top_m - 0.02)
-			hood.add_child(lamp)
-	if shape == "round":
-		# An older tractor's: a round badge on the nose.
-		var badge := Art.axle_cylinder(0.06, 0.02, look.trim, 16, 0.3)
-		badge.rotation = Vector3(PI / 2.0, 0.0, 0.0)
-		badge.position = TrackSpace.point(length_m + 0.04, 0.0, top_m - 0.18)
-		hood.add_child(badge)
+	# A Sport tractor's down onto the frame's rails.
+	_add_model_bonnet(hood, SPORT_HOOD % shape, length_m, top_m,
+			top_m - _sport_frame_top_m() / _hood_scale)
 
 
 # A hood made in Blender (`path`), fitted to the
@@ -980,6 +1063,11 @@ func _fitted_model(path: String, along_m: float, across_m: float, up_m: float) -
 	return Art.fitted_model(path, Vector3(along_m, across_m, up_m), _model_material)
 
 
+# A model drawn as big as it was made, about its own origin.
+func _as_made(path: String) -> Node3D:
+	return _fitted_model(path, MADE_SIZE_M, MADE_SIZE_M, MADE_SIZE_M)
+
+
 # The tractor's material for a model's slot, by the slot's name.
 func _model_material(slot: String) -> Material:
 	match slot:
@@ -992,7 +1080,7 @@ func _model_material(slot: String) -> Material:
 		"trim":
 			return Art.metal_paint(look.trim)
 		"rim":
-			return Art.paint(look.rim, 0.35)
+			return Art.paint(PULLER_DARK if _style.get("rims", "") == "ringed" else look.rim, 0.35)
 		"iron":
 			return Art.material(IRON, 0.5, 0.3)
 		"amber":
@@ -1001,10 +1089,14 @@ func _model_material(slot: String) -> Material:
 			return _glass()
 		"rubber":
 			return Art.material(TIRE, 0.9)
+		"vinyl":
+			return Art.material(VINYL, 0.6)
+		"piping":
+			return Art.material(PIPING, 0.5)
 		"frame":
 			return Art.material(FRAME, 0.5, 0.3)
 		"gloss":
-			return Art.paint(BONNET_DARK, 0.25)
+			return Art.paint(PULLER_DARK, 0.25)
 		"stack":
 			return Art.material(STACK_METAL, STACK_ROUGHNESS, 1.0)
 		"box":
@@ -1013,7 +1105,7 @@ func _model_material(slot: String) -> Material:
 					return Art.stainless()
 				"paint":
 					return Art.metal_paint(look.paint)
-			return Art.paint(BONNET_DARK, 0.35)
+			return Art.paint(PULLER_DARK, 0.35)
 		"tail_lamp":
 			return _lamp(TAIL_LAMP, 1.2)
 		"shield":
@@ -1025,139 +1117,55 @@ func _model_material(slot: String) -> Material:
 			return Art.stainless()
 		"engine":
 			return Art.material(ENGINE_METAL, 0.45, 0.6)
+		"rail":
+			match String(_style.get("rail", "black")):
+				"grey":
+					return Art.material(RAIL_GREY, 0.45, 0.4)
+				"paint":
+					return Art.metal_paint(look.paint)
+				"trim":
+					return Art.metal_paint(look.trim)
+			return Art.material(PULLER_DARK, 0.5, 0.3)
 		"cage":
 			match String(_style.get("cell", "black")):
 				"chrome":
 					return Art.chrome()
+				"white":
+					return Art.paint(CAGE_WHITE, 0.3)
 				"paint":
 					return Art.metal_paint(look.paint)
 			return Art.material(FRAME, 0.4, 0.4)
 	return Art.metal_paint(look.paint)
 
 
-# The hood's top [m, above the rear axle], `x_m` ahead of the rear axle:
-# lower towards the nose on a sloped hood.
-func _hood_top_at(x_m: float) -> float:
-	return _hood_top_m * _hood_scale - tan(_hood_fall_rad) * maxf(x_m - HOOD_BACK_M, 0.0)
+# The top of a Sport tractor's frame rails, above the rear axle [m].
+func _sport_frame_top_m() -> float:
+	return _front_radius_m - _axle_height_m + FRAME_ABOVE_FRONT_AXLE_M \
+			+ SPORT_RAIL_M * _body_scale / 2.0
 
 
-# A pulling tractor's bonnet: a rounded body in the paint over black lower
-# panels, a white top, a dark nose with the grille and two lamp strips;
-# tall at the dashboard and falling to the nose, as today's are. The
-# model sets its height (its bottom stays on the frame) and whether it is
-# rounded or square-edged.
-func _add_bonnet(wheelbase_m: float) -> void:
-	var front_m := wheelbase_m + _hood_reach_m
-	var back_m := 0.75
-	var length_m := front_m - back_m
-	var width_m := BONNET_WIDTH_M * _body_scale
-	var height_m := BONNET_HEIGHT_M * _body_scale * _bonnet_share
-	var round_m := BONNET_ROUND_M * _body_scale if _style["hood"] != "square" else 0.04
-	# Everything below hangs from the bonnet's back top edge, tilted down
-	# to the front: x along the bonnet, z down from its top.
-	var bonnet := Node3D.new()
-	bonnet.name = "Bonnet"
-	bonnet.position = TrackSpace.point(back_m, 0.0, bonnet_top_m())
-	bonnet.rotation.x = -BONNET_FALL_RAD
-	_body.add_child(bonnet)
-	var middle_m := length_m / 2.0
-	var body := Art.instance(Art.rounded_box(Vector3(width_m, height_m, length_m),
-			round_m, Vector3.AXIS_Z), Art.metal_paint(look.paint))
-	body.position = TrackSpace.point(middle_m, 0.0, -height_m / 2.0)
-	bonnet.add_child(body)
-	var lower := Art.instance(Art.rounded_box(Vector3(width_m + 0.02, 0.22, length_m - 0.1),
-			0.06, Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.6))
-	lower.position = TrackSpace.point(middle_m, 0.0, -height_m + 0.1)
-	bonnet.add_child(lower)
-	var top := Art.instance(Art.rounded_box(Vector3(width_m - 0.08, 0.1, length_m * 0.92),
-			0.05, Vector3.AXIS_Z), Art.metal_paint(look.trim))
-	top.position = TrackSpace.point(middle_m + length_m * 0.03, 0.0, -0.02)
-	bonnet.add_child(top)
-	# The side vents, dark, and the number on each side.
-	for side: float in [-1.0, 1.0]:
-		var vent := Art.instance(Art.rounded_box(Vector3(0.02, 0.14, length_m * 0.35), 0.01,
-				Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.5))
-		vent.position = TrackSpace.point(length_m * 0.72, side * (width_m / 2.0 + 0.004),
-				-0.2)
-		bonnet.add_child(vent)
-	var nose := Art.instance(Art.rounded_box(Vector3(width_m - 0.04, height_m - 0.1,
-			0.12), 0.14, Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.4))
-	nose.position = TrackSpace.point(length_m + 0.03, 0.0, -height_m / 2.0)
-	bonnet.add_child(nose)
-	var strip := StandardMaterial3D.new()
-	strip.albedo_color = LAMP
-	strip.emission_enabled = true
-	strip.emission = LAMP
-	strip.emission_energy_multiplier = 1.5
-	for side: float in [-1.0, 1.0]:
-		var lamp := Art.instance(_box_mesh(LAMP_STRIP_M), strip)
-		lamp.position = TrackSpace.point(length_m + 0.095, side * 0.2 * _body_scale, -0.14)
-		bonnet.add_child(lamp)
-
-
-# The bonnet's back top edge above the rear axle: a taller or lower
-# bonnet on the same frame [m].
-func bonnet_top_m() -> float:
-	return (BONNET_TOP_M - BONNET_HEIGHT_M * (1.0 - _bonnet_share)) * _body_scale
-
-
-# The black frame of a pulling tractor out to its front weights: two rails
-# under the bonnet and a bumper ahead of the nose.
-func _add_front_frame(wheelbase_m: float, axle_height_m: float) -> void:
-	var from_m := wheelbase_m - 0.6
-	var to_m := wheelbase_m + _hood_reach_m + _frame_past_hood_m
-	var z_m := _front_radius_m - axle_height_m + FRAME_ABOVE_FRONT_AXLE_M
-	var rail_size := Vector3(FRAME_RAIL_M.x * _body_scale, FRAME_RAIL_M.y * _body_scale,
-			to_m - from_m)
-	var rails_apart_m := FRAME_RAILS_APART_M * _body_scale
-	var rail_z_m := z_m
-	if _weight_block:
-		# A Pro Stock's frame: deep rails along the bonnet's sides from the
-		# gearbox to the weight block, the bonnet sitting on them, so the
-		# bonnet, the frame and the block are one.
-		from_m = FRAME_FROM_GEARBOX_M
-		var bottom_m := z_m - rail_size.y / 2.0
-		var top_m := (HOOD_TOP_M - HOOD_DEPTH_M) * _hood_scale
-		rail_size = Vector3(rail_size.x, top_m - bottom_m, to_m - from_m)
-		rail_z_m = (top_m + bottom_m) / 2.0
-		rails_apart_m = HOOD_WIDTH_M * _hood_scale * _hood_width - rail_size.x
-	for side: float in [-1.0, 1.0]:
-		var rail := Art.instance(Art.rounded_box(rail_size, 0.03, Vector3.AXIS_Z),
-				Art.material(BONNET_DARK, 0.5, 0.3))
-		rail.name = "FrameRailLeft" if side > 0.0 else "FrameRailRight"
-		rail.position = TrackSpace.point((from_m + to_m) / 2.0, side * rails_apart_m / 2.0,
-				rail_z_m)
-		_body.add_child(rail)
-	var bumper: Node3D
-	if _weight_box:
-		# A big weight box in the trim, its front a grid of slots, sitting
-		# on the frame's end.
-		# A Pro Stock's weight block ("block"): the Blender model (a box in
-		# the body's paint, a stainless front plate with its handle) fitted
-		# to the box's size, no lamp (as on the owner's photos); its weights
-		# hang on its sides (_show_weights()).
-		var block := _weight_block
-		var size := Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
-				BOX_HEIGHT_M * _body_scale, BOX_DEPTH_M)
-		if block:
-			bumper = _fitted_model(WEIGHT_BLOCK, BOX_DEPTH_M, size.x, size.y)
-		else:
-			bumper = Art.instance(Art.rounded_box(size, 0.04, Vector3.AXIS_Z),
-					Art.metal_paint(look.trim))
-		bumper.position = TrackSpace.point(to_m, 0.0, z_m + BOX_HEIGHT_M * _body_scale * BOX_RISE)
-		for row in (0 if block else 2):
-			var slot := Art.box(Vector3(BONNET_WIDTH_M * _body_scale * 0.7, 0.04, 0.02),
-					BONNET_DARK, 0.6)
-			slot.position = TrackSpace.point(to_m + BOX_DEPTH_M / 2.0 + 0.005, 0.0,
-					z_m + BOX_HEIGHT_M * _body_scale * (0.42 - 0.22 * row))
-			_body.add_child(slot)
-	else:
-		bumper = Art.instance(Art.rounded_box(Vector3(BONNET_WIDTH_M * _body_scale + 0.1,
-				0.18 * _body_scale, BUMPER_DEPTH_M), 0.05,
-				Vector3.AXIS_Z), Art.material(BONNET_DARK, 0.5, 0.3))
-		bumper.position = TrackSpace.point(to_m, 0.0, z_m)
+# A Sport tractor's frame, made in Blender (tools/models/sport_parts.py): two
+# rails from the gearbox out under the hood, and the heavy bumper across
+# their end, in the paint.
+func _add_sport_frame(wheelbase_m: float) -> void:
+	var to_m := wheelbase_m + _hood_reach_m + FRAME_PAST_HOOD_M
+	var middle_z_m := _sport_frame_top_m() - SPORT_RAIL_M * _body_scale / 2.0
+	var frame := _fitted_model(SPORT_PART % "frame", to_m - SPORT_FRAME_BACK_M,
+			2.0 * _sport_frame_half_width_m(), SPORT_RAIL_M * _body_scale)
+	frame.name = "SportFrame"
+	frame.position = TrackSpace.point((SPORT_FRAME_BACK_M + to_m) / 2.0, 0.0, middle_z_m)
+	_body.add_child(frame)
+	var bumper := _fitted_model(SPORT_PART % "bumper", BUMPER_DEPTH_M,
+			SPORT_BUMPER_M.x * _body_scale, SPORT_BUMPER_M.y * _body_scale)
 	bumper.name = "Bumper"
+	bumper.position = TrackSpace.point(to_m, 0.0, middle_z_m)
 	_body.add_child(bumper)
+
+
+# Half a Sport tractor's frame's width over its rails [m]: the side weights
+# bolt to them.
+func _sport_frame_half_width_m() -> float:
+	return ENGINE_WIDTH_M * _body_scale / 2.0
 
 
 # The floor, the seat, the steering wheel and the driver, in a cab frame
@@ -1174,146 +1182,51 @@ func _add_cab(rear_track_m: float) -> void:
 		"cab":
 			_add_cab_frame(half_width_m)
 		"canopy", "open":
-			_add_frame_posts(half_width_m, cab == "canopy")
-		"cage", "open_cage":
-			_add_cage(half_width_m, cab == "cage")
+			_add_safety_frame(half_width_m, cab == "canopy")
+		"cage", "roll_bar":
+			_add_sport_cage(cab == "roll_bar")
 		"cell":
-			if _pro_stock:
-				_add_model_cage()
-			else:
-				_add_cell()
+			_add_model_cage()
 		_:
-			_add_roll_bar(half_width_m)
+			push_error("no cab, cage or roll bar called %s" % cab)
+			_add_sport_cage(true)
 	# A pulling tractor's high-backed seat, but in a closed cab.
 	_add_seat_and_driver(cab != "cab" and (_pulling_look or cab == "roll_bar"))
 
 
-# A farm tractor's safety frame: two square posts behind the seat joined
-# at the top, in black; with a canopy, a flat roof over the seat in the
-# trim.
-func _add_frame_posts(half_width_m: float, canopy: bool) -> void:
-	var x_m := -0.42
-	var height_m := _cab_roof_m - CAB_FLOOR_M
-	for side: float in [-1.0, 1.0]:
-		var post := Art.box(Vector3(0.08, height_m, 0.08), FRAME, 0.4)
-		post.position = TrackSpace.point(x_m, side * (half_width_m - 0.05),
-				CAB_FLOOR_M + height_m / 2.0)
-		_cockpit.add_child(post)
-	var beam := Art.box(Vector3(2.0 * half_width_m, 0.08, 0.08), FRAME, 0.4)
-	beam.position = TrackSpace.point(x_m, 0.0, _cab_roof_m)
-	_cockpit.add_child(beam)
+# A farm tractor's safety frame, made in Blender: a bent tube behind the
+# seat, braced and clamped to the axle housing, in black; with a canopy, a
+# flat roof over the seat in the trim.
+func _add_safety_frame(half_width_m: float, canopy: bool) -> void:
+	var x_m := -FARM_FRAME_BEHIND_M
+	var top_m := _cab_roof_m + FARM_FRAME_OVER_M
+	var height_m := top_m - CAB_FLOOR_M
+	var hoop := _fitted_model(FARM_FRAME, FARM_FRAME_LENGTH_M, 2.0 * half_width_m, height_m)
+	hoop.name = "SafetyFrame"
+	hoop.position = TrackSpace.point(x_m, 0.0, CAB_FLOOR_M + height_m / 2.0)
+	_cockpit.add_child(hoop)
 	if canopy:
 		var roof := Art.instance(Art.rounded_box(Vector3(2.0 * half_width_m + 0.1, 0.06, 1.2), 0.03,
 				Vector3.AXIS_Z), Art.metal_paint(look.trim))
 		roof.name = "CabRoof"
-		roof.position = TrackSpace.point(x_m + 0.5, 0.0, _cab_roof_m + 0.05)
+		roof.position = TrackSpace.point(x_m + 0.5, 0.0, top_m + 0.05)
 		_cockpit.add_child(roof)
-		_add_roof_extras(x_m + 0.5, half_width_m, _cab_roof_m + 0.08)
+		_add_roof_extras(x_m + 0.5, half_width_m, top_m + 0.08)
 
 
-# A Supersport driver's roll cage, as the class's real ones are: a narrow
-# cell round the seat, three hoops one behind the other, each two posts up
-# from the floor and an arch over the helmet, joined front to back by bars
-# over the top and up the sides like a ladder; in black, chrome or the
-# paint, as the model has it.
-func _add_cell() -> void:
-	var half_width_m := _cell_half_width_m
-	var top_m := CAB_FLOOR_M + (CELL_TOP_M - CAB_FLOOR_M) * float(_style["cab_height"])
-	var spring_m := top_m - half_width_m
-	var finish: String = _style.get("cell", "black")
-	var tube := Art.chrome() if finish == "chrome" \
-			else (Art.metal_paint(look.paint) if finish == "paint" else Art.material(FRAME, 0.4, 0.4))
-	var cell := Node3D.new()
-	cell.name = "Cell"
-	_cockpit.add_child(cell)
-	# Each hoop's points, from one foot over the arch to the other.
-	var hoops: Array[PackedVector3Array] = []
-	for x_m: float in CELL_HOOPS_M:
-		var points := PackedVector3Array()
-		points.append(Vector3(x_m, half_width_m, CAB_FLOOR_M))
-		for i in CELL_ARCH_SEGMENTS + 1:
-			var angle := PI * float(i) / CELL_ARCH_SEGMENTS
-			points.append(Vector3(x_m, half_width_m * cos(angle),
-					spring_m + half_width_m * sin(angle)))
-		points.append(Vector3(x_m, -half_width_m, CAB_FLOOR_M))
-		hoops.append(points)
-		for i in points.size() - 1:
-			_add_tube(cell, points[i], points[i + 1], ROLL_BAR_TUBE_M, tube)
-	# Front to back: over the top and the arch's shoulders, and the ladder
-	# rungs up each side.
-	var quarter := floori(CELL_ARCH_SEGMENTS / 4.0)
-	var joins: Array[int] = [1 + 2 * quarter, 1 + quarter, 1 + 3 * quarter, 1,
-			1 + CELL_ARCH_SEGMENTS]
-	for h in hoops.size() - 1:
-		for k: int in joins:
-			_add_tube(cell, hoops[h][k], hoops[h + 1][k], ROLL_BAR_TUBE_M * 0.8, tube)
-		for side: float in [-1.0, 1.0]:
-			for share: float in CELL_RUNGS:
-				var z_m := CAB_FLOOR_M + (spring_m - CAB_FLOOR_M) * share
-				_add_tube(cell, Vector3(CELL_HOOPS_M[h], side * half_width_m, z_m),
-						Vector3(CELL_HOOPS_M[h + 1], side * half_width_m, z_m),
-						ROLL_BAR_TUBE_M * 0.8, tube)
-
-
-# A tube from `from` to `to` (the tractor's x along, y left, z up) [m].
-func _add_tube(parent: Node3D, from: Vector3, to: Vector3, radius_m: float,
-		material: Material) -> void:
-	var a := TrackSpace.point(from.x, from.y, from.z)
-	var b := TrackSpace.point(to.x, to.y, to.z)
-	var length_m := a.distance_to(b)
-	if length_m <= 0.0:
-		return
-	var tube := Art.instance(Art.cylinder_mesh(radius_m, radius_m, length_m, 8), material)
-	tube.position = (a + b) / 2.0
-	tube.basis = Basis(Quaternion(Vector3.UP, (b - a) / length_m))
-	parent.add_child(tube)
-
-
-# A pulling tractor's safety cage: four posts of tube, two rails along
-# each side, with a roof over it all in the trim or open; no glass.
-func _add_cage(half_width_m: float, roof: bool) -> void:
-	var back_m := 0.15 - CAB_HALF_DEPTH_M
-	var front_m := 0.15 + CAB_HALF_DEPTH_M
-	var height_m := _cab_roof_m - CAB_FLOOR_M
-	var cage := Art.chrome() if _style["chrome"] else Art.material(FRAME, 0.4, 0.4)
-	for x_m: float in [back_m, front_m]:
-		for side: float in [-1.0, 1.0]:
-			var post := Art.cylinder(ROLL_BAR_TUBE_M, height_m, CHROME, 10)
-			post.material_override = cage
-			post.position = TrackSpace.point(x_m, side * half_width_m, CAB_FLOOR_M + height_m / 2.0)
-			_cockpit.add_child(post)
-	for side: float in [-1.0, 1.0]:
-		for z_m: float in [CAB_FLOOR_M + height_m * 0.45, _cab_roof_m]:
-			var rail := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, front_m - back_m, CHROME, 8)
-			rail.material_override = cage
-			rail.rotation.x = PI / 2.0
-			rail.position = TrackSpace.point((back_m + front_m) / 2.0, side * half_width_m, z_m)
-			_cockpit.add_child(rail)
-	if roof:
-		_add_roof(half_width_m, (back_m + front_m) / 2.0)
-		return
-	# Open: tubes across the top, front and back, and one corner to corner.
-	for x_m: float in [back_m, front_m]:
-		var across := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, 2.0 * half_width_m, CHROME, 8)
-		across.material_override = cage
-		across.rotation.z = PI / 2.0
-		across.position = TrackSpace.point(x_m, 0.0, _cab_roof_m)
-		_cockpit.add_child(across)
-	var diagonal := Vector3(front_m - back_m, 2.0 * half_width_m, 0.0)
-	var brace := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, diagonal.length(), CHROME, 8)
-	brace.name = "CageBrace"
-	brace.material_override = cage
-	brace.rotation = Vector3(PI / 2.0, atan2(diagonal.y, diagonal.x), 0.0)
-	brace.position = TrackSpace.point((back_m + front_m) / 2.0, 0.0, _cab_roof_m)
-	_cockpit.add_child(brace)
-	# And across the back, corner to corner: a full roll cage.
-	var back_brace := Vector2(2.0 * half_width_m, height_m)
-	var cross := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, back_brace.length(), CHROME, 8)
-	cross.name = "CageBackBrace"
-	cross.material_override = cage
-	cross.rotation.z = atan2(back_brace.x, back_brace.y)
-	cross.position = TrackSpace.point(back_m, 0.0, CAB_FLOOR_M + height_m / 2.0)
-	_cockpit.add_child(cross)
+# A Sport driver's roll cage or roll bar, made in Blender (tools/models/
+# sport_parts.py), from the floor up, its tubes in the style's finish.
+func _add_sport_cage(bar: bool) -> void:
+	var top_m := CAB_FLOOR_M + ((SPORT_ROLL_BAR_TOP_M if bar else CAB_ROOF_M) - CAB_FLOOR_M) \
+			* float(_style["cab_height"])
+	var size := SPORT_ROLL_BAR_M if bar else SPORT_CAGE_M
+	var model := _fitted_model(SPORT_PART % ("roll_bar" if bar else "cage"), size.x, size.y,
+			top_m - CAB_FLOOR_M)
+	model.name = "RollBar" if bar else "SportCage"
+	# The roll bar's posts stand at its front, its braces behind them.
+	var middle_m := -(ROLL_BAR_BEHIND_M + size.x / 2.0) if bar else 0.0
+	model.position = TrackSpace.point(middle_m, 0.0, (top_m + CAB_FLOOR_M) / 2.0)
+	_cockpit.add_child(model)
 
 
 # The roof over a cab or a cage: flat or rounded, as the model has it, in
@@ -1353,34 +1266,6 @@ func _add_roof_extras(middle_m: float, half_width_m: float, top_m: float) -> voi
 			lamp.position = TrackSpace.point(middle_m + CAB_HALF_DEPTH_M + CAB_ROOF_OVERHANG_M,
 					side * (half_width_m - 0.12), top_m - CAB_ROOF_THICK_M / 2.0)
 			_cockpit.add_child(lamp)
-
-
-# A hoop of tube behind the seat, braced back to the frame.
-func _add_roll_bar(half_width_m: float) -> void:
-	var bar_half_width_m := half_width_m - 0.1
-	var x_m := -ROLL_BAR_BEHIND_M
-	var top_m := 0.35 + (ROLL_BAR_TOP_M - 0.35) * float(_style["cab_height"])
-	var height_m := top_m - 0.35
-	for side: float in [-1.0, 1.0]:
-		var post := Art.cylinder(ROLL_BAR_TUBE_M, height_m, CHROME, 10)
-		post.material_override = Art.chrome()
-		post.position = TrackSpace.point(x_m, side * bar_half_width_m, 0.35 + height_m / 2.0)
-		_cockpit.add_child(post)
-		# The brace: from two thirds up the post back down to the frame.
-		var from := Vector3(x_m, side * bar_half_width_m, 0.35 + height_m * 0.66)
-		var to := Vector3(-ROLL_BAR_BRACE_BEHIND_M, side * bar_half_width_m, 0.38)
-		var brace := Art.cylinder(ROLL_BAR_TUBE_M * 0.8, (to - from).length(), CHROME, 8)
-		brace.material_override = Art.chrome()
-		brace.position = TrackSpace.point((from.x + to.x) / 2.0, from.y, (from.z + to.z) / 2.0)
-		# Tilted in the tractor's x-z plane, about TrackSpace's sideways axis.
-		brace.rotation.x = atan2(to.x - from.x, from.z - to.z)
-		_cockpit.add_child(brace)
-	var top := Art.cylinder(ROLL_BAR_TUBE_M, 2.0 * bar_half_width_m + 2.0 * ROLL_BAR_TUBE_M,
-			CHROME, 10)
-	top.material_override = Art.chrome()
-	top.rotation.z = PI / 2.0
-	top.position = TrackSpace.point(x_m, 0.0, top_m)
-	_cockpit.add_child(top)
 
 
 # A closed farm cab, made in Blender (tools/models/farm_parts.py): posts and
@@ -1424,38 +1309,26 @@ func _add_seat_and_driver(racing: bool) -> void:
 	# A Pro Stock's driver drawn bigger, about his feet; the seat under him.
 	var grow := PRO_DRIVER_SCALE if _pro_stock else 1.0
 	var seat_z_m := DRIVER_FEET_AT.z + (0.62 - DRIVER_FEET_AT.z) * grow
-	var seat := Art.box(Vector3(0.45, 0.1, 0.45), FRAME, 0.7)
+	# A pulling tractor's seat: a high back with side wings.
+	var seat := _as_made(SEAT % ("racing" if racing else "farm"))
+	seat.name = "Seat"
 	seat.position = TrackSpace.point(-0.05, 0.0, seat_z_m)
 	_cockpit.add_child(seat)
-	# A pulling tractor's seat: a high back with side wings.
-	var back_m := RACING_SEAT_BACK_M if racing else 0.45
-	var back := Art.instance(Art.rounded_box(Vector3(0.45, back_m, 0.08), 0.06 if racing else 0.0,
-			Vector3.AXIS_Z), Art.material(FRAME, 0.7))
-	back.position = TrackSpace.point(-0.27, 0.0, seat_z_m + back_m / 2.0)
-	_cockpit.add_child(back)
-	if racing:
-		for side: float in [-1.0, 1.0]:
-			var wing := Art.box(Vector3(0.06, back_m * 0.6, 0.18), FRAME, 0.7)
-			wing.position = TrackSpace.point(-0.21, side * 0.22, seat_z_m + back_m * 0.4)
-			_cockpit.add_child(wing)
 	_add_dashboard()
-	_add_steering_wheel()
-	# The driver in blue overalls, seated: People face +z, the tractor -z
+	_add_steering_wheel(racing)
+	# The driver in overalls, seated, a puller on a pulling frame in a
+	# helmet, as the rules ask: People face +z, the tractor -z
 	# (TrackSpace's x); their hips 0.42 m behind their feet, on the seat.
-	var driver := People.one(true, look.driver_shirt)
-	driver.name = "Driver"
+	var driver := People.driver(look.driver_shirt, _pro_stock, _pulling_look, look.trim, look.paint)
 	driver.rotation.y = PI
 	driver.position = TrackSpace.point(DRIVER_FEET_AT.x, DRIVER_FEET_AT.y, DRIVER_FEET_AT.z)
 	driver.scale = Vector3.ONE * grow
 	_cockpit.add_child(driver)
-	if _pulling_look:
-		# A puller on a pulling frame wears a helmet, as the rules ask.
-		driver.add_child(People.helmet(look.trim))
 
 
-# The steering wheel on its column, tilted back towards the driver: a rim,
-# three spokes and a hub, turned with the front wheels (show_snapshot).
-func _add_steering_wheel() -> void:
+# The steering wheel on its column, tilted back towards the driver, a farm
+# tractor's or a pulling tractor's, turned with the front wheels (show_snapshot).
+func _add_steering_wheel(racing: bool) -> void:
 	var mount := Node3D.new()
 	var at := PRO_WHEEL_AT if _pro_stock else WHEEL_AT
 	mount.position = TrackSpace.point(at.x, at.y, at.z)
@@ -1471,20 +1344,11 @@ func _add_steering_wheel() -> void:
 	column.position = Vector3(0.0, -(column_m / 2.0 + 0.02), 0.0)
 	mount.add_child(column)
 	mount.add_child(_steering_wheel)
-	var rim := Art.instance(_torus(WHEEL_RADIUS_M, 0.02), Art.material(FRAME, 0.45))
-	_steering_wheel.add_child(rim)
-	var hub := Art.cylinder(0.045, 0.04, FRAME, 12, 0.4)
-	_steering_wheel.add_child(hub)
-	# A T: two spokes across and one down towards the driver.
-	for angle: float in [0.0, PI / 2.0, -PI / 2.0]:
-		var spoke := Art.box(Vector3(0.025, 0.012, WHEEL_RADIUS_M), IRON, 0.4, 0.5)
-		spoke.position = Vector3(sin(angle), 0.0, cos(angle)) * WHEEL_RADIUS_M / 2.0
-		spoke.rotation.y = angle
-		_steering_wheel.add_child(spoke)
+	_steering_wheel.add_child(_as_made(STEERING_WHEEL % ("racing" if racing else "farm")))
 
 
 # The dashboard: a panel leaning back towards the driver, its rev counter
-# and boost gauge with needles (show_snapshot), a warning lamp each side.
+# and boost gauge with needles (show_snapshot).
 func _add_dashboard() -> void:
 	var panel := Node3D.new()
 	panel.name = "Dashboard"
@@ -1496,30 +1360,21 @@ func _add_dashboard() -> void:
 				- DASH_SIZE.z / 2.0, 0.0, PRO_DASH_UP_M)
 		panel.rotation.x = -PRO_DASH_TILT_RAD
 	_cockpit.add_child(panel)
-	if _farm:
+	if _farm or _sport:
 		# A farm tractor's stands on a column up from the floor.
 		var foot_m := DASH_AT.z - CAB_FLOOR_M
-		var column := Art.box(Vector3(DASH_COLUMN_M.x, foot_m, DASH_COLUMN_M.y), FRAME, 0.6)
+		var column := _fitted_model(DASH_COLUMN, DASH_COLUMN_M.y, DASH_COLUMN_M.x, foot_m)
 		column.name = "DashColumn"
 		column.position = TrackSpace.point(DASH_AT.x + DASH_COLUMN_M.y / 2.0, 0.0,
 				CAB_FLOOR_M + foot_m / 2.0)
 		_cockpit.add_child(column)
-	var board := Art.box(DASH_SIZE, FRAME, 0.7)
-	panel.add_child(board)
-	var cowl := Art.box(Vector3(DASH_SIZE.x, 0.03, 0.12), FRAME, 0.7)
-	cowl.position = Vector3(0.0, DASH_SIZE.y / 2.0, -0.03)
-	panel.add_child(cowl)
+	panel.add_child(_as_made(DASHBOARD))
 	# Red on the rev counter from the governor's limit up; the boost gauge
 	# has none.
 	var red_from := _high_idle_rad_s / (_rated_rad_s * REV_COUNTER_HEADROOM)
 	for gauge: Array in [[-0.1, _rev_needle, red_from], [0.1, _boost_needle, 2.0]]:
 		var x_m: float = gauge[0]
 		var red_share: float = gauge[2]
-		var bezel := Art.cylinder(GAUGE_RADIUS_M + 0.012, 0.012, CHROME, 24)
-		bezel.material_override = Art.chrome()
-		bezel.rotation.x = PI / 2.0
-		bezel.position = Vector3(x_m, 0.0, DASH_SIZE.z / 2.0)
-		panel.add_child(bezel)
 		# The dials lit from behind, so they read in the cab's shade.
 		var face := Art.cylinder(GAUGE_RADIUS_M, 0.014, DIAL, 24, 0.6)
 		face.name = "RevDial" if x_m < 0.0 else "BoostDial"
@@ -1548,11 +1403,6 @@ func _add_dashboard() -> void:
 		pointer.position = Vector3(0.0, GAUGE_RADIUS_M * 0.4, 0.0)
 		needle.add_child(pointer)
 		needle.rotation.z = NEEDLE_SWEEP_RAD / 2.0
-	for x_m: float in [-0.21, 0.21]:
-		var lamp := Art.cylinder(0.014, 0.01, Color(0.95, 0.6, 0.1), 10, 0.3)
-		lamp.rotation.x = PI / 2.0
-		lamp.position = Vector3(x_m, 0.05, DASH_SIZE.z / 2.0 + 0.003)
-		panel.add_child(lamp)
 
 
 # A colour that shows as it is, unshaded: a backlit dial.
@@ -1563,113 +1413,40 @@ static func _backlit(colour: Color) -> StandardMaterial3D:
 	return lit
 
 
-# How steeply a flat fender's end slope falls from its top's end `end_m`
-# ahead of the axle (`end`: 1 the front, -1 the back), on a top `flat_m`
-# over the axle [rad]: FLAT_FENDER_SLOPE_RAD, or no steeper than the tire
-# falls away under it there (its tangent), so that the slope only moves
-# away from the tire and never cuts into it.
-func _flat_slope_rad(flat_m: float, end_m: float, end: float) -> float:
-	var clear_m := flat_m - FLAT_FENDER_THICKNESS_M / 2.0
-	return minf(FLAT_FENDER_SLOPE_RAD, atan2(maxf(end * end_m, 0.0), clear_m))
-
-
 # Fenders over the rear wheels, as the model has them: round (an arc of
 # panels from the cab to the front of the wheel), wide (that arc past the
 # tire's sides, with a lamp at its front), short (a small arc over the
 # tire's top, barely wider than it, as on a pulling tractor) or flat (a
 # modern tractor's: a flat top over the wheel and a short slope down at
 # each end).
-func _add_fenders(rear_track_m: float, rear_width_m: float, panels: int) -> void:
-	var kind: String = _style["fenders"]
-	if kind == "molded":
+func _add_fenders(rear_track_m: float, rear_width_m: float) -> void:
+	if _pro_stock:
 		_add_molded_fenders(rear_track_m, rear_width_m)
 		_add_rear_shield(rear_track_m, rear_width_m)
-		return
-	if _farm and kind != "short":
-		_add_farm_fenders(rear_track_m, rear_width_m)
-		return
-	var short := kind == "short"
-	var radius_m := _rear_radius_m + (SHORT_FENDER_GAP_M if short else 0.12)
-	var width_m := rear_width_m + (FENDER_WIDER_M if kind == "round" or kind == "flat"
-			else WIDE_FENDER_WIDER_M if kind == "wide" else SHORT_FENDER_WIDER_M)
-	var from_rad := SHORT_FENDER_FROM_RAD if short else ARC_FENDER_FROM_RAD
-	var to_rad := SHORT_FENDER_TO_RAD if short else ARC_FENDER_TO_RAD
-	# As many panels for the arc's length: as close together on a short one.
-	if short:
-		panels = maxi(3, roundi(panels * (to_rad - from_rad)
-				/ (ARC_FENDER_TO_RAD - ARC_FENDER_FROM_RAD)))
-	for side: float in [-1.0, 1.0]:
-		var y_m := side * (rear_track_m / 2.0 + (0.0 if kind != "wide" else 0.04))
-		if kind == "flat":
-			# Close over the tire, and from behind the axle to a third of the
-			# way ahead of it, as a modern fender is: from the seat it lies
-			# over the wheel, not up by the dashboard.
-			var flat_m := _rear_radius_m + FLAT_FENDER_GAP_M
-			var top_m := flat_m * FLAT_FENDER_LENGTH
-			var middle_m := flat_m * FLAT_FENDER_MIDDLE
-			var top := Art.box(Vector3(width_m, FLAT_FENDER_THICKNESS_M, top_m), look.paint, 0.35)
-			top.material_override = Art.metal_paint(look.paint)
-			top.position = TrackSpace.point(middle_m, y_m, flat_m)
-			_body.add_child(top)
-			var slope_m := flat_m * FLAT_FENDER_SLOPE
-			for end: float in [-1.0, 1.0]:
-				var fall_rad := _flat_slope_rad(flat_m, middle_m + end * top_m / 2.0, end)
-				var slope := Art.box(Vector3(width_m, FLAT_FENDER_THICKNESS_M, slope_m),
-						look.paint, 0.35)
-				slope.material_override = Art.metal_paint(look.paint)
-				slope.position = TrackSpace.point(
-						middle_m + end * (top_m + slope_m * cos(fall_rad)) / 2.0,
-						y_m, flat_m - slope_m * sin(fall_rad) / 2.0)
-				# Falling away from the flat top at each end.
-				slope.rotation.x = -end * fall_rad
-				_body.add_child(slope)
-			# The inner wall down from the top's inner edge to the axle
-			# housing: the fender stands on the tractor, not in the air (from
-			# the seat its top would float).
-			var wall_m := flat_m * (1.0 - FLAT_FENDER_WALL_FROM)
-			var wall := Art.box(Vector3(0.03, wall_m, top_m), look.paint, 0.35)
-			wall.material_override = Art.metal_paint(look.paint)
-			wall.position = TrackSpace.point(middle_m, y_m - side * width_m / 2.0,
-					flat_m - wall_m / 2.0)
-			_body.add_child(wall)
-			var lamp := Art.instance(_box_mesh(WORK_LAMP_M), _lamp(LAMP, 1.0))
-			lamp.position = TrackSpace.point(middle_m + top_m / 2.0 - FLAT_FENDER_LAMP_BACK_M, y_m,
-					flat_m + 0.06)
-			_body.add_child(lamp)
-			continue
-		for i in panels:
-			var angle := lerpf(from_rad, to_rad, (float(i) + 0.5) / panels)
-			var panel := Art.box(Vector3(width_m, 0.03, radius_m * PI / panels * 0.75
-					* (to_rad - from_rad) / (ARC_FENDER_TO_RAD - ARC_FENDER_FROM_RAD)),
-					look.paint, 0.35)
-			panel.material_override = Art.metal_paint(look.paint)
-			panel.position = TrackSpace.point(radius_m * cos(angle), y_m, radius_m * sin(angle))
-			# Tangent to the arc: turned about the axle's line.
-			panel.rotation.x = angle - PI / 2.0
-			_body.add_child(panel)
-		if kind == "wide":
-			# A lamp at the fender's front edge, a wider tractor's.
-			var lamp := Art.axle_cylinder(0.06, 0.06, LAMP, 12, 0.1)
-			lamp.material_override = _lamp(LAMP, 0.8)
-			lamp.rotation = Vector3(PI / 2.0, 0.0, 0.0)
-			lamp.position = TrackSpace.point(radius_m * 0.55, y_m, radius_m * 0.86 + 0.06)
-			_body.add_child(lamp)
+	else:
+		_add_model_fenders(rear_track_m, rear_width_m)
 
 
-# A farm tractor's full fenders, made in Blender (tools/models/
+# A Sport tractor's fenders, low over the tires (tools/models/
+# sport_parts.py), or a farm tractor's full ones, made in Blender (tools/models/
 # farm_parts.py): round or flat-topped, their inner walls down to the axle
 # housing, over tires as wide as fitted ("wide": well past them).
-func _add_farm_fenders(rear_track_m: float, rear_width_m: float) -> void:
+func _add_model_fenders(rear_track_m: float, rear_width_m: float) -> void:
 	var kind: String = _style["fenders"]
-	var packed := load(FARM_FENDER % ("flat" if kind == "flat" else "round")) as PackedScene
+	var path := SPORT_PART % "fender" if kind == "low" \
+			else FARM_FENDER % ("flat" if kind == "flat" else "round")
+	var packed := load(path) as PackedScene
+	# Both made over a tire of the same radius.
 	var radius := _rear_radius_m / FARM_FENDER_TIRE_RADIUS_M
 	var wider_m := WIDE_FENDER_WIDER_M if kind == "wide" else FENDER_WIDER_M
 	var across := (rear_width_m + wider_m) / FARM_FENDER_WIDTH_M
+	if kind == "low":
+		across = rear_width_m / SPORT_FENDER_TIRE_WIDTH_M
 	# A wide one reaches further out only: the cab stands inside it.
 	var out_m := (wider_m - FENDER_WIDER_M) / 2.0
 	for side: float in [-1.0, 1.0]:
 		var fender := packed.instantiate() as Node3D
-		fender.name = "FarmFenderLeft" if side > 0.0 else "FarmFenderRight"
+		fender.name = "ModelFenderLeft" if side > 0.0 else "ModelFenderRight"
 		fender.rotation.y = PI / 2.0
 		fender.scale = Vector3(radius, radius, -side * across)
 		fender.position = TrackSpace.point(0.0, side * (rear_track_m / 2.0 + out_m), 0.0)
@@ -1683,7 +1460,8 @@ func _add_farm_fenders(rear_track_m: float, rear_width_m: float) -> void:
 # vertical it runs along the track (TrackSpace's x is Godot's -z). It is
 # the right-hand fender, its inner wall to the left: mirrored on the left.
 func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
-	var packed := load(MOLDED_FENDER) as PackedScene
+	var squared: bool = _style["fenders"] == "squared"
+	var packed := load(SQUARED_FENDER if squared else MOLDED_FENDER) as PackedScene
 	var radius := _rear_radius_m / MOLDED_FENDER_TIRE_RADIUS_M
 	var across := rear_width_m / MOLDED_FENDER_TIRE_WIDTH_M
 	for side: float in [-1.0, 1.0]:
@@ -1692,9 +1470,16 @@ func _add_molded_fenders(rear_track_m: float, rear_width_m: float) -> void:
 		fender.rotation.y = PI / 2.0
 		fender.scale = Vector3(radius, radius, -side * across)
 		fender.position = TrackSpace.point(0.0, side * rear_track_m / 2.0, 0.0)
-		for mesh: Node in fender.find_children("*", "MeshInstance3D", true, false):
-			(mesh as MeshInstance3D).material_override = Art.metal_paint(look.paint)
+		Art.surface_model(fender, _model_material)
 		_body.add_child(fender)
+		if _style.get("fender_lamps", false):
+			var at := (SQUARED_LAMPS_AT_M if squared else MOLDED_LAMPS_AT_M) * radius
+			var lamps := _fitted_model(FENDER_LAMPS, FENDER_LAMPS_M.x, FENDER_LAMPS_M.y,
+					FENDER_LAMPS_M.z)
+			lamps.name = "FenderLampsLeft" if side > 0.0 else "FenderLampsRight"
+			lamps.position = TrackSpace.point(at.x, side * ((rear_track_m - rear_width_m) / 2.0
+					+ FENDER_LAMPS_IN_M), at.y)
+			_body.add_child(lamps)
 
 
 # The plate behind a Pro Stock's seat: across between the rear tires, from
@@ -1704,7 +1489,7 @@ func _add_rear_shield(rear_track_m: float, rear_width_m: float) -> void:
 	var width_m := rear_track_m - rear_width_m - 2.0 * SHIELD_CLEAR_OF_TIRE_M
 	var back_m := _shield_back_m()
 	var bottom_m := -_rear_radius_m * SHIELD_BELOW_AXLE
-	var top_m := molded_fender_underside_m(back_m) + SHIELD_INTO_FENDER_M
+	var top_m := fender_underside_m(back_m) + SHIELD_INTO_FENDER_M
 	var shield := _fitted_model(REAR_PLATE, SHIELD_DEPTH_M, width_m, top_m - bottom_m)
 	shield.name = "RearShield"
 	shield.position = TrackSpace.point(back_m + SHIELD_DEPTH_M / 2.0, 0.0, (top_m + bottom_m) / 2.0)
@@ -1716,11 +1501,15 @@ func _shield_back_m() -> float:
 	return CELL_HOOPS_M[0] - ROLL_BAR_TUBE_M - SHIELD_BEHIND_CAGE_M
 
 
-# The molded fender's underside above `x_m` behind the rear axle (x_m < 0),
+# The rear fender's underside above `x_m` behind the rear axle (x_m < 0),
 # over this tractor's rear tire [m, above the axle]: its back end's kick
 # included (near the back end the arc's gap barely grows).
-func molded_fender_underside_m(x_m: float) -> float:
+func fender_underside_m(x_m: float) -> float:
 	var scale := _rear_radius_m / MOLDED_FENDER_TIRE_RADIUS_M
+	if _style["fenders"] == "squared":
+		# Up its back slope, then the flat top.
+		return scale * minf(SQUARED_FENDER_TOP_M.y, remap(x_m / scale, SQUARED_FENDER_BACK_M.x,
+				SQUARED_FENDER_TOP_M.x, SQUARED_FENDER_BACK_M.y, SQUARED_FENDER_TOP_M.y))
 	var deg := MOLDED_FENDER_FROM_DEG
 	var radius_m := 0.0
 	# Where the arc stands above x_m: a few steps settle the angle, the
@@ -1793,7 +1582,7 @@ func _add_model_rear_end(d: Dictionary, behind_m: float, hitch_z_m: float,
 	_body.add_child(hitch)
 
 
-func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) -> void:
+func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float) -> void:
 	spin.position = TrackSpace.point(0.0, side_m, 0.0)
 	_body.add_child(spin)
 	# The tire, a model made in Blender (tools/models/tires.py) with the
@@ -1806,23 +1595,15 @@ func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float, disc: bool) ->
 	spin.add_child(tire)
 	_squash(tire, spin, width_m, true)
 	var outward := signf(side_m)
-	if _style.get("rims", "") == "polished":
-		_add_model_rim(spin, REAR_RIM, _rear_radius_m * 0.62, width_m, outward)
+	if _pro_stock and _style["rims"] != "ringed":
+		_add_model_rim(spin, REAR_RIM, _rear_radius_m * PRO_RIM_SHARE, width_m, outward)
 	elif _farm:
 		_add_model_rim(spin, FARM_REAR_RIM, _rear_radius_m * FARM_REAR_RIM_SHARE, width_m, outward)
 	else:
-		Art.rim(spin, _rear_radius_m * 0.62, width_m, outward, 10, look.rim)
-	if disc and _style.get("rims", "") != "polished":
-		# A pulling tractor's rim under a flat disc, a white ring round it.
-		var cover := Art.axle_cylinder(_rear_radius_m * 0.6, 0.015, look.disc, 32, 0.5)
-		cover.name = "RimDisc"
-		cover.position = TrackSpace.point(0.0, outward * (width_m * 0.5 + Art.RIM_PROUD_M + 0.01),
-				0.0)
-		spin.add_child(cover)
-		var ring := Art.instance(Art.torus_across(_rear_radius_m * 0.6, 0.025),
-				Art.material(look.ring, 0.5))
-		ring.position = cover.position
-		spin.add_child(ring)
+		_add_model_rim(spin, SPORT_PART % "rim_rear", _rear_radius_m * SPORT_REAR_RIM_SHARE, width_m,
+				outward)
+	if _style.get("rims", "") == "ringed":
+		_add_rim_ring(spin, _rear_radius_m * SPORT_REAR_RIM_SHARE, width_m, outward)
 
 
 # The tire drawn squashed on the ground: its rubber the squashing shader,
@@ -1889,11 +1670,23 @@ func _add_front_wheel(steer: Node3D, spin: Node3D, width_m: float, side: float) 
 	spin.add_child(tire)
 	_squash(tire, spin, width_m, false)
 	if _style.get("rims", "") == "polished":
-		_add_model_rim(spin, FRONT_RIM, _front_radius_m * 0.62, width_m, side)
+		_add_model_rim(spin, FRONT_RIM, _front_radius_m * PRO_RIM_SHARE, width_m, side)
 	elif _farm:
 		_add_model_rim(spin, FARM_FRONT_RIM, _front_radius_m * FARM_FRONT_RIM_SHARE, width_m, side)
 	else:
-		Art.rim(spin, _front_radius_m * 0.58, width_m, side, 6, look.rim)
+		_add_model_rim(spin, SPORT_PART % "rim_front", _front_radius_m * SPORT_FRONT_RIM_SHARE,
+				width_m, side)
+	if _style.get("rims", "") == "ringed":
+		_add_rim_ring(spin, _front_radius_m * SPORT_FRONT_RIM_SHARE, width_m, side)
+
+
+# A ring in the trim round a dark rim's lip ("ringed" rims).
+func _add_rim_ring(spin: Node3D, radius_m: float, width_m: float, outward: float) -> void:
+	var ring := Art.instance(Art.torus_across(radius_m * 0.96, RIM_RING_M),
+			Art.metal_paint(look.trim))
+	ring.name = "RimRing"
+	ring.position = TrackSpace.point(0.0, outward * (width_m * 0.5 + Art.RIM_PROUD_M), 0.0)
+	spin.add_child(ring)
 
 
 # A rim made in Blender (tools/models/rims.py, farm_parts.py) `radius_m` round,
@@ -1939,45 +1732,29 @@ func _show_weights(d: Dictionary) -> void:
 		for i in plates:
 			var side := 1.0 if i % 2 == 0 else -1.0
 			var k := floori(i / 2.0)
-			var plate := Art.box(size, BONNET_DARK.lightened(0.06 * (k % 2)), 0.5, 0.3)
+			var plate := _side_plate(size, _weight_colour(k))
 			plate.position = TrackSpace.point(0.0, side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
 					0.0)
 			_front_weights.add_child(plate)
-	elif _weight_block:
-		# A Pro Stock's weight block: dark plates hung on its sides, as on
-		# the owner's photos, one side then the other; its front stays
-		# clear. The block's middle lies behind this node, at its rise.
-		var height_m := BOX_HEIGHT_M * _body_scale
-		var half_width_m := (BONNET_WIDTH_M * _body_scale + BOX_WIDER_M) / 2.0
-		for i in plates:
-			var side := 1.0 if i % 2 == 0 else -1.0
-			var k := floori(i / 2.0)
-			var plate := Art.box(Vector3(PLATE_THICK_M, height_m * SIDE_PLATE_HEIGHT,
-					BOX_DEPTH_M * SIDE_PLATE_LENGTH), BONNET_DARK.lightened(0.06 * (k % 2)), 0.5)
-			plate.position = TrackSpace.point(-(BOX_DEPTH_M / 2.0 + WEIGHTS_AHEAD_OF_BUMPER_M),
-					side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
-					height_m * (BOX_RISE - 0.03))
-			_front_weights.add_child(plate)
-	elif _weight_box:
-		# A weight box: its plates are the box's own, its shape and paint,
-		# stacked onto its front; no suitcase weights, no bracket.
-		var size := Vector3(BONNET_WIDTH_M * _body_scale + BOX_WIDER_M,
-				BOX_HEIGHT_M * _body_scale, PLATE_THICK_M)
-		for i in plates:
-			var slab := Art.instance(_box_mesh(size), Art.paint(look.trim if i % 2 == 0
-					else look.trim.darkened(0.15)))
-			slab.position = TrackSpace.point(i * PLATE_PITCH_M, 0.0,
-					BOX_HEIGHT_M * _body_scale * BOX_RISE)
-			_front_weights.add_child(slab)
 	else:
-		var bracket := Art.box(Vector3(0.7, 0.08, 0.12), IRON)
-		bracket.set_meta("bracket", true)
-		bracket.position = TrackSpace.point(0.0, 0.0, -0.32)
-		_front_weights.add_child(bracket)
+		# A Sport tractor's slabs hang on its bumper, one ahead of the other;
+		# a farm tractor's suitcases side by side on a bracket.
+		if not _sport:
+			var bracket := _as_made(WEIGHT_BRACKET)
+			bracket.set_meta("bracket", true)
+			bracket.position = TrackSpace.point(SUITCASE_LENGTH_M / 2.0, 0.0, 0.0)
+			_front_weights.add_child(bracket)
 		for i in plates:
-			var plate := Art.box(Vector3(0.68, FARM_PLATE_HEIGHT_M if _farm else 0.5, PLATE_THICK_M),
-					WEIGHT if i % 2 == 0 else WEIGHT.darkened(0.2), 0.6)
-			plate.position = TrackSpace.point(0.03 + i * PLATE_PITCH_M, 0.0, 0.0)
+			var plate: Node3D
+			if _sport:
+				plate = _weight_model(WEIGHT_SLAB, Vector3(FRONT_SLAB_WIDTH_M, FARM_PLATE_HEIGHT_M,
+						PLATE_THICK_M), _weight_colour(i))
+				plate.position = TrackSpace.point(0.03 + i * PLATE_PITCH_M, 0.0, 0.0)
+			else:
+				plate = _weight_model(SUITCASE, Vector3(PLATE_THICK_M, FARM_PLATE_HEIGHT_M,
+						SUITCASE_LENGTH_M), _weight_colour(i))
+				plate.position = TrackSpace.point(SUITCASE_LENGTH_M / 2.0,
+						(i - (plates - 1) / 2.0) * PLATE_PITCH_M, 0.0)
 			_front_weights.add_child(plate)
 	_show_rear_weights(clampi(ceili((1.0 - position_share) * mass_kg / PLATE_KG
 			- WEIGHT_COUNT_TOLERANCE), 0, MAX_BEHIND + MAX_BELLY + MAX_AHEAD))
@@ -1985,7 +1762,8 @@ func _show_weights(d: Dictionary) -> void:
 
 # `count` weights at the rear, where pullers bolt them: stacked behind the
 # axle first, then under the belly, then on the sides just ahead of the
-# rear wheels. The simulation has them all as one point just behind the axle.
+# rear wheels (a Supersport's there first). The simulation has them all as
+# one point just behind the axle.
 func _show_rear_weights(count: int) -> void:
 	if count <= 0:
 		return
@@ -2000,36 +1778,88 @@ func _show_rear_weights(count: int) -> void:
 		bottom_m = PRO_BEHIND_BOTTOM_M
 		belly_m = PRO_FRAME_BOTTOM_M - _axle_height_m
 		half_width_m = _pro_frame_half_width_m
-	var behind := mini(count, MAX_BEHIND)
-	# The shelf the stack stands on, back from the axle housing.
-	var shelf := Art.box(Vector3(BEHIND_SIZE_M.x * 0.8, 0.03, behind * PLATE_PITCH_M), IRON)
-	shelf.set_meta("bracket", true)
-	shelf.position = TrackSpace.point(behind_m - behind * PLATE_PITCH_M / 2.0, 0.0,
-			bottom_m - 0.015)
-	_rear_weights.add_child(shelf)
+	elif _sport:
+		half_width_m = _sport_frame_half_width_m()
+	# A Supersport's hang ahead of its rear wheels first, on their arms.
+	var ahead := mini(count, MAX_AHEAD) if _style.has("weight") \
+			else clampi(count - MAX_BEHIND - MAX_BELLY, 0, MAX_AHEAD)
+	var behind := mini(count - ahead, MAX_BEHIND)
+	if behind > 0:
+		# The shelf the stack stands on, back from the axle housing.
+		var shelf := Art.box(Vector3(BEHIND_SIZE_M.x * 0.8, 0.03, behind * PLATE_PITCH_M), IRON)
+		shelf.set_meta("bracket", true)
+		shelf.position = TrackSpace.point(behind_m - behind * PLATE_PITCH_M / 2.0, 0.0,
+				bottom_m - 0.015)
+		_rear_weights.add_child(shelf)
 	for i in behind:
 		_add_rear_weight(i, Vector3(BEHIND_SIZE_M.x, BEHIND_SIZE_M.y, PLATE_THICK_M),
 				[Vector3(behind_m - (i + 0.5) * PLATE_PITCH_M, 0.0,
 				bottom_m + BEHIND_SIZE_M.y / 2.0)])
-	for i in clampi(count - MAX_BEHIND, 0, MAX_BELLY):
+	for i in mini(count - ahead - behind, MAX_BELLY):
 		_add_rear_weight(i, BELLY_SIZE_M, [Vector3(BELLY_FROM_M + (i + 0.5) * BELLY_PITCH_M, 0.0,
 				belly_m - BELLY_SIZE_M.y / 2.0)])
-	var ahead_m := _rear_radius_m + AHEAD_CLEAR_OF_TIRE_M + AHEAD_SIZE_M.y / 2.0
-	for i in clampi(count - MAX_BEHIND - MAX_BELLY, 0, MAX_AHEAD):
+	var ahead_m := _weights_ahead_m()
+	for i in ahead:
 		var y_m := half_width_m + (i + 0.5) * PLATE_PITCH_M
 		_add_rear_weight(i, Vector3(PLATE_THICK_M, AHEAD_SIZE_M.x, AHEAD_SIZE_M.y),
 				[Vector3(ahead_m, y_m, AHEAD_MIDDLE_M), Vector3(ahead_m, -y_m, AHEAD_MIDDLE_M)])
 
 
-# One rear weight, in one piece or two (`at_m`: x ahead of the axle, y left,
-# z up): dark on a tractor with a weight box, as its front ones, else yellow.
+# How far ahead of the rear axle the weights on the tractor's sides hang:
+# just clear of the tires [m].
+func _weights_ahead_m() -> float:
+	return _rear_radius_m + AHEAD_CLEAR_OF_TIRE_M + AHEAD_SIZE_M.y / 2.0
+
+
+# The arms a Supersport's weights ahead of its rear wheels hang on, one on
+# each side of its frame, there with or without weights.
+func _add_weight_arms() -> void:
+	for side: float in [1.0, -1.0]:
+		var arm := _fitted_model(WEIGHT_ARM, WEIGHT_ARM_M.x, WEIGHT_ARM_M.y, WEIGHT_ARM_M.z)
+		arm.name = "WeightArmLeft" if side > 0.0 else "WeightArmRight"
+		arm.scale.x = side
+		arm.position = TrackSpace.point(_weights_ahead_m() + WEIGHT_ARM_AT_M.x,
+				side * (_pro_frame_half_width_m + WEIGHT_ARM_AT_M.y),
+				AHEAD_MIDDLE_M + WEIGHT_ARM_AT_M.z)
+		_body.add_child(arm)
+
+
+# A suitcase weight's colour, every other one a shade off so they can be
+# counted: yellow; a Sport tractor's in its paint, as the owner's photos show;
+# with a weight box dark, or in the paint where the model has them so.
+func _weight_colour(index: int) -> Color:
+	if _sport or _style.get("weights", "") == "paint":
+		return look.paint if index % 2 == 0 else look.paint_dark
+	if _pro_stock:
+		return PULLER_DARK.lightened(0.06 * (index % 2))
+	return WEIGHT if index % 2 == 0 else WEIGHT.darkened(0.2)
+
+
+# A weight `size` big (across, up, along the track), a model in `colour`.
+func _weight_model(path: String, size: Vector3, colour: Color) -> Node3D:
+	return Art.fitted_model(path, Vector3(size.z, size.x, size.y),
+			func(slot: String) -> Material:
+				return Art.material(colour, 0.5, 0.3) if slot == "weight" else _model_material(slot))
+
+
+# A weight on a weight box's side: a Supersport's in its own shape, else a
+# plain plate flush with the box.
+func _side_plate(size: Vector3, colour: Color) -> Node3D:
+	if _style.has("weight"):
+		return _weight_model(SHAPED_WEIGHT % _style["weight"], size, colour)
+	return Art.box(size, colour, 0.5, 0.3)
+
+
+# One rear weight, a slab in one piece or a suitcase each side (`at_m`: x ahead of the axle, y left,
+# z up).
 func _add_rear_weight(index: int, size: Vector3, at_m: Array[Vector3]) -> void:
 	var weight := Node3D.new()
-	var colour := WEIGHT if index % 2 == 0 else WEIGHT.darkened(0.2)
-	if _weight_box or _pro_stock:
-		colour = BONNET_DARK.lightened(0.06 * (index % 2))
+	var colour := _weight_colour(index)
+	var path := WEIGHT_SLAB
+	if at_m.size() == 2:
+		path = SHAPED_WEIGHT % _style["weight"] if _style.has("weight") else SUITCASE
 	for at in at_m:
-		var plate := Art.box(size, colour, 0.5, 0.3)
+		var plate := _weight_model(path, size, colour)
 		plate.position = TrackSpace.point(at.x, at.y, at.z)
 		weight.add_child(plate)
 	_rear_weights.add_child(weight)
@@ -2045,32 +1875,18 @@ func _add_smoke(wheelbase_m: float) -> void:
 		_add_puffs()
 		return
 	var x_m := wheelbase_m - 0.55
-	# Out of the hood's top: a bigger bonnet's as much higher, and thicker.
-	var base_m := (bonnet_top_m() - (BONNET_TOP_M - HOOD_TOP_M)) \
-			if _style["body"] == TractorModels.PULLING else _hood_top_m * _hood_scale
-	if kind == "huge" and _pro_stock:
+	# Out of the hood's top.
+	var base_m := _hood_top_m * _hood_scale
+	if kind == "huge":
 		# A Pro Stock's: up out of the engine under the bonnet, its top as
 		# high as the model has it.
 		x_m = float(_style["stack_ahead"])
 		base_m = PRO_BONNET_BOTTOM_M - _axle_height_m
-	elif kind == "huge":
-		# A Pro Stock's: one big pipe straight up out of the hood ahead of
-		# the cage, where the model has it.
-		x_m = float(_style.get("stack_ahead", HUGE_STACK_AHEAD_M))
-		base_m = _hood_top_at(x_m)
-		if _style.has("bonnet_model"):
-			# A model bonnet's top falls towards the nose: the pipe reaches
-			# down into it, its top where it would be.
-			base_m -= MODEL_BONNET_STACK_SINK_M
 	var length_m := 1.0 if kind != "tall" else 1.35
 	if kind == "fat":
 		length_m *= FAT_STACK_LENGTH
-	elif kind == "huge" and _pro_stock:
-		length_m = float(_style["stack_top_m"]) - PRO_BONNET_BOTTOM_M
 	elif kind == "huge":
-		length_m *= HUGE_STACK_LENGTH
-		if _style.has("bonnet_model"):
-			length_m += MODEL_BONNET_STACK_SINK_M
+		length_m = float(_style["stack_top_m"]) - PRO_BONNET_BOTTOM_M
 	var at := Vector3(x_m, 0.18 if kind != "huge" else 0.0, base_m + length_m / 2.0 - 0.05)
 	var places: Array[Vector3] = [at]
 	if kind == "twin":
@@ -2083,8 +1899,7 @@ func _add_smoke(wheelbase_m: float) -> void:
 				0.2 + length_m / 2.0)]
 	var radius_m := 0.055 * _body_scale * (0.85 if kind == "twin" else 1.0) \
 			* (FAT_STACK_RADIUS if kind == "fat" else 1.0) \
-			* (HUGE_STACK_RADIUS if kind == "huge" else 1.0)
-	var finish := CHROME
+			* (HUGE_STACK_RADIUS * float(_style.get("stack_width", 1.0)) if kind == "huge" else 1.0)
 	for place: Vector3 in places:
 		if _farm:
 			var exhaust := _fitted_model(FARM_EXHAUST, 2.0 * radius_m, 2.0 * radius_m, length_m)
@@ -2092,20 +1907,25 @@ func _add_smoke(wheelbase_m: float) -> void:
 			exhaust.position = TrackSpace.point(place.x, place.y, place.z)
 			_body.add_child(exhaust)
 			continue
-		var stack := Art.cylinder(radius_m, length_m, finish, 16)
+		if _sport:
+			# Straight and open, its foot down in the hood.
+			var foot_m := length_m + SPORT_STACK_SINK_M
+			var pipe := _fitted_model(SPORT_PART % "stack", 2.0 * radius_m, 2.0 * radius_m, foot_m)
+			pipe.name = "SportStack"
+			pipe.position = TrackSpace.point(place.x, place.y,
+					place.z + (length_m - foot_m) / 2.0)
+			_body.add_child(pipe)
+			continue
+		var stack := Art.cylinder(radius_m, length_m, CHROME, 16)
 		# Polished, but darker and a little blurred: a mirror of the sky
 		# alone would read as the sky itself.
 		stack.material_override = Art.material(STACK_METAL, STACK_ROUGHNESS, 1.0)
 		stack.position = TrackSpace.point(place.x, place.y, place.z)
 		_body.add_child(stack)
-		# A rain cap's black rim on top; a Pro Stock's big pipe ends bare.
-		if kind != "huge":
-			var cap := Art.cylinder(radius_m * 1.36, 0.05, FRAME, 12)
-			cap.position = TrackSpace.point(place.x, place.y, place.z + length_m / 2.0 - 0.03)
-			_body.add_child(cap)
 	var out: Vector3 = places[0]
 	_smoke.position = TrackSpace.point(out.x, out.y, out.z + length_m / 2.0)
 	_add_flame(TrackSpace.point(out.x, out.y, out.z + length_m / 2.0), radius_m)
+	_stack_radius_m = radius_m
 	_add_puffs()
 
 
@@ -2136,14 +1956,14 @@ func _add_stack_pair() -> void:
 # The smoke's puffs, wherever the stack has put them.
 func _add_puffs() -> void:
 	_smoke.amount = Graphics.particles(SMOKE_PUFFS)
-	_smoke.lifetime = 2.2
+	_smoke.lifetime = SMOKE_LIFETIME_S
 	_smoke.emitting = false
 	_smoke.local_coords = false
 	_smoke.direction = Vector3.UP
-	_smoke.spread = 12.0
+	_smoke.spread = SMOKE_SPREAD_DEG
 	_smoke.initial_velocity_min = 1.5
 	_smoke.initial_velocity_max = 2.5
-	_smoke.gravity = Vector3(0.0, 0.6, 0.0)
+	_smoke.gravity = SMOKE_WIND + Vector3(0.0, SMOKE_RISE, 0.0)
 	_smoke.scale_amount_min = 0.7
 	_smoke.scale_amount_max = 1.1
 	# Each puff turns a little as it rises, so the column does not repeat.
@@ -2151,37 +1971,119 @@ func _add_puffs() -> void:
 	_smoke.angle_max = 360.0
 	_smoke.angular_velocity_min = -40.0
 	_smoke.angular_velocity_max = 40.0
-	_smoke.damping_min = 0.6
-	_smoke.damping_max = 1.2
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.35))
-	grow.add_point(Vector2(0.3, 1.4))
-	grow.add_point(Vector2(1.0, 3.8))
-	_smoke.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-	fade.add_point(0.08, Color.WHITE)
-	fade.add_point(0.5, Color(1.0, 1.0, 1.0, 0.7))
-	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
-	_smoke.color_ramp = fade
-	_smoke.mesh = Art.puff_mesh(0.7)
+	_smoke.damping_min = SMOKE_DAMPING
+	_smoke.damping_max = 2.0 * SMOKE_DAMPING
+	_shape_puffs(0.0)
+	_smoke.mesh = Art.puff_mesh(SMOKE_PUFF_M)
 	_body.add_child(_smoke)
+	_stack_out = _smoke.position
+	_add_shimmer()
+	_add_pillar()
+
+
+# The heavy smoker's pillar out of the stack's top, sized by _size_smoke().
+func _add_pillar() -> void:
+	_pillar_foot.name = "SmokePillar"
+	_pillar_foot.position = _stack_out
+	_pillar.mesh = QuadMesh.new()
+	_pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pillar_material = ShaderMaterial.new()
+	_pillar_material.shader = SMOKE_COLUMN
+	_pillar.material_override = _pillar_material
+	_pillar.visible = false
+	_pillar_foot.add_child(_pillar)
+	_body.add_child(_pillar_foot)
+
+
+# The heat's shimmer: a column of air over the stack's top (where the smoke
+# leaves it) that bends the scene behind it.
+func _add_shimmer() -> void:
+	var quad := QuadMesh.new()
+	# Over both of a pair of stacks.
+	var wide_m := 2.0 * absf(_smoke.emission_points[0].x) if not _smoke.emission_points.is_empty() \
+			else 0.0
+	quad.size = Vector2(SHIMMER_WIDTH_M + wide_m, SHIMMER_HEIGHT_M)
+	_shimmer.mesh = quad
+	_shimmer.name = "Shimmer"
+	_shimmer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shimmer_material = ShaderMaterial.new()
+	_shimmer_material.shader = HEAT_SHIMMER
+	# Drawn before the smoke and the flame (which sit in its column), so its
+	# copy of the screen (taken after the opaque pass) never covers them.
+	_shimmer_material.render_priority = Material.RENDER_PRIORITY_MIN
+	_shimmer.material_override = _shimmer_material
+	_shimmer.position = _smoke.position + Vector3(0.0, SHIMMER_HEIGHT_M / 2.0, 0.0)
+	_shimmer.visible = false
+	_body.add_child(_shimmer)
 
 
 # The smoke for an engine `size` times the reference's (smoke_size_of()):
 # as many more puffs, each bigger and blown out faster as its square root.
 # Set again with the engine (upgrades change it), the body built or not.
 func _size_smoke(size: float) -> void:
-	var puffs := Graphics.particles(roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
-			* (HAZE_PUFFS if _methanol else 1.0)))
-	if is_equal_approx(size, smoke_size) and _smoke.amount == puffs:
+	var level := 0.0 if _methanol else clampf(look.smoke, 0.0, 1.0)
+	var dense := level * level
+	var heaviest := dense * dense
+	# CPUParticles3D needs at least one puff; none smokes by not emitting.
+	var puffs := maxi(Graphics.particles(roundi(SMOKE_PUFFS * minf(size, SMOKE_PUFFS_MOST_SIZE)
+			* lerpf(SMOKE_FEWEST_PUFFS, SMOKE_MOST_PUFFS, dense)
+			* (1.0 + SMOKE_HEAVIEST_PUFFS * heaviest))), 1)
+	if is_equal_approx(size, smoke_size) and is_equal_approx(level, smoke_level) \
+			and _smoke.amount == puffs:
 		return
 	smoke_size = size
+	smoke_level = level
 	_smoke.amount = puffs
-	var grow := sqrt(size)
+	var grow := sqrt(size) * lerpf(SMOKE_SMALLEST_PUFF, 1.0, dense) \
+			* (1.0 + SMOKE_HEAVIEST_GROW * heaviest)
 	_smoke.scale_amount_min = 0.7 * grow
 	_smoke.scale_amount_max = 1.1 * grow
-	_smoke.initial_velocity_min = 1.5 * pow(size, SMOKE_PRESSURE_POWER)
+	_smoke_push = pow(size, SMOKE_PRESSURE_POWER) * lerpf(1.0, SMOKE_COLUMN_PUSH, dense)
+	_smoke.initial_velocity_min = 1.5 * _smoke_push
+	# A heavy smoker's column: straight up out of the stack, the air slowing
+	# its puffs so they pile up into one opaque column that hangs longer.
+	_smoke.lifetime = lerpf(SMOKE_LIFETIME_S, SMOKE_COLUMN_LIFETIME_S, dense)
+	_smoke.spread = lerpf(SMOKE_SPREAD_DEG, SMOKE_COLUMN_SPREAD_DEG, dense)
+	_smoke.damping_min = lerpf(SMOKE_DAMPING, SMOKE_COLUMN_DAMPING, dense)
+	_smoke.damping_max = 2.0 * _smoke.damping_min
+	_shape_puffs(dense)
+	_size_pillar(dense)
+
+
+# The pillar for a smoker as dense as `dense` (the square of its class's
+# smoke): none for the lighter classes.
+func _size_pillar(dense: float) -> void:
+	_pillar_m = SMOKE_PILLAR_M * dense if dense >= SMOKE_PILLAR_FROM else 0.0
+	if _pillar_material == null or _pillar_m <= 0.0:
+		return
+	var quad := _pillar.mesh as QuadMesh
+	_pillar_top_m = SMOKE_PILLAR_TOP_M * _pillar_m / SMOKE_PILLAR_M
+	quad.size = Vector2(_pillar_top_m, _pillar_m)
+	_pillar.position = Vector3(0.0, _pillar_m / 2.0, 0.0)
+	_pillar_material.set_shader_parameter("foot", 2.0 * _stack_radius_m / _pillar_top_m)
+	_pillar_material.set_shader_parameter("fade_from", SMOKE_PILLAR_FADE_FROM)
+
+
+# How each puff grows and thins out over its life, for a smoker as dense
+# as `dense` (the square of TractorLook.smoke). Billowing: each puff swells
+# out of the stack and keeps growing, so the puffs run together into one
+# cloud. A light smoker's puffs fade in and thin out soon; a heavy one's
+# leave the stack opaque, as narrow as its pipe, and stay thick until they
+# have spread into a cloud many times wider (SMOKE_COLUMN_*).
+func _shape_puffs(dense: float) -> void:
+	var grow := Curve.new()
+	grow.max_value = SMOKE_COLUMN_SPREADS
+	grow.add_point(Vector2(0.0, lerpf(0.4, SMOKE_COLUMN_FOOT, dense)))
+	grow.add_point(Vector2(0.25, 1.8))
+	grow.add_point(Vector2(1.0, lerpf(5.0, SMOKE_COLUMN_SPREADS, dense)))
+	_smoke.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.5 * dense))
+	fade.add_point(0.08, Color.WHITE)
+	fade.add_point(0.5, Color(1.0, 1.0, 1.0, lerpf(0.7, SMOKE_COLUMN_THICK, dense)))
+	fade.add_point(0.8, Color(1.0, 1.0, 1.0, lerpf(0.25, SMOKE_COLUMN_LATE, dense)))
+	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
+	_smoke.color_ramp = fade
 
 
 # How much more smoke than the reference engine's an engine of
@@ -2260,22 +2162,53 @@ func stack_top() -> Vector3:
 	return _flame.position
 
 
+# The pillar as high as the fuel blows it, leaning back with the tractor's
+# speed; the puffs leave from its top, or from the stack without one.
+func _show_pillar(fuel: float, speed_m_s: float, colour: Color) -> void:
+	var reach := smoothstep(SMOKE_PILLAR_FROM_FUEL, SMOKE_PILLAR_FULL_FUEL, clampf(fuel, 0.0, 1.0))
+	_pillar.visible = _smoke.emitting and _pillar_m > 0.0 and _pillar_material != null \
+			and reach > 0.0
+	if not _pillar.visible:
+		_smoke.position = _stack_out
+		_smoke.basis = Basis.IDENTITY
+		_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT \
+				if _smoke.emission_points.is_empty() else CPUParticles3D.EMISSION_SHAPE_POINTS
+		return
+	_pillar_foot.rotation.x = atan2(maxf(speed_m_s, 0.0), SMOKE_PILLAR_EXIT_M_S)
+	_pillar_material.set_shader_parameter("reach", reach)
+	_pillar_material.set_shader_parameter("colour", Color(colour, 1.0))
+	# The puffs leave all along the pillar's thinning part, as wide as it is
+	# there.
+	var low_m := SMOKE_PILLAR_FADE_FROM * reach * _pillar_m
+	var high_m := reach * _pillar_m
+	_smoke.basis = _pillar_foot.basis
+	_smoke.position = _stack_out + _pillar_foot.basis * Vector3(0.0, (low_m + high_m) / 2.0, 0.0)
+	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_smoke.emission_box_extents = Vector3(_pillar_top_m / 4.0, (high_m - low_m) / 2.0,
+			_pillar_top_m / 4.0)
+
+
+# How high the smoke's pillar stands at full fuel, 0 without one (for the
+# tests).
+func pillar_m() -> float:
+	return _pillar_m
+
+
 # Whether the flame shows (for the tests).
 func flame_showing() -> bool:
 	return _flame.visible
 
 
 # How black the smoke is, 0 (clean) to 1: the fuel burnt (its share, `fuel`,
-# of an engine `size` times the reference's, smoke_size_of()), the more so
+# by a class that smokes as `smoke`, TractorLook.smoke), the more so
 # with too little boost for it (an engine with a `turbo` only: one without
 # never had more air to wait for) and the engine lugging (0 to 1, from its
-# rated speed down to the stall). A small engine's smoke stays grey, a big
-# pulling engine's goes jet black.
+# rated speed down to the stall). The club's smoke stays grey, the Pro
+# Stock's goes jet black.
 static func soot(fuel: float, boost: float, lugging: float, turbo: bool = true,
-		size: float = SOOT_FULL_SIZE) -> float:
+		smoke: float = 1.0) -> float:
 	var lagging := 1.0 - clampf(boost, 0.0, 1.0) if turbo else 0.0
-	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0,
-			clampf(inverse_lerp(1.0, SOOT_FULL_SIZE, size), 0.0, 1.0))
+	var engine := lerpf(SOOT_SMALL_ENGINE, 1.0, clampf(smoke, 0.0, 1.0))
 	var worse := SOOT_RICH * lagging + SOOT_LUGGING * clampf(lugging, 0.0, 1.0)
 	return clampf(fuel, 0.0, 1.0) * (SOOT_BASE + (1.0 - SOOT_BASE) * worse) * engine
 
@@ -2286,66 +2219,14 @@ static func smoke_colour(black: float) -> Color:
 
 
 func _add_dirt(side_m: float, axle_height_m: float) -> void:
-	var dirt := CPUParticles3D.new()
-	dirt.position = TrackSpace.point(-_rear_radius_m * 0.6, side_m, -axle_height_m + 0.15)
-	dirt.amount = Graphics.particles(40)
-	dirt.lifetime = 0.9
-	dirt.emitting = false
-	dirt.local_coords = false
-	# Thrown back and up from behind the tire.
-	dirt.direction = Vector3(0.0, 0.8, 1.0)
-	dirt.spread = 25.0
-	dirt.initial_velocity_min = 2.0
-	dirt.initial_velocity_max = 5.0
-	dirt.gravity = Vector3(0.0, -9.8, 0.0)
-	dirt.scale_amount_min = 0.5
-	dirt.scale_amount_max = 1.2
-	dirt.color = DIRT
-	dirt.mesh = _puff_mesh(0.07)
-	_body.add_child(dirt)
-	_dirt.append(dirt)
-	# The dust the spinning lugs raise: soft and low, it hangs behind.
-	var dust := CPUParticles3D.new()
-	dust.position = dirt.position
-	dust.amount = Graphics.particles(30)
-	dust.lifetime = 2.5
-	dust.emitting = false
-	dust.local_coords = false
-	dust.direction = Vector3(0.0, 0.5, 1.0)
-	dust.spread = 40.0
-	dust.initial_velocity_min = 0.5
-	dust.initial_velocity_max = 1.5
-	dust.gravity = Vector3(0.0, 0.15, 0.0)
-	dust.damping_min = 0.5
-	dust.damping_max = 1.0
-	dust.angle_max = 360.0
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.5))
-	grow.add_point(Vector2(1.0, 3.0))
-	dust.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.set_color(0, Color(DUST, 0.0))
-	fade.add_point(0.15, Color(DUST, 0.45))
-	fade.set_color(fade.get_point_count() - 1, Color(DUST, 0.0))
-	dust.color_ramp = fade
-	dust.mesh = Art.puff_mesh(0.9)
-	_body.add_child(dust)
-	_dust.append(dust)
-
-
-# A soft round puff for smoke and dirt, lit and shaded but casting nothing.
-func _puff_mesh(radius_m: float) -> SphereMesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius_m
-	mesh.height = 2.0 * radius_m
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = 1.0
-	mesh.material = m
-	return mesh
+	# Behind the tire, low: where the lugs leave the ground and fling the
+	# dirt they carry back and up.
+	var spray := DirtSpray.new()
+	spray.position = TrackSpace.point(-_rear_radius_m * DIRT_BEHIND_AXLE, side_m,
+			-axle_height_m + _rear_radius_m * DIRT_ABOVE_GROUND)
+	spray.set_soil(_soil_shades, _soil_moisture)
+	_body.add_child(spray)
+	_dirt.append(spray)
 
 
 # Drawn as a pulling tractor (behind a roll bar) rather than a farm one.
@@ -2412,7 +2293,7 @@ func cab_camera() -> Camera3D:
 				DRIVER_FEET_AT.x + (EYES_AHEAD_M - DRIVER_FEET_AT.x) * grow, 0.0,
 				DRIVER_FEET_AT.z + (EYES_UP_M - DRIVER_FEET_AT.z) * grow)
 		_cab_camera.rotation.x = -EYES_DOWN_RAD
-		# From inside the driver's helmet: not drawn.
+		# From inside the driver's head and helmet: not drawn.
 		_cab_camera.set_cull_mask_value(People.HELMET_LAYER, false)
 		_cockpit.add_child(_cab_camera)
 	return _cab_camera
@@ -2423,6 +2304,18 @@ func hitch_position() -> Vector3:
 	return _hitch.global_position
 
 
+# The front axle's arms turned about their kingpins with the wheels, the tie
+# rod between their ends carried along. The model is stretched to the
+# track: the arms are not, so they turn as far as the wheels do.
+func _steer_axle(steering_rad: float) -> void:
+	if _tie_rod == null:
+		return
+	for arm in _steer_arms:
+		arm.basis = Basis.from_scale(_axle_scale.inverse()) * Basis(Vector3.UP, steering_rad)
+	_tie_rod.position.x = -_steer_arm_m * cos(steering_rad) / _axle_scale.x
+	_tie_rod.position.z = _steer_arm_m * sin(steering_rad) / _axle_scale.z
+
+
 func show_snapshot(s: Dictionary, delta: float) -> void:
 	position = TrackSpace.point(s["tractor_x_m"], s["tractor_y_m"], 0.0)
 	rotation.y = s["tractor_heading_rad"]
@@ -2430,6 +2323,7 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	var steering: float = s["steering_rad"]
 	_front_left_steer.rotation.y = steering
 	_front_right_steer.rotation.y = steering
+	_steer_axle(steering)
 	show_cockpit(s)
 	# Rolling forward turns a wheel about -x (TrackSpace): the angle grows
 	# with the wheel's speed, and the front wheels roll with the ground.
@@ -2442,17 +2336,12 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	_front_right.rotation.x = wrapf(_front_angle, -PI, PI)
 	_show_squash(s)
 	_show_smoke(s)
-	var slip: float = s["slip_ratio"]
-	var throwing := clampf((slip - DIRT_FROM_SLIP) / (DIRT_FULL_SLIP - DIRT_FROM_SLIP), 0.0, 1.0)
-	for dirt in _dirt:
-		dirt.emitting = throwing > 0.0
-		dirt.initial_velocity_max = 2.0 + 4.0 * throwing
-		dirt.color = Color(DIRT, 0.3 + 0.7 * throwing)
-	# Dust whenever the tires move dry clay, more as they slip.
-	var moving := absf(float(s["tractor_speed_m_s"])) > DUST_FROM_SPEED_M_S
-	for dust in _dust:
-		dust.emitting = moving or throwing > 0.0
-		dust.color = Color(1.0, 1.0, 1.0, clampf(0.35 + 0.65 * throwing, 0.0, 1.0))
+	# Each tire throws as fast as its tread slips over the ground.
+	var ground_m_s := float(s["tractor_speed_m_s"])
+	var omegas := [float(s["rear_right_omega_rad_s"]), float(s["rear_left_omega_rad_s"])]
+	for i in _dirt.size():
+		_dirt[i].show_tread(maxf(float(omegas[mini(i, 1)]) * _rear_radius_m - ground_m_s, 0.0),
+				ground_m_s)
 
 
 # The steering wheel turned with the front wheels; the rev counter from
@@ -2475,26 +2364,22 @@ func _show_smoke(s: Dictionary) -> void:
 	var running: bool = s["engine_running"]
 	var omega: float = s["engine_omega_rad_s"]
 	var lugging := clampf((_rated_rad_s - omega) / maxf(_rated_rad_s - _stall_rad_s, 1.0), 0.0, 1.0)
-	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo, smoke_size)
-	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL
+	var black := TractorView.soot(fuel, float(s.get("boost", 0.0)), lugging, _turbo,
+			smoke_level)
+	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL and smoke_level > 0.0
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
-	_smoke.color = Color(HAZE, HAZE_THICK * fuel) if _methanol \
-			else Color(TractorView.smoke_colour(black), thick)
-	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * pow(smoke_size, SMOKE_PRESSURE_POWER)
+	_smoke.color = Color(TractorView.smoke_colour(black), thick)
+	_shimmer.visible = running and Graphics.level == Graphics.Level.HIGH \
+			and _shimmer_material != null
+	if _shimmer.visible:
+		_shimmer_material.set_shader_parameter("strength", lerpf(SHIMMER_IDLE, 1.0, fuel))
+	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * _smoke_push
+	_show_pillar(fuel, float(s.get("tractor_speed_m_s", 0.0)), _smoke.color)
 	_show_flame(fuel, float(s.get("boost", 0.0)), running)
 
 
 static func _box_mesh(size: Vector3) -> BoxMesh:
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	return mesh
-
-
-static func _torus(radius_m: float, thickness_m: float) -> TorusMesh:
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = radius_m - thickness_m
-	mesh.outer_radius = radius_m + thickness_m
-	mesh.rings = 16
-	mesh.ring_segments = 6
 	return mesh

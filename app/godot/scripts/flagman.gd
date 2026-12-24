@@ -74,7 +74,7 @@ var _time_s := 0.0
 func _ready() -> void:
 	var shirt := People.material(SHIRT)
 	var person := MeshInstance3D.new()
-	person.mesh = People.standing_without_arm()
+	person.mesh = People.official()
 	person.material_override = shirt
 	add_child(person)
 	_shoulder.position = People.SHOULDER_M
@@ -85,6 +85,10 @@ func _ready() -> void:
 	_shoulder.add_child(arm)
 	_hand.position = Vector3(0.0, -People.ARM_M, 0.0)
 	_shoulder.add_child(_hand)
+	var fist := MeshInstance3D.new()
+	fist.mesh = People.hand()
+	fist.material_override = shirt
+	_hand.add_child(fist)
 	_build_flag()
 	_build_lamp()
 	_hand.add_child(_flag)

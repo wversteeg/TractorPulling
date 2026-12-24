@@ -117,6 +117,16 @@ enum class ParamError : std::uint8_t {
     kRearTiresSquashedFlat,
 };
 
+/// The tractor's outline on the ground, from the middle of its rear axle:
+/// how far it reaches each side, behind the rear axle (the rear tires) and
+/// ahead of it (to the front tires' front) [m].
+struct Footprint {
+    double half_width_m = 0.0;
+    double behind_m = 0.0;
+    double ahead_m = 0.0;
+};
+[[nodiscard]] Footprint footprint(const Params& params) noexcept;
+
 /// Which part of `params` is invalid, if any; each component's own validate()
 /// says what is wrong with it.
 [[nodiscard]] std::optional<ParamError> validate(const Params& params) noexcept;

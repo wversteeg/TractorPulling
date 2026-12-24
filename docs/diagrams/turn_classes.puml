@@ -44,7 +44,7 @@ package "tp::turn" {
     kInTheLane
   }
   class "turn functions" as TurnFns <<free functions>> {
-    +validate(const Parking&, const run::Rules&, half_width_m) : optional<ParamError>
+    +validate(const Parking&, const run::Rules&, const vehicle::Footprint&) : optional<ParamError>
     +at_the_line(const pull::Model&, optional<run::Breakdown>) : State
     +from_the_parking(const pull::Model&, const Parking&, optional<run::Breakdown>) : State
     +hitch_to_hook(const pull::Model&, const pull::State&) : HitchToHook

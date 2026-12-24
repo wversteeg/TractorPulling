@@ -300,16 +300,22 @@ for the big features; they are repeated at the end for completeness.
   pull a tractor with the drive out back. A tractor standing on a
   stretched chain in the pull, the clutch pressed, stays put until the
   pull ends.
-- **No collisions.** Apart from the sled's fenders while the chain is on
-  (backing up to it, and backing off after the pull), the tractor drives
-  through the sled, the fence and the parked tractors; nothing stops it
-  but the driver.
+- **Collisions are plain.** The tractor stops against the sled, the fences,
+  the crowd's banks and stand and the parked tractors as a rigid rectangle
+  (out to its tires, not its front weights), without a bounce, friction or
+  damage; what it hits never gives way, but for a sled on its chain, and
+  that only along its own line. A stop does not pitch the tractor.
+  It is put out of one thing after the other: pinned between two, it may
+  end a step overlapping the first. The rivals' parked tractors are drawn,
+  and solid, at the size of the player's own tractor. People
+  on the track, light masts, boards and what stands past the track's end
+  are not solid, and the sled itself hits only the tractor.
 - **The ground beside the track.** Off the lane, in the parking and on the
   way back, the tractor rolls on the track's own soil; grass or a gravel
   lane would grip and roll differently.
 - **The sled drives back by the clock.** It goes straight back at a steady
   2 m/s (`sled::kDriveBack_m_s`), without an engine or physics of its own,
-  and through anything in its way.
+  and waits only for the player's tractor in its way.
 - **The official's flag.** Green after the tractor has stood ready for 2 s,
   the chain tight; there is no false start (moving before the flag only
   lowers it again) and no time limit on the way to the sled or for the
@@ -674,14 +680,21 @@ for the big features; they are repeated at the end for completeness.
 ## Models made in Blender
 
 - **More parts from the Blender scripts.** The Pro Stock's and Super
-  Stock's parts, the Standard class's farm tractors, every closed cab and
-  tire, and the sled are models so far; the Sport and Supersport classes'
-  bodies, cages and rims, the farm tractors' safety frame and front axle,
-  and the people are still built in code.
+  Stock's parts, the Standard, Sport and Supersport classes' tractors,
+  every closed cab and tire, the people, what the driver sits at, the
+  weights and the sled are models; still built in code are a few plain
+  shapes: the cab's floor, the gearbox, the block between a Pro Stock's dash
+  and bonnet, the plates on its weight box, and the dials with their needles.
+- **The people hold still.** The driver's hands stay where they hold the
+  steering wheel while it turns under them, nobody leans or looks round,
+  and the crowd sways and hops but does not wave or cheer with its arms.
 - **The farm tractors drawn without photos.** Their shapes follow the makes
   that pull in the class from memory, not from photos as the Pro Stock's
   do; a look at real ones may change the details. Not measured on a phone
   either: about 24,000 triangles without the tires, the four rims 10,000.
+- **The Sport and Supersport tractors are not measured on a phone.** Up to about 31,000
+  triangles without the tires; the Sport's modern hood is the heaviest
+  of theirs (12,000), a Supersport's bonnet 12,000 to 15,000.
 - **The sled's knives are drawn as fixed.** The eight bars under the pan
   are the same whatever the class's or the operator's knives
   (`sled.knives` count and depth); they only show while the pan is lifted.

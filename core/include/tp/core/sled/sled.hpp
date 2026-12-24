@@ -29,15 +29,15 @@ struct Knives {
     double width_m = 0.0;
 };
 
-/// Rubber fenders either side of the hook, which a tractor backing up to
-/// the sled stops against with its rear tires (turn::fender_stop_m): their
-/// faces this far behind the hook, stopping a hitch this far either side of
-/// the sled's line and up to this deep past the faces [m]. No span, no
-/// fenders.
-struct Fenders {
-    double behind_hook_m = 0.0;
-    double half_span_m = 0.0;
-    double depth_m = 0.0;
+/// The sled's outline from above, which a tractor stops against: from the
+/// faces of the rubber fenders either side of the hook, this far behind it,
+/// where one backing up stops with its rear tires (turn::fender_stop_m), to
+/// its rear, this far behind the hook, this wide across [m]. No length: a
+/// sled a tractor drives through.
+struct Body {
+    double front_behind_hook_m = 0.0;
+    double length_m = 0.0;
+    double width_m = 0.0;
 };
 
 /// Soil the tractor's rear tires throw back piles up in front of the pan,
@@ -242,7 +242,7 @@ struct Params {
     /// One pull-off step, about 5 m of pull on this class's sled; a pull-off
     /// may take several.
     Adjustment pull_off_step;
-    Fenders fenders;
+    Body body;
 };
 
 enum class ParamError : std::uint8_t {
@@ -297,7 +297,7 @@ enum class ParamError : std::uint8_t {
     kChainInvalid,
     /// The pull-off step would not make the sled heavier.
     kPullOffStepNotHeavier,
-    kFendersInvalid,
+    kBodyInvalid,
 };
 
 inline constexpr int kMaxWheels = 8;

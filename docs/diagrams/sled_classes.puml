@@ -42,6 +42,11 @@ package "tp::sled" {
     +wheel_rolling_losses : double (the tires' own, on top of 1/Bn)
     +chain : Chain
     +pull_off_step : Adjustment
+    +body : Body
+  }
+  class Body <<struct>> {
+    +front_behind_hook_m : double (the fenders' faces)
+    +length_m, width_m : double (from the hook; none: not solid)
   }
   class BoxGearbox <<struct>> {
     +first_m : double

@@ -18,13 +18,22 @@ const FRAMES := 600
 const TOLERANCE_M := 1e-4
 # How far ahead at most the track first shows over a Pro or Super Stock's bonnet [m].
 const TRACK_IN_SIGHT_M := 20.0
-# The two classes' rear tires' heights, unloaded (data/tires/
+# Their rear tires' heights, unloaded (data/tires/
 # pro_stock_radial_rear.toml, super_stock_rear.toml) [m].
 const PRO_STOCK_TIRE_M := 1.69
 const SUPER_STOCK_TIRE_M := 1.71
+# The Supersport classes' (data/tires/).
+const SUPERSPORT_TIRE_M := 1.76
+# The styles their dealers sell (data/garages/), and how far ahead of the
+# rear axle the classes let a tractor reach [m].
+const SUPERSPORT_STYLES := {
+	"supersport_3600": ["ss_eighties", "ss_seventies", "ss_low", "ss_glazed", "ss_angular"],
+	"supersport_4500": ["ss_square", "ss_upright", "ss_low", "ss_modern", "ss_angular"],
+}
+const REACH_LIMIT_M := 4.0
 # The room over the driver's head under a roof at least [m].
 const HEADROOM_M := 0.08
-# The same under a roll cell's arches, close over the helmet [m].
+# The same under a cage's arches, close over the helmet [m].
 const CELL_HEADROOM_M := 0.03
 # How far the rear weights hang off the ground at least [m].
 const REAR_WEIGHTS_CLEAR_M := 0.2
@@ -249,6 +258,7 @@ func _check() -> void:
 	_check_pulling_look(dimensions)
 	_check_class_looks(dimensions)
 	_check_flagman()
+	_check_people()
 	_check_start_official()
 
 
@@ -269,6 +279,81 @@ func _check_start_official() -> void:
 	_expect(is_equal_approx(aside - middle, 2.0) and is_equal_approx(in_step - middle, -1.0),
 			"the start's official steps with the sled's start: %.2f, %.2f, %.2f m"
 			% [in_step, middle, aside])
+
+
+# The people's models: each one surface, its slots in the vertex colours,
+# standing or seated as tall as the places they are put in need, the crowd's
+# light enough for hundreds; the driver's hands on the steering wheel, and
+# their head, in a cap or a helmet, left out of their own view.
+func _check_people() -> void:
+	for seated: bool in [false, true]:
+		var models := People.crowd(seated)
+		_expect(models.size() == 2, "the crowd's people, two each way")
+		for model in models:
+			var box := model.get_aabb()
+			var triangles := model.surface_get_array_index_len(0) / 3
+			var tall_m := 1.78 - (0.42 if seated else 0.0)
+			_expect(model.get_surface_count() == 1 and triangles <= 760,
+					"one of the crowd: one surface, %d triangles" % triangles)
+			_expect(absf(box.position.y) < 0.01 and absf(box.end.y - tall_m) < 0.05,
+					"feet on the ground, %.2f m tall: %s" % [tall_m, box])
+			var parts := {}
+			for colour: Color in model.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+				parts[snappedf(colour.a, 0.1)] = true
+			_expect(parts.size() == 4, "shirt, skin, trousers and the rest: %s" % [parts.keys()])
+	# The main people: boots, and hands with fingers, the official's round the
+	# pole of the flag.
+	for name: String in ["official", "operator", "driver", "driver_pro"]:
+		var boots: Color = People.PARTS["boots"]
+		var colours := Array(People.mesh(name).surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+		_expect(colours.any(func(c: Color) -> bool:
+				return absf(c.r - boots.r) + absf(c.g - boots.g) < 0.01), "%s: boots" % name)
+	var fist := People.hand().get_aabb()
+	_expect(fist.grow(-0.02).has_point(Vector3.ZERO) and fist.get_longest_axis_size() < 0.16,
+			"the official's hand closed round the pole: %s" % fist)
+	# A farm tractor and a Sport with the higher wheel, a Supersport and a Pro
+	# Stock with the lower one.
+	var sleds := {"farm_stock_light": "light_class", "sport_2500": "sport_2500",
+			"supersport_4500": "supersport_4500", "pro_stock": "pro_stock"}
+	var styles := {"farm_stock_light": "farm_classic", "sport_2500": "pull_classic",
+			"supersport_4500": "ss_square", "pro_stock": "ps_square"}
+	for id: String in sleds:
+		var run := TractorPullRun.new()
+		var error := run.setup("res://data/tractors/%s.toml" % id,
+				"res://data/sleds/%s.toml" % sleds[id],
+				"res://data/tracks/ideal_clay_sand.toml", "")
+		_expect(error.is_empty(), "%s set up: %s" % [id, error])
+		var view := TractorView.new()
+		root.add_child(view)
+		view.look.style_id = styles[id]
+		view.build(run.get_dimensions())
+		var driver: MeshInstance3D = view.find_child("Driver", true, false)
+		var rim := _box_of(view._steering_wheel)
+		var low_wheel := id in ["supersport_4500", "pro_stock"]
+		_expect(driver.mesh == People.mesh("driver_pro" if low_wheel else "driver"),
+				"%s: the driver for its steering wheel" % id)
+		# The gloves are the only dark part up by the wheel's rim.
+		var arrays := driver.mesh.surface_get_arrays(0)
+		var hands := [0, 0]
+		for i: int in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			var at: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+			var colour: Color = arrays[Mesh.ARRAY_COLOR][i]
+			var gloves: Color = People.PARTS["gloves"]
+			# Kept in 8 bits a channel.
+			var gloved := absf(colour.r - gloves.r) + absf(colour.b - gloves.b) < 0.01
+			if gloved and rim.grow(0.02).has_point(driver.to_global(at)):
+				hands[0 if at.x < 0.0 else 1] += 1
+		_expect(hands[0] > 10 and hands[1] > 10, "%s: both hands on the wheel: %s" % [id, hands])
+		var helmeted := id != "farm_stock_light"
+		var head := driver.find_child("Helmet" if helmeted else "Head", true, false)
+		_expect(head != null, "%s: a %s" % [id, "helmet" if helmeted else "cap"])
+		var shells := head.find_children("*", "MeshInstance3D", true, false)
+		if head is MeshInstance3D:
+			shells.append(head)
+		_expect(not shells.is_empty() and shells.all(func(m: Node) -> bool:
+				return (m as MeshInstance3D).layers == 1 << (People.HELMET_LAYER - 1)),
+				"%s: the driver's head left out of their own view" % id)
+		view.free()
 
 
 # The official holds the flag in the hand at the end of the arm, low and
@@ -339,6 +424,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 		venue.celebrate()
 		_expect(venue.show_running() == (size == "big"),
 				"a full pull's show at a %s event: %s" % [size, venue.show_running()])
+	_check_solids(venue, dimensions)
 	_expect(people["small"] < people["club"] and people["club"] < people["big"],
 			"bigger events, bigger crowds: %s" % people)
 	_expect(not banners["small"] and banners["club"] and banners["big"],
@@ -355,9 +441,76 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			and clay[0].r - clay[0].b > sand[0].r - sand[0].b - 0.05,
 			"the track's colour: sand paler, clay redder, wet darker")
 	_check_clay(venue, dimensions)
+	_check_dirt()
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# What the tractor stops against is what is drawn: at each size of event the
+# people stand on a solid, all solids clear of the lane, the parking and the
+# way back, and few enough with the rivals beside them; the sled as long and
+# as wide as it is drawn.
+func _check_solids(venue: VenueView, dimensions: Dictionary) -> void:
+	var lane_m: float = dimensions["lane_width_m"]
+	for size: String in ["small", "club", "big"]:
+		venue.set_look({"size": size, "time": "day"})
+		venue.build(dimensions)
+		var solids := venue.solids()
+		_expect(solids.size() + VenueView.RIVAL_BAYS <= 8, "%s: %d solids" % [size, solids.size()])
+		var rects: Array[Rect2] = []
+		for solid in solids:
+			var sides := Vector2(solid["length_m"], solid["width_m"])
+			rects.append(Rect2(Vector2(solid["x_m"], solid["y_m"]) - sides / 2.0, sides))
+		var clear := Rect2(-100.0, -lane_m / 2.0 - 5.0, 300.0, lane_m + 10.0)
+		_expect(rects.all(func(r: Rect2) -> bool: return not r.intersects(clear)),
+				"%s: solids out of the lane: %s" % [size, rects])
+		for bay in venue.bays():
+			var at := Vector2(bay.x, -(lane_m / 2.0 + bay.y))
+			_expect(rects.all(func(r: Rect2) -> bool: return not r.has_point(at)),
+					"%s: a bay clear of the solids: %s" % [size, at])
+		var people := venue.crowd_places().size()
+		var inside := venue.crowd_places().filter(func(at: Vector2) -> bool:
+				return rects.any(func(r: Rect2) -> bool: return r.grow(0.1).has_point(at))).size()
+		_expect(people > 0 and inside == people,
+				"%s: %d of %d people behind something solid" % [size, inside, people])
+	_expect(is_equal_approx(dimensions["sled_length_m"], SledView.LENGTH_M)
+			and is_equal_approx(dimensions["sled_width_m"], SledView.WIDTH_M),
+			"the sled as solid as it is drawn")
+
+
+# The rear tires' dirt: none while the tread grips, thrown faster the
+# more it slips, no faster than the most; the dust from a dry track as the
+# tractor rolls, none from a wet one. The sled raises dust alone.
+func _check_dirt() -> void:
+	var spray := DirtSpray.new()
+	root.add_child(spray)
+	var shades := VenueView.track_colours(0.5, 0.1)
+	spray.set_soil(shades, 0.1)
+	spray.show_tread(0.1, 2.0)
+	var gripping := spray.throwing()
+	var rolling_dust := spray.raises_dust()
+	spray.show_tread(2.0, 2.0)
+	var slow_m_s := spray.throw_speed_m_s()
+	spray.show_tread(8.0, 2.0)
+	var fast_m_s := spray.throw_speed_m_s()
+	spray.show_tread(100.0, 2.0)
+	var fastest_m_s := spray.throw_speed_m_s()
+	spray.set_soil(shades, DirtSpray.DUST_GONE_MOISTURE)
+	spray.show_tread(8.0, 2.0)
+	var wet_dust := spray.raises_dust()
+	spray.free()
+	_expect(not gripping and rolling_dust and slow_m_s > 0.0 and fast_m_s > slow_m_s
+			and is_equal_approx(fastest_m_s, DirtSpray.THROW_FASTEST_M_S) and not wet_dust,
+			"the dirt thrown at %.1f, %.1f, %.1f m/s; dust rolling %s, on a wet track %s" % [
+				slow_m_s, fast_m_s, fastest_m_s, rolling_dust, wet_dust])
+	var sled := DirtSpray.new(true)
+	root.add_child(sled)
+	sled.set_soil(shades, 0.1)
+	sled.show_tread(0.0, 3.0)
+	_expect(sled.raises_dust() and not sled.throwing() and sled.clod_amount() == 0,
+			"the sled raises dust, throws no clods")
+	sled.free()
 
 
 # The prepared clay: the track's shader from the medium graphics level up
@@ -675,7 +828,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(dimensions.get("rear_tire_tread", "") == "farm",
 			"the farm tractor's tires drawn as farm tires: %s" % dimensions.get("rear_tire_tread"))
 	_expect(farm.find_child("Hood", true, false) != null, "the farm tractor's hood")
-	_expect(farm.find_child("Bonnet", true, false) == null, "no pulling bonnet on a farm tractor")
+	_expect(farm.find_child("SportFrame", true, false) == null, "no pulling frame on a farm tractor")
 	var pulling := TractorView.new()
 	root.add_child(pulling)
 	var d := dimensions.duplicate()
@@ -683,12 +836,27 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	d["ballast_position"] = 1.0
 	pulling.build(d)
 	_expect(pulling.pulling_look(), "a roll-bar tractor drawn as a pulling tractor")
-	for part: String in ["Bonnet", "Bumper", "RimDisc", "Helmet"]:
+	for part: String in ["ModelBonnet", "Bumper", "SportFrame", "SportEngine", "RollBar",
+			"DashColumn", "Helmet"]:
 		_expect(pulling.find_child(part, true, false) != null, "the pulling tractor's %s" % part)
-	_expect(pulling.find_child("Hood", true, false) == null, "no farm hood on a pulling tractor")
+	_expect(pulling.find_child("RimDisc", true, false) == null, "no flat disc over a deep rim")
 	_expect(pulling.weight_counts().x > 0, "the weights forward hang on the pulling tractor")
-	# Every model but the Pro and Super Stocks', whose own tractor is checked
-	# with them.
+	var painted := pulling.front_weights_node().get_children().filter(
+			func(plate: Node) -> bool: return not plate.is_queued_for_deletion())
+	var back := d.duplicate()
+	back["ballast_position"] = 0.0
+	pulling.build(back)
+	for weight: Node in pulling.rear_weights_node().get_children():
+		if not weight.is_queued_for_deletion() and not weight.has_meta("bracket"):
+			painted.append_array(weight.get_children())
+	_expect(painted.size() > pulling.weight_counts().y - 1 and painted.all(
+			func(plate: Node) -> bool:
+				var paint := _slot_material(plate, "weight")
+				return paint != null and paint.albedo_color in [pulling.look.paint,
+						pulling.look.paint_dark]),
+			"a Sport tractor's weights in its paint, front and rear")
+	# Every model but the rebuilt ones', whose own tractors are checked with
+	# them.
 	var own_style: String = pulling.look.style_id
 	for id: String in TractorModels.STYLES:
 		if TractorModels.STYLES[id].get("layout", "") != "pro_stock":
@@ -696,7 +864,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			_check_rear_weights(pulling, d)
 	pulling.look.style_id = own_style
 	pulling.build(d)
-	var bumper := pulling.find_child("Bumper", true, false) as MeshInstance3D
+	var bumper := pulling.find_child("Bumper", true, false) as Node3D
 	var weights := pulling.front_weights_position()
 	# Along the track is -z (TrackSpace.point).
 	var bumper_front_m := -bumper.global_position.z + TractorView.BUMPER_DEPTH_M / 2.0
@@ -706,37 +874,14 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(pulling.find_children("*", "Label3D", true, false).is_empty(),
 			"no race number on a pulling tractor")
 	pulling.free()
-	# A farm tractor rebuilt for pulling (the Supersport classes): its own
-	# farm hood on the pulling frame, the weights out on its rack.
+	# The tread as fitted: a puller tire's many low bars, a farm tire's
+	# few tall lugs, one cut for pulling between.
 	var rebuilt := TractorView.new()
 	root.add_child(rebuilt)
-	rebuilt.look.style_id = "ss_square"
-	rebuilt.build(d)
-	_expect(rebuilt.pulling_look(), "a rebuilt tractor drawn on a pulling frame")
-	for part: String in ["Hood", "Bumper", "RimDisc", "Cell", "Helmet"]:
-		_expect(rebuilt.find_child(part, true, false) != null, "the rebuilt tractor's %s" % part)
-	_expect(rebuilt.find_child("Bonnet", true, false) == null, "no pulling bonnet when rebuilt")
-	var rack := rebuilt.find_child("Bumper", true, false) as MeshInstance3D
-	var rack_front_m := -rack.global_position.z
-	_expect(-rack.global_position.z + TractorView.BUMPER_DEPTH_M / 2.0 > bumper_front_m,
-			"the weight rack reaches further than the bumper")
-	# On a weight box: the weights are the box's own plates, no yellow
-	# suitcase weights and no bracket.
-	rebuilt.look.style_id = "ss_round"
-	rebuilt.build(d)
-	var slabs := rebuilt.front_weights_node().get_children().filter(
-			func(s: Node) -> bool: return not s.is_queued_for_deletion())
-	_expect(rebuilt.weight_counts().x > 0 and slabs.size() == rebuilt.weight_counts().x
-			and slabs.all(func(s: Node) -> bool:
-				var m := (s as MeshInstance3D).material_override as StandardMaterial3D
-				return m != null and not m.albedo_color.is_equal_approx(TractorView.WEIGHT)),
-			"the weight box's own plates, no suitcase weights: %d" % slabs.size())
-	rebuilt.look.style_id = "ss_square"
+	rebuilt.look.style_id = "ss_eighties"
 	rebuilt.build(d)
 	_expect(not rebuilt.cab_camera().get_cull_mask_value(People.HELMET_LAYER),
 			"the cab camera, inside the helmet, leaves it out")
-	# The tread as fitted: a puller tire's many low bars, a farm tire's
-	# few tall lugs, one cut for pulling between.
 	var lugs := {}
 	for tread: String in ["puller", "cut", "farm"]:
 		d["rear_tire_tread"] = tread
@@ -756,14 +901,16 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	pro.look.style_id = "ps_square"
 	d["max_net_power_w"] = 1.85e6
 	pro.build(d)
+	_check_front_axle(pro, "the Pro Stock")
+	_check_cockpit(pro, "the Pro Stock", "racing")
 	var cockpit := pro.find_child("LowCockpit", true, false) as Node3D
 	_expect(cockpit != null and cockpit.position.y < 0.0
 			and cockpit.find_child("Helmet", true, false) != null
 			and pro.cab_camera().get_parent() == cockpit,
 			"the Pro Stock's driver, seat and cell dropped low, the cab camera with them")
 	var nose := pro.find_child("Bumper", true, false) as Node3D
-	_expect(-nose.global_position.z > rack_front_m,
-			"the Pro Stock's longer hood and frame reach further than the Supersport's")
+	_expect(-nose.global_position.z > bumper_front_m,
+			"the Pro Stock's longer hood and frame reach further than a Sport tractor's")
 	# Its front weight block the Blender model: the box, its front plate,
 	# handle, posts and lip, each a mesh.
 	_expect(nose.find_children("*", "MeshInstance3D", true, false).size() >= 4,
@@ -798,7 +945,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	_expect(pro.find_children("Rim", "", true, false).size() == 4,
 			"the Pro Stock's polished rims, the models, on all four wheels")
 	for path: String in [TractorView.REAR_RIM, TractorView.FRONT_RIM,
-			TractorView.FARM_REAR_RIM, TractorView.FARM_FRONT_RIM]:
+			TractorView.FARM_REAR_RIM, TractorView.FARM_FRONT_RIM,
+			TractorView.SPORT_PART % "rim_rear", TractorView.SPORT_PART % "rim_front"]:
 		var through := _see_through(path)
 		_expect(through == 0, "%s is closed from both sides: %d lines of sight through it"
 				% [path.get_file(), through])
@@ -813,12 +961,6 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	# front down the track, and over the wheel's rim at both dials.
 	var eye := pro.cab_camera().global_position
 	var dash_box := _box_of(pro.find_child("Dashboard", true, false))
-	# The wheel: its column's mount but the column.
-	var wheel_box := AABB()
-	for part: Node in pro.find_child("SteeringColumn", true, false).get_parent().get_children():
-		if part.name != "SteeringColumn":
-			var box := _box_of(part)
-			wheel_box = box if wheel_box.size == Vector3.ZERO else wheel_box.merge(box)
 	var over_bonnet := _sightline_y(eye, Vector2(bonnet_box.position.z, bonnet_box.end.y),
 			dash_box.position.z)
 	_expect(dash_box.end.y < over_bonnet,
@@ -827,12 +969,9 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 	var dials := pro.find_child("Dashboard", true, false).find_children("*Dial", "", true, false)
 	_expect(dials.size() == 2, "the Pro Stock's two dials: %d" % dials.size())
 	for dial: Node in dials:
-		var dial_box := _box_of(dial)
-		var over_rim := _sightline_y(eye, Vector2(dial_box.get_center().z, dial_box.position.y),
-				wheel_box.position.z)
-		_expect(wheel_box.end.y < over_rim,
-				"the Pro Stock's wheel rim (top %.2f m) under the sightline to a dial (%.2f m)" % [
-				wheel_box.end.y, over_rim])
+		var over_m := _wheel_over_line_m(pro, dial)
+		_expect(over_m < 0.0,
+				"the Pro Stock's wheel under the sightline to a dial: %.3f m over it" % over_m)
 	# The plate behind the seat, the model: between the tires, up under the
 	# fenders, behind the cage's back hoop (covering it, the cage not
 	# through it).
@@ -857,7 +996,7 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 			and shield_box.size.x < float(d["rear_track_m"]) - float(d["rear_tire_width_m"])
 			and shield != null and _sheet_front_z(shield) > cage_back_z
 			and shield_box.end.z < fender_back_z
-			and shield_box.end.y >= axle_y + pro.molded_fender_underside_m(
+			and shield_box.end.y >= axle_y + pro.fender_underside_m(
 					pro.global_position.z - shield_box.end.z),
 			"the plate behind the Pro Stock's seat: between the tires, up under the fenders, "
 			+ "behind the cage: %s" % shield_box)
@@ -998,15 +1137,92 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 		_expect(not TractorModels.on_pulling_frame(style)
 				or (style["stack"] in ["twin", "pair"]) == id.begins_with("st_"),
 				"one stack off the single turbo, two off the Super Stock's three: %s" % id)
-	# Short fenders on pulling tractors only, some of them; the Standard
-	# class's farm tractors keep their full ones.
-	var short := PackedStringArray()
-	for id: String in TractorModels.STYLES:
-		if TractorModels.STYLES[id]["fenders"] == "short":
-			short.append(id)
-	_expect(short.size() >= 2 and Array(short).all(func(id: String) -> bool:
-			return TractorModels.on_pulling_frame(TractorModels.STYLES[id])),
-			"short fenders on pulling tractors only: %s" % short)
+
+
+# The Supersport dealers' models, each on its own class's tractor: a bonnet
+# of its own (the angular and the low one in both classes), low enough to see
+# the track; one stack out of it, ahead of the cage; the driver low in a full
+# cage with room over the helmet; the weight box ahead of the nose, within
+# the class's 4.0 m of the rear axle, its weights on its sides, dark or in
+# the paint as the model has them, at the rear first ahead of the wheels;
+# the fenders painted, their tail lamps red; four rims, ringed on the one
+# with dark ones.
+func _check_supersport_models() -> void:
+	for model_class: String in ["supersport_3600", "supersport_4500"]:
+		var run := TractorPullRun.new()
+		var error := run.setup("res://data/tractors/%s.toml" % model_class,
+				"res://data/sleds/%s.toml" % model_class,
+				"res://data/tracks/ideal_clay_sand.toml", "")
+		_expect(error.is_empty(), "%s set up: %s" % [model_class, error])
+		var d := run.get_dimensions()
+		var bonnets := {}
+		for id: String in SUPERSPORT_STYLES[model_class]:
+			var style: Dictionary = TractorModels.STYLES[id]
+			bonnets[style["bonnet_model"]] = id
+			var view := TractorView.new()
+			root.add_child(view)
+			view.look.style_id = id
+			_check_rear_weights(view, d)
+			_check_low_bonnet(view, id, SUPERSPORT_TIRE_M)
+			_check_front_axle(view, "%s, %s" % [model_class, id])
+			var named := "%s, %s" % [model_class, id]
+			var bonnet := _bonnet_box(view)
+			var cage := _box_of(view.find_child("Cell", true, false))
+			var helmet := _box_of(view.find_child("Helmet", true, false))
+			_expect(cage.end.y - 2.0 * TractorView.PRO_CAGE_TUBE_M - helmet.end.y > CELL_HEADROOM_M,
+					"%s: %.2f m of cage over the helmet" % [named, cage.end.y - helmet.end.y])
+			_expect(-view.stack_top().z > -cage.position.z
+					and -view.stack_top().z < -bonnet.position.z
+					and view._smoke.global_position.y > bonnet.end.y + 0.3,
+					"%s: its stack out of the bonnet ahead of the cage: %s" % [named,
+					view._smoke.global_position])
+			var box := _box_of(view.find_child("Bumper", true, false))
+			_expect(box.position.z < bonnet.position.z and -box.position.z < REACH_LIMIT_M,
+					"%s: its weight box ahead of the nose, to %.2f m" % [named, -box.position.z])
+			var loaded := d.duplicate()
+			loaded["ballast_mass_kg"] = 400.0
+			loaded["ballast_position"] = 1.0
+			view.build(loaded)
+			var plates := view.front_weights_node().get_children().filter(
+					func(p: Node) -> bool: return not p.is_queued_for_deletion())
+			var painted: bool = style["weights"] == "paint"
+			var as_asked := func(p: Node) -> bool:
+				var paint := _slot_material(p, "weight")
+				var in_paint: bool = paint.albedo_color in [view.look.paint, view.look.paint_dark]
+				return in_paint == painted and paint.albedo_color != TractorView.WEIGHT
+			_expect(plates.size() >= 8 and plates.all(as_asked),
+					"%s: its %d weights %s" % [named, plates.size(),
+					"in the paint" if painted else "dark"])
+			# At the rear the first ones ahead of the wheels, on both sides,
+			# on arms that are there without them too.
+			loaded["ballast_mass_kg"] = 90.0
+			loaded["ballast_position"] = 0.0
+			view.build(loaded)
+			var hung := view.rear_weights_node().get_children().filter(
+					func(p: Node) -> bool: return not p.is_queued_for_deletion())
+			var tire_front_z := _box_of(view._rear_left).position.z
+			_expect(hung.size() == 2 and hung.all(func(p: Node) -> bool:
+					return p.get_child_count() == 2 and _box_of(p).end.z < tire_front_z),
+					"%s: its first two rear weights ahead of the wheels, a pair each: %d" % [
+					named, hung.size()])
+			for arm_name: String in ["WeightArmLeft", "WeightArmRight"]:
+				var arm := _box_of(view.find_child(arm_name, true, false))
+				_expect(arm.size.y > 0.1 and arm.end.z < tire_front_z
+						and arm.position.z > _box_of(view._front_left).end.z,
+						"%s: its %s between the wheels: %s" % [named, arm_name, arm])
+			for side_name: String in ["Left", "Right"]:
+				var fender := view.find_child("MoldedFender" + side_name, true, false)
+				var lens := _slot_material(fender, "tail_lamp")
+				_expect(lens != null and lens.albedo_color == TractorView.TAIL_LAMP
+						and _slot_material(fender, "paint_main").albedo_color == view.look.paint,
+						"%s: its %s fender painted, its tail lamp red" % [named, side_name])
+				_expect((view.find_child("FenderLamps" + side_name, true, false) != null)
+						== bool(style["fender_lamps"]), "%s: its fenders' lamps" % named)
+			_expect(view.find_children("Rim", "", true, false).size() == 4
+					and view.find_children("RimRing*", "", true, false).size()
+					== (4 if style["rims"] == "ringed" else 0), "%s: its four rims" % named)
+			view.free()
+		_expect(bonnets.size() == 5, "five bonnets in %s: %s" % [model_class, bonnets])
 
 
 # Under every roof the driver sits with room over their head, helmet
@@ -1014,8 +1230,8 @@ func _check_pulling_look(dimensions: Dictionary) -> void:
 func _check_headroom(d: Dictionary) -> void:
 	for id: String in TractorModels.STYLES:
 		var style: Dictionary = TractorModels.STYLES[id]
-		# A Pro Stock's cage and driver are checked with it.
-		if not style["cab"] in ["cab", "canopy", "cage", "cell"] \
+		# The rebuilt tractors' low cage and driver are checked with them.
+		if not style["cab"] in ["cab", "canopy", "cage", "roll_bar"] \
 				or style.get("layout", "") == "pro_stock":
 			continue
 		var view := TractorView.new()
@@ -1027,11 +1243,15 @@ func _check_headroom(d: Dictionary) -> void:
 		var head_y := _box_of(driver).end.y
 		var least_m := HEADROOM_M
 		var roof_y := 0.0
-		if style["cab"] == "cell":
+		if style["cab"] == "cage":
 			# The arches' underside, over the helmet.
 			least_m = CELL_HEADROOM_M
-			roof_y = _box_of(view.find_child("Cell", true, false)).end.y \
+			roof_y = _box_of(view.find_child("SportCage", true, false)).end.y \
 					- 2.0 * TractorView.ROLL_BAR_TUBE_M
+		elif style["cab"] == "roll_bar":
+			# Behind the driver, not over them: only higher than the helmet.
+			least_m = 0.0
+			roof_y = _box_of(view.find_child("RollBar", true, false)).end.y
 		else:
 			roof_y = _box_of(view.find_child("CabRoof", true, false)).position.y
 		_expect(roof_y - head_y > least_m,
@@ -1055,12 +1275,28 @@ func _check_farm_models(d: Dictionary) -> void:
 		view.look = TractorLook.for_class("Standard 3.5 t", "cab")
 		view.look.style_id = id
 		view.build(d)
-		for part: String in ["FarmEngine", "FarmFenderLeft", "FarmFenderRight", "DashColumn"]:
+		for part: String in ["FarmEngine", "ModelFenderLeft", "ModelFenderRight", "DashColumn"]:
 			_expect(view.find_child(part, true, false) != null, "%s: its %s" % [id, part])
 		_expect(view.find_children("Rim", "", true, false).size() == 4, "%s: four steel rims" % id)
 		_expect(view.find_children("FarmExhaust*", "", true, false).size() >= 1
 				and (view.find_child("FarmCab", true, false) != null) == (style["cab"] == "cab"),
 				"%s: its exhaust, and a cab if its style has one" % id)
+		_check_front_axle(view, id)
+		_check_cockpit(view, id, "farm")
+		_check_suitcases(view, d, id)
+		var frame := view.find_child("SafetyFrame", true, false) as Node3D
+		_expect((frame != null) == (style["cab"] != "cab"),
+				"%s: a safety frame if it has no cab" % id)
+		if frame != null:
+			var frame_box := _box_of(frame)
+			var head_box := _box_of(view.find_child("Driver", true, false))
+			_expect(frame_box.end.y > head_box.end.y + CELL_HEADROOM_M
+					and frame_box.end.z > head_box.end.z,
+					"%s: its frame behind the driver and over the head: %s, %s" % [id, frame_box,
+					head_box])
+			var axle := view._rear_left.global_position
+			_expect(frame_box.position.y < axle.y and frame_box.position.z < axle.z,
+					"%s: its frame clamped round the axle housing: %s" % [id, frame_box])
 		var hood := view.find_child("ModelBonnet", true, false) as Node3D
 		_expect(hood != null, "%s: its hood a model" % id)
 		if hood != null:
@@ -1081,11 +1317,166 @@ func _check_farm_models(d: Dictionary) -> void:
 	_expect(hoods.size() == 5, "each farm model a hood of its own: %s" % [hoods])
 
 
+# The seat, the steering wheel and the dashboard, the models: the driver on
+# the seat, the seat down to the floor, the wheel as big as the hands hold
+# it, each dial inside a bezel that does not cover its face.
+func _check_cockpit(view: TractorView, named: String, kind: String) -> void:
+	var seat := view.find_child("Seat", true, false) as Node3D
+	var seat_box := _box_of(seat)
+	var driver_box := _box_of(view.find_child("Driver", true, false))
+	_expect(_has_model(seat, TractorView.SEAT % kind)
+			and _has_model(view._steering_wheel, TractorView.STEERING_WHEEL % kind),
+			"%s: a %s seat and steering wheel" % [named, kind])
+	var floor_y := view._cockpit.global_position.y + TractorView.CAB_FLOOR_M
+	_expect(seat_box.intersects(driver_box) and absf(seat_box.position.y - floor_y) < 0.05,
+			"%s: the seat under the driver, on the floor (%.2f m): %s" % [named, floor_y, seat_box])
+	var rim_m := _box_of(view._steering_wheel).size.x / 2.0
+	_expect(absf(rim_m - TractorView.WHEEL_RADIUS_M) < 0.03,
+			"%s: the steering wheel's rim %.3f m out" % [named, rim_m])
+	var panel := view.find_child("Dashboard", true, false) as Node3D
+	_expect(_has_model(panel, TractorView.DASHBOARD), "%s: the dashboard a model" % named)
+	var dials := panel.find_children("*Dial", "", true, false)
+	_expect(dials.size() == 2 and dials.all(func(dial: Node) -> bool:
+			var at := (dial as Node3D).position
+			# Nothing of the panel over the dial's face, as near as the ticks.
+			return _in_front(panel, at, TractorView.GAUGE_RADIUS_M * 0.95) == 0),
+			"%s: two dials, their faces clear" % named)
+
+
+# The corners of the dashboard's model that stand before a dial's face,
+# within `radius_m` of its middle `at` [m, in the panel].
+func _in_front(panel: Node3D, at: Vector3, radius_m: float) -> int:
+	var count := 0
+	for node: Node in panel.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.name.ends_with("Dial") or mesh.mesh is BoxMesh:
+			continue
+		var to_panel := panel.global_transform.affine_inverse() * mesh.global_transform
+		for i in mesh.mesh.get_surface_count():
+			for corner: Vector3 in mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				var p := to_panel * corner
+				if p.z > at.z + 0.007 and Vector2(p.x - at.x, p.y - at.y).length() < radius_m:
+					count += 1
+	return count
+
+
+func _has_model(under: Node, path: String) -> bool:
+	return under.find_children("*", "", true, false).any(
+			func(n: Node) -> bool: return n.scene_file_path == path)
+
+
+# A farm tractor's front weights: suitcases side by side on their bracket,
+# one beside the other about the tractor's middle, clear of the front tires
+# and ahead of the axle.
+func _check_suitcases(view: TractorView, d: Dictionary, named: String) -> void:
+	var full := d.duplicate()
+	full["ballast_mass_kg"] = TractorView.PLATE_KG * TractorView.MAX_PLATES
+	full["ballast_position"] = 1.0
+	view.build(full)
+	var hung := view.front_weights_node().get_children().filter(
+			func(p: Node) -> bool: return not p.is_queued_for_deletion())
+	var cases := hung.filter(func(p: Node) -> bool: return not p.has_meta("bracket"))
+	_expect(cases.size() == TractorView.MAX_PLATES and hung.size() == cases.size() + 1
+			and cases.all(func(p: Node) -> bool: return _has_model(p, TractorView.SUITCASE)),
+			"%s: %d suitcases on a bracket" % [named, cases.size()])
+	var row := _box_of(cases[0])
+	for i in range(1, cases.size()):
+		var next := _box_of(cases[i])
+		_expect(not next.intersects(_box_of(cases[i - 1])),
+				"%s: suitcase %d beside the one before" % [named, i])
+		row = row.merge(next)
+	var left := _box_of(view._front_left)
+	var right := _box_of(view._front_right)
+	_expect(absf(row.get_center().x - view.global_position.x) < 0.01
+			and row.position.x > minf(left.end.x, right.end.x)
+			and row.end.x < maxf(left.position.x, right.position.x)
+			and row.end.z < left.get_center().z,
+			"%s: the row of them ahead between the front tires: %s" % [named, row])
+	view.build(d)
+
+
+# The front axle's stubs end in the wheels, its arms turn with them, and the
+# tie rod's ends stay on the arms'.
+func _check_front_axle(view: TractorView, named: String) -> void:
+	var beam := _box_of(view.find_child("Beam", true, false))
+	var left := view._front_left_steer.global_position
+	var right := view._front_right_steer.global_position
+	_expect(absf(beam.position.x - minf(left.x, right.x)) < 0.05
+			and absf(beam.end.x - maxf(left.x, right.x)) < 0.05
+			and beam.has_point(Vector3(beam.get_center().x, left.y, left.z)),
+			"%s: the front axle from wheel to wheel: %s, %s, %s" % [named, beam, left, right])
+	var rod: Node3D = view.find_child("TieRod", true, false)
+	for steering_rad: float in [-0.5, 0.0, 0.5]:
+		view._steer_axle(steering_rad)
+		var moved: Array[Vector3] = []
+		for side: String in ["Left", "Right"]:
+			var arm: Node3D = view.find_child("SteerArm" + side, true, false)
+			# In the world, so the model's stretch to the track counts too: the
+			# model's x is forward, the world's -z.
+			var ahead := arm.global_basis.x
+			_expect(is_equal_approx(ahead.length(), 1.0) and is_equal_approx(
+					Vector3.FORWARD.signed_angle_to(ahead, Vector3.UP), steering_rad),
+					"%s: the %s steering arm turned with its wheel" % [named, side])
+			moved.append(arm.global_position - ahead * view._steer_arm_m)
+		_expect(view._steer_arm_m > 0.1
+				and ((moved[0] + moved[1]) / 2.0).distance_to(rod.global_position) < 0.001,
+				"%s: the tie rod between the arms' ends: %s, %s" % [named, moved, rod.global_position])
+	view._steer_axle(0.0)
+
+
+# The Sport classes' tractors, each built from the models made in Blender on
+# a tractor of either class's wheelbase: a farm hood of its own standing on the
+# frame, the engine inside a closed one and showing under an open one, the
+# frame out to the bumper, deep rims, low fenders, one straight stack.
+func _check_sport_models(dimensions: Dictionary) -> void:
+	for wheelbase_m: float in [2.2, 2.75]:
+		var hoods := {}
+		for id: String in TractorModels.STYLES:
+			var style: Dictionary = TractorModels.STYLES[id]
+			if style["body"] != TractorModels.SPORT:
+				continue
+			hoods[style["hood"]] = id
+			var d := dimensions.duplicate()
+			d["protection"] = "roll_bar"
+			d["wheelbase_m"] = wheelbase_m
+			var view := TractorView.new()
+			root.add_child(view)
+			view.look = TractorLook.for_class("Sport 2.5 t", "roll_bar")
+			view.look.style_id = id
+			view.build(d)
+			_check_front_axle(view, id)
+			_check_cockpit(view, id, "farm" if style["cab"] == "cab" else "racing")
+			var named := "%s, %.2f m" % [id, wheelbase_m]
+			for part: String in ["ModelFenderLeft", "ModelFenderRight", "DashColumn"]:
+				_expect(view.find_child(part, true, false) != null, "%s: its %s" % [named, part])
+			_expect(view.find_children("Rim", "", true, false).size() == 4
+					and view.find_children("SportStack*", "", true, false).size() == 1,
+					"%s: four rims, one stack" % named)
+			var hood := _box_of(view.find_child("ModelBonnet", true, false))
+			var frame := _box_of(view.find_child("SportFrame", true, false))
+			var engine := _box_of(view.find_child("SportEngine", true, false))
+			var bumper := _box_of(view.find_child("Bumper", true, false))
+			_expect(absf(hood.position.y - _box_of(view.find_child("WeightMount", true, false)).end.y)
+					< 0.03,
+					"%s: its hood (from %.2f m) on the frame (to %.2f m)" % [named, hood.position.y,
+					_box_of(view.find_child("WeightMount", true, false)).end.y])
+			_expect(engine.end.y < hood.end.y and engine.position.z > hood.position.z
+					and engine.end.z < hood.end.z,
+					"%s: its engine under the hood: %s, %s" % [named, engine, hood])
+			if not style["hood"] in TractorView.SPORT_OPEN_HOODS:
+				_expect(engine.position.x > hood.position.x and engine.end.x < hood.end.x,
+						"%s: its engine inside the closed hood: %s, %s" % [named, engine, hood])
+			_expect(bumper.position.z < hood.position.z and bumper.end.z > frame.position.z - 0.01,
+					"%s: its bumper on the frame's end, ahead of the nose" % named)
+			view.free()
+		_expect(hoods.size() == 6, "six hoods for the Sport classes: %s" % [hoods])
+
+
 # The Super Stock's models, drawn on the Pro Stock's test tractor (`d`): each
 # bonnet a model of its own, wider than every Pro Stock's; two stacks side
 # by side out of it; the weight box's rounded ends outside its plates, moving
-# out with them; a haze and a pale flame on methanol, black smoke and a red
-# one on diesel.
+# out with them; on methanol no smoke and a pale flame, on diesel black
+# smoke and a red flame.
 func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 	var styles := Array(TractorModels.STYLES.keys()).filter(
 			func(id: String) -> bool: return id.begins_with("st_"))
@@ -1129,16 +1520,19 @@ func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 			"engine_omega_rad_s": 600.0}
 	var on_methanol := d.duplicate()
 	on_methanol["methanol"] = true
+	var smoke := view.look.smoke
+	view.look.smoke = 1.0
 	view.build(on_methanol)
 	view._show_smoke(hard)
-	var haze := view._smoke.color
+	var clean := not view._smoke.emitting
 	var pale := _flame_colour(view)
 	view.build(d)
 	view._show_smoke(hard)
 	var black := view._smoke.color
 	var red := _flame_colour(view)
-	_expect(haze.v > 0.8 and haze.a < 0.2 and black.v < 0.2 and black.a > 0.8,
-			"methanol blows a thin pale haze, diesel black smoke: %s, %s" % [haze, black])
+	view.look.smoke = smoke
+	_expect(clean and view._smoke.emitting and black.v < 0.2 and black.a > 0.8,
+			"methanol blows no smoke, diesel black smoke: %s" % black)
 	_expect(pale.b > pale.r and red.r > red.b,
 			"methanol's flame pale blue, diesel's red: %s, %s" % [pale, red])
 	_expect(view._flame.get_child_count() == 4, "a flame out of both stacks")
@@ -1149,7 +1543,7 @@ func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 # over its highest edge down to the ground within TRACK_IN_SIGHT_M; the
 # dash under that line, and the wheel's rim under the line to each dial.
 func _check_low_bonnet(view: TractorView, id: String, tire_m: float) -> void:
-	var bonnet_box := _box_of(view.find_child("ModelBonnet", true, false))
+	var bonnet_box := _bonnet_box(view)
 	var ground_y := view.global_position.y
 	var eye := view.cab_camera().global_position
 	_expect(absf(bonnet_box.end.y - ground_y - tire_m) < 0.07,
@@ -1163,13 +1557,50 @@ func _check_low_bonnet(view: TractorView, id: String, tire_m: float) -> void:
 	_expect(dash_box.end.y < _sightline_y(eye,
 			Vector2(bonnet_box.position.z, bonnet_box.end.y), dash_box.position.z),
 			"%s's dash under the line over the bonnet" % id)
-	var rim_box := _box_of(view._steering_wheel)
 	for dial: Node in view.find_child("Dashboard", true, false).find_children("*Dial", "", true,
 			false):
-		var dial_box := _box_of(dial)
-		_expect(rim_box.end.y < _sightline_y(eye,
-				Vector2(dial_box.get_center().z, dial_box.position.y), rim_box.position.z),
-				"%s's wheel rim under the line to the %s" % [id, dial.name])
+		var over_m := _wheel_over_line_m(view, dial)
+		_expect(over_m < 0.0, "%s's wheel under the line to the %s: %.3f m over it" % [
+				id, dial.name, over_m])
+
+
+# How far the steering wheel's highest point against the driver's line to a
+# dial's foot stands over that line [m], below 0 under it. Point by point: a
+# box round the tilted wheel has its rim's top where only its hub reaches.
+func _wheel_over_line_m(view: TractorView, dial: Node) -> float:
+	var eye := view.cab_camera().global_position
+	var dial_box := _box_of(dial)
+	var foot := Vector2(dial_box.get_center().z, dial_box.position.y)
+	var over_m := -INF
+	for node: Node in view._steering_wheel.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for i in mesh.mesh.get_surface_count():
+			for corner: Vector3 in mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				var p := mesh.global_transform * corner
+				over_m = maxf(over_m, p.y - _sightline_y(eye, foot, p.z))
+	return over_m
+
+
+# The material a model wears in one of its slots, by the slot's name.
+func _slot_material(model: Node, slot: String) -> StandardMaterial3D:
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		for i in mesh.mesh.get_surface_count():
+			var own := mesh.mesh.surface_get_material(i)
+			if own != null and own.resource_name == slot:
+				return mesh.get_active_material(i) as StandardMaterial3D
+	return null
+
+
+# The model bonnet's box, without an air cleaner on top: that stands off to
+# the side of the driver's line.
+func _bonnet_box(view: TractorView) -> AABB:
+	var box := AABB()
+	for node: Node in view.find_child("ModelBonnet", true, false).find_children("*",
+			"MeshInstance3D", true, false):
+		if node.name != "air_cleaner":
+			box = _box_of(node) if box.size == Vector3.ZERO else box.merge(_box_of(node))
+	return box
 
 
 func _flame_colour(view: TractorView) -> Color:
@@ -1217,6 +1648,8 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 			"the farm cab's back window above its back wall")
 
 	_check_farm_models(dimensions)
+	_check_sport_models(dimensions)
+	_check_supersport_models()
 	_check_headroom(dimensions)
 
 	# One view, built as one class and then another.
@@ -1229,7 +1662,7 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 	pulling["protection"] = "roll_bar"
 	view.look = TractorLook.for_class("Sport 4.5 t", "roll_bar")
 	view.build(pulling)
-	_expect(view.pulling_look() and view.find_child("Hood", true, false) == null
+	_expect(view.pulling_look() and view.find_child("FarmEngine", true, false) == null
 			and view.find_child("CabRoof", true, false) == null,
 			"built again as a pulling tractor, nothing of the farm one left")
 	_expect(view.rev_red_ticks == ticks, "the dashboard drawn once: %d ticks" % view.rev_red_ticks)
@@ -1477,8 +1910,10 @@ static func _has_label(node: Node, text: String) -> bool:
 
 
 # The stack's smoke: blacker with more fuel than the turbo's boost burns
-# cleanly and with the engine lugging, none without fuel; more of it from
-# a more powerful engine, the farm stock engine's the least.
+# cleanly and with the engine lugging, none without fuel; more puffs from
+# a more powerful engine, the farm stock engine's the least; each class
+# smoking a bit more than the one below, from the club's little grey smoke
+# to the Pro Stock's black column, the Super Stock none.
 func _check_smoke() -> void:
 	_expect(TractorView.soot(0.0, 0.0, 1.0) == 0.0
 			and TractorView.soot(1.0, 0.0, 0.0) > TractorView.soot(1.0, 1.0, 0.0)
@@ -1489,19 +1924,21 @@ func _check_smoke() -> void:
 			and TractorView.soot(1.0, 1.0, 1.0) < TractorView.soot(1.0, 0.0, 1.0)
 			and TractorView.soot(1.0, 0.0, 0.0, false) == TractorView.soot(1.0, 1.0, 0.0),
 			"the smoke blacker with the fuel, the turbo lagging and the engine lugging")
-	# Full fuel, the boost up: jet black from the biggest engines, grey from
-	# the farm stock class's, and between them by the engine's size.
-	var black := func(size: float) -> float:
-		return TractorView.smoke_colour(TractorView.soot(1.0, 1.0, 0.0, true, size)).v
-	var farm: float = black.call(1.0)
-	var sport: float = black.call(2.0)
-	var biggest: float = black.call(TractorView.SMOKE_SIZE_MAX)
-	# A Supersport's (about 1.4 MW) as black as the biggest.
-	var supersport: float = black.call(TractorView.smoke_size_of(1.4e6))
-	_expect(biggest < 0.2 and farm > 0.3 and sport < farm and sport > biggest
-			and is_equal_approx(supersport, biggest),
-			"black by the fuel burnt: farm %.2f, sport %.2f, supersport %.2f, biggest %.2f" % [
-			farm, sport, supersport, biggest])
+	# Full fuel, the boost up: grey from the club's class, a bit blacker
+	# each class up, jet black from the Pro Stock's.
+	var schemes := TractorLook.schemes()
+	var order: Array[String] = ["Standard 3.5 t", "Sport 2.5 t", "Sport 4.5 t",
+			"Supersport 3.6 t", "Supersport 4.5 t", "Pro Stock"]
+	var shades: Array[float] = []
+	for label: String in order:
+		var level: float = schemes[label].smoke
+		shades.append(TractorView.smoke_colour(TractorView.soot(1.0, 1.0, 0.0, true, level)).v)
+	var darker := true
+	for i in range(1, shades.size()):
+		darker = darker and shades[i] < shades[i - 1]
+	_expect(darker and shades[0] > 0.3 and shades[-1] < 0.2
+			and schemes["Pro Stock"].smoke == 1.0 and schemes["Super Stock"].smoke == 0.0,
+			"each class's smoke blacker than the one below: %s" % [shades])
 	_expect(TractorView.smoke_size_of(0.0) == 1.0
 			and TractorView.smoke_size_of(68000.0) == 1.0
 			and TractorView.smoke_size_of(585000.0) > 2.5
@@ -1521,6 +1958,54 @@ func _check_smoke() -> void:
 	var tractor: TractorView = _pull.get("tractor_view")
 	_expect(tractor.smoke_size >= 1.0 and tractor.smoke_size < 1.05,
 			"the farm stock tractor's smoke about the reference's: %.4f" % tractor.smoke_size)
+	# The heat's shimmer over the stack at the high graphics level only, the
+	# farm tractor smoking its class's little.
+	var running := {"throttle": 1.0, "fuel": 1.0, "boost": 1.0, "engine_running": true,
+			"engine_omega_rad_s": 200.0}
+	var level := Graphics.level
+	Graphics.level = Graphics.Level.HIGH
+	tractor._show_smoke(running)
+	var high := tractor._shimmer.visible
+	Graphics.level = Graphics.Level.MEDIUM
+	tractor._show_smoke(running)
+	var medium := tractor._shimmer.visible
+	Graphics.level = level
+	_expect(high and not medium, "the heat shimmers over the stack on high only")
+	# A tractor in the club's class smokes as its look has it.
+	var club := TractorView.new()
+	root.add_child(club)
+	club.look = TractorLook.for_class("Standard 3.5 t", "cab")
+	club.build((_pull.get("run") as TractorPullRun).get_dimensions())
+	var club_smoke := club.smoke_level
+	var club_pillar := club.pillar_m()
+	club.look = TractorLook.for_class("Pro Stock", "roll_bar")
+	club.build((_pull.get("run") as TractorPullRun).get_dimensions())
+	var pro_pillar := club.pillar_m()
+	# Pulling hard and driving on, the pillar stands, leaning back, and the
+	# puffs leave from high up it; idling, no pillar and the puffs from the
+	# stack.
+	var pulling := {"throttle": 1.0, "fuel": 1.0, "boost": 1.0, "engine_running": true,
+			"engine_omega_rad_s": 200.0, "tractor_speed_m_s": 5.0}
+	club._show_smoke(pulling)
+	var standing := club._pillar.visible
+	var lean := club._pillar_foot.rotation.x
+	var puffs_up := club._smoke.position.y - club._stack_out.y
+	var idling := pulling.duplicate()
+	idling["fuel"] = 0.1
+	club._show_smoke(idling)
+	var idle_pillar := club._pillar.visible
+	var idle_puffs := club._smoke.position.distance_to(club._stack_out)
+	club.free()
+	_expect(standing and lean > 0.0 and puffs_up > 1.0 and not idle_pillar
+			and is_zero_approx(idle_puffs),
+			"the pillar on full fuel, leaning back %.2f rad, the puffs %.1f m up; none idling" % [
+			lean, puffs_up])
+	_expect(club_pillar == 0.0 and is_equal_approx(pro_pillar, TractorView.SMOKE_PILLAR_M),
+			"a black pillar out of the Pro Stock's stack, none from the club's: %.1f, %.1f m" % [
+			club_pillar, pro_pillar])
+	_expect(is_equal_approx(club_smoke, TractorLook.schemes()["Standard 3.5 t"].smoke)
+			and club_smoke < TractorLook.DEFAULT_SMOKE,
+			"the club's farm tractor smokes as its class: %.2f" % club_smoke)
 
 
 # The engine's sound: a six at 2500 rpm fires at 125 Hz; louder at full

@@ -46,17 +46,13 @@ std::optional<SetupError> validate(const Setup& setup) noexcept {
     }
     // The whole tractor beside the lane: its rear tires' outer edges, from
     // the rear tires' back to the front tires' front.
-    const turn::Footprint footprint{
-        .half_width_m = 0.5 * (setup.tractor.chassis.rear_track_m +
-                               setup.tractor.rear_tire.size.section_width_m),
-        .behind_m = setup.tractor.rear_tire.size.radius_m,
-        .ahead_m = setup.tractor.chassis.wheelbase_m + setup.tractor.front_tire.radius_m};
-    if (setup.parking && turn::validate(*setup.parking, setup.rules, footprint)) {
+    if (setup.parking &&
+        turn::validate(*setup.parking, setup.rules, vehicle::footprint(setup.tractor))) {
         return SetupError::kParking;
     }
-    if (setup.parking && setup.sled.fenders.half_span_m > 0.0) {
+    if (setup.parking && setup.sled.body.length_m > 0.0) {
         // The pull alone starts hooked on: the fenders matter only backing up.
-        const double stop_m = turn::fender_stop_m(setup.tractor, setup.sled.fenders);
+        const double stop_m = turn::fender_stop_m(setup.tractor, setup.sled.body);
         if (stop_m <= 0.0 || stop_m >= setup.sled.chain.length_m) {
             return SetupError::kFenders;
         }
@@ -67,6 +63,9 @@ std::optional<SetupError> validate(const Setup& setup) noexcept {
     if (!std::isfinite(setup.start_y_m) ||
         std::abs(setup.start_y_m) > run::max_start_offset_m(setup.tractor, setup.rules)) {
         return SetupError::kStartPosition;
+    }
+    if (!collision::valid(setup.solids)) {
+        return SetupError::kSolids;
     }
     return std::nullopt;
 }
@@ -125,7 +124,8 @@ std::optional<Session> Session::create(const Setup& setup) noexcept {
     const std::optional<pull::Model> model = pull::Model::create({.tractor = setup.tractor,
                                                                   .sled = setup.sled,
                                                                   .track = setup.ground,
-                                                                  .start_y_m = setup.start_y_m});
+                                                                  .start_y_m = setup.start_y_m,
+                                                                  .solids = setup.solids});
     const std::optional<FixedStepClock> clock = make_clock(setup);
     if (!model || !clock) {
         return std::nullopt;

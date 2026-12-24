@@ -166,6 +166,8 @@ const KNIVES_TO := 0.648
 # Held up by the cylinders, the pan's back stands this high off the track,
 # the pan hinged at its front [m].
 const PAN_BACK_LIFT_M := 0.08
+# The dust rises behind the sled's rear, this high [m].
+const DUST_ABOVE_GROUND_M := 0.3
 const FRONT_GAP_M := 0.7
 # The push-down cylinders, either side of the body: this far ahead of the
 # pan's back and to the side, their foot and top over the track, and the
@@ -233,6 +235,10 @@ var _lamp_material := StandardMaterial3D.new()
 var _wheel_spin: Array[Node3D] = []
 var _wheel_height_m := 0.5
 var _wheel_angle := 0.0
+# The dust the pan and its knives raise, billowing out behind the sled
+# (DirtSpray).
+# Made at the build, as a child: a node never added would leak.
+var _dust: DirtSpray
 # The berm: loose soil heaped in front of the pan's lip.
 var _berm := MeshInstance3D.new()
 var _berm_ahead_m := 1.0
@@ -279,6 +285,10 @@ func build(d: Dictionary) -> void:
 	var nose_m := face_m - PLATE_FRAME_M - 0.04 - FRONT_GAP_M
 	var pan_front_m := face_m - PAN_BEHIND_FACE_M
 	var pan_back_m := pan_back_of(d)
+	_dust = DirtSpray.new(true)
+	_dust.position = TrackSpace.point(_rear_m, 0.0, DUST_ABOVE_GROUND_M)
+	_dust.set_width(WIDTH_M)
+	add_child(_dust)
 	_hook.position = TrackSpace.point(hook_ahead_m, 0.0, hook_height_m)
 	_pan.add_child(_hook)
 
@@ -667,7 +677,7 @@ func _build_cab(rail_z_m: float, box_rear_m: float) -> void:
 			Vector3(cab_front_m, CAB_ACROSS_M / 2.0, deck_z_m + CANOPY_M), self, "Cab")
 	# In a high-visibility shirt, seated facing the tractor (TrackSpace's x
 	# is the world's -z; People face +z), their hips on the seat.
-	var operator := People.one(true, OPERATOR)
+	var operator := People.operator(OPERATOR)
 	operator.rotation.y = PI
 	operator.position = TrackSpace.point(cab_x_m + 0.27, 0.0, deck_z_m + 0.05)
 	add_child(operator)
@@ -725,7 +735,18 @@ func hook_position() -> Vector3:
 
 
 
+# The track's soil for this pull: the colour and amount of the dust.
+func set_soil(d: Dictionary) -> void:
+	if _dust == null:
+		return
+	var moisture := float(d.get("moisture", VenueView.DEFAULT_MOISTURE))
+	_dust.set_soil(VenueView.track_colours(
+			float(d.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION)), moisture), moisture)
+
+
 func show_snapshot(s: Dictionary, delta: float = 0.0) -> void:
+	if _dust != null:
+		_dust.show_tread(0.0, float(s["sled_speed_m_s"]))
 	position = TrackSpace.point(s["sled_x_m"], s["sled_y_m"], 0.0)
 	rotation.y = s["sled_heading_rad"]
 	_box.position = TrackSpace.point(s["box_ahead_of_wheels_m"], 0.0,

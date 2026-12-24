@@ -61,13 +61,13 @@ relaxation_length_m = 0.75           # about the wheel's radius
 ahead_of_wheels_m = 8.5              # on the drawbar at the front, fenders either side
 height_m = 0.08                      # low on the pan's front, a few centimetres over the track
 
-# Rubber fenders either side of the drawbar: a tractor backing up stops
-# with its rear tires against them (their faces 0.1 m behind the hook),
-# with its hitch within 1 m of the sled's line, up to 1 m past them.
-[sled.fenders]
-behind_hook_m = 0.1
-half_span_m = 1.0
-depth_m = 1.0
+# The sled's outline from above, which a tractor stops against: from the
+# faces of the rubber fenders either side of the drawbar, where one backing
+# up stops with its rear tires, to the sled's rear.
+[sled.body]
+front_behind_hook_m = 0.1
+length_m = 12.5                      # from the hook to the rear: as the Dutch transfer sleds
+width_m = 2.55                       # the most a trailer may be on European roads
 
 # The box starts just behind the wheels, where its weight takes some off
 # the pan for the start (no further back than the sled balances with a

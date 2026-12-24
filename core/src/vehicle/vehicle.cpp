@@ -558,6 +558,13 @@ void relax_side_deflections(State& state, const Params& params, const tire::Side
 
 }  // namespace
 
+Footprint footprint(const Params& params) noexcept {
+    return {
+        .half_width_m = 0.5 * (params.chassis.rear_track_m + params.rear_tire.size.section_width_m),
+        .behind_m = params.rear_tire.size.radius_m,
+        .ahead_m = params.chassis.wheelbase_m + params.front_tire.radius_m};
+}
+
 double travel_direction(const State& state, bool drive_out, double drawbar_pull_n) noexcept {
     const int gear = state.driveline.gear;
     if (gear == driveline::kReverse) {
