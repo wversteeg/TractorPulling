@@ -781,6 +781,31 @@ func _check_dirt() -> void:
 	spray.set_soil(shades, DirtSpray.DUST_GONE_MOISTURE)
 	spray.show_tread(8.0, 2.0)
 	var wet_dust := spray.raises_dust()
+	# The sled's plate 1.2 m behind: the clods land short of it, and the
+	# throw moves with the tractor.
+	spray.set_room_m(1.2)
+	spray.set_soil(shades, 0.1)
+	spray.show_tread(100.0, 2.0)
+	var caught_m_s := spray.throw_speed_m_s()
+	var range_m := caught_m_s * caught_m_s * sin(2.0 * DirtSpray.THROW_ANGLE_RAD) \
+			/ DirtSpray.GRAVITY_M_S2
+	var hooked_moves := spray.moves_with_tractor()
+	var lifetime_hooked: float = (spray.get("_dust") as CPUParticles3D).lifetime
+	spray.set_room_m(1.1)
+	var lifetime_held: float = (spray.get("_dust") as CPUParticles3D).lifetime
+	# Unhooked: back in the world, thrown as freely as ever.
+	spray.set_room_m(INF)
+	spray.show_tread(100.0, 2.0)
+	var freed := not spray.moves_with_tractor() \
+			and is_equal_approx(spray.throw_speed_m_s(), DirtSpray.THROW_FASTEST_M_S)
+	_expect(hooked_moves and caught_m_s < DirtSpray.THROW_FASTEST_M_S
+			and range_m <= 1.2 - DirtSpray.ROOM_MARGIN_M + 1e-6 and freed
+			and lifetime_hooked == lifetime_held
+			and TractorView.dirt_room_m(1.5, true) == 1.5
+			and is_inf(TractorView.dirt_room_m(1.5, false))
+			and is_inf(TractorView.dirt_room_m(-2.0, true)),
+			"the hooked sled's plate catches the throw: %.1f m/s, landing %.2f m back" % [
+				caught_m_s, range_m])
 	spray.free()
 	_expect(not gripping and rolling_dust and slow_m_s > 0.0 and fast_m_s > slow_m_s
 			and is_equal_approx(fastest_m_s, DirtSpray.THROW_FASTEST_M_S) and not wet_dust,
