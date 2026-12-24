@@ -281,7 +281,7 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/sled_cab.py
 # The Super Stock's, the Supersport 3.6 t's, the Pro Stock's and the crowd's sound (tools/sounds): loops cut from
 # recordings (supplied by the owner, not in the repository; see the sounds'
-# README; a pull as a 48 kHz .wav, and a folder of held speeds a class), and made from a model of the engine (engine_model.py), with numpy and scipy
+# README; a pull as a 48 kHz .wav, and one folder of held speeds per class), and made from a model of the engine (engine_model.py), with numpy and scipy
 # (pinned; never needed by the game or its build), written to
 # app/godot/assets/sounds
 python3 -m venv .venv-sounds && .venv-sounds/bin/pip install -r tools/sounds/requirements.txt

@@ -28,6 +28,7 @@ RPM_PER_HZ = 120 / CYLINDERS  # of the firing's pitch
 # cylinders' pattern repeats every three firings, so both are whole threes.
 PIECE = 9 * N
 BLEND = 3 * N
+EARLY = 0.25
 
 HELD_RMS = 0.255
 # Following a held engine's firing: the window and step [s].
@@ -77,17 +78,20 @@ class ByCrank:
 def loop(recording, spans_s, rpm, within, random, on_the_beat=False):
     """CYCLES cycles at about `rpm`, seamless: (2, samples), its rms 1.
 
-    `on_the_beat` joins pieces only whole cycles apart.
+    `on_the_beat` joins pieces only whole cycles apart, and goes back only to
+    the recording's first EARLY share: a short stretch of it played over and
+    over would buzz.
     """
     starts = recording.starts(spans_s, rpm, within)
     if len(starts) == 0:
         raise SystemExit(f"nothing in the recording at {rpm} rpm")
+    early = starts[starts <= starts[0] + EARLY * (starts[-1] - starts[0])]
     allowed = np.zeros(recording.x.shape[1] + 1, bool)
     allowed[starts] = True
     fade = np.sin(np.linspace(0, np.pi / 2, BLEND)) ** 2
     total = FIRINGS * N
     out = np.zeros((2, total + BLEND))
-    at = int(random.choice(starts))
+    at = int(random.choice(early if on_the_beat else starts))
     for done in range(0, total, PIECE):
         window = np.ones(PIECE + BLEND)
         window[-BLEND:] = fade[::-1]
@@ -101,7 +105,10 @@ def loop(recording, spans_s, rpm, within, random, on_the_beat=False):
             continue  # on through the recording
         tail = recording.low[at:at + BLEND]
         if on_the_beat:
-            at = recording.fit(starts[(starts - at) % SAMPLES_PER_CYCLE == 0], tail)
+            back = early[(early - at) % SAMPLES_PER_CYCLE == 0]
+            if len(back) == 0:
+                raise SystemExit(f"the recording at {rpm} rpm is too short")
+            at = recording.fit(back, tail)
             continue
         some = random.choice(starts, min(400, len(starts)), replace=False)
         near = recording.fit(some[np.abs(some - at) > N], tail)

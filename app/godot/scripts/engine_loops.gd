@@ -82,7 +82,8 @@ const ENGINES := {
 			OPEN: {1000: ["held_1000", 0.8], 1500: ["held_1500", 0.8], 2200: ["held_2200", 0.8],
 					2700: ["held_2700", 0.8], 3200: ["held_3200", 0.8]},
 			# A step brighter under load: the engine pulls at 1900 to 2500 rpm,
-			# where the loop held at 2200 rpm is the dullest of the five.
+			# where the loop held at 2200 rpm is the dullest of the five. Past
+			# the ends the last loop plays on.
 			BOOST: {1500: ["held_1500", 1.0], 2200: ["held_2700", 1.0], 2700: ["held_3200", 1.0]},
 		},
 		"blow_off": "blow_off",
