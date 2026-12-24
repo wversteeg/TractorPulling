@@ -84,6 +84,8 @@ package "GDScript (app/godot/scripts)" {
     +{static} flame_strength(fuel, boost, flaming_engine) : float :\n the stack's flame, the most powerful engines
     +hitch_position() : Vector3
     +cab_camera() : Camera3D
+    +set_dirt_room(face, hooked)
+    +{static} dirt_room_m(behind_m, hooked) : float
   }
   class TractorLook {
     +name : String : the class
@@ -122,6 +124,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} rear_of(dimensions) : float : 12.5 m from the hook
     +{static} pan_back_of(dimensions) : float : the sled's middle
     +set_soil(dimensions)
+    +face_position() : Vector3
   }
   class VenueView {
     +RETURN_LANE_M, PARKING_RIGHT_OF_LANE_M
@@ -200,6 +203,9 @@ package "GDScript (app/godot/scripts)" {
     +throwing() : bool
     +throw_speed_m_s() : float
     +raises_dust() : bool
+    +set_room_m(room_m)
+    +{static} fastest_short_of_m_s(room_m) : float
+    +moves_with_tractor() : bool
   }
   class Graphics <<static>> {
     low, medium or high
