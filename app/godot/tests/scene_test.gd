@@ -462,15 +462,41 @@ func _check_crowd() -> void:
 	_expect(People.crowd_arm(Vector3(0.28, 1.2, 0.0), 1.43, false) == 1.0
 			and People.crowd_arm(Vector3(-0.28, 1.2, 0.0), 1.43, false) == -1.0
 			and People.crowd_arm(Vector3(0.1, 1.2, 0.0), 1.43, false) == 0.0
-			and People.crowd_arm(Vector3(0.14, 0.85, 0.0), 1.43, true) == 1.0
+			and People.crowd_arm(Vector3(0.1, 0.85, 0.0), 1.43, true) == 1.0
 			and People.crowd_arm(Vector3(0.14, 1.6, 0.0), 1.43, true) == 0.0,
 			"the crowd's arms and hands raise, the chest and the face not")
-	var arms := 0
+	# Every model carries its arms, and no triangle is torn: where its
+	# corners raise unalike (part arm, part body or leg), the still ones are
+	# at the shoulder, about which the arm turns (a seated person's wrist on
+	# the knee, left behind, would not be).
+	var armless := 0
+	var torn := 0
 	for model: ArrayMesh in People.crowd(false) + People.crowd(true):
-		var swing: PackedVector2Array = model.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+		var parts := model.surface_get_arrays(0)
+		var swing: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV2]
+		var shoulders: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV]
+		var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = parts[Mesh.ARRAY_INDEX]
+		var arms := 0
 		for weight in swing:
 			arms += 1 if absf(weight.x) > 0.5 else 0
-	_expect(arms > 0, "the crowd's models carry their arms")
+		armless += 1 if arms == 0 else 0
+		for t in range(0, indices.size(), 3):
+			var a := swing[indices[t]].x
+			var b := swing[indices[t + 1]].x
+			var c := swing[indices[t + 2]].x
+			if maxf(absf(a), maxf(absf(b), absf(c))) - minf(absf(a), minf(absf(b), absf(c))) \
+					<= 0.5:
+				continue
+			for k in 3:
+				var i := indices[t + k]
+				var side := signf(points[i].x) if points[i].x != 0.0 else 1.0
+				var shoulder := Vector3(side * People.SHOULDER_M.x, shoulders[i].x, shoulders[i].y)
+				if absf(swing[i].x) < 0.5 and points[i].distance_to(shoulder) > 0.2:
+					torn += 1
+					break
+	_expect(armless == 0 and torn == 0,
+			"the crowd's models carry their arms (%d without), none torn (%d)" % [armless, torn])
 
 
 # The officials walk: the legs and the free arm swing with their steps, as

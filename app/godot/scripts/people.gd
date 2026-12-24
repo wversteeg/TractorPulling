@@ -37,15 +37,15 @@ const ARM_M := 0.62
 # The crowd raises its arms at a full pull (crowd.gdshader): each arm turns
 # up about its shoulder, the standing people's and the seated people's
 # (their shoulders over the hips on the bench). Each vertex carries its
-# model's shoulder (its UV: height and how far forward) and its arm's side
-# times how much it turns (UV2's x, +1 the left arm): an arm is out beside
-# the chest below the shoulder and above the hands' lowest (z: the seated
-# people's legs, out on the bench, are not arms), or a hand (skin) low
-# beside the body [m].
-const CROWD_SHOULDERS_M := {"standing": Vector3(1.43, 0.0, 0.6),
-		"seated": Vector3(1.0, -0.29, 0.62)}
+# model's shoulder (its UV: height and how far forward; UV2's y how far
+# out, SHOULDER_M's) and its arm's side times how much it turns (UV2's x,
+# +1 the left arm): an arm is out beside the chest below the shoulder, or
+# a hand (skin) low beside the body; nothing in trousers or shoes (a seated
+# person's hands rest on the knees, their legs stay put) [m].
+const CROWD_SHOULDER_HEIGHTS_M := {"standing": 1.43, "seated": 1.0}
+const CROWD_SHOULDER_FORWARD_M := {"standing": 0.0, "seated": -0.29}
 const CROWD_ARM_OUT_M := 0.18
-const CROWD_HAND_OUT_M := 0.12
+const CROWD_HAND_OUT_M := 0.08
 const CROWD_HAND_BELOW_M := 0.2
 const CROWD_UPPER_ARM_M := 0.13
 # The standing official walks (person.gdshader): each leg swings about the
@@ -234,12 +234,13 @@ static func mesh(name: String) -> ArrayMesh:
 				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 					swings.append(walk_swing(point))
 			elif name.begins_with("person_"):
-				var shoulder: Vector3 = CROWD_SHOULDERS_M[
-						"seated" if name.begins_with("person_seated") else "standing"]
+				var pose := "seated" if name.begins_with("person_seated") else "standing"
+				var height_m: float = CROWD_SHOULDER_HEIGHTS_M[pose]
+				var legs := slot in ["trousers", "shoes"]
 				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-					reaches.append(Vector2(shoulder.x, shoulder.y))
-					var arm := crowd_arm(point, shoulder.x, slot == "skin")
-					swings.append(Vector2(arm if point.y > shoulder.z else 0.0, 0.0))
+					reaches.append(Vector2(height_m, CROWD_SHOULDER_FORWARD_M[pose]))
+					var arm := 0.0 if legs else crowd_arm(point, height_m, slot == "skin")
+					swings.append(Vector2(arm, SHOULDER_M.x))
 			normals.append_array(arrays[Mesh.ARRAY_NORMAL])
 			for index: int in arrays[Mesh.ARRAY_INDEX]:
 				indices.append(from + index)

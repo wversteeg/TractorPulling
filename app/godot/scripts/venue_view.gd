@@ -549,8 +549,6 @@ func celebrate() -> void:
 		part.restart()
 		part.emitting = true
 	_cheer_s = 0.0
-	if _crowd_material != null:
-		_crowd_material.set_shader_parameter("cheer_for_s", CHEER_S)
 
 
 # The crowd's cheer: how long since the full pull, for the shader; once
@@ -1135,6 +1133,7 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 		_crowd_material = ShaderMaterial.new()
 		_crowd_material.shader = CROWD_SHADER
 		_crowd_material.set_shader_parameter("excitement", CALM)
+		_crowd_material.set_shader_parameter("cheer_for_s", CHEER_S)
 	for transform in transforms:
 		_crowd_at.append(Vector2(-transform.origin.z, -transform.origin.x))
 	var models := People.crowd(seated)
