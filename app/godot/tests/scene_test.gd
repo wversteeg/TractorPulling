@@ -424,6 +424,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 		venue.celebrate()
 		_expect(venue.show_running() == (size == "big"),
 				"a full pull's show at a %s event: %s" % [size, venue.show_running()])
+		_expect(venue.cheering_s() == 0.0, "the crowd cheers at a full pull at a %s event" % size)
 	_check_solids(venue, dimensions)
 	_expect(people["small"] < people["club"] and people["club"] < people["big"],
 			"bigger events, bigger crowds: %s" % people)
@@ -435,6 +436,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			and venue.look()["weather"] == "sunny",
 			"unknown looks fall back to a sunny club event in the day")
 	_check_weather(venue, dimensions)
+	_check_crowd()
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
 	var wet := VenueView.track_colours(0.8, 0.25)
@@ -447,6 +449,28 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The crowd: jackets on a grey day or in the evening, none in the sun; the
+# arms (only they, and both sides) raise from the shoulder for the cheer.
+func _check_crowd() -> void:
+	_expect(VenueView.jacket_share({"weather": "sunny", "time": "day"}) == 0.0
+			and VenueView.jacket_share({"weather": "overcast", "time": "day"}) > 0.5
+			and VenueView.jacket_share({"weather": "cloudy", "time": "day"}) > 0.0
+			and VenueView.jacket_share({"weather": "sunny", "time": "evening"}) > 0.5,
+			"jackets on a grey day and in the evening, T-shirts in the sun")
+	_expect(People.crowd_arm(Vector3(0.28, 1.2, 0.0), 1.43, false) == 1.0
+			and People.crowd_arm(Vector3(-0.28, 1.2, 0.0), 1.43, false) == -1.0
+			and People.crowd_arm(Vector3(0.1, 1.2, 0.0), 1.43, false) == 0.0
+			and People.crowd_arm(Vector3(0.14, 0.85, 0.0), 1.43, true) == 1.0
+			and People.crowd_arm(Vector3(0.14, 1.6, 0.0), 1.43, true) == 0.0,
+			"the crowd's arms and hands raise, the chest and the face not")
+	var arms := 0
+	for model: ArrayMesh in People.crowd(false) + People.crowd(true):
+		var swing: PackedVector2Array = model.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+		for weight in swing:
+			arms += 1 if absf(weight.x) > 0.5 else 0
+	_expect(arms > 0, "the crowd's models carry their arms")
 
 
 # The officials walk: the legs and the free arm swing with their steps, as

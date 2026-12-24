@@ -3,6 +3,7 @@
 // dark), and moving on their own: a slow sway, and little hops that grow
 // with `excitement` (0 calm, 1 a full pull coming). Each copy takes its
 // phase and pace from its instance id, so neighbours never move as one.
+// At a full pull most of them throw their arms up (cheer_s).
 // The vertex colour's alpha says what each part is, as in person.gdshader.
 shader_type spatial;
 
@@ -18,6 +19,12 @@ vec3 to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
+// How long since a full pull: most of the crowd throws its arms up, each
+// a moment after the others, pumps them, and lets them down again by
+// cheer_for_s; far past it (the default) nobody does [s].
+uniform float cheer_s = 1000.0;
+uniform float cheer_for_s = 4.0;
+
 varying vec4 part;
 varying vec4 person;
 // How light this one's trousers are, times the model's.
@@ -27,12 +34,37 @@ float random(float seed) {
 	return fract(sin(seed * 12.9898) * 43758.5453);
 }
 
+// `v` turned by `angle` about the unit `axis` (Rodrigues).
+vec3 turned(vec3 v, vec3 axis, float angle) {
+	float c = cos(angle);
+	float s = sin(angle);
+	return v * c + cross(axis, v) * s + axis * dot(axis, v) * (1.0 - c);
+}
+
 void vertex() {
 	float id = float(INSTANCE_ID);
 	float phase = random(id) * 6.2831;
 	float pace = 5.0 + 4.0 * random(id + 7.0);
 	// Only a share of the crowd jumps, more as it gets louder.
 	float jumps = step(random(id + 3.0), 0.25 + 0.6 * excitement);
+	// Arms up at a full pull: each arm (UV2.x, its side) turned forward and
+	// up about its shoulder (UV: its height and how far forward), opened a
+	// little into a V, pumping.
+	float delay = 0.6 * random(id + 5.0);
+	float cheers = step(random(id + 9.0), 0.75);
+	float up = cheers * smoothstep(delay, delay + 0.35, cheer_s)
+			* (1.0 - smoothstep(cheer_for_s - 0.6, cheer_for_s, cheer_s));
+	float side = sign(UV2.x);
+	float arm = abs(UV2.x) * up;
+	if (arm > 0.0) {
+		vec3 shoulder = vec3(side * 0.24, UV.x, UV.y);
+		float lift = -(2.6 + 0.25 * sin(cheer_s * pace * 1.5 + phase)) * arm;
+		vec3 v = turned(VERTEX - shoulder, vec3(1.0, 0.0, 0.0), lift);
+		v = turned(v, vec3(0.0, 0.0, 1.0), -side * 0.35 * arm);
+		VERTEX = shoulder + v;
+		NORMAL = turned(turned(NORMAL, vec3(1.0, 0.0, 0.0), lift), vec3(0.0, 0.0, 1.0),
+				-side * 0.35 * arm);
+	}
 	float hop = max(0.0, sin(TIME * pace + phase));
 	VERTEX.y += hop * hop * (0.02 + 0.14 * excitement * jumps);
 	// The sway is about the feet: more at the head.

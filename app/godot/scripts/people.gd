@@ -34,6 +34,20 @@ const PERSON_SHADER := preload("res://shaders/person.gdshader")
 # face +z), and how far from it their hand is [m]: arm() hangs from here.
 const SHOULDER_M := Vector3(0.24, 1.43, 0.0)
 const ARM_M := 0.62
+# The crowd raises its arms at a full pull (crowd.gdshader): each arm turns
+# up about its shoulder, the standing people's and the seated people's
+# (their shoulders over the hips on the bench). Each vertex carries its
+# model's shoulder (its UV: height and how far forward) and its arm's side
+# times how much it turns (UV2's x, +1 the left arm): an arm is out beside
+# the chest below the shoulder and above the hands' lowest (z: the seated
+# people's legs, out on the bench, are not arms), or a hand (skin) low
+# beside the body [m].
+const CROWD_SHOULDERS_M := {"standing": Vector3(1.43, 0.0, 0.6),
+		"seated": Vector3(1.0, -0.29, 0.62)}
+const CROWD_ARM_OUT_M := 0.18
+const CROWD_HAND_OUT_M := 0.12
+const CROWD_HAND_BELOW_M := 0.2
+const CROWD_UPPER_ARM_M := 0.13
 # The standing official walks (person.gdshader): each leg swings about the
 # hips, below them fully by the thigh, and the right arm (the left holds
 # the flag, Flagman) swings the other way from the shoulder. Each vertex
@@ -149,6 +163,19 @@ static func _helmet(colour: Color, band: Color) -> Node3D:
 	return helmet
 
 
+# How much a crowd person's point turns with the arm raised: its arm's
+# side (+ the left) times 0 at the shoulder to 1 down the upper arm, 0 off
+# the arms; `shoulder_y_m` their shoulders' height, `skin` a hand or face.
+static func crowd_arm(point: Vector3, shoulder_y_m: float, skin: bool) -> float:
+	var out := absf(point.x)
+	var arm := out > CROWD_ARM_OUT_M and point.y < shoulder_y_m + 0.02
+	var hand := skin and out > CROWD_HAND_OUT_M and point.y < shoulder_y_m - CROWD_HAND_BELOW_M
+	if not (arm or hand):
+		return 0.0
+	return signf(point.x) * (1.0 - smoothstep(shoulder_y_m - CROWD_UPPER_ARM_M, shoulder_y_m,
+			point.y))
+
+
 # How a standing official's point swings as they walk: its leg's side
 # times how much it swings (+1 the left leg's foot, -1 the right's, 0 above
 # the hips), and how much of the right arm it is (0 to 1).
@@ -199,6 +226,13 @@ static func mesh(name: String) -> ArrayMesh:
 			elif name == "official":
 				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 					swings.append(walk_swing(point))
+			elif name.begins_with("person_"):
+				var shoulder: Vector3 = CROWD_SHOULDERS_M[
+						"seated" if name.begins_with("person_seated") else "standing"]
+				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+					reaches.append(Vector2(shoulder.x, shoulder.y))
+					var arm := crowd_arm(point, shoulder.x, slot == "skin")
+					swings.append(Vector2(arm if point.y > shoulder.z else 0.0, 0.0))
 			normals.append_array(arrays[Mesh.ARRAY_NORMAL])
 			for index: int in arrays[Mesh.ARRAY_INDEX]:
 				indices.append(from + index)

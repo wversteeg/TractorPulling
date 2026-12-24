@@ -21,6 +21,7 @@
 #   time, size, weather    the venue: "day", "sunset" or "evening";
 #                          "club" and the bigger events' sizes; "sunny",
 #                          "cloudy" or "overcast"
+#   cheer_s                the crowd this long into a full pull's cheer [s]
 #   layout                 "easy" or "pro" controls; gear the scripted gear
 #   ballast                the weights drawn at a position, 0 rearmost to 1
 #                          foremost (else as the tractor's file has them; the
@@ -109,6 +110,12 @@ func _take(shot: String, keys: Dictionary, out_dir: String) -> bool:
 	if _sled_x(run) < at_m:
 		push_error("%s: the pull ended at %.1f m, short of %.1f m" % [shot, _sled_x(run), at_m])
 		return false
+	if keys.has("cheer_s"):
+		# The crowd's cheer this long after a full pull (as for one).
+		var venue: VenueView = _pull.get("venue_view")
+		venue.celebrate()
+		for i in roundi(float(keys["cheer_s"]) * Engine.physics_ticks_per_second):
+			await process_frame
 	if not _aim(keys, run):
 		push_error("%s: no camera \"%s\"" % [shot, keys.get("camera", "")])
 		return false
