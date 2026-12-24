@@ -239,6 +239,8 @@ var _wheel_angle := 0.0
 # (DirtSpray).
 # Made at the build, as a child: a node never added would leak.
 var _dust: DirtSpray
+# The push plate's face, ahead of the sled's middle [m].
+var _face_m := 0.0
 # The berm: loose soil heaped in front of the pan's lip.
 var _berm := MeshInstance3D.new()
 # The folding fenders' hinges, and their swing off the set angle [rad] and
@@ -281,6 +283,7 @@ func build(d: Dictionary) -> void:
 	# The body ends behind the front, free of it: the operator stands there
 	# to take the chain off. The pan runs forward under the push plate.
 	var face_m := hook_ahead_m - float(d["fender_behind_hook_m"])
+	_face_m = face_m
 	var nose_m := face_m - PLATE_FRAME_M - 0.04 - FRONT_GAP_M
 	var pan_front_m := face_m - PAN_BEHIND_FACE_M
 	var pan_back_m := pan_back_of(d)
@@ -731,6 +734,11 @@ static func pan_back_of(d: Dictionary) -> float:
 
 func hook_position() -> Vector3:
 	return _hook.global_position
+
+
+# The middle of the push plate's face, where the tractor's throw stops.
+func face_position() -> Vector3:
+	return _pan.to_global(TrackSpace.point(_face_m, 0.0, 0.0))
 
 
 

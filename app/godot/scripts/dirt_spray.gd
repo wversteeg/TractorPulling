@@ -6,7 +6,11 @@
 # a damp track raises little dust and a wet one none. The sled uses the
 # dust alone (dust_only): its pan and knives raise it as it slides.
 # Particles in the world, so they stay where thrown as the tractor drives
-# on; their counts follow the graphics level (Graphics.particles).
+# on; their counts follow the graphics level (Graphics.particles). With the
+# sled behind (set_room_m), the sled's push plate and folding fenders catch
+# what the tires throw: the throw then moves with the tractor, the clods
+# land short of the plate and the dust rises out of the gap, none of it
+# left hanging for the sled to drive through.
 class_name DirtSpray
 extends Node3D
 
@@ -33,17 +37,18 @@ const THROW_FULL_M_S := 6.0
 const THROW_SPEED := 1.0
 const THROW_FASTEST_M_S := 11.0
 # Dust: how many puffs, their life, and how large they grow [s, m].
-const DUST := 30
+const DUST := 20
 const DUST_LIFETIME_S := 3.5
-const DUST_SIZE_M := 1.6
-const DUST_GROWS := 3.5
+const DUST_SIZE_M := 1.4
+const DUST_GROWS := 2.6
 const DUST_FASTEST_M_S := 1.4
 # Dust rises from this ground speed either way (backing up too), or any
 # slip [m/s]; the track raises none from this moisture on, the most when
 # bone dry.
 const DUST_FROM_SPEED_M_S := 0.3
 const DUST_GONE_MOISTURE := 0.4
-const DUST_MOST_ALPHA := 0.85
+const DUST_MOST_ALPHA := 0.55
+const SPRAY_MOST_ALPHA := 0.6
 # Dry dust is paler than the track it rises from.
 const DUST_LIGHTER := 0.4
 # The clods darker than the track's dark shade: damp, from below.
@@ -51,6 +56,13 @@ const CLOD_DARKER := 0.2
 # The dust drifts with a light breeze, across the track: an acceleration
 # standing in for the air's drag towards the wind [m/s²].
 const BREEZE := Vector3(0.12, 0.1, 0.0)
+# In front of the sled: the dust rises mostly straight up out of the gap,
+# drifting back this fast at most, and lives no longer than it takes to
+# reach the plate, nor shorter than DUST_SHORTEST_S [m/s, s].
+const GAP_DUST_DIRECTION := Vector3(0.0, 1.0, 0.25)
+const GAP_DUST_BACK_M_S := 0.8
+const DUST_SHORTEST_S := 0.6
+const GRAVITY_M_S2 := 9.81
 
 var dust_only := false
 # Each made only if thrown, as a child: a node never added would leak.
@@ -58,6 +70,8 @@ var _clods: CPUParticles3D
 var _spray: CPUParticles3D
 var _dust := CPUParticles3D.new()
 var _dust_share := 1.0
+# How far behind the tires the sled's plate is, or INF with no sled [m].
+var _room_m := INF
 
 
 func _init(only_dust: bool = false) -> void:
@@ -108,7 +122,7 @@ func set_soil(shades: Array[Color], moisture: float) -> void:
 	if not dust_only:
 		_clods.color = shades[0].darkened(CLOD_DARKER)
 		if _spray != null:
-			_spray.color_ramp = _fading(shades[0], 0.85)
+			_spray.color_ramp = _fading(shades[0], SPRAY_MOST_ALPHA)
 
 
 # This frame: the tread's speed over the ground, less the ground's
@@ -117,7 +131,8 @@ func show_tread(slip_speed_m_s: float, ground_speed_m_s: float) -> void:
 	var throw := clampf((slip_speed_m_s - THROW_FROM_M_S) / (THROW_FULL_M_S - THROW_FROM_M_S),
 			0.0, 1.0)
 	if not dust_only:
-		var speed := minf(slip_speed_m_s * THROW_SPEED, THROW_FASTEST_M_S)
+		var speed := minf(minf(slip_speed_m_s * THROW_SPEED, THROW_FASTEST_M_S),
+				fastest_short_of_m_s(_room_m))
 		_clods.emitting = throw > 0.0
 		_clods.initial_velocity_min = 0.6 * speed
 		_clods.initial_velocity_max = speed
@@ -129,6 +144,36 @@ func show_tread(slip_speed_m_s: float, ground_speed_m_s: float) -> void:
 			and (absf(ground_speed_m_s) > DUST_FROM_SPEED_M_S or throw > 0.0)
 	# A spinning tire flings its dust out faster (the puffs' life stays).
 	_dust.initial_velocity_max = DUST_FASTEST_M_S * (1.0 + throw)
+
+
+# The sled's plate `room_m` behind the tires (INF: no sled). From the first
+# such frame the throw moves with the tractor, as the plate does.
+func set_room_m(room_m: float) -> void:
+	if dust_only:
+		return
+	if is_inf(_room_m) and not is_inf(room_m):
+		for part: CPUParticles3D in [_clods, _spray, _dust]:
+			if part != null:
+				part.local_coords = true
+		_dust.direction = GAP_DUST_DIRECTION
+	_room_m = maxf(room_m, 0.0)
+	if not is_inf(_room_m):
+		var life_s := clampf(_room_m / GAP_DUST_BACK_M_S, DUST_SHORTEST_S, DUST_LIFETIME_S)
+		if absf(life_s - _dust.lifetime) > 0.25:
+			_dust.lifetime = life_s
+
+
+# The fastest a clod may leave the tread at THROW_ANGLE_RAD and come down
+# within `room_m` behind it, over flat ground (INF: any) [m/s].
+static func fastest_short_of_m_s(room_m: float) -> float:
+	if is_inf(room_m):
+		return INF
+	return sqrt(maxf(room_m, 0.0) * GRAVITY_M_S2 / sin(2.0 * THROW_ANGLE_RAD))
+
+
+# Whether the throw moves with the tractor (a sled behind it).
+func moves_with_tractor() -> bool:
+	return _dust.local_coords
 
 
 # How the throw looks now, for the tests: emitting, and its fastest clod.

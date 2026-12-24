@@ -1372,6 +1372,7 @@ func _show(delta: float) -> void:
 		_hooked_on = true
 	tractor_view.show_snapshot(s, delta)
 	sled_view.show_snapshot(s, delta)
+	tractor_view.set_dirt_room(sled_view.face_position())
 	# After the pull its distance stays on the boards while the sled drives
 	# back, until the turn is over.
 	var pulled_m: float = s["pulled_m"]
