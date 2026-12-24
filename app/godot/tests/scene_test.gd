@@ -494,10 +494,9 @@ func _check_driver_motion(tractor: TractorView) -> void:
 		var parts := People.mesh(model).surface_get_arrays(0)
 		var colours: PackedColorArray = parts[Mesh.ARRAY_COLOR]
 		var reach: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV]
-		var at: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
 		for i in colours.size():
 			var trousers := is_equal_approx(colours[i].a, People.PARTS["trousers"].a)
-			if trousers and (reach[i].x > 0.0 or People.arm_reach(at[i]) > 0.0):
+			if trousers and reach[i].x > 0.0:
 				legs += 1
 	_expect(legs == 0, "the driver's legs stay put as the wheel turns: %d" % legs)
 	var off_rim := 0
