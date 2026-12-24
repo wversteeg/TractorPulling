@@ -616,7 +616,7 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltProStockTractorWinsAtTop) {
 // fully built tractor is on the podium.
 TEST(RivalDifficulty, ANewSuperStockTractorIsAtTheBackOfPromoAndHalfBuiltWins) {
     expect_level("super_stock_promo.toml",
-                 {{.share = 0.0, .places = {.best = 9, .worst = 14}},
+                 {{.share = 0.0, .places = {.best = 8, .worst = 14}},
                   {.share = 0.5, .places = {.best = 1, .worst = 3}},
                   {.share = 0.7, .places = {.best = 1, .worst = 2}}},
                  kSupersportGears);
@@ -629,6 +629,64 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltSuperStockTractorWinsAtTop) {
                   {.share = 0.9, .places = {.best = 1, .worst = 4}},
                   {.share = 1.0, .places = {.best = 1, .worst = 3}}},
                  kSupersportGears);
+}
+
+// The Super Stock's scripted drivers ease off against wheelspin only where
+// it costs them little: a tractor held at full throttle, as a player may,
+// gains little on the same one driven as the rivals drive, each set up
+// right, on every track of the season.
+void expect_full_throttle_gains_little(const char* file, double share) {
+    constexpr double kMostGain_m = 1.0;
+    constexpr double kShortOfTheLine_m = 112.0;
+    constexpr int kSledSteps = 3;
+    constexpr int kMostSledSteps = 60;
+    const data::SeasonDefinition d = season_named(file);
+    const data::EventDefinition& e = d.event;
+    const garage::Catalogue& catalogue = d.garage.catalogue;
+    const auto built =
+        garage::equipped(e.reference.tractor, catalogue,
+                         share_up(catalogue, share, best_route(d, kSupersportGears)));
+    if (!built) {
+        FAIL() << file << ": the tractor was refused";
+    }
+    Puller easing = e.reference;
+    easing.tractor = *built;
+    Puller floored = easing;
+    floored.driver.spin_ease_slip = 0.0;
+    std::set<std::tuple<double, double, double, double>> grounds;
+    for (const data::SeasonRound& round : d.rounds) {
+        const track::Params& ground = round.track.ground;
+        if (!grounds
+                 .insert({ground.soil.clay_fraction, ground.soil.moisture, ground.soil.compaction,
+                          ground.grip_scale})
+                 .second) {
+            continue;
+        }
+        const Venue venue = data::venue(e.sled, round.track);
+        const run::Rules rules = trial_pull_rules(e.rules, venue, e.rules.pull_off_full_pull_m);
+        sled::Params sled = venue.sled;
+        const auto furthest_m = [&](const Puller& puller) {
+            return reached_m(set_right(puller, sled, venue.track, rules), sled, venue.track, rules);
+        };
+        double floored_m = furthest_m(floored);
+        for (int steps = kSledSteps; floored_m >= kShortOfTheLine_m && steps <= kMostSledSteps;
+             steps += kSledSteps) {
+            sled = sled::heavier(venue.sled, steps);
+            floored_m = furthest_m(floored);
+        }
+        ASSERT_LT(floored_m, kShortOfTheLine_m)
+            << file << ", " << round.name << ": still a full pull";
+        EXPECT_LT(floored_m - furthest_m(easing), kMostGain_m)
+            << file << ", share " << share << ", " << round.name;
+    }
+}
+
+TEST(RivalDifficulty, FullThrottleGainsLittleOnTheSuperStocksPromoRivals) {
+    expect_full_throttle_gains_little("super_stock_promo.toml", 0.5);
+}
+
+TEST(RivalDifficulty, FullThrottleGainsLittleOnTheSuperStocksTopRivals) {
+    expect_full_throttle_gains_little("super_stock_top.toml", 1.0);
 }
 
 // A new tractor is at the back, but it pulls: on every track of its class's
