@@ -1,5 +1,5 @@
 # An engine's sound from loops made ahead (tools/sounds: the Super Stock's
-# cut from a recording, the Pro Stock's from a model of the engine): the
+# cut from recordings, the Pro Stock's from a model of the engine): the
 # throttle shut, open, and open pulling at full power, each at several engine
 # speeds, and a turbo's whistle.
 #
@@ -30,8 +30,10 @@ const SHUT := "shut"
 const OPEN := "open"
 const BOOST := "boost"
 # The engines there are loops of, by their folder:
-# - speeds_rpm: the engine speeds each state's loops were made at [rpm]
-#   (its script's states);
+# - loops: for each state, by the engine speed it was made at [rpm, rising],
+#   a loop's file and its level. States may share one: it is mixed once;
+# - blow_off: what the turbos blow off with as the throttle shuts under boost
+#   (its file, "" for none), and blow_off_level, its level at full boost;
 # - stage_hz: each turbo stage's whistle at full speed [Hz], the biggest
 #   turbo first, and stage_level, its level: the Pro Stock's after a video
 #   of one revved at the line (1.75 kHz rising to 4.3 kHz, the boost still
@@ -42,22 +44,31 @@ const SUPER_STOCK := "super_stock"
 const PRO_STOCK := "pro_stock"
 const ENGINES := {
 	SUPER_STOCK: {
-		"speeds_rpm": {
-			SHUT: [1500, 2400, 3840, 6000],
-			OPEN: [1500, 3000, 6000],
-			BOOST: [1920, 3000, 4000, 6000],
+		"loops": {
+			SHUT: {1200: ["held_1200", 0.3], 2000: ["held_2000", 0.36], 3200: ["held_3200", 0.45],
+					4400: ["held_4400", 0.52], 6000: ["boost_6000", 0.55]},
+			OPEN: {1200: ["held_1200", 0.8], 2000: ["held_2000", 0.8], 3200: ["held_3200", 0.8],
+					4400: ["held_4400", 0.8], 6000: ["boost_6000", 0.8]},
+			BOOST: {2000: ["held_2000", 1.0], 3200: ["held_3200", 1.0], 4000: ["boost_4000", 1.0],
+					6000: ["boost_6000", 1.0]},
 		},
+		"blow_off": "blow_off",
+		"blow_off_level": 0.55,
 		"stage_hz": [],
 		"stage_level": [],
 		"wheel_low_share": 0.0,
 		"wheel_heard_share": 0.0,
 	},
 	PRO_STOCK: {
-		"speeds_rpm": {
-			SHUT: [1350, 2300, 3600, 5400],
-			OPEN: [1350, 2700, 5400],
-			BOOST: [2000, 3000, 4000, 5400],
+		"loops": {
+			SHUT: {1350: ["shut_1350", 1.0], 2300: ["shut_2300", 1.0], 3600: ["shut_3600", 1.0],
+					5400: ["shut_5400", 1.0]},
+			OPEN: {1350: ["open_1350", 1.0], 2700: ["open_2700", 1.0], 5400: ["open_5400", 1.0]},
+			BOOST: {2000: ["boost_2000", 1.0], 3000: ["boost_3000", 1.0], 4000: ["boost_4000", 1.0],
+					5400: ["boost_5400", 1.0]},
 		},
+		"blow_off": "",
+		"blow_off_level": 0.0,
 		"stage_hz": [4600.0],
 		"stage_level": [1.0],
 		"wheel_low_share": 0.34,
@@ -89,6 +100,14 @@ const WHISTLE_POWER := 1.7
 # (time constants) [s].
 const SPIN_DOWN_S := 2.2
 const FOLLOW_S := 0.04
+# The turbos blow off once the throttle, open past the one, is shut past the
+# other, with more boost than this (a share of the full).
+const BLOW_OFF_OPENED := 0.6
+const BLOW_OFF_SHUT := 0.3
+const BLOW_OFF_FROM_BOOST := 0.15
+# The boost there was lately counts: from full it is forgotten in this time
+# [s], as the engine loses it while a finger is still closing the throttle.
+const BLOW_OFF_MEMORY_S := 0.6
 # Quieter than this it is silent, and the players stop.
 const SILENT := 1e-3
 
@@ -97,21 +116,29 @@ var engine_name: String
 # Whether each loop has a player of its own: only for the web's samples; the
 # mixer elsewhere may start them a buffer apart, off their shared crank angle.
 var apart: bool
-# The loops, state by state in the engine's speeds' order, how loud each is
-# now, and the index of each state's first.
+# The loops, each once, and how loud each is now; for each state, in its
+# speeds' order, which loop it is and its level.
 var _loops: Array[AudioStream] = []
 var _levels := PackedFloat64Array()
-var _first := {}
+var _slots := {}
+var _slot_levels := {}
 # The loops as one stream (null when apart), the players of it or of each
 # loop, and one for each stage's whistle.
 var _together: AudioStreamSynchronized = null
 var _engine: Array[AudioStreamPlayer] = []
-var _speeds_rpm: Dictionary
+var _speeds_rpm := {}
 var _stage_hz: Array
 var _stage_level: Array
 var _wheel_low_share: float
 var _wheel_heard_share: float
 var _whistles: Array[AudioStreamPlayer] = []
+# The turbos blowing off (null for an engine that does not), its level, and
+# whether the throttle has been open since it last did.
+var _blow_off: AudioStreamPlayer = null
+var _blow_off_level: float
+var _opened := false
+# The most boost there was lately, a share of the full.
+var _boost_lately := 0.0
 var _playing := false
 var _target := {}
 var _rpm := 0.0
@@ -128,15 +155,22 @@ func _init(engine := SUPER_STOCK, loops_apart := OS.has_feature("web")) -> void:
 	engine_name = engine
 	apart = loops_apart
 	var made: Dictionary = ENGINES[engine]
-	_speeds_rpm = made["speeds_rpm"]
 	_stage_hz = made["stage_hz"]
 	_stage_level = made["stage_level"]
 	_wheel_low_share = made["wheel_low_share"]
 	_wheel_heard_share = made["wheel_heard_share"]
-	for state: String in _speeds_rpm:
-		_first[state] = _loops.size()
-		for rpm: int in _speeds_rpm[state]:
-			_loops.append(_loop("%s_%d" % [state, rpm]))
+	var index := {}
+	for state: String in made["loops"]:
+		var by_speed: Dictionary = made["loops"][state]
+		_speeds_rpm[state] = by_speed.keys()
+		_slots[state] = PackedInt32Array()
+		_slot_levels[state] = PackedFloat64Array()
+		for entry: Array in by_speed.values():
+			if not index.has(entry[0]):
+				index[entry[0]] = _loops.size()
+				_loops.append(_loop(entry[0]))
+			_slots[state].append(index[entry[0]])
+			_slot_levels[state].append(entry[1])
 	_levels.resize(_loops.size())
 	if apart:
 		for loop in _loops:
@@ -151,6 +185,9 @@ func _init(engine := SUPER_STOCK, loops_apart := OS.has_feature("web")) -> void:
 		_engine.append(_player(_together))
 	for i in _stage_hz.size():
 		_whistles.append(_player(_loop("whistle")))
+	if made["blow_off"] != "":
+		_blow_off = _player(_loop(made["blow_off"]))
+		_blow_off_level = made["blow_off_level"]
 	_wheels.resize(_stage_hz.size())
 	_wheels.fill(_wheel_low_share)
 
@@ -193,16 +230,34 @@ func advance(delta: float) -> void:
 		_stop()
 		return
 	_set_players()
+	_blow_off_as_the_throttle_shuts(running, delta)
+
+
+# The boost has nowhere to go once the throttle shuts: the louder the more of
+# it there was.
+func _blow_off_as_the_throttle_shuts(running: bool, delta: float) -> void:
+	_boost_lately = maxf(_boost_lately - delta / BLOW_OFF_MEMORY_S,
+			clampf(float(_target.get("boost", 0.0)), 0.0, 1.0))
+	var throttle := float(_target.get("throttle", 0.0)) if running else 0.0
+	if throttle > BLOW_OFF_OPENED:
+		_opened = true
+	if not _opened or throttle > BLOW_OFF_SHUT:
+		return
+	_opened = false
+	if _blow_off != null and running and _boost_lately > BLOW_OFF_FROM_BOOST:
+		_blow_off.volume_db = _db(_volume * _blow_off_level * _boost_lately)
+		_blow_off.play()
 
 
 func _set_players() -> void:
 	var pitch := clampf(_rpm / REFERENCE_RPM, PITCH_LOW, PITCH_HIGH)
 	var weights := state_weights(_throttle, _load)
 	var loudness := _volume * load_level(_throttle, _load)
+	_levels.fill(0.0)
 	for state: String in _speeds_rpm:
 		var levels := speed_weights(_speeds_rpm[state], _rpm)
 		for i in levels.size():
-			_levels[int(_first[state]) + i] = float(weights[state]) * levels[i]
+			_levels[_slots[state][i]] += float(weights[state]) * levels[i] * _slot_levels[state][i]
 	for player in _engine:
 		player.pitch_scale = pitch
 	for i in _loops.size():
@@ -224,8 +279,12 @@ func _set_players() -> void:
 func _stop() -> void:
 	if _playing:
 		_playing = false
+		_opened = false
+		_boost_lately = 0.0
 		for player in players():
 			player.stop()
+		if _blow_off != null:
+			_blow_off.stop()
 
 
 # A level as decibels, never quite silent: no infinities for the web's mixer.
@@ -288,7 +347,7 @@ func making() -> bool:
 	return bool(_target.get("engine_running", false)) or _volume > SILENT
 
 
-# Every player: the engine's, then the whistles'.
+# Every player that plays all the time: the engine's, then the whistles'.
 func players() -> Array[AudioStreamPlayer]:
 	return _engine + _whistles
 
@@ -308,10 +367,14 @@ func wheel_speed(stage: int) -> float:
 	return _wheels[stage]
 
 
-# How loud the loops of `state` are together now, for tests.
+# Whether the turbos are blowing off now, for tests.
+func blowing_off() -> bool:
+	return _blow_off != null and _blow_off.playing
+
+
+# How much of the loops of `state` is heard now, for tests.
 func state_level(state: String) -> float:
 	var level := 0.0
-	var speeds: Array = _speeds_rpm[state]
-	for i in speeds.size():
-		level += _levels[int(_first[state]) + i]
-	return _volume * level
+	for weight in speed_weights(_speeds_rpm[state], _rpm):
+		level += weight
+	return _volume * float(state_weights(_throttle, _load)[state]) * level
