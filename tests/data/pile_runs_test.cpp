@@ -109,8 +109,15 @@ TEST_P(BermRuns, TheBermLiesClearOfTheTiresWhereThePullStops) {
     state.sled_mode = pull::SledMode::kHeld;
     EXPECT_EQ(pull::relief(model, state).rear.height_m, 0.0);
     EXPECT_EQ(pull::relief(model, state).rear.slope, 0.0);
-    state.tractor.chassis.position_m = sled::mound(model.sled(), pull::berm(model, state)).x_m;
-    EXPECT_GT(pull::relief(model, state).rear.height_m, 0.03);
+    // Highest where the berm is drawn.
+    const double drawn_x_m = pull::berm(model, state).x_m;
+    state.tractor.chassis.position_m = drawn_x_m;
+    const double top_m = pull::relief(model, state).rear.height_m;
+    EXPECT_GT(top_m, 0.03);
+    for (const double off_m : {-0.1, 0.1}) {
+        state.tractor.chassis.position_m = drawn_x_m + off_m;
+        EXPECT_LT(pull::relief(model, state).rear.height_m, top_m);
+    }
 }
 
 INSTANTIATE_TEST_SUITE_P(Classes, BermRuns,

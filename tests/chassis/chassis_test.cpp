@@ -858,4 +858,27 @@ TEST(Chassis, ATankTakesThePlaceOfTheFrontWeightFirst) {
                 20.0 * (kAt_m - weights_at_m) / p.mass_kg, 1e-12);
 }
 
+// Rolling drag at the front tires turns the nose down on the flat, and up
+// once they stand above the rear axle, as on a steep pile; backwards the
+// other way round.
+TEST(ChassisOnAHeap, TheFrontTiresDragTurnsRoundAboveTheRearAxle) {
+    const Params params = reference_params();
+    const auto drag_turns = [&](double front_height_m, double velocity_m_s) {
+        const auto pitch_rate = [&](double front_rolling_resistance) {
+            State state;
+            state.velocity_m_s = velocity_m_s;
+            state.pitch_rad = std::asin(front_height_m / params.wheelbase_m);
+            advance_pitch(state, params, 0.0, {}, front_rolling_resistance, kDt_s,
+                          {.rear = {}, .front = {.height_m = front_height_m}});
+            return state.pitch_rate_rad_s;
+        };
+        return pitch_rate(0.2) - pitch_rate(0.0);
+    };
+    const double above_m = params.rear_axle_height_m + 0.3;
+    EXPECT_LT(drag_turns(0.0, 1.0), 0.0);
+    EXPECT_GT(drag_turns(above_m, 1.0), 0.0);
+    EXPECT_GT(drag_turns(0.0, -1.0), 0.0);
+    EXPECT_LT(drag_turns(above_m, -1.0), 0.0);
+}
+
 }  // namespace tp::chassis

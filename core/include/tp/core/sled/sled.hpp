@@ -470,7 +470,8 @@ struct Heap {
     math::SinCos heading{.sin = 0.0, .cos = 1.0};
 };
 
-/// The berm where the sled has it now.
+/// The berm where the sled has it now, its foot no further ahead of the
+/// sled's front than kHeapFoot_m.
 [[nodiscard]] Heap heap(const Params& params, const State& state) noexcept;
 
 /// Loose soil under a tire packs: a heap is this share of its loose volume
@@ -487,8 +488,7 @@ inline constexpr double kHeapFlank = 3.0;
 inline constexpr double kHeapFoot_m = 1.5;
 
 /// The heap as a tire driving over it feels it: packed to kPackedShare and
-/// pressed out to its flanks, across the sled's width, its foot no further
-/// ahead than kHeapFoot_m.
+/// pressed out to its flanks, across the sled's width, where it lies.
 [[nodiscard]] terrain::Mound mound(const Params& params, const Heap& heap) noexcept;
 
 /// How fast the operator runs the weight box back along the rails after a

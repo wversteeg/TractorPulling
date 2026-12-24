@@ -38,10 +38,10 @@ ci_arm64_ns = 1_200
 ci_arm64_ns = 1_200
 
 # What each step adds while the tractor drives over the berm: the ground's
-# height under its tires. Not measured on the runner yet: 70 ns on a
-# desktop.
+# height under its tires. Measured 67 to 70 ns on the runner in December
+# 2026; about twice that.
 [BM_ReliefOnTheBerm]
-ci_arm64_ns = 200
+ci_arm64_ns = 150
 
 [BM_VehicleStep]
 ci_arm64_ns = 800

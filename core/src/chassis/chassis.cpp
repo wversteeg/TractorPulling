@@ -673,8 +673,10 @@ void advance_pitch(State& state, const Params& params, double axle_torque_nm,
         const double raised_nm = front_rolling_resistance * front.force_n * relief.front.height_m +
                                  params.wheelie_bar.rolling_resistance_coefficient * bar.force_n *
                                      under_the_bar(params, relief).height_m;
-        moment_nm -=
-            std::copysign(drag_n * axle_height_m(params, state) - raised_nm, state.velocity_m_s);
+        // On the pile the front tires can stand above the rear axle, which
+        // turns the moment round.
+        moment_nm -= std::copysign(1.0, state.velocity_m_s) *
+                     (drag_n * axle_height_m(params, state) - raised_nm);
     }
 
     // Implicit midpoint on the linearized contacts, explicit in everything
