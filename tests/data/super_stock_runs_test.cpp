@@ -235,6 +235,8 @@ struct Ground {
     const char* file;
     double slip_least;
     double slip_most;
+    double wheel_most_km_h = 125.0;
+    double floating_least = 0.7;
 };
 
 void PrintTo(const Ground& ground, std::ostream* out) {
@@ -247,6 +249,8 @@ class SuperStockOnTrack : public ::testing::TestWithParam<Ground> {};
 // 120 km/h, the tractor at 35 to 55, its engine near 5000 to 6000 rpm on 8
 // to 12 bar, its slip in the track's band, the front wheels off the ground
 // for most of it; and further than the best Pro Stock on the same sled.
+// On the loose sandy clay it pulls furthest with its weights forward, its
+// front wheels on the ground and its rear ones spun a little faster (owner).
 TEST_P(SuperStockOnTrack, PullsAsTheOwnersFiguresAndPastAProStock) {
     const Ground ground = GetParam();
     const Pull ss = best_set(built(season("super_stock_top.toml"), kBuilt), ground.file);
@@ -256,14 +260,14 @@ TEST_P(SuperStockOnTrack, PullsAsTheOwnersFiguresAndPastAProStock) {
     EXPECT_GT(ss.slip, ground.slip_least);
     EXPECT_LT(ss.slip, ground.slip_most);
     EXPECT_GT(ss.wheel_m_s * kKmhPerMs, 88.0);
-    EXPECT_LT(ss.wheel_m_s * kKmhPerMs, 125.0);
+    EXPECT_LT(ss.wheel_m_s * kKmhPerMs, ground.wheel_most_km_h);
     EXPECT_GT(ss.ground_m_s * kKmhPerMs, 30.0);
     EXPECT_LT(ss.ground_m_s * kKmhPerMs, 56.0);
     EXPECT_GT(ss.omega_rad_s, units::rpm_to_rad_s(4900.0));
     EXPECT_LT(ss.omega_rad_s, units::rpm_to_rad_s(6200.0));
     EXPECT_GT(ss.boost_pa, units::bar_to_pa(8.0));
     EXPECT_LE(ss.boost_pa, units::bar_to_pa(12.0));
-    EXPECT_GT(ss.floating_share, 0.7);
+    EXPECT_GE(ss.floating_share, ground.floating_least);
 }
 
 // Slip on dry hard clay 0.50 to 0.65, on a normal track 0.55 to 0.75 and
@@ -273,7 +277,7 @@ INSTANTIATE_TEST_SUITE_P(Tracks, SuperStockOnTrack,
                          ::testing::Values(Ground{"dry_hard_clay.toml", 0.45, 0.65},
                                            Ground{"firm_loam.toml", 0.50, 0.75},
                                            Ground{"covered_heavy_clay.toml", 0.55, 0.80},
-                                           Ground{"sandy_clay.toml", 0.60, 0.82}),
+                                           Ground{"sandy_clay.toml", 0.60, 0.82, 130.0, 0.0}),
                          [](const auto& param) {
                              const std::string file = param.param.file;
                              return file.substr(0, file.find('.'));
