@@ -132,13 +132,13 @@ relaxation_length_m = 0.55           # about the wheel's radius
 ahead_of_wheels_m = 4.0               # on a drawbar ahead of the pan, fenders either side
 height_m = 0.45                      # 0.40 to 0.50 m, depending on the sled
 
-# Rubber fenders either side of the drawbar: a tractor backing up stops
-# with its rear tires against them (their faces 0.1 m behind the hook),
-# with its hitch within 1 m of the sled's line, up to 1 m past them.
-[sled.fenders]
-behind_hook_m = 0.1
-half_span_m = 1.0
-depth_m = 1.0
+# The sled's outline from above, which a tractor stops against: from the
+# faces of the rubber fenders either side of the drawbar, where one backing
+# up stops with its rear tires, to the sled's rear.
+[sled.body]
+front_behind_hook_m = 0.1
+length_m = 12.5                      # from the hook to the rear
+width_m = 2.55                       # the most a trailer may be on European roads
 
 [sled.weight_box]
 max_mass_kg = 11000.0                # what the box holds at most
@@ -271,24 +271,24 @@ TEST(SledLoader, ParsesValues) {
     EXPECT_DOUBLE_EQ(result.value().wheel_cornering.limit, 0.7);
     EXPECT_DOUBLE_EQ(result.value().wheel_cornering.mobility_rate, 0.12);
     EXPECT_DOUBLE_EQ(result.value().wheel_cornering.relaxation_length_m, 0.45);
-    // Without a [sled.fenders] table: no fenders.
-    EXPECT_EQ(result.value().fenders.half_span_m, 0.0);
+    // Without a [sled.body] table: a tractor drives through it.
+    EXPECT_EQ(result.value().body.length_m, 0.0);
 }
 
-// Fenders, when given, are read and checked.
-TEST(SledLoader, ReadsAndChecksTheFenders) {
-    const std::string with_fenders = std::string{kValidSled} +
-                                     "\n[sled.fenders]\nbehind_hook_m = 0.1\n"
-                                     "half_span_m = 1.0\ndepth_m = 1.0\n";
-    const auto result = parse_sled(with_fenders, "sled.toml");
+// The body, when given, is read and checked.
+TEST(SledLoader, ReadsAndChecksTheBody) {
+    const std::string with_body = std::string{kValidSled} +
+                                  "\n[sled.body]\nfront_behind_hook_m = 0.1\n"
+                                  "length_m = 12.5\nwidth_m = 2.55\n";
+    const auto result = parse_sled(with_body, "sled.toml");
     ASSERT_TRUE(result.ok()) << result.error().message;
-    EXPECT_DOUBLE_EQ(result.value().fenders.behind_hook_m, 0.1);
-    EXPECT_DOUBLE_EQ(result.value().fenders.half_span_m, 1.0);
-    EXPECT_DOUBLE_EQ(result.value().fenders.depth_m, 1.0);
-    const std::string no_depth = std::string{kValidSled} + "\n[sled.fenders]\nhalf_span_m = 1.0\n";
-    const auto refused = parse_sled(no_depth, "sled.toml");
+    EXPECT_DOUBLE_EQ(result.value().body.front_behind_hook_m, 0.1);
+    EXPECT_DOUBLE_EQ(result.value().body.length_m, 12.5);
+    EXPECT_DOUBLE_EQ(result.value().body.width_m, 2.55);
+    const std::string no_width = std::string{kValidSled} + "\n[sled.body]\nlength_m = 12.5\n";
+    const auto refused = parse_sled(no_width, "sled.toml");
     ASSERT_FALSE(refused.ok());
-    EXPECT_NE(refused.error().message.find("sled.fenders:"), std::string::npos)
+    EXPECT_NE(refused.error().message.find("sled.body:"), std::string::npos)
         << refused.error().message;
 }
 

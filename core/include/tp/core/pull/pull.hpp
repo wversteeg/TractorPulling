@@ -1,13 +1,17 @@
 #pragma once
 
 #include "tp/core/chassis/chassis.hpp"
+#include "tp/core/collision/collision.hpp"
 #include "tp/core/hash/fnv1a.hpp"
 #include "tp/core/sled/sled.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/vehicle/vehicle.hpp"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 
 namespace tp::pull {
 
@@ -21,6 +25,8 @@ struct Params {
     /// to the right) [m]. Where it may go is the run's rules' to say
     /// (run::max_start_offset_m).
     double start_y_m = 0.0;
+    /// What the tractor stops against round the track, besides the sled.
+    collision::Solids solids = {};
 };
 
 enum class ParamError : std::uint8_t {
@@ -29,6 +35,8 @@ enum class ParamError : std::uint8_t {
     kTrack,
     /// The start offset is not finite.
     kStartPosition,
+    /// See collision::valid().
+    kSolids,
 };
 
 [[nodiscard]] std::optional<ParamError> validate(const Params& params) noexcept;
@@ -56,15 +64,21 @@ public:
         return sled_start_m_ + sled_.hook_ahead_of_wheels_m;
     }
 
+    /// The solids round the track, in the pull's coordinates.
+    [[nodiscard]] std::span<const collision::Box> solids() const noexcept {
+        return {solids_.data(), solid_count_};
+    }
+
 private:
-    Model(const vehicle::Model& tractor, const sled::Params& sled, const track::Model& track,
-          double start_y_m) noexcept;
+    Model(const vehicle::Model& tractor, const track::Model& track, const Params& params) noexcept;
 
     vehicle::Model tractor_;
     sled::Params sled_;
     track::Model track_;
     double start_y_m_ = 0.0;
     double sled_start_m_ = 0.0;
+    std::array<collision::Box, collision::kMaxSolids> solids_{};
+    std::size_t solid_count_ = 0;
 };
 
 /// What the sled does: pulled on the chain, held where it stands (before
@@ -130,8 +144,23 @@ struct Output {
 /// the tractor's line it pulls the tractor's hitch and the sled's hook
 /// sideways, and the sled swings behind the tractor as a trailer does (see
 /// sled::Params). Unhooked it pulls neither; a held sled stands still
-/// whatever the chain does; one driving back goes its own way.
+/// whatever the chain does; one driving back goes its own way, and waits
+/// where the tractor stands in it.
+///
+/// Last the tractor stops against the solids round the track and the sled:
+/// put back out of what it ran into, its speed into it gone
+/// (chassis::stop_against). A sled rolling on the chain that runs up on the
+/// tractor pushes it on and is slowed by it.
 Output step(State& state, const Model& model, const vehicle::Input& input, double dt_s) noexcept;
+
+/// The tractor and the sled from above, in the pull's coordinates.
+[[nodiscard]] collision::Box tractor_box(const Model& model, const chassis::State& body) noexcept;
+[[nodiscard]] collision::Box sled_box(const sled::Params& sled, const sled::State& state) noexcept;
+
+/// A tractor like `tractor` parked round the track, its rear axle's middle
+/// at `x_m`, `y_m` and turned `heading_rad`, as collision::Solid has them.
+[[nodiscard]] collision::Solid parked(const vehicle::Params& tractor, double x_m, double y_m,
+                                      double heading_rad) noexcept;
 
 /// Where the chain's hitch end and the sled's hook are now.
 [[nodiscard]] ChainEnd hitch_end(const Model& model, const State& state) noexcept;

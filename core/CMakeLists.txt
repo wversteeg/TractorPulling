@@ -2,6 +2,7 @@ add_library(tp_core STATIC
     src/career/career.cpp
     src/chassis/chassis.cpp
     src/clutch/clutch.cpp
+    src/collision/collision.cpp
     src/controls/controls.cpp
     src/crew/crew.cpp
     src/crew/log_reading.cpp

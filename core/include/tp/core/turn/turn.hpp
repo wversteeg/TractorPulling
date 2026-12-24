@@ -58,19 +58,10 @@ enum class ParamError : std::uint8_t {
     kInTheLane,
 };
 
-/// The tractor's outline on the ground, from the middle of its rear axle:
-/// how far it reaches each side, behind the rear axle (the rear tires) and
-/// ahead of it (to the front tires' front) [m].
-struct Footprint {
-    double half_width_m = 0.0;
-    double behind_m = 0.0;
-    double ahead_m = 0.0;
-};
-
 /// A parking must keep the tractor's `footprint` out of the lane, on the
 /// parking's side of it.
 [[nodiscard]] std::optional<ParamError> validate(const Parking& parking, const run::Rules& rules,
-                                                 const Footprint& footprint) noexcept;
+                                                 const vehicle::Footprint& footprint) noexcept;
 
 /// Slower than this the tractor stands [m/s].
 inline constexpr double kAtRest_m_s = 0.05;
@@ -155,11 +146,10 @@ struct HitchToHook {
                                         const pull::State& state) noexcept;
 
 /// How close the hitch comes to the hook along the sled's line with the
-/// rear tires against the sled's fenders (sled::Fenders) [m]: a tire's
+/// rear tires against the sled's fenders (sled::Body) [m]: a tire's
 /// radius behind the axle, less the hitch's distance behind it and the
 /// fenders' behind the hook.
-[[nodiscard]] double fender_stop_m(const vehicle::Params& tractor,
-                                   const sled::Fenders& fenders) noexcept;
+[[nodiscard]] double fender_stop_m(const vehicle::Params& tractor, const sled::Body& sled) noexcept;
 [[nodiscard]] double fender_stop_m(const pull::Model& model) noexcept;
 
 /// How far the chain is short of tight: its length less its span from the

@@ -665,4 +665,37 @@ void advance_pitch(State& state, const Params& params, double axle_torque_nm,
                    -math::kSinCosMaxAngle_rad, math::kSinCosMaxAngle_rad);
 }
 
+double stop_against(State& state, const Params& params, const Obstacle& obstacle) noexcept {
+    const double b_m = params.cg_ahead_of_rear_axle_m;
+    const SinCos heading = math::sin_cos_any(state.heading_rad);
+    const double forward = obstacle.normal_x * heading.cos + obstacle.normal_y * heading.sin;
+    const double left = obstacle.normal_y * heading.cos - obstacle.normal_x * heading.sin;
+    // The spot from the centre of gravity, in the body frame.
+    const double dx_m = obstacle.x_m - state.position_m;
+    const double dy_m = obstacle.y_m - state.lateral_position_m;
+    const double ahead_m = dx_m * heading.cos + dy_m * heading.sin - b_m;
+    const double aside_m = dy_m * heading.cos - dx_m * heading.sin;
+    const double arm_m = ahead_m * left - aside_m * forward;
+
+    const double cg_side_m_s = state.lateral_velocity_m_s + b_m * state.yaw_rate_rad_s;
+    const double apart_m_s =
+        state.velocity_m_s * forward + cg_side_m_s * left + state.yaw_rate_rad_s * arm_m -
+        (obstacle.velocity_x_m_s * obstacle.normal_x + obstacle.velocity_y_m_s * obstacle.normal_y);
+    if (apart_m_s >= 0.0) {
+        return 0.0;
+    }
+    const double impulse_n_s =
+        -apart_m_s / (1.0 / params.mass_kg + arm_m * arm_m / params.yaw_inertia_kg_m2 +
+                      obstacle.inverse_mass_per_kg);
+    const double velocity_m_s = state.velocity_m_s + impulse_n_s * forward / params.mass_kg;
+    // Exactly at rest where only rounding is left: a speed's sign says which
+    // way the tractor rolls (vehicle::travel_direction).
+    constexpr double kRounding_m_s = 1.0e-9;
+    state.velocity_m_s = std::abs(velocity_m_s) < kRounding_m_s ? 0.0 : velocity_m_s;
+    state.yaw_rate_rad_s += impulse_n_s * arm_m / params.yaw_inertia_kg_m2;
+    state.lateral_velocity_m_s =
+        cg_side_m_s + impulse_n_s * left / params.mass_kg - b_m * state.yaw_rate_rad_s;
+    return impulse_n_s;
+}
+
 }  // namespace tp::chassis

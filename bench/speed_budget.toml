@@ -31,6 +31,12 @@ ci_arm64_ns = 22_000
 [BM_PullStep]
 ci_arm64_ns = 1_200
 
+# The same step with every solid round the track there may be, checked each
+# step. Measured 909 to 917 ns on the runner in December 2026, against 886
+# to 889 ns for the pull step: the same margin gives the same limit.
+[BM_PullStepAmongSolids]
+ci_arm64_ns = 1_200
+
 [BM_VehicleStep]
 ci_arm64_ns = 800
 

@@ -117,16 +117,20 @@ TEST(Session, ValidatesItsSetup) {
     // Fenders that would stop the hitch behind the hook: the chain could
     // never go on in a whole turn. The pull alone starts hooked on.
     setup = reference_setup(Layout::kPro);
-    setup.sled.fenders.behind_hook_m = 2.0;
+    setup.sled.body.front_behind_hook_m = 2.0;
     EXPECT_FALSE(validate(setup));
     setup.parking = turn::Parking{.x_m = -15.0, .y_m = -10.0};
     EXPECT_EQ(validate(setup), SetupError::kFenders);
-    setup.sled.fenders.half_span_m = 0.0;
-    EXPECT_FALSE(validate(setup)) << "no fenders";
+    setup.sled.body = {};
+    EXPECT_FALSE(validate(setup)) << "no body";
 
     setup = reference_setup(Layout::kPro);
-    setup.sled.fenders.depth_m = 0.0;
+    setup.sled.body.width_m = 0.0;
     EXPECT_EQ(validate(setup), SetupError::kSled);
+
+    setup = reference_setup(Layout::kPro);
+    setup.solids.count = 1;
+    EXPECT_EQ(validate(setup), SetupError::kSolids) << "a solid without sides";
 }
 
 // The sled may start off the centre line, as far as keeps the tractor's

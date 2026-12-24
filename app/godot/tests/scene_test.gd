@@ -424,6 +424,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 		venue.celebrate()
 		_expect(venue.show_running() == (size == "big"),
 				"a full pull's show at a %s event: %s" % [size, venue.show_running()])
+	_check_solids(venue, dimensions)
 	_expect(people["small"] < people["club"] and people["club"] < people["big"],
 			"bigger events, bigger crowds: %s" % people)
 	_expect(not banners["small"] and banners["club"] and banners["big"],
@@ -444,6 +445,38 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# What the tractor stops against is what is drawn: at each size of event the
+# people stand on a solid, all solids clear of the lane, the parking and the
+# way back, and few enough with the rivals beside them; the sled as long and
+# as wide as it is drawn.
+func _check_solids(venue: VenueView, dimensions: Dictionary) -> void:
+	var lane_m: float = dimensions["lane_width_m"]
+	for size: String in ["small", "club", "big"]:
+		venue.set_look({"size": size, "time": "day"})
+		venue.build(dimensions)
+		var solids := venue.solids()
+		_expect(solids.size() + VenueView.RIVAL_BAYS <= 8, "%s: %d solids" % [size, solids.size()])
+		var rects: Array[Rect2] = []
+		for solid in solids:
+			var sides := Vector2(solid["length_m"], solid["width_m"])
+			rects.append(Rect2(Vector2(solid["x_m"], solid["y_m"]) - sides / 2.0, sides))
+		var clear := Rect2(-100.0, -lane_m / 2.0 - 5.0, 300.0, lane_m + 10.0)
+		_expect(rects.all(func(r: Rect2) -> bool: return not r.intersects(clear)),
+				"%s: solids out of the lane: %s" % [size, rects])
+		for bay in venue.bays():
+			var at := Vector2(bay.x, -(lane_m / 2.0 + bay.y))
+			_expect(rects.all(func(r: Rect2) -> bool: return not r.has_point(at)),
+					"%s: a bay clear of the solids: %s" % [size, at])
+		var people := venue.crowd_places().size()
+		var inside := venue.crowd_places().filter(func(at: Vector2) -> bool:
+				return rects.any(func(r: Rect2) -> bool: return r.grow(0.1).has_point(at))).size()
+		_expect(people > 0 and inside == people,
+				"%s: %d of %d people behind something solid" % [size, inside, people])
+	_expect(is_equal_approx(dimensions["sled_length_m"], SledView.LENGTH_M)
+			and is_equal_approx(dimensions["sled_width_m"], SledView.WIDTH_M),
+			"the sled as solid as it is drawn")
 
 
 # The rear tires' dirt: none while the tread grips, thrown faster the

@@ -8,6 +8,7 @@ participant "chain_force" as Chain
 participant "track::Model" as Track
 participant "vehicle::step" as Vehicle
 participant "sled" as Sled
+participant "collision" as Collision
 
 Caller -> Step : step(state, model, {throttle, clutch_pedal, gear}, dt_s)
 Step -> Hitch : hitch(tractor chassis state)
@@ -32,6 +33,12 @@ else held (before the flag, after the pull)
   Step -> Step : the sled stands still
 else driving back (the chain off)
   Step -> Sled : drive_back(start line, start y): straight back at 2 m/s
+  Step -> Step : into the tractor? put back where it was: it waits
 end
+Step -> Collision : contact(tractor_box, each of the solids)
+Collision --> Step : the way out, its depth, where they touch
+Step -> Step : chassis::stop_against, the tractor put back out
+Step -> Collision : contact(tractor_box, sled_box)
+Collision --> Step : the same; a sled on the chain is slowed by it
 Step --> Caller : Output{tractor, sled loads, chain}
 @enduml

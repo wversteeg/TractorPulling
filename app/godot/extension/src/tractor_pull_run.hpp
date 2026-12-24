@@ -61,6 +61,15 @@ public:
     /// parking with the tractor (partly) in the lane makes the setup fail.
     void set_parking(double x_m, double right_of_lane_m, double heading_rad = 0.0);
     void clear_parking();
+    /// What the tractor stops against round the track (session::Setup's
+    /// solids), as the scene draws it: after a setup and before its first
+    /// advance(). `solids`: a Dictionary each, x_m, y_m (its middle, from
+    /// the start line and to the left of the centre line), heading_rad,
+    /// length_m (along its heading) and width_m; `parked`: a Vector3 each, a
+    /// tractor as the player's standing with its rear axle at x, y [m],
+    /// turned z [rad]. Returns "" or what is wrong, the run then as it was.
+    godot::String set_solids(const godot::Array& solids,
+                             const godot::Array& parked = godot::Array());
     /// The controls held from now on (see session::Controls: held to their
     /// range, and a value that is not a number reads as the control at rest).
     void set_controls(double throttle, double clutch_pedal, std::int64_t gear, double steering,
@@ -86,7 +95,8 @@ public:
     /// weights as set (ballast_mass_kg, and ballast_position from 0
     /// rearmost to 1 foremost), gear_count, its forward gears, and
     /// has_reverse, whether it has a reverse gear (gear -1). The
-    /// sled's: sled_wheel_radius_m, sled_wheel_width_m,
+    /// sled's: sled_length_m (hook to rear), sled_width_m,
+    /// sled_wheel_radius_m, sled_wheel_width_m,
     /// hook_ahead_of_wheels_m, hook_height_m, pan_ahead_of_wheels_m,
     /// box_start_ahead_of_wheels_m, box_end_ahead_of_wheels_m and
     /// chain_length_m. The track's: track_length_m, lane_width_m and

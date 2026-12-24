@@ -18,11 +18,10 @@ else any other stage
     unhooked, the chain pulls neither end;
     held, the sled stands still;
     driving back, it goes to the start line (sled::drive_back)
+    and waits for a tractor in its way;
+    the tractor stops against the sled and the solids
   end note
   Pull --> Turn : output (chain tension)
-  opt not kToTheParking or kParked
-    Turn -> Turn : stop_at_the_fenders: backing into the sled,\nthe rear tires stop against its fenders
-  end
   alt kToTheSled
     Turn -> Turn : hooks_on (standing, the hitch ahead of the hook within\nthe chain's length, near the sled's line): hooked, kTakingUpSlack
   else kTakingUpSlack

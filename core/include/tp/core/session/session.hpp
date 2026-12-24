@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tp/core/collision/collision.hpp"
 #include "tp/core/controls/controls.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
@@ -52,6 +53,9 @@ struct Setup {
     /// at an event: field::LiveEvent::player_breakdown); none: it never
     /// does.
     std::optional<run::Breakdown> breakdown = std::nullopt;
+    /// What the tractor stops against round the track (its fences, banks and
+    /// parked tractors: pull::Params::solids), besides the sled.
+    collision::Solids solids = {};
 };
 
 enum class SetupError : std::uint8_t {
@@ -69,6 +73,8 @@ enum class SetupError : std::uint8_t {
     /// The start offset is not finite or further from the centre line than
     /// run::max_start_offset_m.
     kStartPosition,
+    /// See collision::valid().
+    kSolids,
 };
 
 /// What went wrong with `setup`, if anything.

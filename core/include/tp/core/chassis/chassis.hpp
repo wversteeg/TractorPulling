@@ -373,6 +373,26 @@ void advance(State& state, const Prediction& prediction, double drive_force_n,
 void advance_pitch(State& state, const Params& params, double axle_torque_nm,
                    const Drawbar& drawbar, double front_rolling_resistance, double dt_s) noexcept;
 
+/// Something solid the body has run into: the way out (a unit vector in the
+/// world), where they touch and how fast that spot of the obstacle moves,
+/// and how lightly it gives way: 0 for a wall, 1/m for a free mass [1/kg].
+struct Obstacle {
+    double normal_x = 0.0;
+    double normal_y = 0.0;
+    double x_m = 0.0;
+    double y_m = 0.0;
+    double velocity_x_m_s = 0.0;
+    double velocity_y_m_s = 0.0;
+    double inverse_mass_per_kg = 0.0;
+};
+
+/// The body stops against `obstacle` as a rigid body without a bounce: what
+/// speed the spot that touches has into it is gone after an impulse there,
+/// square to the obstacle, which also turns the body when it hits off its
+/// centre of gravity. Along the obstacle it slides on freely (no friction).
+/// Returns the impulse [N·s], 0 for a body already moving away.
+double stop_against(State& state, const Params& params, const Obstacle& obstacle) noexcept;
+
 constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(state.position_m);
     hash.add(state.velocity_m_s);

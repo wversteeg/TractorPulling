@@ -126,6 +126,16 @@ itself back to the start line after the pull.
 
 ![Pull classes](diagrams/svg/pull_classes.svg)
 
+### Collision (`tp::collision`)
+
+What is solid is a rectangle on the ground: the tractor, the sled, and what
+the front end places round the track (the fences, the crowd's banks and
+stand, the parked tractors). At the end of each pull step the tractor stops
+against what it has run into, as a rigid body: no bounce, no friction, so it
+slides along a fence it hits at a slant.
+
+![Collision classes](diagrams/svg/collision_classes.svg)
+
 ### Run (`tp::run`)
 
 A run from the start line to its result: it ends at the sled's first stop, or

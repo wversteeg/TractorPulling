@@ -258,6 +258,7 @@ const FIREWORKS: Array[Color] = [Color(1.0, 0.3, 0.2), Color(0.3, 0.6, 1.0),
 # The bank the standing crowd is on [m].
 const BANK_HEIGHT_M := 0.9
 const BANK_DEPTH_M := 3.5
+const BANK_BEHIND_FENCE_M := 0.4
 # Kenney's scenery tiles stand on a plate of their own; sunk this share of
 # their size into the grass, the plate is gone.
 const TILE_PLATE_SHARE := 0.09
@@ -316,6 +317,9 @@ var _built_look := {}
 var _show: Array[CPUParticles3D] = []
 # The parking laid out now (PARKINGS), and the node that draws it.
 var _parking_layout := 0
+# Where each person of the crowds stands or sits: down the track and to the
+# left of its middle [m].
+var _crowd_at: Array[Vector2] = []
 var _parking: Node3D = null
 var _parking_built := -1
 var _track_end: TrackEnd = null
@@ -348,6 +352,7 @@ func build(d: Dictionary) -> void:
 		_line = null
 		_show.clear()
 		_masts.clear()
+		_crowd_at.clear()
 		_track_end = TrackEnd.new()
 		_sizes = sizes
 		_built_look = _look.duplicate()
@@ -476,6 +481,40 @@ func rival_bays() -> Array[Vector3]:
 	for i in RIVAL_BAYS:
 		out.append(all[1 + i])
 	return out
+
+
+# Where the crowds' people are, x down the track and y to the left of its
+# middle [m].
+func crowd_places() -> Array[Vector2]:
+	return _crowd_at
+
+
+# What the tractor stops against (TractorPullRun.set_solids): the fences
+# with their bales, and the bank or the grandstand the crowd is on behind
+# them, where build() drew them.
+func solids() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var length_m := _sizes.x
+	for side: float in [-1.0, 1.0]:
+		var edge_m := _lane_m / 2.0 + past_lane_m(side)
+		out.append(_solid(_fence_along_m(length_m, side), side,
+				edge_m + BALES_OUT_M - BALE_SIZE_M.z / 2.0, edge_m + FENCE_OUT_M))
+		if side < 0.0 or _size()["left_crowd"]:
+			var bank_m := edge_m + FENCE_OUT_M + BANK_BEHIND_FENCE_M
+			out.append(_solid(_bank_along_m(length_m), side, bank_m, bank_m + BANK_DEPTH_M))
+	var stand_rows: int = _size()["stand_rows"]
+	if stand_rows > 0:
+		var stand_m := _lane_m / 2.0 + STAND_FROM_M - ROW_DEPTH_M / 2.0
+		out.append(_solid(_size()["stand_along_m"], 1.0, stand_m,
+				stand_m + stand_rows * ROW_DEPTH_M))
+	return out
+
+
+# A solid along the track, from and to `along_m`, on `side` (1 left, -1
+# right), between these from the lane's middle [m].
+static func _solid(along_m: Vector2, side: float, from_m: float, to_m: float) -> Dictionary:
+	return {"x_m": (along_m.x + along_m.y) / 2.0, "y_m": side * (from_m + to_m) / 2.0,
+			"heading_rad": 0.0, "length_m": along_m.y - along_m.x, "width_m": to_m - from_m}
 
 
 # Where the banner over the full-pull line stands, along the track [m].
@@ -785,10 +824,16 @@ static func past_lane_m(side: float) -> float:
 	return RETURN_LANE_M if side < 0.0 else 0.0
 
 
+# Where the fence runs along the track, from and to [m]: on the right the
+# parking is open to the lane, and the fence starts past it.
+static func _fence_along_m(length_m: float, side: float) -> Vector2:
+	return Vector2(-RUN_UP_M if side > 0.0 else PARKING_FRONT_X_M, length_m + OVERRUN_M)
+
+
 func _add_fence(length_m: float, lane_m: float, side: float) -> void:
-	# On the right the parking is open to the lane: the fence starts past it.
-	var from_m := -RUN_UP_M if side > 0.0 else PARKING_FRONT_X_M
-	var to_m := length_m + OVERRUN_M
+	var along_m := _fence_along_m(length_m, side)
+	var from_m := along_m.x
+	var to_m := along_m.y
 	var posts: Array[Transform3D] = []
 	var x_m := from_m
 	while x_m <= to_m:
@@ -919,17 +964,24 @@ func _add_flag(foot: Vector3, colour: Color, phase: float) -> void:
 # People standing on a grass bank behind the fence on the right (`side`
 # -1), so they see over it, as many rows deep as the event's size says; at
 # a small pull a thin row behind the left fence too (`side` 1).
+# Where the standing crowd's bank lies along the track, from and to [m].
+static func _bank_along_m(length_m: float) -> Vector2:
+	return Vector2(-15.0, length_m + 15.0)
+
+
 func _add_standing_crowd(length_m: float, lane_m: float, side: float) -> void:
 	var standing_rows: int = _size()["standing_rows"] if side < 0.0 else 1
 	var fill: float = _size()["standing_fill"]
-	var bank_from_m := lane_m / 2.0 + FENCE_OUT_M + (RETURN_LANE_M if side < 0.0 else 0.0) + 0.4
+	var bank_from_m := lane_m / 2.0 + FENCE_OUT_M + past_lane_m(side) \
+			+ BANK_BEHIND_FENCE_M
 	# In pieces, as the clay: each lit by the floodlights near it.
-	var bank_length_m := length_m + 30.0
+	var along_m := _bank_along_m(length_m)
+	var bank_length_m := along_m.y - along_m.x
 	var bank_pieces := ceili(bank_length_m / CLAY_PIECE_M)
 	var bank_piece_m := bank_length_m / bank_pieces
 	for i in bank_pieces:
 		var bank := Art.box(Vector3(BANK_DEPTH_M, BANK_HEIGHT_M, bank_piece_m), GRASS_LIGHT, 1.0)
-		bank.position = TrackSpace.point(-15.0 + (i + 0.5) * bank_piece_m,
+		bank.position = TrackSpace.point(along_m.x + (i + 0.5) * bank_piece_m,
 				side * (bank_from_m + BANK_DEPTH_M / 2.0), BANK_HEIGHT_M / 2.0 - 0.05)
 		add_child(_quiet(bank))
 	var people: Array[Transform3D] = []
@@ -957,6 +1009,8 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 		_crowd_material = ShaderMaterial.new()
 		_crowd_material.shader = CROWD_SHADER
 		_crowd_material.set_shader_parameter("excitement", CALM)
+	for transform in transforms:
+		_crowd_at.append(Vector2(-transform.origin.z, -transform.origin.x))
 	var models := People.crowd(seated)
 	for k in models.size():
 		var places: Array[Transform3D] = []

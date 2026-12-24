@@ -49,6 +49,7 @@ func _init() -> void:
 	_check_frames()
 	_check_layouts()
 	_check_parking()
+	_check_solids()
 	_check_event()
 	_check_career_outlives_a_save()
 	_check_career()
@@ -169,6 +170,38 @@ func _check_parking() -> void:
 	error = run.setup(TRACTOR, SLED, TRACK, "")
 	_expect(error.is_empty() and run.get_snapshot().get("stage", "") == "pulling",
 			"cleared, the pull alone again: " + error)
+
+
+# A wall across the way stops the tractor, a parked one too; solids are
+# placed before the run starts, and nonsense is refused.
+func _check_solids() -> void:
+	var run := TractorPullRun.new()
+	_expect(not run.set_solids([]).is_empty(), "no solids before a setup")
+	run.set_parking(-15.0, 4.0)
+	run.setup(TRACTOR, SLED, TRACK, "")
+	var wall := {"x_m": -5.0, "y_m": -10.0, "heading_rad": 0.0, "length_m": 1.0, "width_m": 6.0}
+	_expect(not run.set_solids([{"x_m": 1.0}]).is_empty(), "a solid without sides is refused")
+	var many: Array[Dictionary] = []
+	for i in 9:
+		many.append(wall)
+	_expect(not run.set_solids(many).is_empty(), "too many solids are refused")
+	for parked: bool in [false, true]:
+		run.setup(TRACTOR, SLED, TRACK, "")
+		var error := run.set_solids([] if parked else [wall],
+				[Vector3(-4.0, -10.0, 0.0)] if parked else [])
+		_expect(error.is_empty(), "solids round the track: " + error)
+		var d := run.get_dimensions()
+		run.set_controls(0.6, 1.0, 4, 0.0, 0.0, 0.0)
+		for i in 60:
+			run.advance(FRAME_60_FPS_NS)
+		run.set_controls(0.6, 0.4, 4, 0.0, 0.0, 0.0)
+		for i in 900:
+			run.advance(FRAME_60_FPS_NS)
+		var nose_m := float(run.get_snapshot()["tractor_x_m"]) + float(d["wheelbase_m"]) \
+				+ float(d["front_tire_radius_m"])
+		var stop_m := -4.0 - float(d["rear_tire_radius_m"]) if parked else -5.5
+		_expect(absf(nose_m - stop_m) < 0.01, "stops at %.2f m: %.2f m" % [stop_m, nose_m])
+	_expect(not run.set_solids([wall]).is_empty(), "no solids once the run has started")
 
 
 # A season's event (TractorPullEvent): the player and the named rivals,
