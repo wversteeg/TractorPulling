@@ -370,6 +370,7 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
         out["stage_boost"] = stages;
     }
     out["fuel"] = s.fuel;
+    out["engine_power_w"] = s.engine_power_w;
     out["gear"] = s.gear;
     out["lowest_gear"] = s.lowest_gear;
     out["throttle"] = s.throttle;
