@@ -180,23 +180,23 @@ func _build_quad() -> Node3D:
 	var quad := Node3D.new()
 	var body := Art.box(Vector3(1.1, 0.35, 1.8), QUAD_BODY, 0.5)
 	body.position = Vector3(0.0, QUAD_WHEEL_M + 0.3, 0.0)
-	quad.add_child(VenueView._quiet(body))
+	quad.add_child(VenueView.quiet(body))
 	var seat := Art.box(Vector3(0.45, 0.12, 0.7), QUAD_DARK, 0.8)
 	seat.position = Vector3(0.0, QUAD_WHEEL_M + 0.53, 0.25)
-	quad.add_child(VenueView._quiet(seat))
+	quad.add_child(VenueView.quiet(seat))
 	for rack_z: float in [-0.75, 0.75]:
 		var rack := Art.box(Vector3(1.0, 0.05, 0.4), QUAD_DARK, 0.6)
 		rack.position = Vector3(0.0, QUAD_WHEEL_M + 0.5, rack_z)
-		quad.add_child(VenueView._quiet(rack))
+		quad.add_child(VenueView.quiet(rack))
 	var bar := Art.box(Vector3(0.75, 0.05, 0.05), QUAD_DARK, 0.5)
 	bar.position = Vector3(0.0, QUAD_WHEEL_M + 0.85, -0.35)
-	quad.add_child(VenueView._quiet(bar))
+	quad.add_child(VenueView.quiet(bar))
 	for x: float in [-0.5, 0.5]:
 		for z: float in [-0.6, 0.6]:
 			var wheel := Art.cylinder(QUAD_WHEEL_M, 0.24, QUAD_DARK, 12)
 			wheel.rotation.z = PI / 2.0
 			wheel.position = Vector3(x, QUAD_WHEEL_M, z)
-			quad.add_child(VenueView._quiet(wheel))
+			quad.add_child(VenueView.quiet(wheel))
 	# The marshal astride it, in a hi-vis vest and a helmet, hands on the bar.
 	var rider := People.driver(QUAD_MARSHAL, false, true, Color(0.95, 0.95, 0.94), QUAD_BODY)
 	# Turned to face the bar (the figure faces +z), its hips

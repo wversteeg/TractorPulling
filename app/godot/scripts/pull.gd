@@ -1017,6 +1017,10 @@ func _process(delta: float) -> void:
 		if screen == Screen.EVENT:
 			_show_event()
 	_show(delta)
+	if venue_view.life() != null:
+		# The people about stand still with the run (the exit menu, the
+		# restart choice).
+		venue_view.life().set_process(not (screen == Screen.PULLING and _stands_still()))
 	if screen == Screen.PULLING and not _stands_still():
 		replay.record(_snapshot, delta)
 	# The engine is heard on the track during the turn and the replay, not

@@ -88,6 +88,9 @@ const LINE_TEXT := Color(0.93, 0.94, 0.96)
 # the distance [px].
 const CAPTION_HEIGHT_PX := 34
 const CAPTION_IN_PX := 10
+# The caption's text: in from the bar's ends and edges, and its size [px].
+const CAPTION_TEXT_IN_PX := Vector2(10, 2)
+const CAPTION_FONT_PX := 22
 const CAPTION_BAR := Color(0.02, 0.03, 0.08, 0.85)
 
 var _screen_view: SubViewport = null
@@ -193,7 +196,7 @@ func _add_pile(from_m: float, strip_m: float, shades: Array[Color]) -> void:
 	var heap := Art.instance(_heap_mesh(), dirt)
 	heap.name = "Pile"
 	heap.position = TrackSpace.point(from_m + PILE_LENGTH_M / 2.0, 0.0, 0.0)
-	add_child(VenueView._quiet(heap))
+	add_child(VenueView.quiet(heap))
 	# Lumps along its foot, so it reads as a heap and not a wedge.
 	var lumps: Array[Transform3D] = []
 	var y_m := -strip_m / 2.0
@@ -208,7 +211,7 @@ func _add_pile(from_m: float, strip_m: float, shades: Array[Color]) -> void:
 	var sphere := SphereMesh.new()
 	sphere.radial_segments = 8
 	sphere.rings = 4
-	add_child(VenueView._quiet(Art.many(sphere, lumps, dirt)))
+	add_child(VenueView.quiet(Art.many(sphere, lumps, dirt)))
 
 
 # The pile round its middle: two long flanks up to the ridge across the
@@ -247,7 +250,7 @@ func _add_trailer(x_m: float, y_m: float, colour: Color) -> void:
 	add_child(trailer)
 	var body := Art.box(Vector3(TRAILER_SIZE_M.z, TRAILER_SIZE_M.y, TRAILER_SIZE_M.x), colour, 0.6)
 	body.position = Vector3(0.0, TRAILER_WHEEL_M * 2.0 + TRAILER_SIZE_M.y / 2.0, 0.0)
-	trailer.add_child(VenueView._quiet(body))
+	trailer.add_child(VenueView.quiet(body))
 	_add_running_gear(trailer)
 
 
@@ -263,16 +266,16 @@ func _add_tent(x_m: float, y_m: float, roof: Color) -> void:
 		for across: float in [-1.0, 1.0]:
 			var leg := Art.box(Vector3(0.05, TENT_LEGS_M, 0.05), TENT_LEG, 0.4, 0.6)
 			leg.position = Vector3(across * half_m, TENT_LEGS_M / 2.0, along * half_m)
-			tent.add_child(VenueView._quiet(leg))
+			tent.add_child(VenueView.quiet(leg))
 	var valance := Art.box(Vector3(TENT_M, 0.25, TENT_M), roof, 0.8)
 	valance.position = Vector3(0.0, TENT_LEGS_M - 0.125, 0.0)
-	tent.add_child(VenueView._quiet(valance))
+	tent.add_child(VenueView.quiet(valance))
 	# A four-sided cone: the roof's corners over the legs.
 	var pyramid := Art.cylinder_mesh(0.02, half_m * sqrt(2.0), TENT_PEAK_M, 4)
 	var cover := Art.instance(pyramid, Art.material(roof, 0.8))
 	cover.rotation.y = PI / 4.0
 	cover.position = Vector3(0.0, TENT_LEGS_M + TENT_PEAK_M / 2.0, 0.0)
-	tent.add_child(VenueView._quiet(cover))
+	tent.add_child(VenueView.quiet(cover))
 
 
 # A trailer's wheels (two axles under its middle, a wheel at each end) and
@@ -284,10 +287,10 @@ func _add_running_gear(trailer: Node3D) -> void:
 			wheel.rotation.x = PI / 2.0
 			wheel.position = Vector3(along * TRAILER_AXLES_APART_M / 2.0, TRAILER_WHEEL_M,
 					side * TRAILER_SIZE_M.x / 2.0)
-			trailer.add_child(VenueView._quiet(wheel))
+			trailer.add_child(VenueView.quiet(wheel))
 	var drawbar := Art.box(Vector3(DRAWBAR_M, 0.12, 0.12), DRAWBAR)
 	drawbar.position = Vector3(TRAILER_SIZE_M.z / 2.0 + DRAWBAR_M / 2.0, TRAILER_WHEEL_M * 2.0, 0.0)
-	trailer.add_child(VenueView._quiet(drawbar))
+	trailer.add_child(VenueView.quiet(drawbar))
 
 
 # The screen trailer: a mast lifting the screen high over the pile, facing
@@ -300,17 +303,17 @@ func _add_screen(x_m: float, y_m: float) -> void:
 	var base := Art.box(Vector3(TRAILER_SIZE_M.z, SCREEN_BASE_HEIGHT_M, TRAILER_SIZE_M.x),
 			SCREEN_TRAILER, 0.5)
 	base.position = Vector3(0.0, TRAILER_WHEEL_M * 2.0 + SCREEN_BASE_HEIGHT_M / 2.0, 0.0)
-	trailer.add_child(VenueView._quiet(base))
+	trailer.add_child(VenueView.quiet(base))
 	_add_running_gear(trailer)
 	var deck_m := TRAILER_WHEEL_M * 2.0 + SCREEN_BASE_HEIGHT_M
 	var mast := Art.box(Vector3(0.35, SCREEN_FOOT_M - deck_m, 0.35), DRAWBAR, 0.5, 0.5)
 	mast.position = foot + Vector3(0.0, (SCREEN_FOOT_M + deck_m) / 2.0, 0.0)
-	add_child(VenueView._quiet(mast))
+	add_child(VenueView.quiet(mast))
 	var middle := foot + Vector3(0.0, SCREEN_FOOT_M + SCREEN_SIZE_M.y / 2.0, 0.0)
 	var frame := Art.box(Vector3(SCREEN_SIZE_M.x + 2.0 * SCREEN_FRAME_M,
 			SCREEN_SIZE_M.y + 2.0 * SCREEN_FRAME_M, 0.3), Color(0.03, 0.03, 0.04), 0.4)
 	frame.position = middle
-	add_child(VenueView._quiet(frame))
+	add_child(VenueView.quiet(frame))
 
 	_screen_view = SubViewport.new()
 	_screen_view.size = SCREEN_PIXELS
@@ -333,7 +336,7 @@ func _add_screen(x_m: float, y_m: float) -> void:
 	var face := Art.instance(quad, glow)
 	# A quad faces +z: in TrackSpace towards the start line.
 	face.position = middle + Vector3(0.0, 0.0, 0.16)
-	add_child(VenueView._quiet(face))
+	add_child(VenueView.quiet(face))
 	show_standings(PackedStringArray())
 
 
@@ -365,9 +368,9 @@ func _add_caption() -> void:
 	_caption.visible = false
 	_screen_view.add_child(_caption)
 	_caption_text = Label.new()
-	_caption_text.position = Vector2(10, 2)
-	_caption_text.size = _caption.size - Vector2(20, 4)
-	_caption_text.add_theme_font_size_override("font_size", 22)
+	_caption_text.position = CAPTION_TEXT_IN_PX
+	_caption_text.size = _caption.size - 2 * CAPTION_TEXT_IN_PX
+	_caption_text.add_theme_font_size_override("font_size", CAPTION_FONT_PX)
 	_caption_text.add_theme_color_override("font_color", LINE_TEXT)
 	_caption_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption_text.clip_text = true
