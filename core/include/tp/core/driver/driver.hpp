@@ -26,12 +26,19 @@ inline constexpr double kSpinClutchRate = 4.0;
 /// how high the revs are would always be too late, and swing them.
 inline constexpr double kRevsAhead_s = 0.2;
 
+/// The sled has pulled the engine down once it is this share of its rated
+/// speed below the driver's shift point (Plan::downshift_share): the revs
+/// wobble with the chain, and coming back from the launch they may touch
+/// the shift point and dip a hair below it, long before the sled does it.
+inline constexpr double kPulledDown_share = 0.02;
+
 /// How a scripted driver pulls: idle in neutral, select the gear, rev up
 /// with the clutch pressed, then let the clutch in over `clutch_slip_in_s`
 /// (0 dumps it) and pull at full throttle until the run ends. A driver
 /// watches the rev counter once the clutch is fully in and the engine has
 /// come back from the launch above `downshift_share` of its rated speed;
-/// when the sled then pulls it below that again, they shift a gear down
+/// when the sled then pulls it clearly below that again
+/// (kPulledDown_share), they shift a gear down
 /// under load, if the gearbox can (driveline::shifts_under_load): once, one
 /// gear, whatever more the gearbox allows, and then they stay in it. The
 /// pullers in a field differ in gear, clutch technique and when they shift.
@@ -129,7 +136,8 @@ enum class ParamError : std::uint8_t {
 /// The scripted driver's gear down under load, the clutch in (see Plan):
 /// the gear to ask for instead of `gear`. They watch the rev counter once
 /// the engine is above `downshift_share` of its rated speed (`watching`,
-/// kept between steps); when it falls below that again they ask for a gear
+/// kept between steps); when it falls clearly below that again
+/// (kPulledDown_share) they ask for a gear
 /// down, if the gearbox takes it under load, and hold the gear while it
 /// shifts. Otherwise `gear`.
 [[nodiscard]] int under_load_gear(double downshift_share, bool& watching, int gear,

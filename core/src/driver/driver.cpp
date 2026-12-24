@@ -156,13 +156,13 @@ vehicle::Input input(const Plan& plan, State& state, double t_s, const vehicle::
 int under_load_gear(double downshift_share, bool& watching, int gear, const vehicle::State& tractor,
                     const vehicle::Params& params) noexcept {
     const driveline::State& gearbox = tractor.driveline;
-    const bool below =
-        tractor.engine.omega_rad_s < downshift_share * params.engine.rated_omega_rad_s;
-    watching = watching || !below;
+    const double share = tractor.engine.omega_rad_s / params.engine.rated_omega_rad_s;
+    watching = watching || share >= downshift_share;
+    const bool pulled_down = share < downshift_share - kPulledDown_share;
     if (gearbox.load_shift_gears > 0) {
         return gearbox.gear;
     }
-    if (watching && below && tractor.engine.running &&
+    if (watching && pulled_down && tractor.engine.running &&
         driveline::shifts_under_load(gearbox, params.driveline, gearbox.gear - 1)) {
         return gearbox.gear - 1;
     }
