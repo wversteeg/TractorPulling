@@ -591,6 +591,30 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			and line.contains("slip  25 %"), "the debug line: %s" % line)
 	_tap(settings.debug_off_button)
 	_expect(not hud.debug and not GameSettings.read(SETTINGS_PATH).debug, "debug off again")
+	# The frame rate: off at first and in a file without it; on, kept in
+	# the file, shown just under the exit button at the top right; off again.
+	_expect(settings.fps_off_button.selected and hud.fps_shown().is_empty()
+			and not GameSettings.read("user://touch_test_old_settings.cfg").fps,
+			"no frame rate at first and in a file without it")
+	_expect(root.get_visible_rect().encloses(settings.fps_on_button.get_global_rect())
+			and root.get_visible_rect().encloses(settings.debug_on_button.get_global_rect()),
+			"the frame rate's and the debug's rows on the panel")
+	_tap(settings.fps_on_button)
+	hud._process(1.0)
+	var exit_rect := (_pull.get("controls") as DriveControls).exit_button.get_global_rect()
+	var fps_rect := hud.fps_rect()
+	_expect(settings.fps_on_button.selected and hud.show_fps
+			and hud.fps_shown().ends_with(" fps") and GameSettings.read(SETTINGS_PATH).fps
+			and root.get_visible_rect().encloses(fps_rect)
+			and fps_rect.position.y >= exit_rect.end.y
+			and fps_rect.position.y < exit_rect.end.y + 2.0 * DriveControls.GAP
+			and absf(fps_rect.end.x - exit_rect.end.x) < 1.0,
+			"the frame rate on, kept, under the buttons: %s at %s, exit %s"
+			% [hud.fps_shown(), fps_rect, exit_rect])
+	_expect(Hud.fps_text(59.6) == "60 fps", "the frame rate's text: %s" % Hud.fps_text(59.6))
+	_tap(settings.fps_off_button)
+	_expect(not hud.show_fps and hud.fps_shown().is_empty()
+			and not GameSettings.read(SETTINGS_PATH).fps, "the frame rate off again")
 	# Sound off: the engine falls silent, kept in the file; on again. A
 	# file without it reads on.
 	var sound: EngineSound = _pull.get("engine_sound")

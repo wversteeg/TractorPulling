@@ -312,6 +312,10 @@ package "GDScript (app/godot/scripts)" {
     +{static} firing_hz(omega_rad_s, cylinders) : float
   }
   class Hud {
+    +show_fps : bool : the frame rate under the top right buttons
+    +{static} fps_text(frames_per_s) : String
+    +fps_shown() : String
+    +fps_rect() : Rect2
     +build(dimensions)
     +set_parking(bay)
     +show_snapshot(snapshot, title, pro)
@@ -387,12 +391,13 @@ package "GDScript (app/godot/scripts)" {
     +money_button : TouchButton, for testing
     +build_label : Label, the build at the bottom
     +graphics_high_button, graphics_low_button : TouchButton
-    +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, high_graphics)
+    +fps_on_button, fps_off_button : TouchButton
+    +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, graphics, fps)
     +show_money(money_eur)
     +start_rung() : int
     +release_buttons()
     ..signals..
-    changed(pro, tilt, guidance), sound_changed(on), graphics_changed(high),\n    haptics_requested,
+    changed(pro, tilt, guidance), sound_changed(on), graphics_changed(high),\n    fps_changed(on),\n    haptics_requested,
     done, new_career_requested(rung, keep_money),
     money_requested(amount_eur)
   }
@@ -471,7 +476,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} describe(path) : String
   }
   class GameSettings {
-    +pro, tilt, guidance, sound : bool
+    +pro, tilt, guidance, sound, debug, fps : bool
     +graphics : Graphics.Level
     +haptics : Dictionary
     +{static} read(path) : GameSettings
