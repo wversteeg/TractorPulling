@@ -449,6 +449,107 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	venue.build(dimensions)
 
 
+# The driver moves: the arms (only they) follow the wheel, the hands on its
+# rim; the body is pressed back on a launch and settles once the speed is
+# steady, swings out of a left turn to the right, and the head nods as the
+# chassis pitches and settles again.
+func _check_driver_motion(tractor: TractorView) -> void:
+	_expect(People.arm_reach(Vector3(0.2, 0.8, 0.1)) == 1.0
+			and People.arm_reach(Vector3(0.0, 0.9, -0.3)) == 0.0
+			and People.arm_reach(Vector3(0.1, 0.6, -0.2)) == 0.0
+			and People.arm_reach(Vector3(0.1, 0.3, 0.0)) == 0.0,
+			"only the arms reach for the wheel: the hands, not the chest, belt or legs")
+	var material: ShaderMaterial = tractor.get("_driver_material")
+	var driver := tractor.find_child("Driver", true, false) as MeshInstance3D
+	_expect(material != null and driver != null
+			and is_equal_approx(float(material.get_shader_parameter("wheel_rad")),
+				(tractor.get("_steering_wheel") as Node3D).rotation.y),
+			"the driver's hands turn with the steering wheel")
+	if material == null or driver == null:
+		return
+	# The hands on the wheel's rim: as far from its axis as the rim.
+	var centre: Vector3 = material.get_shader_parameter("wheel_centre")
+	var axis: Vector3 = material.get_shader_parameter("wheel_axis")
+	var arrays := driver.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var reaches: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	# The rim in the driver's own space: the driver is drawn bigger in a
+	# Pro Stock (PRO_DRIVER_SCALE).
+	var to_driver := (tractor.global_transform.affine_inverse() * driver.global_transform)
+	var rim_m := TractorView.WHEEL_RADIUS_M / to_driver.basis.get_scale().x
+	# No triangle torn: its corners reach alike (none part arm, part chest
+	# or thigh).
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var torn := 0
+	for t in range(0, indices.size(), 3):
+		var a := reaches[indices[t]].x
+		var b := reaches[indices[t + 1]].x
+		var c := reaches[indices[t + 2]].x
+		if maxf(a, maxf(b, c)) - minf(a, minf(b, c)) > 0.5:
+			torn += 1
+	_expect(torn == 0, "no triangle of the driver part arm, part body: %d" % torn)
+	# Nothing in trousers reaches (the thighs), in either driver's model.
+	var legs := 0
+	for model: String in ["driver", "driver_pro"]:
+		var parts := People.mesh(model).surface_get_arrays(0)
+		var colours: PackedColorArray = parts[Mesh.ARRAY_COLOR]
+		var reach: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV]
+		for i in colours.size():
+			var trousers := is_equal_approx(colours[i].a, People.PARTS["trousers"].a)
+			if trousers and reach[i].x > 0.0:
+				legs += 1
+	_expect(legs == 0, "the driver's legs stay put as the wheel turns: %d" % legs)
+	var off_rim := 0
+	var hands := 0
+	for i in points.size():
+		if reaches[i].x > 0.99:
+			hands += 1
+			var out := points[i] - centre
+			var radius_m := (out - axis * out.dot(axis)).length()
+			if absf(radius_m - rim_m) > 0.1:
+				off_rim += 1
+	_expect(hands > 100 and off_rim < hands / 10,
+			"the hands on the wheel's rim: %d of %d off it" % [off_rim, hands])
+	var s := {"tractor_x_m": 0.0, "tractor_y_m": 0.0, "tractor_heading_rad": 0.0,
+			"tractor_pitch_rad": 0.0, "tractor_speed_m_s": 0.0, "steering_rad": 0.0,
+			"engine_omega_rad_s": 150.0, "engine_running": true, "throttle": 1.0,
+			"rear_left_omega_rad_s": 0.0, "rear_right_omega_rad_s": 0.0, "fuel": 0.5}
+	var dt := 1.0 / 60.0
+	var lean_most := 0.0
+	for i in 60:
+		s["tractor_speed_m_s"] = 3.0 * i * dt
+		tractor.show_snapshot(s, dt)
+		lean_most = maxf(lean_most, tractor.driver_motion().x)
+	for i in 120:
+		tractor.show_snapshot(s, dt)
+	var settled := tractor.driver_motion()
+	_expect(lean_most > 0.05 and absf(settled.x) < 0.01,
+			"pressed back on the launch, upright again at a steady speed: %.3f, %.3f"
+			% [lean_most, settled.x])
+	var sway_least := 0.0
+	for i in 30:
+		s["tractor_heading_rad"] = 0.3 * i * dt
+		tractor.show_snapshot(s, dt)
+		sway_least = minf(sway_least, tractor.driver_motion().y)
+	var nod_most := 0.0
+	for i in 10:
+		s["tractor_pitch_rad"] = 0.1 * i * i * dt * dt * 60.0
+		tractor.show_snapshot(s, dt)
+		nod_most = maxf(nod_most, absf(tractor.driver_motion().z))
+	for i in 180:
+		tractor.show_snapshot(s, dt)
+	_expect(sway_least < -0.01, "swung out of a left turn: %.3f" % sway_least)
+	_expect(nod_most > 0.02 and absf(tractor.driver_motion().z) < 0.01,
+			"the head nods as the chassis pitches, then settles: %.3f, %.3f"
+			% [nod_most, tractor.driver_motion().z])
+	var neck := People.DRIVER_NECK_M
+	_expect(TractorView.driver_head_transform(0.0, 0.0, 0.0).is_equal_approx(
+				Transform3D.IDENTITY)
+			and (TractorView.driver_head_transform(0.1, 0.0, 0.0) * neck).z < neck.z
+			and (TractorView.driver_head_transform(0.0, 0.1, 0.0) * neck).x > neck.x,
+			"the head goes with the body: back as it leans back, left as it sways left")
+
+
 # The weather: read from the event, it covers more of the sky the heavier
 # it is, the sun dimmer and its shadows softer, the ambient light fuller
 # and the haze thicker; the clouds drawn but on low; the venue reflected in
@@ -2476,6 +2577,7 @@ func _check_cameras(cameras: CameraRig, tractor: TractorView) -> void:
 			"the needles rise with the engine's speed and the boost")
 	_expect(is_equal_approx(steering_wheel.rotation.y, 0.1 * TractorView.STEERING_RATIO),
 			"the steering wheel turns with the front wheels")
+	_check_driver_motion(tractor)
 	# In reverse it looks back over the seat: the backs of both rear wheels
 	# (the tractor's own reference) and the chain leaving the hitch in view.
 	cameras.set_reversing(true)

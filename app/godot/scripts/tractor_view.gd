@@ -332,6 +332,32 @@ const DRIVER_FEET_AT := Vector3(0.37, 0.0, 0.3)
 const WHEEL_TILT_RAD := 0.85
 const WHEEL_RADIUS_M := 0.18
 const STEERING_RATIO := 12.0
+# The seated driver moves with the tractor (_show_driver()): the body is
+# pressed back as the tractor speeds up and swung out in a turn, on a
+# spring of this frequency and damping, this far for each m/s² up to the
+# most; the head nods on its own, stiffer and less damped spring, kicked
+# by the chassis pitching (its angular acceleration), as far as the most
+# [rad per m/s², rad, Hz, rad per rad/s²]. A frame's speed change is
+# smoothed over DRIVER_ACCEL_SMOOTH_S, as a body feels it, not a frame's
+# jitter [s].
+const DRIVER_LEAN_PER_ACCEL := 0.03
+const DRIVER_LEAN_MOST_RAD := 0.15
+const DRIVER_SWAY_PER_ACCEL := 0.04
+const DRIVER_SWAY_MOST_RAD := 0.1
+const DRIVER_BODY_HZ := 3.0
+const DRIVER_BODY_DAMPING := 0.5
+const DRIVER_NOD_HZ := 4.0
+const DRIVER_NOD_DAMPING := 0.35
+const DRIVER_NOD_PER_PITCH_ACCEL := 0.015
+const DRIVER_NOD_MOST_RAD := 0.25
+const DRIVER_ACCEL_SMOOTH_S := 0.1
+# The springs are stepped this finely, so a long frame cannot set them
+# ringing; a frame longer than DRIVER_JUMP_S (a new pull, the game paused)
+# starts the driver afresh, and the chassis' pitching kicks the head no
+# harder than its most [s, rad/s²].
+const DRIVER_STEP_S := 1.0 / 240.0
+const DRIVER_JUMP_S := 0.1
+const DRIVER_PITCH_ACCEL_MOST := 60.0
 # What the driver sits at, made in Blender (tools/models/cockpit.py): the
 # seat and the steering wheel by kind ("farm" or "racing"), the dashboard
 # round its gauges and the column under a farm tractor's.
@@ -681,6 +707,19 @@ var _smoke_push := 1.0
 var _turbo := true
 # The steering wheel, turned about its own axis, and the gauges' needles.
 var _steering_wheel := Node3D.new()
+# The driver (_add_seat_and_driver()): their material, which bends them,
+# their head or helmet with its place at rest, and how they move now:
+# leaning back and swaying (and how fast), the head's nod (and how fast),
+# and what the last frame showed of the tractor [rad, rad/s, m/s, rad].
+var _driver_material: ShaderMaterial
+var _driver_head: Node3D
+var _driver_head_rest := Transform3D.IDENTITY
+var _driver_lean := Vector2.ZERO
+var _driver_lean_rate := Vector2.ZERO
+var _driver_nod := 0.0
+var _driver_nod_rate := 0.0
+var _driver_accel := Vector2.ZERO
+var _driver_last := Vector4.INF
 var _rev_needle := Node3D.new()
 var _boost_needle := Node3D.new()
 var _stall_rad_s := 70.0
@@ -783,6 +822,15 @@ func _take_down() -> void:
 	_cockpit = _body
 	_dirt.clear()
 	_steering_wheel = Node3D.new()
+	_driver_material = null
+	_driver_head = null
+	_driver_head_rest = Transform3D.IDENTITY
+	_driver_lean = Vector2.ZERO
+	_driver_lean_rate = Vector2.ZERO
+	_driver_nod = 0.0
+	_driver_nod_rate = 0.0
+	_driver_accel = Vector2.ZERO
+	_driver_last = Vector4.INF
 	_rev_needle = Node3D.new()
 	_boost_needle = Node3D.new()
 	rev_red_ticks = 0
@@ -1327,6 +1375,20 @@ func _add_seat_and_driver(racing: bool) -> void:
 	driver.position = TrackSpace.point(DRIVER_FEET_AT.x, DRIVER_FEET_AT.y, DRIVER_FEET_AT.z)
 	driver.scale = Vector3.ONE * grow
 	_cockpit.add_child(driver)
+	# The wheel's middle and axis as the driver sees it, for the hands to
+	# follow (person.gdshader).
+	var mount := _steering_wheel.get_parent() as Node3D
+	var to_driver := driver.transform.affine_inverse()
+	_driver_material = driver.material_override as ShaderMaterial
+	_driver_material.set_shader_parameter("wheel_centre", to_driver * mount.position)
+	_driver_material.set_shader_parameter("wheel_axis",
+			(to_driver.basis * mount.basis.y).normalized())
+	_driver_material.set_shader_parameter("hips", People.DRIVER_HIPS_M)
+	_driver_material.set_shader_parameter("lap_y", People.DRIVER_LAP_Y_M)
+	_driver_head = driver.get_node_or_null("Helmet") as Node3D
+	if _driver_head == null:
+		_driver_head = driver.get_node_or_null("Head") as Node3D
+	_driver_head_rest = _driver_head.transform if _driver_head != null else Transform3D.IDENTITY
 
 
 # The steering wheel on its column, tilted back towards the driver, a farm
@@ -2342,6 +2404,7 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	_front_right.rotation.x = wrapf(_front_angle, -PI, PI)
 	_show_squash(s)
 	_show_smoke(s)
+	_show_driver(s, delta)
 	# Each tire throws as fast as its tread slips over the ground.
 	var ground_m_s := float(s["tractor_speed_m_s"])
 	var omegas := [float(s["rear_right_omega_rad_s"]), float(s["rear_left_omega_rad_s"])]
@@ -2350,10 +2413,81 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 				ground_m_s)
 
 
+# The driver's body pressed back as the tractor speeds up and swung out in
+# a turn, the head nodding as the chassis pitches: damped springs driven by
+# what the tractor does (DRIVER_LEAN_PER_ACCEL), so a launch, a wheelie
+# and the front dropping back show in the seat.
+func _show_driver(s: Dictionary, delta: float) -> void:
+	if _driver_material == null or delta <= 0.0:
+		return
+	var now := Vector4(float(s["tractor_speed_m_s"]), float(s["tractor_heading_rad"]),
+			float(s["tractor_pitch_rad"]), 0.0)
+	if _driver_last == Vector4.INF or delta > DRIVER_JUMP_S:
+		_driver_last = now
+		_driver_lean = Vector2.ZERO
+		_driver_lean_rate = Vector2.ZERO
+		_driver_nod = 0.0
+		_driver_nod_rate = 0.0
+		_driver_accel = Vector2.ZERO
+	var pitch_rate := (now.z - _driver_last.z) / delta
+	now.w = pitch_rate
+	var forward := (now.x - _driver_last.x) / delta
+	# Out of a turn: the speed times how fast the heading turns.
+	var sideways := now.x * angle_difference(_driver_last.y, now.y) / delta
+	var pitch_accel := clampf((pitch_rate - _driver_last.w) / delta,
+			-DRIVER_PITCH_ACCEL_MOST, DRIVER_PITCH_ACCEL_MOST)
+	_driver_last = now
+	var smooth := clampf(delta / DRIVER_ACCEL_SMOOTH_S, 0.0, 1.0)
+	_driver_accel = _driver_accel.lerp(Vector2(forward, sideways), smooth)
+	var target := Vector2(
+			clampf(_driver_accel.x * DRIVER_LEAN_PER_ACCEL, -DRIVER_LEAN_MOST_RAD,
+				DRIVER_LEAN_MOST_RAD),
+			# Swung out of the turn: right in a left turn.
+			clampf(-_driver_accel.y * DRIVER_SWAY_PER_ACCEL, -DRIVER_SWAY_MOST_RAD,
+				DRIVER_SWAY_MOST_RAD))
+	var body := TAU * DRIVER_BODY_HZ
+	var head := TAU * DRIVER_NOD_HZ
+	var steps := ceili(delta / DRIVER_STEP_S)
+	var step_s := delta / steps
+	for i in steps:
+		_driver_lean_rate += (body * body * (target - _driver_lean)
+				- 2.0 * DRIVER_BODY_DAMPING * body * _driver_lean_rate) * step_s
+		_driver_lean += _driver_lean_rate * step_s
+		_driver_nod_rate += (-head * head * _driver_nod
+				- 2.0 * DRIVER_NOD_DAMPING * head * _driver_nod_rate
+				- pitch_accel * DRIVER_NOD_PER_PITCH_ACCEL * head * head) * step_s
+		_driver_nod += _driver_nod_rate * step_s
+	_driver_nod = clampf(_driver_nod, -DRIVER_NOD_MOST_RAD, DRIVER_NOD_MOST_RAD)
+	_driver_material.set_shader_parameter("lean_rad", _driver_lean.x)
+	_driver_material.set_shader_parameter("sway_rad", _driver_lean.y)
+	if _driver_head != null:
+		_driver_head.transform = driver_head_transform(_driver_lean.x, _driver_lean.y,
+				_driver_nod) * _driver_head_rest
+
+
+# The head or helmet carried with the body as it leans and sways about the
+# hips (as person.gdshader bends the body), and nodded about the neck
+# (positive back) [rad].
+static func driver_head_transform(lean_rad: float, sway_rad: float, nod_rad: float) \
+		-> Transform3D:
+	var body := Basis(Vector3.BACK, -sway_rad) * Basis(Vector3.RIGHT, -lean_rad)
+	var hips := People.DRIVER_HIPS_M
+	var neck := People.DRIVER_NECK_M
+	var nod := Basis(Vector3.RIGHT, -nod_rad)
+	return Transform3D(body, hips - body * hips) * Transform3D(nod, neck - nod * neck)
+
+
+# The driver's lean back and sway, and the head's nod [rad].
+func driver_motion() -> Vector3:
+	return Vector3(_driver_lean.x, _driver_lean.y, _driver_nod)
+
+
 # The steering wheel turned with the front wheels; the rev counter from
 # standing to past the rated speed, and the boost.
 func show_cockpit(s: Dictionary) -> void:
 	_steering_wheel.rotation.y = float(s["steering_rad"]) * STEERING_RATIO
+	if _driver_material != null:
+		_driver_material.set_shader_parameter("wheel_rad", _steering_wheel.rotation.y)
 	var revs := clampf(float(s["engine_omega_rad_s"]) / (_rated_rad_s * REV_COUNTER_HEADROOM),
 			0.0, 1.0)
 	_rev_needle.rotation.z = NEEDLE_SWEEP_RAD * (0.5 - revs)
