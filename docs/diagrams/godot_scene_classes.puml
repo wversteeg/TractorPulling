@@ -777,7 +777,7 @@ Pull *-- Hud
 Pull *-- EngineSound : the engine heard on the track,\nmade from the snapshot
 AudioStreamPlayer <|-- EngineSound
 Pull *-- CrowdSound : the crowd heard,\nas excited as the stands look
-EngineSound *-- EngineLoops : a Super Stock's or\nPro Stock's sound
+EngineSound *-- EngineLoops : a Super Stock's,\nSupersport 3.6 t's or Pro Stock's sound
 Pull *-- Haptics : the phone vibrates in the pull
 Pull *-- HapticsScreen : from the settings
 MenuPanel <|-- HapticsScreen

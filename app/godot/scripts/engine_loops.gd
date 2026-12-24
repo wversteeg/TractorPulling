@@ -1,5 +1,5 @@
 # An engine's sound from loops made ahead (tools/sounds: the Super Stock's
-# cut from recordings, the Pro Stock's from a model of the engine): the
+# and Supersport 3.6 t's cut from recordings, the Pro Stock's from a model of the engine): the
 # throttle shut, open, and open pulling at full power, each at several engine
 # speeds, and a turbo's whistle.
 #
@@ -37,11 +37,12 @@ const BOOST := "boost"
 # - stage_hz: each turbo stage's whistle at full speed [Hz], the biggest
 #   turbo first, and stage_level, its level: the Pro Stock's after a video
 #   of one revved at the line (1.75 kHz rising to 4.3 kHz, the boost still
-#   building); none for the Super Stock, whose loops have the recording's;
+#   building); none where the loops have the recording's;
 # - wheel_low_share: a wheel's speed unboosted, a share of the full, and
 #   wheel_heard_share, below which it is not heard.
 const SUPER_STOCK := "super_stock"
 const PRO_STOCK := "pro_stock"
+const SUPERSPORT_3600 := "supersport_3600"
 const ENGINES := {
 	SUPER_STOCK: {
 		"loops": {
@@ -73,6 +74,24 @@ const ENGINES := {
 		"stage_level": [1.0],
 		"wheel_low_share": 0.34,
 		"wheel_heard_share": 0.25,
+	},
+	SUPERSPORT_3600: {
+		"loops": {
+			SHUT: {1000: ["held_1000", 0.4], 1500: ["held_1500", 0.42], 2200: ["held_2200", 0.46],
+					2700: ["held_2700", 0.5], 3200: ["held_3200", 0.55]},
+			OPEN: {1000: ["held_1000", 0.8], 1500: ["held_1500", 0.8], 2200: ["held_2200", 0.8],
+					2700: ["held_2700", 0.8], 3200: ["held_3200", 0.8]},
+			# A step brighter under load: the engine pulls at 1900 to 2500 rpm,
+			# where the loop held at 2200 rpm is the dullest of the five. Past
+			# the ends the last loop plays on.
+			BOOST: {1500: ["held_1500", 1.0], 2200: ["held_2700", 1.0], 2700: ["held_3200", 1.0]},
+		},
+		"blow_off": "blow_off",
+		"blow_off_level": 0.45,
+		"stage_hz": [],
+		"stage_level": [],
+		"wheel_low_share": 0.0,
+		"wheel_heard_share": 0.0,
 	},
 }
 # The engine speed the loops play at when their pitch is 1 [rpm], and the
@@ -164,11 +183,11 @@ func _init(engine := SUPER_STOCK, loops_apart := OS.has_feature("web")) -> void:
 		var by_speed: Dictionary = made["loops"][state]
 		var rising := by_speed.keys()
 		rising.sort()
-		assert(rising == by_speed.keys(), "speed_weights needs rising speeds")
 		_speeds_rpm[state] = rising
 		_slots[state] = PackedInt32Array()
 		_slot_levels[state] = PackedFloat64Array()
-		for entry: Array in by_speed.values():
+		for rpm: int in rising:
+			var entry: Array = by_speed[rpm]
 			if not index.has(entry[0]):
 				index[entry[0]] = _loops.size()
 				_loops.append(_loop(entry[0]))
