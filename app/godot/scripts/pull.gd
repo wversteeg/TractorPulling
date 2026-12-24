@@ -1441,7 +1441,7 @@ func _show(delta: float) -> void:
 # How far a pull got for the crowd's applause, a share of the full pull: 0
 # if it was put out (off the lane, the engine broken) [share].
 static func crowd_share(result: Dictionary, full_pull_m: float) -> float:
-	if ResultScreen.ending_name(result) in ["out_of_bounds", "engine_broke"] or full_pull_m <= 0.0:
+	if ResultScreen.ending_name(result) in ResultScreen.PUT_OUT or full_pull_m <= 0.0:
 		return 0.0
 	return float(result.get("distance_m", 0.0)) / full_pull_m
 

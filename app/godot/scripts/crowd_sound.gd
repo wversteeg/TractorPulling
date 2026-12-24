@@ -8,7 +8,8 @@
 #
 # Loops (the murmur, the roar) and two sounds played once (the applause,
 # the horn), plain samples: the web plays them too. Heard on the track only
-# (show_heard()), and none of it with the sound switched off.
+# (show_heard()), and none of it with the sound switched off; but the cheer
+# and the applause a pull has earned run on under its result.
 class_name CrowdSound
 extends Node
 
@@ -68,8 +69,13 @@ func configure(size: String) -> void:
 # How excited the crowd is (0 calm to 1 the sled at the line), and whether
 # it is heard (on the track, not behind the menus).
 func show_heard(excitement: float, heard: bool) -> void:
-	_excitement = clampf(excitement, 0.0, 1.0)
-	_heard = heard and enabled
+	_excitement = clampf(excitement, 0.0, 1.0) if heard else 0.0
+	_heard = enabled and (heard or cheering())
+
+
+# Still cheering or clapping for the pull that ended.
+func cheering() -> bool:
+	return _cheer_s < CHEER_S + FADE_S or not is_inf(_applause_in_s) or applause.playing
 
 
 # The pull ended: a full pull, or how far it got as a share of the full

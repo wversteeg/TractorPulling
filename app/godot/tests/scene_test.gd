@@ -490,7 +490,30 @@ func _check_crowd_sound() -> void:
 	for i in 30:
 		crowd._process(0.1)
 	var off := crowd.heard_levels_db()
+	# A full pull: the horn at once, the applause a moment later, both run
+	# on under the result; a short pull's applause at once; reset clears.
+	crowd.enabled = true
+	crowd.show_heard(1.0, true)
+	crowd.pull_ended(true, 1.0)
+	var horn := crowd.horn.playing
+	var full_pending := crowd.applause_pending_db()
+	crowd._process(CrowdSound.APPLAUSE_AFTER_S * 0.5)
+	var clapping_early := crowd.applause.playing
+	crowd.show_heard(1.0, false)
+	crowd._process(CrowdSound.APPLAUSE_AFTER_S)
+	var under_result := crowd.applause.playing and crowd.heard_levels_db().y > CrowdSound.SILENT_DB
+	crowd.reset()
+	var cleared := crowd.applause_pending_db() == CrowdSound.SILENT_DB and not crowd.horn.playing
+	crowd.show_heard(0.5, true)
+	crowd.pull_ended(false, 0.8)
+	var short_pending := crowd.applause_pending_db()
+	crowd._process(0.01)
+	var short_clapping := crowd.applause.playing
 	crowd.free()
+	_expect(horn and is_equal_approx(full_pending, club + CrowdSound.APPLAUSE_DB)
+			and not clapping_early and under_result and cleared
+			and is_equal_approx(short_pending, CrowdSound.applause_db(0.8, club)) and short_clapping,
+			"a full pull's horn, then applause running on under the result; a short pull's at once")
 	_expect(heard.x > CrowdSound.SILENT_DB and heard.y > CrowdSound.SILENT_DB
 			and menus == Vector2(CrowdSound.SILENT_DB, CrowdSound.SILENT_DB)
 			and off == menus,

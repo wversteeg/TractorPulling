@@ -334,6 +334,7 @@ package "GDScript (app/godot/scripts)" {
     +show_heard(excitement, heard)
     +pull_ended(full_pull, share)
     +reset()
+    +cheering() : bool
     +{static} levels_db(excitement, cheer_s, size_db) : Vector2
     +{static} applause_db(share, size_db) : float
   }
