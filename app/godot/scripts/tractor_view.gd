@@ -2477,11 +2477,12 @@ func _show_driver(s: Dictionary, delta: float) -> void:
 				- pitch_accel * DRIVER_NOD_PER_PITCH_ACCEL * head * head) * step_s
 		_driver_nod += _driver_nod_rate * step_s
 	_driver_nod = clampf(_driver_nod, -DRIVER_NOD_MOST_RAD, DRIVER_NOD_MOST_RAD)
-	_driver_material.set_shader_parameter("lean_rad", body_lean_rad(_driver_lean.x,
-			_cab_camera != null and _cab_camera.current))
+	var lean_rad := body_lean_rad(_driver_lean.x,
+			_cab_camera != null and _cab_camera.current)
+	_driver_material.set_shader_parameter("lean_rad", lean_rad)
 	_driver_material.set_shader_parameter("sway_rad", _driver_lean.y)
 	if _driver_head != null:
-		_driver_head.transform = driver_head_transform(_driver_lean.x, _driver_lean.y,
+		_driver_head.transform = driver_head_transform(lean_rad, _driver_lean.y,
 				_driver_nod) * _driver_head_rest
 
 

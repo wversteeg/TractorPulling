@@ -147,9 +147,13 @@ static func left_grip(driver_mesh: Mesh) -> Vector3:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var reaches: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var box := AABB()
+	var found := false
 	for i in points.size():
 		if reaches[i].x > 0.99 and points[i].x > 0.0:
-			box = AABB(points[i], Vector3.ZERO) if box == AABB() else box.expand(points[i])
+			box = box.expand(points[i]) if found else AABB(points[i], Vector3.ZERO)
+			found = true
+	if not found:
+		push_error("The driver's model has no left hand on the wheel")
 	return box.get_center()
 
 

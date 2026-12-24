@@ -807,6 +807,9 @@ func _check_driver_motion(tractor: TractorView) -> void:
 	_expect(grip.x > 0.0
 			and absf((grip_out - axis * grip_out.dot(axis)).length() - rim_m) < 0.05,
 			"the left hand's grip on the rim: %s round %s" % [grip, centre])
+	# person.gdshader mirrors it for the right hand.
+	_expect(absf(centre.x) < 0.001 and absf(axis.x) < 0.001,
+			"the wheel straight ahead of the driver: %s, axis %s" % [centre, axis])
 	var off_rim := 0
 	var hands := 0
 	for i in points.size():
