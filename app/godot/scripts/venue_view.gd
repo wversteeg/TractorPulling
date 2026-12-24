@@ -625,6 +625,11 @@ func solids() -> Array[Dictionary]:
 	return out
 
 
+# The pile past the track's end, to drive over (TractorPullRun.set_pile()).
+func pile() -> Dictionary:
+	return _track_end.pile()
+
+
 # A solid along the track, from and to `along_m`, on `side` (1 left, -1
 # right), between these from the lane's middle [m].
 static func _solid(along_m: Vector2, side: float, from_m: float, to_m: float) -> Dictionary:

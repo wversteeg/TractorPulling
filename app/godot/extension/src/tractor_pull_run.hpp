@@ -70,6 +70,13 @@ public:
     /// turned z [rad]. Returns "" or what is wrong, the run then as it was.
     godot::String set_solids(const godot::Array& solids,
                              const godot::Array& parked = godot::Array());
+    /// The pile of dirt across the track past its end (session::Setup's
+    /// pile), as the scene draws it, to drive over: x_m (its ridge, from the
+    /// start line), height_m, length_m (foot to foot along the track),
+    /// ridge_m (its ridge's length across the track) and end_m (from there
+    /// down to the foot at either end). When and what it returns: as
+    /// set_solids().
+    godot::String set_pile(const godot::Dictionary& pile);
     /// The controls held from now on (see session::Controls: held to their
     /// range, and a value that is not a number reads as the control at rest).
     void set_controls(double throttle, double clutch_pedal, std::int64_t gear, double steering,
@@ -200,6 +207,9 @@ protected:
     static void _bind_methods();
 
 private:
+    /// The session again with `setup`: "", or what is wrong with it, the
+    /// run then as it was.
+    godot::String rebuild(const session::Setup& setup);
     /// Applies the controls file and starts the session; "" or the error.
     godot::String start(session::Setup setup, const godot::String& controls_path,
                         const data::ReadFile& read);

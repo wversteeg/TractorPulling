@@ -609,6 +609,9 @@ var _wheelbase_m := 0.0
 # The tires' deflection now [m].
 var _rear_deflection_m := 0.0
 var _front_deflection_m := 0.0
+# The ground under them, above the flat [m].
+var _rear_ground_m := 0.0
+var _front_ground_m := 0.0
 var _front_right_steer := Node3D.new()
 # The front axle's moving parts (_steer_axle()), its arms' length [m] and
 # how the model was scaled to the track.
@@ -1706,6 +1709,8 @@ func _show_squash(s: Dictionary) -> void:
 	_body.position.y = _rest_axle_height_m - rear_sag_m + rear_lift_m
 	if _wheelbase_m > 0.0:
 		_body.rotation.x -= (front_sag_m - front_lift_m + rear_lift_m) / _wheelbase_m
+	_rear_ground_m = float(s.get("rear_ground_m", 0.0))
+	_front_ground_m = float(s.get("front_ground_m", 0.0))
 	_rear_deflection_m = rear_m
 	_front_deflection_m = front_m
 
@@ -1718,7 +1723,8 @@ func _process(_delta: float) -> void:
 		var squashing := tire["material"] as ShaderMaterial
 		squashing.set_shader_parameter("axle_centre", wheel.global_position)
 		squashing.set_shader_parameter("axle_direction", wheel.global_basis.x.normalized())
-		squashing.set_shader_parameter("ground_y", global_position.y)
+		squashing.set_shader_parameter("ground_y", global_position.y
+				+ (_rear_ground_m if tire["rear"] else _front_ground_m))
 		squashing.set_shader_parameter("deflection_m", _drawn_deflection_m(
 				_rear_deflection_m if tire["rear"] else _front_deflection_m))
 

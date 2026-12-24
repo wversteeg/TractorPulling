@@ -310,6 +310,13 @@ for the big features; they are repeated at the end for completeness.
   and solid, at the size of the player's own tractor. People
   on the track, light masts, boards and what stands past the track's end
   are not solid, and the sled itself hits only the tractor.
+- **Heaps keep their shape.** The berm left on the track and the pile past
+  its end lift the tractor (`terrain::Mound`), but driving over them does
+  not flatten them, their soil grips and rolls as the track's does, and a
+  slope across the tractor neither leans it nor pushes it sideways. The
+  wheelie bar digs through a foot instead of hanging the tractor up on it,
+  and the sled stays flat on the ground. Nobody levels the berm in sight:
+  it is gone when the next pull starts.
 - **The ground beside the track.** Off the lane, in the parking and on the
   way back, the tractor rolls on the track's own soil; grass or a gravel
   lane would grip and roll differently.
@@ -733,8 +740,6 @@ for the big features; they are repeated at the end for completeness.
   standings; a real event often replays the run first. That needs the
   run's snapshots kept and played back through a second tractor and sled
   view, or the screen's frames kept as video: left for later.
-- **The pile of dirt is scenery.** It stands past the 30 m run-off, where
-  no sled reaches; nothing in the simulation stops on it.
 
 ## Garage and career
 

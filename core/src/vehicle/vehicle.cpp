@@ -565,10 +565,18 @@ Footprint footprint(const Params& params) noexcept {
         .ahead_m = params.chassis.wheelbase_m + params.front_tire.radius_m};
 }
 
-double travel_direction(const State& state, bool drive_out, double drawbar_pull_n) noexcept {
+double travel_direction(const State& state, bool drive_out, double pull_back_n) noexcept {
     const int gear = state.driveline.gear;
+    const bool standing =
+        state.chassis.velocity_m_s == 0.0 && state.driveline.output_omega_rad_s == 0.0;
     if (gear == driveline::kReverse) {
-        return -1.0;
+        // Backing up a slope with the clutch pressed it rolls down again,
+        // forwards, and on until it has come to rest. On the flat it only
+        // slides so, its wheels locked: they must stand for the gear.
+        const bool rolls_forward =
+            state.chassis.velocity_m_s > kReverseCreep_m_s ||
+            (pull_back_n < 0.0 && (state.chassis.velocity_m_s > 0.0 || (drive_out && standing)));
+        return rolls_forward ? 1.0 : -1.0;
     }
     // Free of the engine, a standing tractor that the chain pulls back
     // rolls back: the resistances then hold it only if they can. (In the
@@ -580,9 +588,7 @@ double travel_direction(const State& state, bool drive_out, double drawbar_pull_
     const bool free = gear == driveline::kNeutral || drive_out;
     const bool rolling_back =
         state.chassis.velocity_m_s < 0.0 || (free && state.driveline.output_omega_rad_s < 0.0);
-    const bool standing =
-        state.chassis.velocity_m_s == 0.0 && state.driveline.output_omega_rad_s == 0.0;
-    return rolling_back || (free && standing && drawbar_pull_n > 0.0) ? -1.0 : 1.0;
+    return rolling_back || (free && standing && pull_back_n > 0.0) ? -1.0 : 1.0;
 }
 
 Output step(State& state, const Model& model, const Input& input, const Ground& ground,
@@ -620,9 +626,10 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     }
 
     // After the gear change: a tractor put into reverse travels backwards.
-    const double direction =
-        travel_direction(state, clutch_capacity_nm == 0.0, input.pull_on ? 0.0 : drawbar.pull_n);
-    out.axle_loads = chassis::axle_loads(params.chassis, state.chassis);
+    out.axle_loads = chassis::axle_loads(params.chassis, state.chassis, ground.relief);
+    const double slope_n = chassis::slope_force_n(params.chassis, out.axle_loads, ground.relief);
+    const double direction = travel_direction(state, clutch_capacity_nm == 0.0,
+                                              (input.pull_on ? 0.0 : drawbar.pull_n) + slope_n);
     const double load_per_tire_n = out.axle_loads.rear_n / params.rear_tire_count;
 
     // Each side's traction at its own speeds: the differential splits the
@@ -712,7 +719,7 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
                          out.axle_loads.wheelie_bar_n) +
         out.front_side_force_n * steer.sin;
     const chassis::Prediction body_prediction = chassis::predict(
-        state.chassis, params.chassis, drawbar.pull_n + front_drag_n, dt_s, direction);
+        state.chassis, params.chassis, drawbar.pull_n + slope_n + front_drag_n, dt_s, direction);
 
     const RearProblem problem{
         .engine = engine::shaft_prediction(engine_prediction),
@@ -768,15 +775,15 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     // their own balance: it spins them up and overcomes the tires' traction
     // and rolling resistance. Its reaction on the body lifts the nose. At a
     // standstill the resistances only hold, and the solved tire force is not
-    // a physical one: the tires then hold just the drawbar pull. Rolling
+    // a physical one: the tires then hold just the drawbar pull and the slope. Rolling
     // resistance counts only while the wheels turn, as in the driveline.
     const bool standstill = next_axle_rad_s == 0.0 && state.chassis.velocity_m_s == 0.0;
-    const double tire_force_n = standstill ? drawbar.pull_n : chain.tire_force_n;
+    const double tire_force_n = standstill ? drawbar.pull_n + slope_n : chain.tire_force_n;
     const double axle_torque_nm =
         driveline_params.output_inertia_kg_m2 * (next_axle_rad_s - axle_rad_s) / dt_s +
         radius_m * tire_force_n + (next_axle_rad_s != 0.0 ? rear_rolling_nm : 0.0);
     chassis::advance_pitch(state.chassis, params.chassis, axle_torque_nm, drawbar,
-                           out.front_rolling_resistance, dt_s);
+                           out.front_rolling_resistance, dt_s, ground.relief);
 
     out.engine = engine_prediction.output;
     out.clutch_torque_nm = chain.clutch_torque_nm;

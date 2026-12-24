@@ -136,6 +136,15 @@ slides along a fence it hits at a slant.
 
 ![Collision classes](diagrams/svg/collision_classes.svg)
 
+### Terrain (`tp::terrain`)
+
+The ground is flat but for heaps of soil: the berm the sled's pan leaves
+where it stopped, and the pile of dirt past the track's end. The tractor
+drives over them: each axle's tires stand on the ground's height there, so
+it rises, pitches and has to climb. A berm lies until the next pull starts.
+
+![Terrain classes](diagrams/svg/terrain_classes.svg)
+
 ### Run (`tp::run`)
 
 A run from the start line to its result: it ends at the sled's first stop, or

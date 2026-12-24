@@ -882,6 +882,9 @@ func _place_solids(lane_m: float, turn: bool) -> void:
 	var error := run.set_solids(venue_view.solids(), rivals)
 	if not error.is_empty():
 		push_error("cannot place the solids: " + error)
+	error = run.set_pile(venue_view.pile())
+	if not error.is_empty():
+		push_error("cannot place the pile: " + error)
 
 
 # The parking, its rivals and the official, for a whole turn.
@@ -1028,7 +1031,9 @@ func _camera_target(delta: float) -> Vector3:
 		var middle := (tractor_view.hitch_position() + sled_view.hook_position()) / 2.0
 		wanted = middle - tractor_view.global_position
 	_framing = _framing.lerp(wanted, 1.0 - exp(-FRAMING_RATE_PER_S * delta))
-	return tractor_view.global_position + _framing
+	# Up with the tractor where it drives over a heap.
+	var raised := Vector3.UP * float(_snapshot.get("rear_ground_m", 0.0))
+	return tractor_view.global_position + raised + _framing
 
 
 # The hitch meets the hook: backing up to the sled, the last metre before

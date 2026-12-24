@@ -18,7 +18,8 @@ using testing::reference_params;
 constexpr double kDt_s = 0.001;
 
 void step(State& state, const Params& params, double clutch_torque_nm, double axle_load_nm) {
-    const Prediction p = predict(state, params, axle_load_nm, kDt_s);
+    const double direction = state.gear == kReverse ? -1.0 : 1.0;
+    const Prediction p = predict(state, params, axle_load_nm, kDt_s, direction);
     advance(state, p, clutch_torque_nm);
 }
 

@@ -10,6 +10,7 @@ package "components (see their class diagrams)" {
   class "chassis::Drawbar / Hitch" as Chassis
   class "track::Params / Model" as Track
   class "collision::Solids / Box\n+ contact()" as Collision
+  class "terrain::Mound" as Terrain
 }
 
 package "tp::pull" {
@@ -19,6 +20,7 @@ package "tp::pull" {
     +track : track::Params
     +start_y_m : double (the sled across the lane, + left)
     +solids : collision::Solids
+    +pile : terrain::Mound, past the track's end
   }
   class Model {
     -tractor_ : vehicle::Model
@@ -28,6 +30,7 @@ package "tp::pull" {
     -sled_start_m_ : double
     -solids_ : array<collision::Box, 8>, in the pull's coordinates
     -solid_count_ : size_t
+    -pile_ : terrain::Mound
     +{static} create(const Params&) : optional<Model>
     +tractor() : const vehicle::Model&
     +sled() : const sled::Params&
@@ -36,12 +39,14 @@ package "tp::pull" {
     +start_line_m() : double, the sled's front at the start
     +start_y_m() : double, where the sled and tractor start across
     +solids() : span<const collision::Box>
+    +pile() : const terrain::Mound&
   }
   class State <<struct>> {
     +tractor : vehicle::State
     +sled : sled::State
     +hooked : bool = true
     +sled_mode : SledMode
+    +left_berm : sled::Heap, once the sled drove back
   }
   enum SledMode {
     kOnTheChain
@@ -67,6 +72,7 @@ package "tp::pull" {
     kTrack
     kStartPosition
     kSolids
+    kPile
   }
   class "pull functions" as PullFns <<free functions>> {
     +validate(const Params&) : optional<ParamError>
@@ -75,6 +81,8 @@ package "tp::pull" {
     +step(State&, const Model&, const vehicle::Input&, dt_s) : Output
     +hitch_end(const Model&, const State&) : ChainEnd
     +hook_end(const Model&, const State&) : ChainEnd
+    +berm(const Model&, const State&) : sled::Heap
+    +relief(const Model&, const State&) : chassis::Relief
     +tractor_box(const Model&, const chassis::State&) : collision::Box
     +sled_box(const sled::Params&, const sled::State&) : collision::Box
     +parked(const vehicle::Params&, x_m, y_m, heading_rad) : collision::Solid
@@ -93,7 +101,9 @@ Params *-- Vehicle
 Params *-- Sled
 Params *-- Track
 Params *-- Collision
+Params *-- Terrain
 PullFns ..> Collision : the tractor stops against\nthe solids and the sled
+PullFns ..> Terrain : the berm and the pile\nunder the tires
 PullFns ..> Chassis : hitch(), Drawbar
 note bottom of PullFns
   the chain pulls only when stretched, along its own line:
