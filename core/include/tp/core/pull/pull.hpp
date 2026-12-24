@@ -4,6 +4,7 @@
 #include "tp/core/collision/collision.hpp"
 #include "tp/core/hash/fnv1a.hpp"
 #include "tp/core/sled/sled.hpp"
+#include "tp/core/terrain/terrain.hpp"
 #include "tp/core/track/track.hpp"
 #include "tp/core/vehicle/vehicle.hpp"
 
@@ -27,6 +28,9 @@ struct Params {
     double start_y_m = 0.0;
     /// What the tractor stops against round the track, besides the sled.
     collision::Solids solids = {};
+    /// The pile of dirt past the track's end, x from the start line: firm
+    /// ground the tractor can drive over. None by default.
+    terrain::Mound pile = {};
 };
 
 enum class ParamError : std::uint8_t {
@@ -37,6 +41,8 @@ enum class ParamError : std::uint8_t {
     kStartPosition,
     /// See collision::valid().
     kSolids,
+    /// See terrain::valid().
+    kPile,
 };
 
 [[nodiscard]] std::optional<ParamError> validate(const Params& params) noexcept;
@@ -69,6 +75,9 @@ public:
         return {solids_.data(), solid_count_};
     }
 
+    /// The pile past the track's end, in the pull's coordinates.
+    [[nodiscard]] const terrain::Mound& pile() const noexcept { return pile_; }
+
 private:
     Model(const vehicle::Model& tractor, const track::Model& track, const Params& params) noexcept;
 
@@ -79,6 +88,7 @@ private:
     double sled_start_m_ = 0.0;
     std::array<collision::Box, collision::kMaxSolids> solids_{};
     std::size_t solid_count_ = 0;
+    terrain::Mound pile_{};
 };
 
 /// What the sled does: pulled on the chain, held where it stands (before
@@ -97,6 +107,9 @@ struct State {
     /// neither.
     bool hooked = true;
     SledMode sled_mode = SledMode::kOnTheChain;
+    /// The berm the sled left on the track when it drove back: it lies there
+    /// until the next pull starts. No mass: none.
+    sled::Heap left_berm = {};
 };
 
 /// The chain's tension and the direction it runs in, from the hook to the
@@ -136,7 +149,8 @@ struct Output {
 [[nodiscard]] State initial_state(const Model& model) noexcept;
 
 /// One step: the chain force from where the hitch and hook are, the ground
-/// under each of the tractor's axles and under the sled's pan and wheels,
+/// under each of the tractor's axles (raised where it drives over the berm
+/// or the pile, relief()) and under the sled's pan and wheels,
 /// then the tractor and the sled each advance under the chain. The chain is explicit within
 /// a step; at 1 kHz its oscillation (tens of rad/s) is well resolved.
 ///
@@ -152,6 +166,15 @@ struct Output {
 /// (chassis::stop_against). A sled rolling on the chain that runs up on the
 /// tractor pushes it on and is slowed by it.
 Output step(State& state, const Model& model, const vehicle::Input& input, double dt_s) noexcept;
+
+/// The berm: before the sled's pan, or where it left it.
+[[nodiscard]] sled::Heap berm(const Model& model, const State& state) noexcept;
+
+/// The raised ground under the tractor: the berm and the pile. Under a pair
+/// of tires it is the mean of its two sides. A berm raises it once the sled
+/// stands held or has left it: in the pull the pan pushes it along behind
+/// the tires, on a chain so short that they would ride on its foot.
+[[nodiscard]] chassis::Relief relief(const Model& model, const State& state) noexcept;
 
 /// The tractor and the sled from above, in the pull's coordinates.
 [[nodiscard]] collision::Box tractor_box(const Model& model, const chassis::State& body) noexcept;
@@ -170,6 +193,9 @@ constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     sled::hash_append(hash, state.sled);
     hash.add(state.hooked);
     hash.add(static_cast<std::uint64_t>(state.sled_mode));
+    if (state.left_berm.mass_kg > 0.0) {
+        sled::hash_append(hash, state.left_berm);
+    }
 }
 
 }  // namespace tp::pull

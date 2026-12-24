@@ -24,6 +24,10 @@ package "GDScript (app/godot/scripts)" {
     +run : TractorPullRun
     +event : TractorPullEvent
     +flagman, end_flagman : Flagman
+    +hook_man, measurer : Flagman, nothing in hand
+    +{static} hook_man_home(hook_start, left_m) : Vector2
+    +{static} hook_man_target(snapshot, hook, home) : Vector2
+    +{static} measurer_target(snapshot, hook, home, left_m) : Vector2
     +parked : Array[TractorView]
     +hitch_marker : MeshInstance3D
     +driver : Callable, a scripted driver for tests
@@ -68,6 +72,8 @@ package "GDScript (app/godot/scripts)" {
     +look : TractorLook
     +pulling_look() : bool : a roll bar draws a pulling tractor
     +body_scale() : float : bigger with a longer wheelbase
+    +driver_motion() : Vector3 : lean, sway, nod
+    +{static} driver_head_transform(lean, sway, nod) : Transform3D
     +front_weights_position() : Vector3
     +build(dimensions) : built again for another look or sizes
     +show_snapshot(snapshot, delta)
@@ -123,6 +129,7 @@ package "GDScript (app/godot/scripts)" {
     +banner_at_m() : float
     +set_look(event) : size, time, weather, track soil
     +solids() : Array[Dictionary], what stops the tractor
+    +pile() : Dictionary, what it drives over
     +crowd_places() : Array[Vector2]
     +look() : Dictionary
     +celebrate() : a big event's full-pull show
@@ -141,6 +148,8 @@ package "GDScript (app/godot/scripts)" {
     +track_end() : TrackEnd
     +show_screen_live(target, delta)
     +show_screen_standings(rows)
+    +cheering_s() : float : since a full pull, INF after
+    +{static} jacket_share(look) : float
   }
   class TrackEnd {
     the pile of dirt past the run-off, the trailers and
@@ -168,6 +177,9 @@ package "GDScript (app/godot/scripts)" {
     +shown_signal() : String
     +hand_position(), signal_position() : Vector3
     +cloth_normal() : Vector3
+    +empty_handed() : an orange-shirted helper
+    +holds_nothing() : bool
+    +walk_rad() : float : the legs' swing, from its steps
   }
   class TrackMarks {
     +build(dimensions)
@@ -204,6 +216,9 @@ package "GDScript (app/godot/scripts)" {
     +{static} official(), arm(), hand() : ArrayMesh
     +{static} operator(shirt) : MeshInstance3D
     +{static} driver(shirt, low_wheel, helmeted, helmet_colour, band) : MeshInstance3D
+    +{static} arm_reach(point) : float : 0 shoulder to 1 hand
+    +{static} walk_swing(point) : Vector2 : leg side, right arm
+    +{static} crowd_arm(point, shoulder_y_m, skin) : float : arm side
     +{static} material(shirt, skin) : ShaderMaterial
   }
   class Art <<static>> {
@@ -705,7 +720,7 @@ Pull *-- VenueView : the grandstand, crowd, fences,\nboards, scoreboard, sky, hi
 Pull *-- TrackMarks : ruts and the pan's band,\ncleared each pull
 Pull *-- TractorView
 Pull *-- "3" TractorView : the rivals in their bays\n(a whole turn)
-Pull *-- "2" Flagman : at the start and down the track:\ngreen while the pull is good, red to stop;\na light wand in the evening
+Pull *-- "4" Flagman : at the start and down the track:\ngreen while the pull is good, red to stop;\na light wand in the evening; the hook-man\nand the measuring official
 Pull *-- SledView
 Pull *-- ChainView
 Pull *-- CameraRig

@@ -95,6 +95,8 @@ struct Ballast {
 /// not feed back into the longitudinal motion; the body does not roll, so
 /// side forces shift no load between left and right; pitch and yaw do not
 /// couple; the rear tires' rolling radius does not change as they squash.
+/// On a mound (Relief) the speed along the body stays the speed over the
+/// flat, and a slope across the body does not push it sideways.
 
 /// What protects the driver if the tractor rolls over: the class rules ask
 /// for one (a farm cab in the standard classes, a roll bar or a roll cage
@@ -305,13 +307,49 @@ struct AxleLoads {
     bool front_lifted = false;
 };
 
+/// Raised ground under one of the body's contacts.
+struct Rise {
+    /// Above the flat ground [m].
+    double height_m = 0.0;
+    /// How much it rises per metre forward along the body.
+    double slope = 0.0;
+    /// How fast it rises under the contact as the body moves over it [m/s].
+    double rate_m_s = 0.0;
+};
+
+/// The ground under the body where it is not flat (a mound it drives over):
+/// under the rear tires and the front tires. The sink and the pitch stay as
+/// on the flat: a tractor on a mound has sunk less than nothing, by the
+/// mound's height.
+///
+/// Simplified: the wheelie bar meets the line of the ground through both
+/// axles' tires, drawn on behind. So it catches a wheelie on a slope as on
+/// the flat, but digs through a mound's foot or crest instead of standing
+/// on it with the driven wheels in the air, as a bar this low would.
+struct Relief {
+    Rise rear;
+    Rise front;
+};
+
+/// How far the front axle stands ahead of the rear axle over the ground
+/// [m]: closer with the body pitched.
+[[nodiscard]] double front_ahead_m(const Params& params, const State& state) noexcept;
+
 /// Loads at the start of a step, from the state: each contact's spring and
 /// damper force, the rear tires' included.
-[[nodiscard]] AxleLoads axle_loads(const Params& params, const State& state) noexcept;
+[[nodiscard]] AxleLoads axle_loads(const Params& params, const State& state,
+                                   const Relief& relief = {}) noexcept;
+
+/// What sloping ground holds the body back with (negative: pushes it on)
+/// [N]: it carries the loads square to itself, so each leans back by its
+/// slope. The work it takes to climb.
+[[nodiscard]] double slope_force_n(const Params& params, const AxleLoads& loads,
+                                   const Relief& relief) noexcept;
 
 /// How far the rear tires are squashed now: at rest and the sink (one-sided:
 /// 0 in the air) [m].
-[[nodiscard]] double rear_tires_deflection_m(const Params& params, const State& state) noexcept;
+[[nodiscard]] double rear_tires_deflection_m(const Params& params, const State& state,
+                                             const Rise& ground = {}) noexcept;
 
 /// The loads with the tractor standing level, at rest, nothing on the
 /// drawbar: what each axle carries of the weight.
@@ -371,7 +409,8 @@ void advance(State& state, const Prediction& prediction, double drive_force_n,
 /// `front_rolling_resistance` is the front tires' motion resistance per unit
 /// of load on today's ground (see tire::towed_rolling_resistance).
 void advance_pitch(State& state, const Params& params, double axle_torque_nm,
-                   const Drawbar& drawbar, double front_rolling_resistance, double dt_s) noexcept;
+                   const Drawbar& drawbar, double front_rolling_resistance, double dt_s,
+                   const Relief& relief = {}) noexcept;
 
 /// Something solid the body has run into: the way out (a unit vector in the
 /// world), where they touch and how fast that spot of the obstacle moves,

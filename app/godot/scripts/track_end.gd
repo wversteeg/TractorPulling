@@ -1,6 +1,6 @@
 # Where the track ends: the clay runs out 30 m past the 100 m line, and a
-# pile of dirt across the lane from there stops anything that would roll on
-# (130 to 140 m on a 100 m track). Past the pile stand the event's trailers:
+# pile of dirt lies across the lane from there (130 to 140 m on a 100 m
+# track): a tractor can drive over it. Past the pile stand the event's trailers:
 # a plain box trailer, and at a club or a big event a generator and a
 # trailer with a big LED screen facing the start; beside them a row of
 # pop-up tents.
@@ -19,7 +19,11 @@ const PILE_FROM_M := 30.0
 const PILE_LENGTH_M := 10.0
 const PILE_HEIGHT_M := 2.6
 const PILE_PAST_STRIP_M := 2.0
+# Its ends slope down over this length, within that width [m].
+const PILE_END_M := 4.0
 const PILE_DARKER := 0.15
+# One tile of its dirt's picture [m].
+const PILE_TEXTURE_M := 4.0
 # The trailers stand this far past the pile's far foot [m].
 const TRAILERS_PAST_PILE_M := 8.0
 # A trailer: its depth along the track, height and length across it, its
@@ -89,6 +93,7 @@ var _lines := PackedStringArray()
 var _since_s := 0.0
 var _lane_m := 12.0
 var _pile_at_m := Vector2.ZERO
+var _ridge_m := 0.0
 var _trailers := 0
 var _tents := 0
 
@@ -133,6 +138,12 @@ func pile_at_m() -> Vector2:
 	return _pile_at_m
 
 
+# The pile as the tractor drives over it (TractorPullRun.set_pile()).
+func pile() -> Dictionary:
+	return {"x_m": (_pile_at_m.x + _pile_at_m.y) / 2.0, "height_m": PILE_HEIGHT_M,
+			"length_m": PILE_LENGTH_M, "ridge_m": _ridge_m, "end_m": PILE_END_M}
+
+
 func tent_count() -> int:
 	return _tents
 
@@ -157,20 +168,17 @@ func screen_lines() -> PackedStringArray:
 # The ridge across the track: a prism of the track's own clay, a little
 # darker for being turned over and piled up.
 func _add_pile(from_m: float, strip_m: float, shades: Array[Color]) -> void:
-	var prism := PrismMesh.new()
-	prism.size = Vector3(PILE_LENGTH_M, PILE_HEIGHT_M, strip_m + 2.0 * PILE_PAST_STRIP_M)
+	_ridge_m = strip_m + 2.0 * (PILE_PAST_STRIP_M - PILE_END_M)
 	var dirt := StandardMaterial3D.new()
 	dirt.albedo_texture = Art.ground_texture(shades[0].darkened(PILE_DARKER),
 			shades[1].darkened(PILE_DARKER), 0.08, 17)
 	dirt.normal_enabled = true
 	dirt.normal_texture = Art.ground_normal(0.1, 18, 6.0)
-	dirt.uv1_scale = Vector3(3.0, 1.0, 3.0)
 	dirt.roughness = 1.0
-	var pile := Art.instance(prism, dirt)
-	# The prism's ridge runs along its z: turned to run across the track.
-	pile.rotation.y = PI / 2.0
-	pile.position = TrackSpace.point(from_m + PILE_LENGTH_M / 2.0, 0.0, PILE_HEIGHT_M / 2.0 - 0.05)
-	add_child(VenueView._quiet(pile))
+	var heap := Art.instance(_heap_mesh(), dirt)
+	heap.name = "Pile"
+	heap.position = TrackSpace.point(from_m + PILE_LENGTH_M / 2.0, 0.0, 0.0)
+	add_child(VenueView._quiet(heap))
 	# Lumps along its foot, so it reads as a heap and not a wedge.
 	var lumps: Array[Transform3D] = []
 	var y_m := -strip_m / 2.0
@@ -186,6 +194,35 @@ func _add_pile(from_m: float, strip_m: float, shades: Array[Color]) -> void:
 	sphere.radial_segments = 8
 	sphere.rings = 4
 	add_child(VenueView._quiet(Art.many(sphere, lumps, dirt)))
+
+
+# The pile round its middle: two long flanks up to the ridge across the
+# track and a slope down at either end.
+func _heap_mesh() -> ArrayMesh:
+	var foot_m := PILE_LENGTH_M / 2.0
+	var out_m := _ridge_m / 2.0 + PILE_END_M
+	var left := TrackSpace.point(0.0, _ridge_m / 2.0, PILE_HEIGHT_M)
+	var right := TrackSpace.point(0.0, -_ridge_m / 2.0, PILE_HEIGHT_M)
+	var near_left := TrackSpace.point(-foot_m, out_m, 0.0)
+	var near_right := TrackSpace.point(-foot_m, -out_m, 0.0)
+	var far_left := TrackSpace.point(foot_m, out_m, 0.0)
+	var far_right := TrackSpace.point(foot_m, -out_m, 0.0)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Each seen from outside clockwise, as Godot has a front face.
+	for corners: Array[Vector3] in [
+			[near_left, left, right, near_right] as Array[Vector3],
+			[far_right, right, left, far_left] as Array[Vector3],
+			[far_left, left, near_left] as Array[Vector3],
+			[near_right, right, far_right] as Array[Vector3]]:
+		var normal := (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
+		for i in corners.size() - 2:
+			for at: Vector3 in [corners[0], corners[i + 1], corners[i + 2]]:
+				surface.set_normal(normal)
+				surface.set_uv(Vector2(at.x, at.z) / PILE_TEXTURE_M)
+				surface.add_vertex(at)
+	surface.generate_tangents()
+	return surface.commit()
 
 
 # A box trailer facing across the track, its drawbar to the right.

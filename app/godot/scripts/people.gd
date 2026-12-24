@@ -34,6 +34,48 @@ const PERSON_SHADER := preload("res://shaders/person.gdshader")
 # face +z), and how far from it their hand is [m]: arm() hangs from here.
 const SHOULDER_M := Vector3(0.24, 1.43, 0.0)
 const ARM_M := 0.62
+# The crowd raises its arms at a full pull (crowd.gdshader): each arm turns
+# up about its shoulder, the standing people's and the seated people's
+# (their shoulders over the hips on the bench). Each vertex carries its
+# model's shoulder (its UV: height and how far forward; how far out is
+# SHOULDER_M's, crowd.gdshader's shoulder_out_m) and its arm's side times how much it turns (UV2's x,
+# +1 the left arm): an arm is out beside the chest below the shoulder, or
+# a hand (skin) low beside the body; nothing in trousers or shoes (a seated
+# person's hands rest on the knees, their legs stay put) [m].
+const CROWD_SHOULDER_HEIGHTS_M := {"standing": 1.43, "seated": 1.0}
+const CROWD_SHOULDER_FORWARD_M := {"standing": 0.0, "seated": -0.29}
+const CROWD_ARM_OUT_M := 0.18
+const CROWD_HAND_OUT_M := 0.08
+const CROWD_HAND_BELOW_M := 0.2
+const CROWD_UPPER_ARM_M := 0.13
+# The standing official walks (person.gdshader): each leg swings about the
+# hips, below them fully by the thigh, and the right arm (the left holds
+# the flag, Flagman) swings the other way from the shoulder. Each vertex
+# carries its leg's side and how much it swings (its UV2's x, +1 the left
+# leg, -1 the right) and how much of the right arm it is (UV2's y) [m].
+const OFFICIAL_HIPS_Y_M := 0.92
+const OFFICIAL_THIGH_Y_M := 0.8
+const OFFICIAL_RIGHT_ARM_X_M := -0.19
+const OFFICIAL_RIGHT_SHOULDER_M := Vector3(-0.24, 1.43, 0.0)
+const OFFICIAL_UPPER_ARM_Y_M := 1.3
+const OFFICIAL_CROTCH_M := 0.04
+# The seated driver's arms reach from the shoulders (this far behind the
+# feet) to the hands on the wheel (this far): each vertex of an arm carries
+# how far along it is, 0 at the shoulder to 1 at the hand (its UV's x), so
+# person.gdshader turns the hands with the wheel and bends the arms after
+# them. An arm is above the lap and either out beside the chest or ahead of
+# it; the belt and the legs are not, nor anything in trousers (the thighs'
+# tops rise past the lap where they meet the seat) [m].
+const DRIVER_SHOULDER_Z_M := -0.28
+const DRIVER_HAND_Z_M := 0.06
+const DRIVER_LAP_Y_M := 0.55
+const DRIVER_CHEST_FRONT_Z_M := -0.12
+const DRIVER_CHEST_HALF_M := 0.16
+const DRIVER_BELT_Y_M := 0.66
+# The seated driver's hips, about which the body leans, and the neck, about
+# which the head nods [m, as the driver faces +z].
+const DRIVER_HIPS_M := Vector3(0.0, 0.5, -0.33)
+const DRIVER_NECK_M := Vector3(0.0, 1.1, -0.29)
 
 
 static var _meshes := {}
@@ -123,6 +165,44 @@ static func _helmet(colour: Color, band: Color) -> Node3D:
 	return helmet
 
 
+# How much a crowd person's point turns with the arm raised: its arm's
+# side (+ the left) times 0 at the shoulder to 1 down the upper arm, 0 off
+# the arms; `shoulder_y_m` their shoulders' height, `skin` a hand or face.
+static func crowd_arm(point: Vector3, shoulder_y_m: float, skin: bool) -> float:
+	var out := absf(point.x)
+	var arm := out > CROWD_ARM_OUT_M and point.y < shoulder_y_m + 0.02
+	var hand := skin and out > CROWD_HAND_OUT_M and point.y < shoulder_y_m - CROWD_HAND_BELOW_M
+	if not (arm or hand):
+		return 0.0
+	return signf(point.x) * (1.0 - smoothstep(shoulder_y_m - CROWD_UPPER_ARM_M, shoulder_y_m,
+			point.y))
+
+
+# How a standing official's point swings as they walk: its leg's side
+# times how much it swings (+1 the left leg's foot, -1 the right's, 0 above
+# the hips), and how much of the right arm it is (0 to 1).
+static func walk_swing(point: Vector3) -> Vector2:
+	var leg := 1.0 - smoothstep(OFFICIAL_THIGH_Y_M, OFFICIAL_HIPS_Y_M, point.y)
+	var arm := 0.0
+	if point.x < OFFICIAL_RIGHT_ARM_X_M and point.y < OFFICIAL_RIGHT_SHOULDER_M.y:
+		arm = 1.0 - smoothstep(OFFICIAL_UPPER_ARM_Y_M, OFFICIAL_RIGHT_SHOULDER_M.y, point.y)
+	# The hanging hand is below the hips but is the arm's, not a leg's;
+	# between the legs the side eases from one to the other, so the crotch
+	# does not stretch.
+	var side := clampf(point.x / OFFICIAL_CROTCH_M, -1.0, 1.0)
+	return Vector2(0.0 if arm > 0.0 else side * leg, arm)
+
+
+# How far along a seated driver's arm a point is, 0 at the shoulder (or
+# not on an arm) to 1 at the hand (DRIVER_SHOULDER_Z_M).
+static func arm_reach(point: Vector3) -> float:
+	var ahead := point.z > DRIVER_CHEST_FRONT_Z_M
+	var beside := absf(point.x) > DRIVER_CHEST_HALF_M and point.y > DRIVER_BELT_Y_M
+	if point.y < DRIVER_LAP_Y_M or not (ahead or beside):
+		return 0.0
+	return smoothstep(DRIVER_SHOULDER_Z_M, DRIVER_HAND_Z_M, point.z)
+
+
 # A person's model as one mesh of one surface, its slots in the vertex
 # colours (PARTS).
 static func mesh(name: String) -> ArrayMesh:
@@ -133,6 +213,8 @@ static func mesh(name: String) -> ArrayMesh:
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
 	var indices := PackedInt32Array()
+	var reaches := PackedVector2Array()
+	var swings := PackedVector2Array()
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var part := (node as MeshInstance3D).mesh
 		for i in part.get_surface_count():
@@ -144,6 +226,21 @@ static func mesh(name: String) -> ArrayMesh:
 				push_error("%s: unknown material slot \"%s\"" % [name, slot])
 				slot = "shirt"
 			points.append_array(arrays[Mesh.ARRAY_VERTEX])
+			if name.begins_with("driver"):
+				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+					var reach := 0.0 if slot == "trousers" else arm_reach(point)
+					reaches.append(Vector2(reach, 0.0))
+			elif name == "official":
+				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+					swings.append(walk_swing(point))
+			elif name.begins_with("person_"):
+				var pose := "seated" if name.begins_with("person_seated") else "standing"
+				var height_m: float = CROWD_SHOULDER_HEIGHTS_M[pose]
+				var legs := slot in ["trousers", "shoes"]
+				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+					reaches.append(Vector2(height_m, CROWD_SHOULDER_FORWARD_M[pose]))
+					var arm := 0.0 if legs else crowd_arm(point, height_m, slot == "skin")
+					swings.append(Vector2(arm, 0.0))
 			normals.append_array(arrays[Mesh.ARRAY_NORMAL])
 			for index: int in arrays[Mesh.ARRAY_INDEX]:
 				indices.append(from + index)
@@ -157,6 +254,10 @@ static func mesh(name: String) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colours
 	arrays[Mesh.ARRAY_INDEX] = indices
+	if not reaches.is_empty():
+		arrays[Mesh.ARRAY_TEX_UV] = reaches
+	if not swings.is_empty():
+		arrays[Mesh.ARRAY_TEX_UV2] = swings
 	var person := ArrayMesh.new()
 	person.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_meshes[name] = person

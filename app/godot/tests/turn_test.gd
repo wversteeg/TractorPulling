@@ -122,6 +122,10 @@ func _play() -> void:
 	var transport_down_at_start := sled.transport > 0.9
 	var transport_up_pulling := true
 	var transport_down_driving_back := false
+	# The berm stays on the track where the sled stopped.
+	var berm_view: MeshInstance3D = sled.get_node("Berm")
+	var berm_left_at := Vector3.INF
+	var berm_stays := true
 	for frame in MAX_FRAMES:
 		await process_frame
 		s = run.get_snapshot()
@@ -159,6 +163,10 @@ func _play() -> void:
 		if stage == "to_the_parking" and float(s["sled_speed_m_s"]) < 0.0:
 			# The sled drives back: the pull's distance stays on the boards.
 			distance_held = distance_held and hud.distance_shown() == run.get_result()["distance_m"]
+			if berm_left_at == Vector3.INF:
+				berm_left_at = berm_view.global_position
+			berm_stays = berm_stays and berm_view.visible \
+					and berm_view.global_position.distance_to(berm_left_at) < 0.001
 		if stage == "releasing":
 			red_to_stop = red_to_stop and flagman.colour_name() == "red" and flagman.raised() \
 					and end_flagman.colour_name() == "red" and end_flagman.raised() \
@@ -177,6 +185,10 @@ func _play() -> void:
 	_expect(no_guide_pulling, "no slack gauge in the pull")
 	_expect(lamp_green, "the sled's lamp green while the chain pulls")
 	_expect(lamp_red, "the sled's lamp red once the pull is over")
+	_expect(berm_stays and berm_left_at != Vector3.INF
+			and sled.global_position.distance_to(berm_left_at) > 20.0,
+			"the berm left where the sled stopped: %s, the sled at %s"
+			% [berm_left_at, sled.global_position])
 	_expect(distance_held, "the pull's distance held while the sled drives back")
 	_expect(ending_told, "told why the pull ended")
 	_expect(hud.ending_shown().is_empty(), "the ending's line gone by the time the tractor is back")

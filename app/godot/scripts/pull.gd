@@ -124,6 +124,21 @@ const END_FLAGMAN_FROM_M := 80.0
 const END_FLAGMAN_AHEAD_M := 12.0
 const END_FLAGMAN_CLEAR_M := 15.0
 const END_FLAGMAN_WALK_M_S := 1.5
+# The two officials with nothing in hand: the hook-man by the sled's hook,
+# just ahead of the sled and out to the side clear of the widest tractor's
+# rear tires (a Pro Stock's are 2.35 m over), while the tractor backs in
+# and the chain goes on, then a step aside at
+# the lane's right edge, this far behind the hook at the start; and the
+# official who reads where the sled stopped, waiting at the right edge
+# this far down the track and walking briskly beside it once it has
+# stopped, there until it is back at the start [m, m/s].
+const HOOK_MAN_ASIDE_M := 1.8
+const HOOK_MAN_AHEAD_M := 0.3
+const HOOK_MAN_BEHIND_M := 1.5
+const HOOK_MAN_WALK_M_S := 1.4
+const MEASURER_HOME_M := 30.0
+const MEASURER_BEHIND_M := 1.0
+const MEASURER_WALK_M_S := 2.2
 # The side view of the hitch only the last metre before the chain goes on:
 # further out the driver needs the view behind to steer [m].
 const HITCH_SIDE_VIEW_M := 1.0
@@ -186,6 +201,8 @@ var restart_screen := RestartScreen.new()
 var exit_screen := ExitScreen.new()
 var flagman := Flagman.new()
 var end_flagman := Flagman.new()
+var hook_man := Flagman.new()
+var measurer := Flagman.new()
 var parked: Array[TractorView] = []
 # The white mark on the track in front of the sled's hook: stop the hitch
 # there and the chain goes on.
@@ -208,6 +225,11 @@ var _time_s := 0.0
 var _full_pull_m := 100.0
 # Where the official down the track stands now [m down the track].
 var _end_flagman_m := END_FLAGMAN_FROM_M
+# Where the hook-man and the measuring official stand now, and the
+# hook's place at the start [m, along and across the track].
+var _hook_man_at := Vector2.ZERO
+var _measurer_at := Vector2(MEASURER_HOME_M, 0.0)
+var _hook_start := Vector2.ZERO
 # A practice pull's track: 0 the event's own, else one of practice_tracks()
 # (1 the first).
 var _practice_track := 0
@@ -255,11 +277,13 @@ func _ready() -> void:
 	print("Tractor Pulling, ", BuildInfo.describe())
 	_add_world()
 	for node: Node in [venue_view, track_view, track_marks, tractor_view, sled_view, chain_view,
-			flagman, end_flagman, hitch_marker, cameras, engine_sound]:
+			flagman, end_flagman, hook_man, measurer, hitch_marker, cameras, engine_sound]:
 		add_child(node)
 	var marker := BoxMesh.new()
 	marker.size = Vector3(1.2, 0.02, 0.15)
 	hitch_marker.mesh = marker
+	hook_man.empty_handed()
+	measurer.empty_handed()
 	hitch_marker.material_override = Art.material(Color(0.95, 0.95, 0.9), 0.9)
 	var layer := CanvasLayer.new()
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
@@ -858,6 +882,9 @@ func _place_solids(lane_m: float, turn: bool) -> void:
 	var error := run.set_solids(venue_view.solids(), rivals)
 	if not error.is_empty():
 		push_error("cannot place the solids: " + error)
+	error = run.set_pile(venue_view.pile())
+	if not error.is_empty():
+		push_error("cannot place the pile: " + error)
 
 
 # The parking, its rivals and the official, for a whole turn.
@@ -891,6 +918,9 @@ func _build_turn(dimensions: Dictionary) -> void:
 	_lane_m = lane_m
 	_left_m = lane_m / 2.0 - FLAGMAN_IN_M
 	_end_flagman_m = minf(END_FLAGMAN_FROM_M, _full_pull_m)
+	_hook_start = _track_point(sled_view.hook_position())
+	_hook_man_at = hook_man_home(_hook_start, _left_m)
+	_measurer_at = Vector2(minf(MEASURER_HOME_M, _full_pull_m), -_left_m)
 	hud.set_parking(Vector2(bays[0].x, -(lane_m / 2.0 + bays[0].y)) if turn else Vector2.INF)
 
 
@@ -1001,7 +1031,9 @@ func _camera_target(delta: float) -> Vector3:
 		var middle := (tractor_view.hitch_position() + sled_view.hook_position()) / 2.0
 		wanted = middle - tractor_view.global_position
 	_framing = _framing.lerp(wanted, 1.0 - exp(-FRAMING_RATE_PER_S * delta))
-	return tractor_view.global_position + _framing
+	# Up with the tractor where it drives over a heap.
+	var raised := Vector3.UP * float(_snapshot.get("rear_ground_m", 0.0))
+	return tractor_view.global_position + raised + _framing
 
 
 # The hitch meets the hook: backing up to the sled, the last metre before
@@ -1434,8 +1466,65 @@ func _show_officials(s: Dictionary, delta: float) -> void:
 			TrackSpace.point(float(s["tractor_x_m"]), 0.0, 0.0))
 	end_flagman.show_signal(shown == "green", 1.0 if shown != "off" else 0.0, stop, delta,
 			shown != "off")
+	_show_helpers(s, delta)
 	venue_view.show_signal(shown)
 	hud.show_signal(shown)
+
+
+# The hook-man and the official who reads where the sled stopped, each
+# walked to where they should be now, facing the hook or the sled (on
+# their way, where they go).
+func _show_helpers(s: Dictionary, delta: float) -> void:
+	var hook := _track_point(sled_view.hook_position())
+	if str(s.get("stage", "")) == "to_the_sled":
+		_hook_start = hook
+	var to := hook_man_target(s, hook, hook_man_home(_hook_start, _left_m))
+	_hook_man_at = _hook_man_at.move_toward(to, HOOK_MAN_WALK_M_S * delta)
+	_place_helper(hook_man, _hook_man_at, to, hook)
+	var home := Vector2(minf(MEASURER_HOME_M, _full_pull_m), -_left_m)
+	to = measurer_target(s, hook, home, _left_m)
+	_measurer_at = _measurer_at.move_toward(to, MEASURER_WALK_M_S * delta)
+	_place_helper(measurer, _measurer_at, to, hook)
+	for helper: Flagman in [hook_man, measurer]:
+		helper.show_signal(false, 0.0, false, delta, false)
+
+
+func _place_helper(helper: Flagman, at: Vector2, to: Vector2, hook: Vector2) -> void:
+	var look := to if at.distance_to(to) > 0.05 else hook
+	if look.is_equal_approx(at):
+		look = at + Vector2(-1.0, 0.0)
+	helper.stand(TrackSpace.point(at.x, at.y, 0.0), TrackSpace.point(look.x, look.y, 0.0))
+
+
+# A point of the scene on the track: along it and across it [m].
+static func _track_point(at: Vector3) -> Vector2:
+	return Vector2(-at.z, -at.x)
+
+
+# The hook-man's place between pulls: at the lane's right edge (`left_m`
+# in from the edge, as the officials stand), a little behind the hook at
+# the start [m].
+static func hook_man_home(hook_start: Vector2, left_m: float) -> Vector2:
+	return Vector2(hook_start.x - HOOK_MAN_BEHIND_M, -left_m)
+
+
+# Where the hook-man goes: beside the hook while the tractor backs in and
+# the chain goes on, to his place otherwise [m].
+static func hook_man_target(s: Dictionary, hook: Vector2, home: Vector2) -> Vector2:
+	if str(s.get("stage", "")) in ["to_the_sled", "taking_up_slack"]:
+		return hook + Vector2(HOOK_MAN_AHEAD_M, -HOOK_MAN_ASIDE_M)
+	return home
+
+
+# Where the measuring official goes: beside the sled at the lane's right
+# edge once it has stopped down the track, until it is back at the start;
+# his place otherwise [m].
+static func measurer_target(s: Dictionary, hook: Vector2, home: Vector2, left_m: float) \
+		-> Vector2:
+	var stopped := str(s.get("stage", "")) in ["releasing", "to_the_parking", "parked"]
+	if stopped and not bool(s.get("sled_back", true)) and float(s.get("pulled_m", 0.0)) > 1.0:
+		return Vector2(hook.x - MEASURER_BEHIND_M, -left_m)
+	return home
 
 
 # The chain from the hitch to the hook, or lying on the track in front of

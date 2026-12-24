@@ -241,7 +241,6 @@ var _wheel_angle := 0.0
 var _dust: DirtSpray
 # The berm: loose soil heaped in front of the pan's lip.
 var _berm := MeshInstance3D.new()
-var _berm_ahead_m := 1.0
 # The folding fenders' hinges, and their swing off the set angle [rad] and
 # its rate [rad/s]; the sled's speed and travel last frame [m/s, m].
 var _flaps: Array[Node3D] = []
@@ -327,7 +326,6 @@ func build(d: Dictionary) -> void:
 	_add_body(rail_z_m, nose_m)
 
 	# The berm, built at a unit size; show_snapshot scales it to the soil.
-	_berm_ahead_m = pan_front_m + 0.25
 	var berm_material := StandardMaterial3D.new()
 	berm_material.albedo_color = BERM
 	berm_material.normal_enabled = true
@@ -335,7 +333,8 @@ func build(d: Dictionary) -> void:
 	berm_material.roughness = 1.0
 	_berm.mesh = Art.cylinder_mesh(1.0, 1.0, BERM_WIDTH_M, 20)
 	_berm.material_override = berm_material
-	_berm.rotation.z = PI / 2.0
+	# On the track, not on the sled.
+	_berm.top_level = true
 	_berm.name = "Berm"
 	add_child(_berm)
 	_build_box()
@@ -765,7 +764,7 @@ func show_snapshot(s: Dictionary, delta: float = 0.0) -> void:
 		for spin in _transport_spin:
 			spin.rotation.x = wrapf(_transport_angle, -PI, PI)
 	_swing_flaps(float(s["sled_speed_m_s"]), delta)
-	_show_berm(s["berm_m3"])
+	_show_berm(s)
 	_show_lamp(lamp_colour(s, lamp_tension_n))
 
 
@@ -839,13 +838,17 @@ func _show_lamp(colour: Color) -> void:
 
 
 # The berm as a low mound across the pan, half a cylinder flattened to
-# BERM_FLATNESS of its depth, holding the simulation's volume.
-func _show_berm(volume_m3: float) -> void:
+# BERM_FLATNESS of its depth, holding the simulation's volume: where the
+# simulation has it, so it stays behind when the sled drives back.
+func _show_berm(s: Dictionary) -> void:
+	var volume_m3: float = s["berm_m3"]
 	var depth_m := sqrt(2.0 * maxf(volume_m3, 0.0) / (PI * BERM_FLATNESS * BERM_WIDTH_M))
 	_berm.visible = depth_m > 0.01
 	# Turned a quarter about z, the mesh's own x is up and its y across.
-	_berm.scale = Vector3(BERM_FLATNESS * depth_m, 1.0, depth_m)
-	_berm.position = TrackSpace.point(_berm_ahead_m + depth_m * 0.6, 0.0, 0.0)
+	var lying := Basis(Vector3.UP, float(s["berm_heading_rad"])) * Basis(Vector3.BACK, PI / 2.0)
+	_berm.transform = Transform3D(
+			lying * Basis.from_scale(Vector3(BERM_FLATNESS * depth_m, 1.0, depth_m)),
+			TrackSpace.point(s["berm_x_m"], s["berm_y_m"], 0.0))
 
 
 # The pan's back up by `up` (0 down to 1 held) of PAN_BACK_LIFT_M, turned

@@ -424,6 +424,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 		venue.celebrate()
 		_expect(venue.show_running() == (size == "big"),
 				"a full pull's show at a %s event: %s" % [size, venue.show_running()])
+		_expect(venue.cheering_s() == 0.0, "the crowd cheers at a full pull at a %s event" % size)
 	_check_solids(venue, dimensions)
 	_expect(people["small"] < people["club"] and people["club"] < people["big"],
 			"bigger events, bigger crowds: %s" % people)
@@ -435,6 +436,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			and venue.look()["weather"] == "sunny",
 			"unknown looks fall back to a sunny club event in the day")
 	_check_weather(venue, dimensions)
+	_check_crowd()
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
 	var wet := VenueView.track_colours(0.8, 0.25)
@@ -447,6 +449,222 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The crowd: jackets on a grey day or in the evening, none in the sun; the
+# arms (only they, and both sides) raise from the shoulder for the cheer.
+func _check_crowd() -> void:
+	_expect(VenueView.jacket_share({"weather": "sunny", "time": "day"}) == 0.0
+			and VenueView.jacket_share({"weather": "overcast", "time": "day"}) > 0.5
+			and VenueView.jacket_share({"weather": "cloudy", "time": "day"}) > 0.0
+			and VenueView.jacket_share({"weather": "sunny", "time": "evening"}) > 0.5,
+			"jackets on a grey day and in the evening, T-shirts in the sun")
+	_expect(People.crowd_arm(Vector3(0.28, 1.2, 0.0), 1.43, false) == 1.0
+			and People.crowd_arm(Vector3(-0.28, 1.2, 0.0), 1.43, false) == -1.0
+			and People.crowd_arm(Vector3(0.1, 1.2, 0.0), 1.43, false) == 0.0
+			and People.crowd_arm(Vector3(0.1, 0.85, 0.0), 1.43, true) == 1.0
+			and People.crowd_arm(Vector3(0.14, 1.6, 0.0), 1.43, true) == 0.0,
+			"the crowd's arms and hands raise, the chest and the face not")
+	# Every model carries its arms, and no triangle is torn: where its
+	# corners raise unalike (part arm, part body or leg), the still ones are
+	# at the shoulder, about which the arm turns (a seated person's wrist on
+	# the knee, left behind, would not be).
+	var armless := 0
+	var torn := 0
+	for model: ArrayMesh in People.crowd(false) + People.crowd(true):
+		var parts := model.surface_get_arrays(0)
+		var swing: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV2]
+		var shoulders: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV]
+		var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = parts[Mesh.ARRAY_INDEX]
+		var arms := 0
+		for weight in swing:
+			arms += 1 if absf(weight.x) > 0.5 else 0
+		armless += 1 if arms == 0 else 0
+		for t in range(0, indices.size(), 3):
+			var a := swing[indices[t]].x
+			var b := swing[indices[t + 1]].x
+			var c := swing[indices[t + 2]].x
+			if maxf(absf(a), maxf(absf(b), absf(c))) - minf(absf(a), minf(absf(b), absf(c))) \
+					<= 0.5:
+				continue
+			for k in 3:
+				var i := indices[t + k]
+				var side := signf(points[i].x) if points[i].x != 0.0 else 1.0
+				var shoulder := Vector3(side * People.SHOULDER_M.x, shoulders[i].x, shoulders[i].y)
+				if absf(swing[i].x) < 0.5 and points[i].distance_to(shoulder) > 0.2:
+					torn += 1
+					break
+	_expect(armless == 0 and torn == 0,
+			"the crowd's models carry their arms (%d without), none torn (%d)" % [armless, torn])
+
+
+# The officials walk: the legs and the free arm swing with their steps, as
+# widely as the pace, and still once they stop; put somewhere far, they are
+# not walked there. The hook-man and the measuring official have nothing in
+# hand: the hook-man by the hook while the chain goes on, at his place
+# beside the start otherwise; the measuring official beside the sled once
+# it has stopped down the track, at his place once it is back.
+# The widest tractor over its rear tires (a Pro Stock's, rear_track_m and
+# the section width), and how far clear of them the hook-man stands [m].
+const WIDEST_TIRES_M := 2.35
+const CLEAR_OF_TIRES_M := 0.3
+
+
+func _check_helpers() -> void:
+	_expect(People.walk_swing(Vector3(0.1, 0.1, 0.0)) == Vector2(1.0, 0.0)
+			and People.walk_swing(Vector3(-0.1, 0.1, 0.0)) == Vector2(-1.0, 0.0)
+			and People.walk_swing(Vector3(0.0, 1.2, 0.0)) == Vector2.ZERO
+			and People.walk_swing(Vector3(-0.27, 0.8, 0.05)) == Vector2(0.0, 1.0)
+			and People.walk_swing(Vector3(0.0, 0.5, 0.0)).x == 0.0,
+			"the legs swing below the hips, the right arm from the shoulder, the chest not")
+	var official := Flagman.new()
+	root.add_child(official)
+	var dt := 1.0 / 60.0
+	var swing_most := 0.0
+	for i in 60:
+		official.stand(Vector3(0.0, 0.0, -Flagman.WALK_M_S * i * dt), Vector3(0.0, 0.0, -100.0))
+		official.show_signal(false, 0.0, false, dt)
+		swing_most = maxf(swing_most, absf(official.walk_rad()))
+	for i in 30:
+		official.show_signal(false, 0.0, false, dt)
+	var still := absf(official.walk_rad())
+	official.stand(Vector3(0.0, 0.0, -20.0), Vector3(0.0, 0.0, -100.0))
+	for i in 30:
+		official.show_signal(false, 0.0, false, dt)
+	_expect(swing_most > 0.6 * Flagman.WALK_SWING_RAD and still < 0.01
+			and absf(official.walk_rad()) < 0.01,
+			"an official's legs swing as they walk, not standing or put somewhere: %.3f %.3f %.3f"
+			% [swing_most, still, official.walk_rad()])
+	official.free()
+	var hook_man: Flagman = _pull.get("hook_man")
+	var measurer: Flagman = _pull.get("measurer")
+	_expect(hook_man.is_inside_tree() and hook_man.holds_nothing()
+			and measurer.is_inside_tree() and measurer.holds_nothing()
+			and not (_pull.get("flagman") as Flagman).holds_nothing()
+			and (hook_man.get("_body_material") as ShaderMaterial).get_shader_parameter("shirt")
+				== Flagman.HELPER_SHIRT,
+			"the hook-man and the measuring official at the track, nothing in hand, in orange")
+	var hook := Vector2(-3.0, 0.5)
+	var home: Vector2 = _pull.hook_man_home(hook, 4.5)
+	_expect(home.y == -4.5 and home.x < hook.x
+			and absf(_pull.hook_man_target({"stage": "to_the_sled"}, hook, home).y - hook.y)
+				> WIDEST_TIRES_M / 2.0 + CLEAR_OF_TIRES_M
+			and _pull.hook_man_target({"stage": "taking_up_slack"}, hook, home).distance_to(hook)
+				< 2.0
+			and _pull.hook_man_target({"stage": "pulling"}, hook, home) == home,
+			"the hook-man by the hook while the chain goes on, at his place otherwise")
+	var far := Vector2(62.0, 0.3)
+	var place := Vector2(30.0, -4.5)
+	var beside: Vector2 = _pull.measurer_target({"stage": "releasing", "sled_back": false,
+			"pulled_m": 62.0}, far, place, 4.5)
+	_expect(absf(beside.x - far.x) < 2.0 and beside.y == -4.5
+			and _pull.measurer_target({"stage": "parked", "sled_back": true, "pulled_m": 62.0},
+				far, place, 4.5) == place
+			and _pull.measurer_target({"stage": "pulling", "pulled_m": 40.0}, far, place, 4.5)
+				== place,
+			"the measuring official beside the stopped sled, at his place otherwise")
+
+
+# The driver moves: the arms (only they) follow the wheel, the hands on its
+# rim; the body is pressed back on a launch and settles once the speed is
+# steady, swings out of a left turn to the right, and the head nods as the
+# chassis pitches and settles again.
+func _check_driver_motion(tractor: TractorView) -> void:
+	_expect(People.arm_reach(Vector3(0.2, 0.8, 0.1)) == 1.0
+			and People.arm_reach(Vector3(0.0, 0.9, -0.3)) == 0.0
+			and People.arm_reach(Vector3(0.1, 0.6, -0.2)) == 0.0
+			and People.arm_reach(Vector3(0.1, 0.3, 0.0)) == 0.0,
+			"only the arms reach for the wheel: the hands, not the chest, belt or legs")
+	var material: ShaderMaterial = tractor.get("_driver_material")
+	var driver := tractor.find_child("Driver", true, false) as MeshInstance3D
+	_expect(material != null and driver != null
+			and is_equal_approx(float(material.get_shader_parameter("wheel_rad")),
+				(tractor.get("_steering_wheel") as Node3D).rotation.y),
+			"the driver's hands turn with the steering wheel")
+	if material == null or driver == null:
+		return
+	# The hands on the wheel's rim: as far from its axis as the rim.
+	var centre: Vector3 = material.get_shader_parameter("wheel_centre")
+	var axis: Vector3 = material.get_shader_parameter("wheel_axis")
+	var arrays := driver.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var reaches: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	# The rim in the driver's own space: the driver is drawn bigger in a
+	# Pro Stock (PRO_DRIVER_SCALE).
+	var to_driver := (tractor.global_transform.affine_inverse() * driver.global_transform)
+	var rim_m := TractorView.WHEEL_RADIUS_M / to_driver.basis.get_scale().x
+	# No triangle torn: its corners reach alike (none part arm, part chest
+	# or thigh).
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var torn := 0
+	for t in range(0, indices.size(), 3):
+		var a := reaches[indices[t]].x
+		var b := reaches[indices[t + 1]].x
+		var c := reaches[indices[t + 2]].x
+		if maxf(a, maxf(b, c)) - minf(a, minf(b, c)) > 0.5:
+			torn += 1
+	_expect(torn == 0, "no triangle of the driver part arm, part body: %d" % torn)
+	# Nothing in trousers reaches (the thighs), in either driver's model.
+	var legs := 0
+	for model: String in ["driver", "driver_pro"]:
+		var parts := People.mesh(model).surface_get_arrays(0)
+		var colours: PackedColorArray = parts[Mesh.ARRAY_COLOR]
+		var reach: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV]
+		for i in colours.size():
+			var trousers := is_equal_approx(colours[i].a, People.PARTS["trousers"].a)
+			if trousers and reach[i].x > 0.0:
+				legs += 1
+	_expect(legs == 0, "the driver's legs stay put as the wheel turns: %d" % legs)
+	var off_rim := 0
+	var hands := 0
+	for i in points.size():
+		if reaches[i].x > 0.99:
+			hands += 1
+			var out := points[i] - centre
+			var radius_m := (out - axis * out.dot(axis)).length()
+			if absf(radius_m - rim_m) > 0.1:
+				off_rim += 1
+	_expect(hands > 100 and off_rim < hands / 10,
+			"the hands on the wheel's rim: %d of %d off it" % [off_rim, hands])
+	var s := {"tractor_x_m": 0.0, "tractor_y_m": 0.0, "tractor_heading_rad": 0.0,
+			"tractor_pitch_rad": 0.0, "tractor_speed_m_s": 0.0, "steering_rad": 0.0,
+			"engine_omega_rad_s": 150.0, "engine_running": true, "throttle": 1.0,
+			"rear_left_omega_rad_s": 0.0, "rear_right_omega_rad_s": 0.0, "fuel": 0.5}
+	var dt := 1.0 / 60.0
+	var lean_most := 0.0
+	for i in 60:
+		s["tractor_speed_m_s"] = 3.0 * i * dt
+		tractor.show_snapshot(s, dt)
+		lean_most = maxf(lean_most, tractor.driver_motion().x)
+	for i in 120:
+		tractor.show_snapshot(s, dt)
+	var settled := tractor.driver_motion()
+	_expect(lean_most > 0.05 and absf(settled.x) < 0.01,
+			"pressed back on the launch, upright again at a steady speed: %.3f, %.3f"
+			% [lean_most, settled.x])
+	var sway_least := 0.0
+	for i in 30:
+		s["tractor_heading_rad"] = 0.3 * i * dt
+		tractor.show_snapshot(s, dt)
+		sway_least = minf(sway_least, tractor.driver_motion().y)
+	var nod_most := 0.0
+	for i in 10:
+		s["tractor_pitch_rad"] = 0.1 * i * i * dt * dt * 60.0
+		tractor.show_snapshot(s, dt)
+		nod_most = maxf(nod_most, absf(tractor.driver_motion().z))
+	for i in 180:
+		tractor.show_snapshot(s, dt)
+	_expect(sway_least < -0.01, "swung out of a left turn: %.3f" % sway_least)
+	_expect(nod_most > 0.02 and absf(tractor.driver_motion().z) < 0.01,
+			"the head nods as the chassis pitches, then settles: %.3f, %.3f"
+			% [nod_most, tractor.driver_motion().z])
+	var neck := People.DRIVER_NECK_M
+	_expect(TractorView.driver_head_transform(0.0, 0.0, 0.0).is_equal_approx(
+				Transform3D.IDENTITY)
+			and (TractorView.driver_head_transform(0.1, 0.0, 0.0) * neck).z < neck.z
+			and (TractorView.driver_head_transform(0.0, 0.1, 0.0) * neck).x > neck.x,
+			"the head goes with the body: back as it leans back, left as it sways left")
 
 
 # The weather: read from the event, it covers more of the sky the heavier
@@ -635,6 +853,14 @@ func _check_track_end(venue: VenueView, dimensions: Dictionary) -> void:
 		var end := venue.track_end()
 		_expect(end != null and end.pile_at_m() == Vector2(length_m + 30.0, length_m + 40.0),
 				"the pile at the track's end at a %s event: %s" % [size, end.pile_at_m()])
+		# The tractor drives over the pile it sees.
+		var pile := end.pile()
+		var drawn: AABB = (end.get_node("Pile") as MeshInstance3D).get_aabb()
+		_expect(is_equal_approx(drawn.size.y, pile["height_m"])
+				and is_equal_approx(drawn.size.z, pile["length_m"])
+				and is_equal_approx(drawn.size.x, pile["ridge_m"] + 2.0 * pile["end_m"])
+				and is_equal_approx(pile["x_m"], length_m + 35.0),
+				"%s event: the pile %s drawn as %s" % [size, pile, drawn])
 		_expect(end.trailer_count() == (1 if size == "small" else 2)
 				and end.has_screen() == (size != "small")
 				and end.tent_count() == {"small": 2, "club": 3, "big": 4}[size],
@@ -2478,6 +2704,8 @@ func _check_cameras(cameras: CameraRig, tractor: TractorView) -> void:
 			"the needles rise with the engine's speed and the boost")
 	_expect(is_equal_approx(steering_wheel.rotation.y, 0.1 * TractorView.STEERING_RATIO),
 			"the steering wheel turns with the front wheels")
+	_check_driver_motion(tractor)
+	_check_helpers()
 	# In reverse it looks back over the seat: the backs of both rear wheels
 	# (the tractor's own reference) and the chain leaving the hitch in view.
 	cameras.set_reversing(true)

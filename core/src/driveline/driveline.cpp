@@ -281,11 +281,11 @@ void advance(State& state, const Prediction& p, double clutch_torque_nm,
     // Resistance holds the train at rest but never turns it against the
     // way the tractor travels: the input shaft turns forwards, in reverse
     // too (the axle then turns backwards through the gears), and backwards
-    // only in a forward gear rolling back with the drive out.
+    // only rolling against its gear with the drive out.
     const double input_rad_s = p.free_input_rad_s + p.input_per_nm * effective_nm +
                                p.input_per_nm / p.ratio * axle_torque_nm;
-    state.input_omega_rad_s = p.ratio > 0.0 && p.direction < 0.0 ? std::min(input_rad_s, 0.0)
-                                                                 : std::max(input_rad_s, 0.0);
+    state.input_omega_rad_s =
+        p.ratio * p.direction < 0.0 ? std::min(input_rad_s, 0.0) : std::max(input_rad_s, 0.0);
     state.output_omega_rad_s = state.input_omega_rad_s / p.ratio;
 }
 
