@@ -708,8 +708,8 @@ func _check_helpers() -> void:
 				== Flagman.HELPER_SHIRT,
 			"the hook-man and the unhooking official at the track, nothing in hand, in orange")
 	var hook := Vector2(-3.0, 0.5)
-	var home: Vector2 = _pull.hook_man_home(hook, 4.5)
-	_expect(home.y == -4.5 and home.x < hook.x
+	var home: Vector2 = _pull.hook_man_home(hook, 12.0)
+	_expect(home.y < -6.0 and home.x < hook.x
 			and absf(_pull.hook_man_target({"stage": "to_the_sled"}, hook, home).y - hook.y)
 				> WIDEST_TIRES_M / 2.0 + CLEAR_OF_TIRES_M
 			and _pull.hook_man_target({"stage": "taking_up_slack"}, hook, home).distance_to(hook)
@@ -717,23 +717,29 @@ func _check_helpers() -> void:
 			and _pull.hook_man_target({"stage": "pulling"}, hook, home) == home,
 			"the hook-man by the hook while the chain goes on, at his place otherwise")
 	var far := Vector2(62.0, 0.3)
-	var place: Vector2 = _pull.unhooker_home(hook, 4.5)
-	var follow: Vector2 = _pull.unhooker_target({"stage": "pulling"}, far, place, 4.5)
+	var place: Vector2 = _pull.unhooker_home(100.0, 12.0)
 	var unhook: Vector2 = _pull.unhooker_target({"stage": "releasing", "chain_hooked": true},
-			far, place, 4.5)
-	_expect(place.y == -4.5 and place.x > hook.x
-			and follow.x < far.x and follow.x > far.x - 10.0 and follow.y == -4.5
+			far, place)
+	# Off the track during the pull: past the lane's edge and the clay
+	# beside it (VenueView.CLAY_PAST_LANE_M).
+	_expect(is_equal_approx(place.x, 80.0) and -place.y > 6.0 + VenueView.CLAY_PAST_LANE_M
+			and _pull.unhooker_target({"stage": "pulling"}, far, place) == place
 			and unhook.distance_to(far) < 1.0
-			and _pull.unhooker_target({"stage": "pulling"}, hook, place, 4.5) == place
+			and _pull.unhooker_target({"stage": "releasing", "chain_hooked": false},
+				far, place) == place
 			and _pull.unhooker_target({"stage": "to_the_parking", "chain_hooked": false},
-				far, place, 4.5) == place,
-			"the unhooking official follows the sled, at its hook till the chain is off, then back")
-	_expect(_pull.unhooker_pace_m_s({"stage": "pulling"}, 20.0) == _pull.UNHOOKER_RUN_M_S
-			and _pull.unhooker_pace_m_s({"stage": "releasing"}, 20.0) == _pull.UNHOOKER_RUN_M_S
-			and _pull.unhooker_pace_m_s({"stage": "releasing"}, 1.0) == _pull.UNHOOKER_WALK_M_S
+				far, place) == place,
+			"the unhooking official waits beside the track at 80 m, at the hook till the chain is off")
+	_expect(_pull.unhooker_pace_m_s({"stage": "pulling"}, 20.0) == _pull.UNHOOKER_WALK_M_S
+			and _pull.unhooker_pace_m_s({"stage": "releasing", "chain_hooked": true}, 20.0)
+				== _pull.UNHOOKER_RUN_M_S
+			and _pull.unhooker_pace_m_s({"stage": "releasing", "chain_hooked": true}, 1.0)
+				== _pull.UNHOOKER_WALK_M_S
+			and _pull.unhooker_pace_m_s({"stage": "releasing", "chain_hooked": false}, 20.0)
+				== _pull.UNHOOKER_WALK_M_S
 			and _pull.unhooker_pace_m_s({"stage": "to_the_parking"}, 60.0)
 				== _pull.UNHOOKER_WALK_M_S,
-			"the unhooking official runs after the sled, walks back")
+			"the unhooking official runs to the stopped sled, walks back")
 
 
 # The driver moves: the arms (only they) follow the wheel, the hands on its
