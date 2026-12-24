@@ -3,7 +3,11 @@
 # shades. A sled with knives under its pan leaves the band ploughed: a
 # furrow behind each knife, the loosened dirt between them darker (damper,
 # from below), and clods the knives broke loose lying on it (in 3D, fewer at
-# the low graphics level). Without knives the pan only smooths it. Each
+# the low graphics level). The harder and faster the sled is pulled (the
+# power the chain puts into it), the rougher the knives leave it: the band
+# churned darker, more and bigger clods, thrown wider: a Pro Stock's sled,
+# pulled at speed with a thousand horsepower, is left far rougher than a
+# farm tractor's. Without knives the pan only smooths it. Each
 # mark is a strip of quads along the points the snapshot passes, a new
 # point every STEP_M, in chunks so that a new point redraws only the last.
 # Cleared for every pull (the track is prepared again between pulls).
@@ -27,6 +31,23 @@ const CLOD_LARGEST_M := 0.09
 const CLOD_SPREAD := 0.7
 # Clods vary this much in shade, darker or lighter.
 const CLOD_SHADE_SPREAD := 0.12
+# The power the chain puts into the sled (its tension times the sled's
+# speed) from which the knives leave the band rougher, and at which it is
+# roughest: a light farm class pulls about 30 kW on average, a Super Stock
+# or a Pro Stock several hundred kW [W].
+const CALM_W := 60000.0
+const ROUGHEST_W := 500000.0
+# Each band point the roughness moves this share of the way to the power's
+# now, so a moment's surge does not show as a stripe.
+const ROUGH_FOLLOW := 0.25
+# Roughest: this many times the clods, the biggest this large, thrown this
+# far either side of their furrow (a share of the gap between the furrows),
+# and the band churned this much darker, as seen (sRGB) [ratio, m, share,
+# share].
+const ROUGH_CLODS := 2.0
+const CLOD_ROUGH_LARGEST_M := 0.17
+const CLOD_ROUGH_SPREAD := 1.6
+const ROUGH_DARKER := 0.18
 # The dirt the knives turn up is damper than the surface: its dark shade
 # this much richer and darker.
 const LOOSENED_SATURATION := 1.3
@@ -55,6 +76,8 @@ class Mark:
 	var lift_m := 0.0
 	var points := PackedVector2Array()
 	var lefts := PackedVector2Array()
+	# The mark's shade at each point, multiplying its colour.
+	var shades := PackedFloat32Array()
 	# Distance along the mark at each point [m], for the texture.
 	var alongs := PackedFloat32Array()
 	# One surface a chunk of CHUNK_POINTS points; neighbours share a point.
@@ -63,12 +86,13 @@ class Mark:
 	func clear() -> void:
 		points.clear()
 		lefts.clear()
+		shades.clear()
 		alongs.clear()
 		mesh.clear_surfaces()
 
 	# Adds the point if it is STEP_M on from the last, and redraws the last
 	# chunk; true if added.
-	func add(at: Vector2, left: Vector2) -> bool:
+	func add(at: Vector2, left: Vector2, shade := 1.0) -> bool:
 		if points.size() >= MAX_POINTS:
 			return false
 		var along_m := 0.0
@@ -79,6 +103,7 @@ class Mark:
 			along_m = alongs[alongs.size() - 1] + last.distance_to(at)
 		points.append(at)
 		lefts.append(left)
+		shades.append(shade)
 		alongs.append(along_m)
 		_redraw_last_chunk()
 		return true
@@ -96,6 +121,7 @@ class Mark:
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var uvs := PackedVector2Array()
+		var colours := PackedColorArray()
 		for i in range(first, count):
 			var half := lefts[i] * width_m / 2.0
 			# Right edge first: the strip's triangles then face up.
@@ -104,11 +130,13 @@ class Mark:
 				vertices.append(TrackSpace.point(p.x, p.y, CLAY_TOP_M + lift_m))
 				normals.append(Vector3.UP)
 				uvs.append(Vector2(0.5 - edge * 0.5, alongs[i] / repeat_m))
+				colours.append(Color(shades[i], shades[i], shades[i]))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = colours
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
 
 
@@ -121,6 +149,10 @@ var _built := false
 var _rut_material := _material(_rut_texture(), Color.WHITE, 0)
 var _band_material := _material(null, Color.WHITE, 1)
 var _knives := 0
+var _clods_per_point := 0
+# How rough the knives leave the band now, 0 calm to 1 roughest.
+var _rough := 0.0
+var _biggest_clod_m := 0.0
 static var _band_textures: Dictionary[int, ImageTexture] = {}
 # Made at the first build, as a child: a node never added would leak.
 var _clods: MultiMeshInstance3D
@@ -169,8 +201,10 @@ func build(d: Dictionary) -> void:
 			else shades[1].darkened(SMOOTHED_DARKER)
 	for mark: Mark in [_left_rut, _right_rut, _band]:
 		mark.clear()
-	var per_point := Graphics.particles(CLODS_PER_POINT) if _knives > 0 else 0
-	_clods.multimesh.instance_count = MAX_POINTS * per_point
+	_clods_per_point = Graphics.particles(CLODS_PER_POINT) if _knives > 0 else 0
+	_rough = 0.0
+	_biggest_clod_m = 0.0
+	_clods.multimesh.instance_count = MAX_POINTS * ceili(_clods_per_point * ROUGH_CLODS)
 	_clods.multimesh.visible_instance_count = 0
 	_random.seed = 2026
 
@@ -191,8 +225,17 @@ func show_snapshot(s: Dictionary) -> void:
 	var at := Vector2(s["sled_x_m"], s["sled_y_m"]) + forward * _pan_back_m
 	# The knives cut while the pan slides, its back lifted or not (they
 	# reach deeper than it lifts them).
-	if _band.add(at, sled_left):
+	var rough := _rough + (roughness(s) - _rough) * ROUGH_FOLLOW if _knives > 0 else 0.0
+	if _band.add(at, sled_left, 1.0 - ROUGH_DARKER * rough):
+		_rough = rough
 		_drop_clods(at, sled_left, sled_heading)
+
+
+# How rough the knives leave the band for the power the chain puts into
+# the sled: 0 calm to 1 roughest.
+static func roughness(s: Dictionary) -> float:
+	var power_w := float(s.get("chain_tension_n", 0.0)) * absf(float(s.get("sled_speed_m_s", 0.0)))
+	return clampf(inverse_lerp(CALM_W, ROUGHEST_W, power_w), 0.0, 1.0)
 
 
 # Clods the knives broke loose, behind the pan's back edge at `at`: each by
@@ -201,17 +244,25 @@ func _drop_clods(at: Vector2, left: Vector2, heading: float) -> void:
 	var multimesh := _clods.multimesh
 	var gap_m := SledView.WIDTH_M / maxi(_knives, 1)
 	var behind := Vector2(-cos(heading), -sin(heading))
-	var count := multimesh.instance_count / MAX_POINTS
+	var count := roundi(_clods_per_point * lerpf(1.0, ROUGH_CLODS, _rough))
+	var spread := lerpf(CLOD_SPREAD, CLOD_ROUGH_SPREAD, _rough)
+	var largest_m := lerpf(CLOD_LARGEST_M, CLOD_ROUGH_LARGEST_M, _rough)
 	for i in count:
 		var index := multimesh.visible_instance_count
 		if index >= multimesh.instance_count:
 			return
 		var furrow := _random.randi_range(0, _knives - 1)
 		var across_m := (furrow + 0.5) * gap_m - SledView.WIDTH_M / 2.0 \
-				+ _random.randf_range(-0.5, 0.5) * CLOD_SPREAD * gap_m
+				+ _random.randf_range(-0.5, 0.5) * spread * gap_m
+		# Never past the band's edges: one thrown past falls back inside by as
+		# much (never more than a furrow's gap), not all on the edge line.
+		var half_m := SledView.WIDTH_M / 2.0
+		if absf(across_m) > half_m:
+			across_m = signf(across_m) * (2.0 * half_m - absf(across_m))
 		var p := at + left * across_m + behind * _random.randf_range(0.0, STEP_M)
 		# Mostly small crumbs, a few big clods.
-		var size_m := lerpf(CLOD_SMALLEST_M, CLOD_LARGEST_M, pow(_random.randf(), 2.0))
+		var size_m := lerpf(CLOD_SMALLEST_M, largest_m, pow(_random.randf(), 2.0))
+		_biggest_clod_m = maxf(_biggest_clod_m, size_m)
 		# Flattened lumps, lying any way round.
 		var basis := Basis(Vector3.UP, _random.randf_range(0.0, TAU)) \
 				* Basis(Vector3.RIGHT, _random.randf_range(-0.6, 0.6)) \
@@ -228,6 +279,16 @@ func _drop_clods(at: Vector2, left: Vector2, heading: float) -> void:
 # How many clods lie on the track.
 func clod_count() -> int:
 	return _clods.multimesh.visible_instance_count if _clods != null else 0
+
+
+# The biggest clod on the track [m].
+func biggest_clod_m() -> float:
+	return _biggest_clod_m
+
+
+# The band's shade at its last point (1 where calm, darker rougher).
+func band_shade() -> float:
+	return _band.shades[_band.shades.size() - 1] if not _band.shades.is_empty() else 1.0
 
 
 # The ruts' colour and the band's.
@@ -257,6 +318,9 @@ static func _material(texture: Texture2D, colour: Color, priority: int) -> Stand
 	# Dirt barely reflects the sky, as the clay under it (TRACK_SHADER).
 	m.metallic_specular = MARK_SPECULAR
 	m.render_priority = priority
+	# The marks' shades along them (Mark.shades).
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	return m
 
 

@@ -210,6 +210,9 @@ package "GDScript (app/godot/scripts)" {
     +point_counts() : Vector3i
     +colours() : Array[Color]
     +clod_count() : int : the knives' clods
+    +{static} roughness(snapshot) : float : by the sled's power
+    +biggest_clod_m() : float
+    +band_shade() : float
   }
   class DirtSpray {
     the rooster tail and the dust
