@@ -227,8 +227,13 @@ struct Input {
     bool pull_on = true;
 };
 
-/// The way the tractor travels this step: -1 in reverse, unless it rolls
-/// forward, as a slope makes it with the drive out (`pull_back_n` < 0); while the body
+/// In reverse, rolling forward no faster than this still counts as standing
+/// [m/s]: the creep the gears mesh at (driveline::kDirectionChangeAtRest_rad_s
+/// at the rear wheels).
+inline constexpr double kReverseCreep_m_s = 0.1;
+
+/// The way the tractor travels this step: -1 in reverse, unless it rolls or
+/// slides forward, as a slope makes it with the drive out (`pull_back_n` < 0); while the body
 /// rolls backwards, in any gear (a clutch let in brings it to rest); or
 /// with the drive out (in neutral, or the clutch pressed so far it carries
 /// nothing) while the wheels turn backwards or it stands with the chain

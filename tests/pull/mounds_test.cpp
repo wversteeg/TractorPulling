@@ -219,7 +219,7 @@ TEST(Mounds, ReversingOverTheBermRaisesTheTractorALittle) {
 TEST(Mounds, ABiggerBermIsHigherAndNoneIsFlat) {
     const sled::Params params = sled::testing::reference_params();
     double last_m = 0.0;
-    for (const double mass_kg : {100.0, 400.0, 1500.0}) {
+    for (const double mass_kg : {100.0, 400.0, 1500.0, 3000.0, 6000.0}) {
         const terrain::Mound mound = sled::mound(params, {.mass_kg = mass_kg});
         EXPECT_TRUE(terrain::valid(mound));
         EXPECT_GT(mound.height_m, last_m);

@@ -616,12 +616,16 @@ double cross_section_m2(const Params& params, double mass_kg) noexcept {
     return mass_kg / soil::kLooseDensity_kg_m3 / (2.0 * berm_half_width_m(params));
 }
 
+// The middle of a berm this heavy, ahead of the sled's front [m].
+double ahead_of_front_m(const Params& params, double mass_kg) noexcept {
+    return kBermAheadOfFront_m + kBermGrowsAhead * std::sqrt(cross_section_m2(params, mass_kg));
+}
+
 }  // namespace
 
 Heap heap(const Params& params, const State& state) noexcept {
     const double ahead_m = params.hook_ahead_of_wheels_m - params.body.front_behind_hook_m +
-                           kBermAheadOfFront_m +
-                           kBermGrowsAhead * std::sqrt(cross_section_m2(params, state.berm_kg));
+                           ahead_of_front_m(params, state.berm_kg);
     const math::SinCos heading = math::sin_cos_any(state.heading_rad);
     return {.mass_kg = state.berm_kg,
             .x_m = state.position_m + ahead_m * heading.cos,
@@ -634,8 +638,10 @@ terrain::Mound mound(const Params& params, const Heap& heap) noexcept {
     const double height_m =
         std::sqrt(kPackedShare * cross_section_m2(params, heap.mass_kg) / kHeapFlank);
     const double flank_m = kHeapFlank * height_m;
-    return {.x_m = heap.x_m,
-            .y_m = heap.y_m,
+    const double foot_m = ahead_of_front_m(params, heap.mass_kg) + flank_m + terrain::kRounding_m;
+    const double back_m = std::max(foot_m - kHeapFoot_m, 0.0);
+    return {.x_m = heap.x_m - back_m * heap.heading.cos,
+            .y_m = heap.y_m - back_m * heap.heading.sin,
             .heading = heap.heading,
             .height_m = height_m,
             .half_length_m = flank_m,

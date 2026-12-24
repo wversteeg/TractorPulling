@@ -571,12 +571,10 @@ double travel_direction(const State& state, bool drive_out, double pull_back_n) 
         state.chassis.velocity_m_s == 0.0 && state.driveline.output_omega_rad_s == 0.0;
     if (gear == driveline::kReverse) {
         // Backing up a slope with the clutch pressed it rolls down again,
-        // forwards, and on until it has come to rest.
-        // Put into reverse on the flat, a creep the gears still take
-        // (driveline::kDirectionChangeAtRest_rad_s) counts as standing.
-        constexpr double kCreep_m_s = 0.1;
+        // forwards, and on until it has come to rest. On the flat it only
+        // slides so, its wheels locked: they must stand for the gear.
         const bool rolls_forward =
-            state.chassis.velocity_m_s > kCreep_m_s ||
+            state.chassis.velocity_m_s > kReverseCreep_m_s ||
             (pull_back_n < 0.0 && (state.chassis.velocity_m_s > 0.0 || (drive_out && standing)));
         return rolls_forward ? 1.0 : -1.0;
     }

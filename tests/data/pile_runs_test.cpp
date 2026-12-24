@@ -75,6 +75,54 @@ TEST_P(PileRuns, EveryTractorDrivesOverThePile) {
     EXPECT_GT(highest_m, 2.2);
 }
 
+struct Stop {
+    std::string tractor;
+    std::string sled;
+    int gear = 0;
+};
+
+class BermRuns : public testing::TestWithParam<Stop> {};
+
+// Where a real pull stops, the berm lies clear of the tires that ran there:
+// the sled held, nothing jolts the tractor. Backing up it climbs it.
+TEST_P(BermRuns, TheBermLiesClearOfTheTiresWhereThePullStops) {
+    const std::optional<pull::Model> created = pull::Model::create(
+        {.tractor = loaded(load_tractor(data("tractors/" + GetParam().tractor + ".toml"))),
+         .sled = loaded(load_sled(data("sleds/" + GetParam().sled + ".toml"))),
+         .track = loaded(load_track(data("tracks/sandy_clay.toml"))).ground});
+    if (!created) {
+        FAIL() << "inconsistent tractor or sled";
+    }
+    const pull::Model& model = *created;
+    pull::State state = pull::initial_state(model);
+    double t_s = 0.0;
+    for (int i = 0; i < 90000 && (t_s < 6.0 || state.sled.velocity_m_s > 0.0); ++i) {
+        t_s = i * kDt_s;
+        pull::step(state, model,
+                   {.throttle = 1.0,
+                    .clutch_pedal = std::clamp(1.0 - (t_s - 3.0) / 2.0, 0.0, 1.0),
+                    .gear = t_s < 0.5 ? 0 : GetParam().gear},
+                   kDt_s);
+    }
+    ASSERT_EQ(state.sled.velocity_m_s, 0.0);
+    ASSERT_GT(state.sled.berm_kg, 100.0);
+    state.sled_mode = pull::SledMode::kHeld;
+    EXPECT_EQ(pull::relief(model, state).rear.height_m, 0.0);
+    EXPECT_EQ(pull::relief(model, state).rear.slope, 0.0);
+    state.tractor.chassis.position_m = sled::mound(model.sled(), pull::berm(model, state)).x_m;
+    EXPECT_GT(pull::relief(model, state).rear.height_m, 0.03);
+}
+
+INSTANTIATE_TEST_SUITE_P(Classes, BermRuns,
+                         testing::Values(Stop{"farm_stock_light", "light_class", 5},
+                                         Stop{"sport_2500", "sport_2500", 3},
+                                         Stop{"sport_4500", "sport_4500", 3},
+                                         Stop{"supersport_3600", "supersport_3600", 3},
+                                         Stop{"supersport_4500", "supersport_4500", 3},
+                                         Stop{"pro_stock", "pro_stock", 3},
+                                         Stop{"super_stock", "super_stock", 3}),
+                         [](const auto& stop) { return stop.param.tractor; });
+
 INSTANTIATE_TEST_SUITE_P(Tractors, PileRuns, testing::ValuesIn(tractors()),
                          [](const auto& tractor) { return tractor.param; });
 

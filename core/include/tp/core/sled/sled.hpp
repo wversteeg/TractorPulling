@@ -479,9 +479,16 @@ struct Heap {
 inline constexpr double kPackedShare = 0.75;
 /// The tires press a heap out to flanks of one in this many.
 inline constexpr double kHeapFlank = 3.0;
+/// How far ahead of the sled's front the heap's foot lies at most [m]: the
+/// pan pushed it up behind the rear tires, which keep it off where they run
+/// (their axle about 1.6 m ahead as a pull stops). A big heap lies further
+/// back, under the pan, so it does not lift a tractor that has just stopped,
+/// only one that backs up onto it.
+inline constexpr double kHeapFoot_m = 1.5;
 
 /// The heap as a tire driving over it feels it: packed to kPackedShare and
-/// pressed out to its flanks, across the sled's width.
+/// pressed out to its flanks, across the sled's width, its foot no further
+/// ahead than kHeapFoot_m.
 [[nodiscard]] terrain::Mound mound(const Params& params, const Heap& heap) noexcept;
 
 /// How fast the operator runs the weight box back along the rails after a

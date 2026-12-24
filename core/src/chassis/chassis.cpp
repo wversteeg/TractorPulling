@@ -669,8 +669,12 @@ void advance_pitch(State& state, const Params& params, double axle_torque_nm,
         // moving.
         const double drag_n = front_rolling_resistance * front.force_n +
                               params.wheelie_bar.rolling_resistance_coefficient * bar.force_n;
-        moment_nm -= std::copysign(drag_n, state.velocity_m_s) *
-                     (axle_height_m(params, state) - relief.rear.height_m);
+        // Each at its own ground.
+        const double raised_nm = front_rolling_resistance * front.force_n * relief.front.height_m +
+                                 params.wheelie_bar.rolling_resistance_coefficient * bar.force_n *
+                                     under_the_bar(params, relief).height_m;
+        moment_nm -=
+            std::copysign(drag_n * axle_height_m(params, state) - raised_nm, state.velocity_m_s);
     }
 
     // Implicit midpoint on the linearized contacts, explicit in everything
