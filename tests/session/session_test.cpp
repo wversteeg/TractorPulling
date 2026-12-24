@@ -393,6 +393,10 @@ TEST(Session, ShowsTheTractorPullingTheSled) {
     }
     ASSERT_FALSE(session.result());
     const Snapshot& now = session.current();
+    // Pulling at full throttle, the engine gives most of what it can.
+    const double most_w = engine::max_net_power_w(reference_setup(Layout::kEasy).tractor.engine);
+    EXPECT_GT(now.engine_power_w, 0.5 * most_w);
+    EXPECT_LT(now.engine_power_w, 1.1 * most_w);
     EXPECT_GT(now.sled_x_m, 1.0);
     EXPECT_GT(now.tractor_x_m, now.sled_x_m);
     EXPECT_GT(now.chain_tension_n, 0.0);
@@ -570,6 +574,7 @@ TEST(Blend, GoesFromOneSnapshotToTheNext) {
                         .boost = 0.4,
                         .stage_boost = {0.8, 0.2, 0.0},
                         .fuel = 1.0,
+                        .engine_power_w = 1000.0,
                         .gear = 5,
                         .sled_x_m = 2.0};
     const Snapshot to{.time_s = 1.001,
@@ -577,6 +582,7 @@ TEST(Blend, GoesFromOneSnapshotToTheNext) {
                       .boost = 0.5,
                       .stage_boost = {1.0, 0.4, 0.0},
                       .fuel = 0.6,
+                      .engine_power_w = 2000.0,
                       .gear = 6,
                       .sled_x_m = 2.004};
     EXPECT_EQ(blend(from, to, 0.0).tractor_x_m, from.tractor_x_m);
@@ -590,6 +596,7 @@ TEST(Blend, GoesFromOneSnapshotToTheNext) {
     EXPECT_DOUBLE_EQ(half.stage_boost[1], 0.3);
     EXPECT_DOUBLE_EQ(half.stage_boost[2], 0.0);
     EXPECT_DOUBLE_EQ(half.fuel, 0.8);
+    EXPECT_DOUBLE_EQ(half.engine_power_w, 1500.0);
     // A gear is in or it is not.
     EXPECT_EQ(half.gear, 6);
 }

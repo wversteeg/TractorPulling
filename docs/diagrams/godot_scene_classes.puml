@@ -307,10 +307,13 @@ package "GDScript (app/godot/scripts)" {
     stream (a player each on the web)
     +{static} ENGINES : Dictionary, by name
     +engine_name : String
+    +max_power_w : float
     +stage_count() : int
     +show_snapshot(s)
     +advance(delta)
-    +{static} state_weights(throttle, boost)
+    +{static} load_of(power_w, most_w) : float
+    +{static} load_level(throttle, load_share) : float
+    +{static} state_weights(throttle, load_share)
     +{static} speed_weights(speeds_rpm, rpm)
     +making() : bool
   }

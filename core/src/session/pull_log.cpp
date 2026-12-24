@@ -43,8 +43,7 @@ LogSample sample_of(const run::State& run, const pull::Model& model, const pull:
         .wheel_speed_m_s = f(tractor.driveline.output_omega_rad_s * params.rear_tire.size.radius_m),
         .slip_ratio = f(output.tractor.slip_ratio),
         .engine_omega_rad_s = f(omega_rad_s),
-        .engine_power_w =
-            f((engine.combustion_torque_nm - engine.friction_torque_nm) * omega_rad_s),
+        .engine_power_w = f(engine::output_power_w(engine, omega_rad_s)),
         .boost_pa = f(tractor.engine.boost * params.engine.full_boost_pressure_pa),
         .stage_pa = stage_pa,
         .charge_air_k = f(engine.charge_air_k),
