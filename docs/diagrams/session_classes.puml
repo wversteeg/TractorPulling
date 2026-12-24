@@ -58,7 +58,6 @@ package "tp::session" {
     +engine_omega_rad_s : double
     +engine_running : bool
     +boost, fuel, engine_power_w : double
-    +stage_boost : double[3]
     +gear, lowest_gear : int
     +throttle, clutch_pedal : double
     +sled_x_m, sled_y_m, sled_heading_rad : double

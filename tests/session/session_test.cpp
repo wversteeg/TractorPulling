@@ -585,7 +585,6 @@ TEST(Blend, GoesFromOneSnapshotToTheNext) {
     const Snapshot from{.time_s = 1.0,
                         .tractor_x_m = 10.0,
                         .boost = 0.4,
-                        .stage_boost = {0.8, 0.2, 0.0},
                         .fuel = 1.0,
                         .engine_power_w = 1000.0,
                         .gear = 5,
@@ -593,7 +592,6 @@ TEST(Blend, GoesFromOneSnapshotToTheNext) {
     const Snapshot to{.time_s = 1.001,
                       .tractor_x_m = 10.01,
                       .boost = 0.5,
-                      .stage_boost = {1.0, 0.4, 0.0},
                       .fuel = 0.6,
                       .engine_power_w = 2000.0,
                       .gear = 6,
@@ -605,9 +603,6 @@ TEST(Blend, GoesFromOneSnapshotToTheNext) {
     EXPECT_DOUBLE_EQ(half.sled_x_m, 2.002);
     EXPECT_DOUBLE_EQ(half.time_s, 1.0005);
     EXPECT_DOUBLE_EQ(half.boost, 0.45);
-    EXPECT_DOUBLE_EQ(half.stage_boost[0], 0.9);
-    EXPECT_DOUBLE_EQ(half.stage_boost[1], 0.3);
-    EXPECT_DOUBLE_EQ(half.stage_boost[2], 0.0);
     EXPECT_DOUBLE_EQ(half.fuel, 0.8);
     EXPECT_DOUBLE_EQ(half.engine_power_w, 1500.0);
     // A gear is in or it is not.

@@ -2776,6 +2776,14 @@ func _check_engine_loops() -> void:
 				"the %s at full power: its loops, louder than unloaded" % label)
 		run.call(3000.0, 0.0, 0.1, 0.0, 0.1)
 		_expect(loops.blowing_off(), "the %s let off: its turbo blows off" % label)
+	# A Pro Stock at its own speed and power: past its fastest loop, on that one.
+	sound.configure({"engine_cylinders": 6, "full_boost_bar": 4.0, "methanol": false,
+			"max_net_power_w": 2e6}, TractorLook.for_class("Pro Stock", "cab").sound)
+	loops = sound.made_ahead
+	run.call(5400.0, 1.0, 1.0, 2.1e6, 1.0)
+	_expect(loops.players()[0].playing and loops.state_level(EngineLoops.BOOST) > 0.9
+			and absf(loops.players()[0].pitch_scale - 1.8) < 0.01,
+			"the Pro Stock at 5400 rpm and full power: its loops at its pitch")
 	# Another engine next: these loops fall silent and stop.
 	sound.configure({"engine_cylinders": 6, "full_boost_bar": 4.0},
 			TractorLook.for_class("Sport 4.5 t", "cab").sound)
