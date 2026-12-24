@@ -25,8 +25,7 @@ from pathlib import Path
 import numpy as np
 from scipy import signal
 
-from cut_loops import ByCrank, cut_held, loop, read, write
-from engine_model import RATE_HZ, SOUNDS
+from cut_loops import RATE_HZ, SOUNDS, ByCrank, cut_held, loop, read, write
 
 FOLDER = SOUNDS / "super_stock"
 SEED = 4

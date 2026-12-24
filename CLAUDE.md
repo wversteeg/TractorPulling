@@ -281,14 +281,15 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/sled_cab.py
 # The Super Stock's, the Supersports', the Pro Stock's and the crowd's sound (tools/sounds): loops cut from
 # recordings (supplied by the owner, not in the repository; see the sounds'
-# README; a pull as a 48 kHz .wav, and one folder of held speeds per class), and made from a model of the engine (engine_model.py), with numpy and scipy
+# README; a pull as a 48 kHz .wav, and one folder of held speeds per class),
+# the crowd's made by its script, with numpy and scipy
 # (pinned; never needed by the game or its build), written to
 # app/godot/assets/sounds
 python3 -m venv .venv-sounds && .venv-sounds/bin/pip install -r tools/sounds/requirements.txt
 .venv-sounds/bin/python tools/sounds/super_stock.py pull.wav held/
-.venv-sounds/bin/python tools/sounds/supersport.py 3600 held/
-.venv-sounds/bin/python tools/sounds/supersport.py 4500 held/
-.venv-sounds/bin/python tools/sounds/pro_stock.py
+.venv-sounds/bin/python tools/sounds/held_sets.py supersport_3600 held/
+.venv-sounds/bin/python tools/sounds/held_sets.py supersport_4500 held/
+.venv-sounds/bin/python tools/sounds/held_sets.py pro_stock held/
 .venv-sounds/bin/python tools/sounds/crowd.py
 # The game exported (after the godot, godot-android-*, godot-windows and
 # godot-web builds; needs Godot's export templates, ANDROID_HOME and
