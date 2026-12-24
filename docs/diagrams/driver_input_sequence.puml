@@ -10,7 +10,8 @@ Driver -> Driver : before select_gear_s: neutral, clutch pressed, idle
 Driver -> Driver : then plan.gear at plan.throttle; from launch_s the clutch\ncomes up over clutch_slip_in_s
 opt plan.launch_hold_share > 0 (a held launch)
   alt plan.launch_feather_share > 0 and held_s < launch_hold_max_s (feathered)
-    Driver -> Driver : rate = clamp((engine - hold) / (feather_share x rated), -1, 1)
+    Driver -> Driver : heading for = engine + kRevsAhead_s x how fast it rises or falls
+    Driver -> Driver : rate = clamp((heading for - hold) / (feather_share x rated), -1, 1)
     Driver -> Driver : wheels past plan.spin_ease_slip: rate = min(rate, -kSpinClutchRate x how far past)
     Driver -> Driver : clutch up (or back) at rate x the plan's rate; held_s += step
   else engine < launch_hold_share x rated speed and held_s < launch_hold_max_s

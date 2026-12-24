@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace tp::driver {
 
@@ -70,15 +71,20 @@ double held_clutch_pedal(const Plan& plan, State& state, double t_s, const vehic
     // The time since the last input, counted from the launch at the first.
     const double dt_s = std::max(t_s - std::max(state.last_t_s, plan.launch_s), 0.0);
     state.last_t_s = t_s;
+    const double omega_rad_s = tractor.engine.omega_rad_s;
+    const double last_rad_s = std::exchange(state.last_engine_omega_rad_s, omega_rad_s);
     if (state.launched) {
         return 0.0;
     }
     const double hold_rad_s = plan.launch_hold_share * params.engine.rated_omega_rad_s;
     if (plan.launch_feather_share > 0.0 && state.held_s < plan.launch_hold_max_s) {
-        // Up or back at a share of the full rate, by how far the revs are
-        // from the hold: smooth about it.
+        // Up or back at a share of the full rate, by how far the revs will
+        // be from the hold: smooth about it.
+        const double trend_rad_s2 =
+            dt_s > 0.0 && last_rad_s > 0.0 ? (omega_rad_s - last_rad_s) / dt_s : 0.0;
+        const double heading_for_rad_s = omega_rad_s + (kRevsAhead_s * trend_rad_s2);
         const double band_rad_s = plan.launch_feather_share * params.engine.rated_omega_rad_s;
-        double rate = std::clamp((tractor.engine.omega_rad_s - hold_rad_s) / band_rad_s, -1.0, 1.0);
+        double rate = std::clamp((heading_for_rad_s - hold_rad_s) / band_rad_s, -1.0, 1.0);
         // Wheels flaring past the ease point: the clutch eases back, faster
         // the further, so they catch again with the engine kept up.
         const double past = spin_past(plan, tractor, params);
@@ -93,7 +99,7 @@ double held_clutch_pedal(const Plan& plan, State& state, double t_s, const vehic
         state.launched = state.clutch_in >= 1.0;
         return 1.0 - state.clutch_in;
     }
-    const bool low = tractor.engine.omega_rad_s < hold_rad_s;
+    const bool low = omega_rad_s < hold_rad_s;
     if (low && state.held_s < plan.launch_hold_max_s) {
         // Eased back, as fast as it came up, until the revs come back.
         state.held_s += dt_s;

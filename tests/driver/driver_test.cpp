@@ -183,6 +183,8 @@ TEST(Driver, FeathersTheHeldLaunch) {
     State state;
     const auto pedal_at = [&](double t_s, double share_of_rated) {
         tractor.engine.omega_rad_s = share_of_rated * rated_rad_s;
+        // Steady there since the last input: neither rising nor falling.
+        state.last_engine_omega_rad_s = tractor.engine.omega_rad_s;
         return input(plan, state, t_s, tractor, params).clutch_pedal;
     };
     EXPECT_EQ(pedal_at(3.0, 1.0), 1.0) << "the launch";
@@ -192,6 +194,36 @@ TEST(Driver, FeathersTheHeldLaunch) {
     EXPECT_NEAR(pedal_at(5.0, 0.75), 0.75, 1e-12) << "below: eased back at half the rate";
     plan.launch_feather_share = 1.0;
     EXPECT_EQ(validate(plan, 8), ParamError::kLaunchHoldOutOfRange);
+}
+
+// The feathering driver hears where the revs are going: falling fast above
+// the hold the clutch already eases back, and rising fast below it the
+// clutch already comes up.
+TEST(Driver, FeathersByWhereTheRevsAreGoing) {
+    const vehicle::Params params = vehicle::testing::reference_params();
+    Plan plan = kPlan;
+    plan.launch_hold_share = 0.8;
+    plan.launch_hold_max_s = 5.0;
+    plan.launch_feather_share = 0.1;
+    const double rated_rad_s = params.engine.rated_omega_rad_s;
+    constexpr double kStep_s = 0.001;
+    vehicle::State tractor;
+    tractor.engine.running = true;
+    tractor.driveline.gear = plan.gear;
+    // The clutch's move over a step, half in, at `share` of the rated speed
+    // and changing by `share_per_s` of it each second.
+    const auto move = [&](double share, double share_per_s) {
+        State state;
+        state.clutch_in = 0.5;
+        state.last_t_s = 4.0;
+        state.last_engine_omega_rad_s = (share - (share_per_s * kStep_s)) * rated_rad_s;
+        tractor.engine.omega_rad_s = share * rated_rad_s;
+        return 0.5 - input(plan, state, 4.0 + kStep_s, tractor, params).clutch_pedal;
+    };
+    const double full = kStep_s / plan.clutch_slip_in_s;
+    EXPECT_NEAR(move(0.85, 0.0), 0.5 * full, 1e-9) << "steady above the hold: up";
+    EXPECT_NEAR(move(0.85, -0.5), -0.5 * full, 1e-9) << "falling there: back already";
+    EXPECT_NEAR(move(0.75, 0.5), 0.5 * full, 1e-9) << "rising below it: up already";
 }
 
 // Wheels flaring past the spin ease point in a feathered launch: the clutch

@@ -33,6 +33,7 @@ package "tp::driver" {
     +clutch_in : double
     +held_s : double
     +last_t_s : double
+    +last_engine_omega_rad_s : double
   }
   class "driver functions" as DriverFns <<free functions>> {
     +validate(const Plan&, gear_count) : optional<ParamError>
