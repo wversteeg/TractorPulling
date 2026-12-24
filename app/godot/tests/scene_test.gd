@@ -449,6 +449,73 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	venue.build(dimensions)
 
 
+# The officials walk: the legs and the free arm swing with their steps, as
+# widely as the pace, and still once they stop; put somewhere far, they are
+# not walked there. The hook-man and the measuring official have nothing in
+# hand: the hook-man by the hook while the chain goes on, at his place
+# beside the start otherwise; the measuring official beside the sled once
+# it has stopped down the track, at his place once it is back.
+# The widest tractor over its rear tires (a Pro Stock's, rear_track_m and
+# the section width), and how far clear of them the hook-man stands [m].
+const WIDEST_TIRES_M := 2.35
+const CLEAR_OF_TIRES_M := 0.3
+
+
+func _check_helpers() -> void:
+	_expect(People.walk_swing(Vector3(0.1, 0.1, 0.0)) == Vector2(1.0, 0.0)
+			and People.walk_swing(Vector3(-0.1, 0.1, 0.0)) == Vector2(-1.0, 0.0)
+			and People.walk_swing(Vector3(0.0, 1.2, 0.0)) == Vector2.ZERO
+			and People.walk_swing(Vector3(-0.27, 0.8, 0.05)) == Vector2(0.0, 1.0)
+			and People.walk_swing(Vector3(0.0, 0.5, 0.0)).x == 0.0,
+			"the legs swing below the hips, the right arm from the shoulder, the chest not")
+	var official := Flagman.new()
+	root.add_child(official)
+	var dt := 1.0 / 60.0
+	var swing_most := 0.0
+	for i in 60:
+		official.stand(Vector3(0.0, 0.0, -Flagman.WALK_M_S * i * dt), Vector3(0.0, 0.0, -100.0))
+		official.show_signal(false, 0.0, false, dt)
+		swing_most = maxf(swing_most, absf(official.walk_rad()))
+	for i in 30:
+		official.show_signal(false, 0.0, false, dt)
+	var still := absf(official.walk_rad())
+	official.stand(Vector3(0.0, 0.0, -20.0), Vector3(0.0, 0.0, -100.0))
+	for i in 30:
+		official.show_signal(false, 0.0, false, dt)
+	_expect(swing_most > 0.6 * Flagman.WALK_SWING_RAD and still < 0.01
+			and absf(official.walk_rad()) < 0.01,
+			"an official's legs swing as they walk, not standing or put somewhere: %.3f %.3f %.3f"
+			% [swing_most, still, official.walk_rad()])
+	official.free()
+	var hook_man: Flagman = _pull.get("hook_man")
+	var measurer: Flagman = _pull.get("measurer")
+	_expect(hook_man.is_inside_tree() and hook_man.holds_nothing()
+			and measurer.is_inside_tree() and measurer.holds_nothing()
+			and not (_pull.get("flagman") as Flagman).holds_nothing()
+			and (hook_man.get("_body_material") as ShaderMaterial).get_shader_parameter("shirt")
+				== Flagman.HELPER_SHIRT,
+			"the hook-man and the measuring official at the track, nothing in hand, in orange")
+	var hook := Vector2(-3.0, 0.5)
+	var home: Vector2 = _pull.hook_man_home(hook, 4.5)
+	_expect(home.y == -4.5 and home.x < hook.x
+			and absf(_pull.hook_man_target({"stage": "to_the_sled"}, hook, home).y - hook.y)
+				> WIDEST_TIRES_M / 2.0 + CLEAR_OF_TIRES_M
+			and _pull.hook_man_target({"stage": "taking_up_slack"}, hook, home).distance_to(hook)
+				< 2.0
+			and _pull.hook_man_target({"stage": "pulling"}, hook, home) == home,
+			"the hook-man by the hook while the chain goes on, at his place otherwise")
+	var far := Vector2(62.0, 0.3)
+	var place := Vector2(30.0, -4.5)
+	var beside: Vector2 = _pull.measurer_target({"stage": "releasing", "sled_back": false,
+			"pulled_m": 62.0}, far, place, 4.5)
+	_expect(absf(beside.x - far.x) < 2.0 and beside.y == -4.5
+			and _pull.measurer_target({"stage": "parked", "sled_back": true, "pulled_m": 62.0},
+				far, place, 4.5) == place
+			and _pull.measurer_target({"stage": "pulling", "pulled_m": 40.0}, far, place, 4.5)
+				== place,
+			"the measuring official beside the stopped sled, at his place otherwise")
+
+
 # The driver moves: the arms (only they) follow the wheel, the hands on its
 # rim; the body is pressed back on a launch and settles once the speed is
 # steady, swings out of a left turn to the right, and the head nods as the
@@ -2578,6 +2645,7 @@ func _check_cameras(cameras: CameraRig, tractor: TractorView) -> void:
 	_expect(is_equal_approx(steering_wheel.rotation.y, 0.1 * TractorView.STEERING_RATIO),
 			"the steering wheel turns with the front wheels")
 	_check_driver_motion(tractor)
+	_check_helpers()
 	# In reverse it looks back over the seat: the backs of both rear wheels
 	# (the tractor's own reference) and the chain leaving the hitch in view.
 	cameras.set_reversing(true)
