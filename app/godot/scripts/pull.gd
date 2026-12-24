@@ -82,7 +82,8 @@ const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Scr
 # A scripted run's look (the snapshot tool): the class's look by its name
 # (TractorLook.schemes(); empty, by the tractor's protection), a dealer
 # model (TractorModels' style; empty, the class's own), and the venue's
-# "size" and "time" (VenueView.set_look; empty, a club event in the day).
+# "size", "time" and "weather" (VenueView.set_look; empty, a sunny club
+# event in the day).
 @export var autoplay_class := ""
 @export var autoplay_model := ""
 @export var autoplay_venue := {}
@@ -775,7 +776,7 @@ func _build(error: String) -> bool:
 		"clay_fraction": dimensions.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION),
 		"moisture": dimensions.get("moisture", VenueView.DEFAULT_MOISTURE)}
 	venue_view.set_look(look)
-	VenueView.light(world, sun, venue_view.look()["time"])
+	VenueView.light(world, sun, venue_view.look()["time"], venue_view.look()["weather"])
 	# In the evening the officials signal with light wands, not flags.
 	for official: Flagman in [flagman, end_flagman]:
 		official.use_lamp(venue_view.look()["time"] == "evening")
@@ -1078,9 +1079,12 @@ func _offer_restart() -> void:
 
 
 # The graphics level (Graphics): the materials, edge smoothing, the 3D
-# scene's resolution, the models' detail and the sun's shadows.
+# scene's resolution, the models' detail, the sun's shadows, the sky's
+# clouds and the venue's reflections.
 func _set_graphics(level: Graphics.Level) -> void:
 	Graphics.apply(level, get_viewport(), sun)
+	VenueView.light(world, sun, venue_view.look()["time"], venue_view.look()["weather"])
+	venue_view.set_reflections(Graphics.reflections())
 
 
 # The run stands still: the restart choice or the exit menu is up.

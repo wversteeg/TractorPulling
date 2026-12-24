@@ -23,21 +23,25 @@ crew_advice = false
 name = "Spring opener, watered start"
 # How big each event is ("small", "club" or "big": the crowd, the stands
 # and the show at a full pull) and when it is pulled ("day", "sunset" or
-# "evening", under floodlights): only how the game dresses the venue.
+# "evening", under floodlights), and the weather ("sunny", the default,
+# "cloudy" or "overcast"): only how the game dresses the venue.
 size = "club"
 time = "day"
+weather = "cloudy"
 track = "../tracks/watered_start.toml"
 
 [[season.events]]
 name = "Firm loam"
 size = "small"
 time = "day"
+weather = "cloudy"
 track = "../tracks/firm_loam.toml"
 
 [[season.events]]
 name = "Rainy day, covered heavy clay"
 size = "small"
 time = "day"
+weather = "overcast"
 track = "../tracks/covered_heavy_clay.toml"
 
 [[season.events]]
@@ -68,12 +72,14 @@ track = "../tracks/dry_hard_clay.toml"
 name = "Firm loam, late summer"
 size = "big"
 time = "sunset"
+weather = "cloudy"
 track = "../tracks/firm_loam.toml"
 
 [[season.events]]
 name = "Autumn, covered heavy clay"
 size = "club"
 time = "evening"
+weather = "overcast"
 track = "../tracks/covered_heavy_clay.toml"
 
 [[season.events]]
