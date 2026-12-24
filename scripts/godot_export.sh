@@ -144,7 +144,7 @@ if [[ "${apk_data_files}" -ne "${data_files}" ]]; then
     exit 1
 fi
 # The licences that ask to go with every copy.
-if ! grep -q ' assets/assets/sounds/super_stock/LICENSE-engine-sim.txt$' <<<"${apk_files}"; then
+if ! grep -q ' assets/assets/sounds/LICENSE-engine-sim.txt$' <<<"${apk_files}"; then
     echo "the APK has no LICENSE-engine-sim.txt" >&2
     exit 1
 fi

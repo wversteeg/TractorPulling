@@ -90,6 +90,7 @@ static func schemes() -> Dictionary:
 	# A rebuilt farm tractor until the dealer's model is picked, never the
 	# Sport classes' pulling bonnet.
 	supersport_3600.style_id = "ss_eighties"
+	supersport_3600.sound = EngineLoops.SUPERSPORT_3600
 	var supersport_4500 := TractorLook.new()
 	supersport_4500.name = "Supersport 4.5 t"
 	supersport_4500.smoke = 0.75
