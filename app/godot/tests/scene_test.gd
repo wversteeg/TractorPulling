@@ -437,6 +437,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			"unknown looks fall back to a sunny club event in the day")
 	_check_weather(venue, dimensions)
 	_check_crowd()
+	_check_crowd_sound()
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
 	var wet := VenueView.track_colours(0.8, 0.25)
@@ -449,6 +450,76 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The crowd heard: its murmur growing with its excitement, the roar only
+# near the line or at a full pull (then fading), louder the bigger the
+# event; applause for a pull that got far, more the further; silent behind
+# the menus and with the sound off.
+func _check_crowd_sound() -> void:
+	var club: float = CrowdSound.SIZE_DB["club"]
+	var calm := CrowdSound.levels_db(0.0, INF, club)
+	var near := CrowdSound.levels_db(1.0, INF, club)
+	var full := CrowdSound.levels_db(0.0, 0.0, club)
+	var after := CrowdSound.levels_db(0.0, CrowdSound.CHEER_S + CrowdSound.FADE_S, club)
+	_expect(near.x > calm.x and calm.y == CrowdSound.SILENT_DB and near.y > calm.y
+			and is_equal_approx(full.y, near.y) and after.y == CrowdSound.SILENT_DB
+			and CrowdSound.levels_db(0.5, INF, CrowdSound.SIZE_DB["small"]).x
+				< CrowdSound.levels_db(0.5, INF, CrowdSound.SIZE_DB["big"]).x,
+			"the crowd murmurs, roars near the line and at a full pull: %s %s %s %s"
+			% [calm, near, full, after])
+	_expect(CrowdSound.applause_db(0.3, club) == CrowdSound.SILENT_DB
+			and CrowdSound.applause_db(0.9, club) > CrowdSound.applause_db(0.6, club)
+			and CrowdSound.applause_db(0.6, club) > CrowdSound.SILENT_DB
+			and _pull.crowd_share({"ending": "out_of_bounds", "distance_m": 90.0}, 100.0) == 0.0
+			and is_equal_approx(_pull.crowd_share({"ending": "stopped", "distance_m": 80.0}, 100.0),
+				0.8),
+			"applause for a pull that got far, none for one put out")
+	var crowd := CrowdSound.new()
+	root.add_child(crowd)
+	crowd.show_heard(1.0, true)
+	for i in 30:
+		crowd._process(0.1)
+	var heard := crowd.heard_levels_db()
+	crowd.show_heard(1.0, false)
+	for i in 30:
+		crowd._process(0.1)
+	var menus := crowd.heard_levels_db()
+	crowd.enabled = false
+	crowd.show_heard(1.0, true)
+	for i in 30:
+		crowd._process(0.1)
+	var off := crowd.heard_levels_db()
+	# A full pull: the horn at once, the applause a moment later, both run
+	# on under the result; a short pull's applause at once; reset clears.
+	crowd.enabled = true
+	crowd.show_heard(1.0, true)
+	crowd.pull_ended(true, 1.0)
+	var horn := crowd.horn.playing
+	var full_pending := crowd.applause_pending_db()
+	crowd._process(CrowdSound.APPLAUSE_AFTER_S * 0.5)
+	var clapping_early := crowd.applause.playing
+	crowd.show_heard(1.0, false)
+	crowd._process(CrowdSound.APPLAUSE_AFTER_S)
+	var under_result := crowd.applause.playing and crowd.heard_levels_db().y > CrowdSound.SILENT_DB
+	crowd.reset()
+	var cleared := crowd.applause_pending_db() == CrowdSound.SILENT_DB and not crowd.horn.playing
+	crowd.show_heard(0.5, true)
+	crowd.pull_ended(false, 0.8)
+	var short_pending := crowd.applause_pending_db()
+	crowd._process(0.01)
+	var short_clapping := crowd.applause.playing
+	crowd.free()
+	_expect(horn and is_equal_approx(full_pending, club + CrowdSound.APPLAUSE_DB)
+			and not clapping_early and under_result and cleared
+			and is_equal_approx(short_pending, CrowdSound.applause_db(0.8, club)) and short_clapping,
+			"a full pull's horn, then applause running on under the result; a short pull's at once")
+	_expect(heard.x > CrowdSound.SILENT_DB and heard.y > CrowdSound.SILENT_DB
+			and menus == Vector2(CrowdSound.SILENT_DB, CrowdSound.SILENT_DB)
+			and off == menus,
+			"the crowd heard on the track, not behind the menus nor with the sound off: %s %s %s"
+			% [heard, menus, off])
+	_expect((_pull.get("crowd_sound") as CrowdSound).is_inside_tree(), "the pull's crowd heard")
 
 
 # The crowd: jackets on a grey day or in the evening, none in the sun; the

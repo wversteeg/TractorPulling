@@ -12,4 +12,7 @@ full power, each at several engine speeds).
 - `pro_stock/`: ours, no recordings: by `tools/sounds/pro_stock.py` from a model of the engine
   (`engine_model.py`), with its turbo's whistle.
 
-`scripts/engine_loops.gd` plays them. The import settings (`*.import`) set them to loop: keep them.
+- `crowd/`: ours, no recordings: by `tools/sounds/crowd.py`, the crowd's murmur and roar (loops), its
+  applause and an air horn, every voice and clap made by the script. `scripts/crowd_sound.gd` plays them.
+
+`scripts/engine_loops.gd` plays the engines'. The import settings (`*.import`) set them to loop: keep them.

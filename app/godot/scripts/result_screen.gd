@@ -29,6 +29,8 @@ const ENDINGS := {
 	"out_of_bounds": "Out of bounds: a tire touched the chalk line",
 	"engine_broke": "The engine broke: rolled out",
 }
+# The endings that put a pull out: no distance counts (0 m).
+const PUT_OUT := ["out_of_bounds", "engine_broke"]
 const RESULT_SIZE := Vector2(960.0, 600.0)
 const ENGINE_BAR_SIZE := Vector2(260.0, 18.0)
 const ENGINE_SIZE := 22
