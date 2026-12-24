@@ -2518,6 +2518,10 @@ func _check_engine_loops() -> void:
 			and absf(loops.players()[0].pitch_scale - 0.5) < 0.01
 			and absf(db_to_linear(loops.players()[0].volume_db) - EngineLoops.SHUT_LEVEL) < 0.01,
 			"idling: the shut loops, quieter than revved up")
+	var idling := 0.0
+	for level: float in loops.get("_levels"):
+		idling += level
+	_expect(idling > 0.3 and idling < 0.55, "idling, the shut loops at their own level: %.2f" % idling)
 	run.call(6000.0, 1.0, 1.0, 0.0, 1.0)
 	var unloaded := db_to_linear(loops.players()[0].volume_db)
 	_expect(loops.state_level(EngineLoops.OPEN) > 0.9 and loops.state_level(EngineLoops.SHUT) < 0.01
@@ -2539,6 +2543,16 @@ func _check_engine_loops() -> void:
 			and loops.players().size() == 1 + loops.stage_count() and absf(pitch - 2.0) < 0.01,
 			"every engine loop in one stream at the engine's pitch: %.2f" % pitch)
 	_check_loops_apart(loops)
+	# Letting off, the turbos blow off once; not again idling, nor without boost.
+	_expect(not loops.blowing_off(), "no blow-off while it pulls")
+	run.call(5500.0, 0.0, 0.1, 0.0, 0.1)
+	_expect(loops.blowing_off(), "the throttle shut under boost: the turbos blow off")
+	loops.get("_blow_off").stop()
+	run.call(1500.0, 0.0, 0.8, 0.0, 0.5)
+	_expect(not loops.blowing_off(), "once only")
+	run.call(3000.0, 1.0, 0.05, 0.0, 1.0)
+	run.call(3000.0, 0.0, 0.05, 0.0, 0.1)
+	_expect(not loops.blowing_off(), "a blip without boost blows nothing off")
 	# A Pro Stock next: its own loops in their place, its one turbo's whistle.
 	var pro_stock := {"engine_cylinders": 6, "full_boost_bar": 4.0, "methanol": false,
 			"max_net_power_w": 2e6}
@@ -2614,10 +2628,10 @@ func _check_loops_alike(loops: EngineLoops) -> void:
 		var whistle := loops.players()[-1].stream as AudioStreamWAV
 		_expect(whistle != null and whistle.loop_mode == AudioStreamWAV.LOOP_FORWARD,
 				"%s: the whistle loops" % loops.engine_name)
-	var speeds_rpm: Dictionary = EngineLoops.ENGINES[loops.engine_name]["speeds_rpm"]
+	var by_speed: Dictionary = EngineLoops.ENGINES[loops.engine_name]["loops"][EngineLoops.BOOST]
 	for rpm: float in [500.0, 1500.0, 2000.0, 3500.0, 6000.0, 7000.0]:
 		var sum := 0.0
-		for weight in EngineLoops.speed_weights(speeds_rpm[EngineLoops.BOOST], rpm):
+		for weight in EngineLoops.speed_weights(by_speed.keys(), rpm):
 			sum += weight
 		_expect(sum > 0.99 and sum < 1.2, "a speed's loops blended level at %.0f rpm: %.2f" % [
 				rpm, sum])
