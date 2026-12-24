@@ -34,7 +34,8 @@
 # along the fences and across the grandstand's front, the stand's flags.
 # In the evening the haze shows the floodlights' beams (from the medium
 # graphics level: set_haze()); at sunset and in the evening cameras flash
-# in the crowd at a full pull.
+# in the crowd at a full pull. People walk about the pits and the tents,
+# and a marshal rides a quad outside the left fence (VenueLife).
 #
 # The people, trees, tents, barn and flags are Kenney's CC0 models
 # (assets/kenney); the rest is built here. Copies of a thing are one
@@ -442,6 +443,7 @@ var _strings := PackedVector3Array()
 var _flashes: Array[Vector3] = []
 var _flash_material: ShaderMaterial = null
 var _beams: Array[MeshInstance3D] = []
+var _life: VenueLife = null
 # Its own random numbers, so the dressing leaves the rest of the venue as
 # it was.
 var _dress_random := RandomNumberGenerator.new()
@@ -516,6 +518,7 @@ func build(d: Dictionary) -> void:
 		if lights.get("parking", false):
 			_add_parking_lights(_parking, lane_m, lights)
 		_parking_built = _parking_layout
+		_build_life(length_m, lane_m)
 	_lane_m = lane_m
 	if Graphics.reflections() and _reflections == null:
 		_take_reflections()
@@ -1247,6 +1250,26 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 			custom.append(Color(shirts[i].r, shirts[i].g, shirts[i].b, _random.randf()))
 			white.append(Color.WHITE)
 		add_child(_quiet(Art.many(models[k], places, _crowd_material, white, custom)))
+
+
+# The people about the pits and the tents, and the quad outside the left
+# fence (VenueLife): between the masts and the grandstand, or behind a
+# crowd standing along the fence.
+func _build_life(length_m: float, lane_m: float) -> void:
+	if not is_instance_valid(_life):
+		_life = VenueLife.new()
+		add_child(_life)
+	var fence := _fence_along_m(length_m, 1.0)
+	var out_m := VenueLife.QUAD_OUT_BEHIND_CROWD_M if _size()["left_crowd"] \
+			else VenueLife.QUAD_OUT_BY_STAND_M
+	_life.build(str(_look["size"]), VenueLife.pit_places(bays(), lane_m),
+			VenueLife.tent_places(_track_end.tent_spots()),
+			Vector2(fence.x + VenueLife.QUAD_ENDS_IN_M, fence.y - VenueLife.QUAD_ENDS_IN_M),
+			lane_m / 2.0 + out_m)
+
+
+func life() -> VenueLife:
+	return _life
 
 
 # The event's dress (DRESS_*): the class's colour, white or dark, and the

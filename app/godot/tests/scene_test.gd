@@ -439,6 +439,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	_check_crowd()
 	_check_crowd_sound()
 	_check_dressing(venue, dimensions)
+	_check_life(venue, dimensions)
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
 	var wet := VenueView.track_colours(0.8, 0.25)
@@ -451,6 +452,46 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The venue's life: more people about the bigger the event, walking in the
+# pits behind the bays and between the tents past the track's end, and the
+# quad riding up and down outside the left fence, clear of the masts and
+# the grandstand.
+func _check_life(venue: VenueView, dimensions: Dictionary) -> void:
+	var lane_m: float = dimensions["lane_width_m"]
+	var counts := {}
+	for size: String in ["small", "club", "big"]:
+		venue.set_look({"size": size, "time": "evening"})
+		venue.build(dimensions)
+		counts[size] = venue.life().walkers().size()
+	var life := venue.life()
+	var behind_bays := true
+	for place in VenueLife.pit_places(venue.bays(), lane_m):
+		for bay in venue.bays():
+			# Past the bay's back edge (a bay ends 1 m behind the rear axle).
+			behind_bays = behind_bays and -place.y > lane_m / 2.0 + bay.y \
+					+ VenueView.BAY_BEHIND_REAR_AXLE_M + 1.0
+	var past_pile := true
+	for place in VenueLife.tent_places(venue.track_end().tent_spots()):
+		past_pile = past_pile and place.x > venue.track_end().pile_at_m().y
+	var quad := life.quad()
+	var quad_y_m := -quad.position.x
+	var masts_m := lane_m / 2.0 + VenueView.FENCE_OUT_M + 1.0
+	var poles_m := lane_m / 2.0 + VenueView.STAND_FROM_M - 0.5
+	var from := quad.position
+	var walker := life.walkers()[0]
+	var walker_from := walker.position
+	for i in 900:
+		life._process(1.0 / 30.0)
+	_expect(counts["small"] < counts["club"] and counts["club"] < counts["big"],
+			"more people about the bigger the event: %s" % counts)
+	_expect(behind_bays and past_pile and life.walkers().size() == counts["big"],
+			"people walk behind the bays and at the tents past the pile")
+	_expect(quad_y_m - 0.6 > masts_m and quad_y_m + 0.6 < poles_m
+			and quad.position.distance_to(from) > 1.0 and walker.position != walker_from,
+			"the quad rides between the masts and the grandstand: %.2f m out (masts %.2f, poles %.2f)"
+			% [quad_y_m, masts_m, poles_m])
 
 
 # The venue dressed: bunting in the class's colours along the fences and

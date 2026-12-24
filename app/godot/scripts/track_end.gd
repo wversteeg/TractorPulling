@@ -104,6 +104,8 @@ var _pile_at_m := Vector2.ZERO
 var _ridge_m := 0.0
 var _trailers := 0
 var _tents := 0
+# Each tent's middle, x down the track and y to the left [m].
+var _tent_spots: Array[Vector2] = []
 
 
 # Built for a track `length_m` long with a lane `lane_m` wide, the clay in
@@ -134,6 +136,7 @@ func build(length_m: float, lane_m: float, strip_m: float, shades: Array[Color],
 	if screen:
 		_add_screen(at_m, strip_m * SCREEN_LEFT_SHARE)
 	_tents = 0
+	_tent_spots.clear()
 	for i in tents:
 		_add_tent(from_m + PILE_LENGTH_M + TENTS_PAST_PILE_M,
 				strip_m / 2.0 + TENTS_OUT_M + TENT_M / 2.0 + (TENT_M + TENT_GAP_M) * i,
@@ -150,6 +153,10 @@ func pile_at_m() -> Vector2:
 func pile() -> Dictionary:
 	return {"x_m": (_pile_at_m.x + _pile_at_m.y) / 2.0, "height_m": PILE_HEIGHT_M,
 			"length_m": PILE_LENGTH_M, "ridge_m": _ridge_m, "end_m": PILE_END_M}
+
+
+func tent_spots() -> Array[Vector2]:
+	return _tent_spots
 
 
 func tent_count() -> int:
@@ -247,6 +254,7 @@ func _add_trailer(x_m: float, y_m: float, colour: Color) -> void:
 # A pop-up tent: four legs, a valance round the top and a pyramid roof in
 # `roof`, at (`x_m`, `y_m`) on the track's ground.
 func _add_tent(x_m: float, y_m: float, roof: Color) -> void:
+	_tent_spots.append(Vector2(x_m, y_m))
 	var tent := Node3D.new()
 	tent.position = TrackSpace.point(x_m, y_m, 0.0)
 	add_child(tent)

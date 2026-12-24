@@ -209,14 +209,15 @@ func use_lamp(lamp: bool) -> void:
 	_lamp.visible = lamp and not _empty_handed
 
 
-# Nothing in hand, in an orange shirt: the arm hangs (show_signal() raises
-# nothing). After _ready() (in the tree) for the shirt.
-func empty_handed() -> void:
+# Nothing in hand, in an orange shirt (a helper's) or `shirt` (anyone
+# else about the venue): the arm hangs (show_signal() raises nothing).
+# After _ready() (in the tree) for the shirt.
+func empty_handed(shirt := HELPER_SHIRT) -> void:
 	_empty_handed = true
 	use_lamp(_use_lamp)
 	for m: ShaderMaterial in [_body_material, _arm_material]:
 		if m != null:
-			m.set_shader_parameter("shirt", HELPER_SHIRT)
+			m.set_shader_parameter("shirt", shirt)
 
 
 func holds_nothing() -> bool:
