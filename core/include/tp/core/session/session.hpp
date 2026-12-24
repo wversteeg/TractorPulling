@@ -56,6 +56,8 @@ struct Setup {
     /// What the tractor stops against round the track (its fences, banks and
     /// parked tractors: pull::Params::solids), besides the sled.
     collision::Solids solids = {};
+    /// The pile of dirt past the track's end (pull::Params::pile).
+    terrain::Mound pile = {};
 };
 
 enum class SetupError : std::uint8_t {
@@ -75,6 +77,8 @@ enum class SetupError : std::uint8_t {
     kStartPosition,
     /// See collision::valid().
     kSolids,
+    /// See terrain::valid().
+    kPile,
 };
 
 /// What went wrong with `setup`, if anything.
@@ -140,6 +144,10 @@ struct Snapshot {
     /// tires (chassis::State::rear_sink_m), negative above it: past their
     /// rest squash the tires are off the ground [m].
     double rear_sink_m = 0.0;
+    /// How high the ground under the rear and the front tires is above the
+    /// flat: on the berm, or the pile past the track's end [m].
+    double rear_ground_m = 0.0;
+    double front_ground_m = 0.0;
 
     double engine_omega_rad_s = 0.0;
     bool engine_running = false;
@@ -181,6 +189,12 @@ struct Snapshot {
     /// The loose soil heaped in front of the pan, which it pushes along: the
     /// berm (sled::Berm), as a volume to draw [m³].
     double berm_m3 = 0.0;
+    /// Its middle and the way it was pushed: before the pan, and once the
+    /// sled drives back where it was left.
+    double berm_x_m = 0.0;
+    double berm_y_m = 0.0;
+    double berm_heading_sin = 0.0;
+    double berm_heading_cos = 1.0;
     double chain_tension_n = 0.0;
     /// The chain is on the hitch; off, it lies from the sled's hook.
     bool chain_hooked = true;

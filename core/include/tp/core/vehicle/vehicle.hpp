@@ -227,18 +227,19 @@ struct Input {
     bool pull_on = true;
 };
 
-/// The way the tractor travels this step: -1 in reverse; while the body
+/// The way the tractor travels this step: -1 in reverse, unless it rolls
+/// forward, as a slope makes it with the drive out (`pull_back_n` < 0); while the body
 /// rolls backwards, in any gear (a clutch let in brings it to rest); or
 /// with the drive out (in neutral, or the clutch pressed so far it carries
 /// nothing) while the wheels turn backwards or it stands with the chain
-/// pulling it back (`drawbar_pull_n` > 0); 1 otherwise. Resistances (rolling, the brakes at
+/// or a slope pulling it back (`pull_back_n` > 0); 1 otherwise. Resistances (rolling, the brakes at
 /// rest) act against it, and hold the tractor at rest without turning it
 /// round. In gear with the clutch in, a standing tractor never rolls back:
 /// the engine holds it. step() passes the chain's pull outside the pull
 /// only: in it the drawbar is the sled's drag, which holds the tractor but
 /// never pulls it back.
 [[nodiscard]] double travel_direction(const State& state, bool drive_out,
-                                      double drawbar_pull_n) noexcept;
+                                      double pull_back_n) noexcept;
 
 /// The ground under the tractor's tires this step: each rear side's own (a
 /// weak spot under one side's wheels only) and the front pair's. The track
@@ -248,11 +249,13 @@ struct Ground {
     soil::Surface rear_left;
     soil::Surface rear_right;
     soil::Surface front;
+    /// Where the ground is not flat; both rear sides stand on their mean.
+    chassis::Relief relief = {};
 };
 
 /// The same surface under every tire.
 [[nodiscard]] constexpr Ground even(const soil::Surface& surface) noexcept {
-    return {.rear_left = surface, .rear_right = surface, .front = surface};
+    return {.rear_left = surface, .rear_right = surface, .front = surface, .relief = {}};
 }
 
 struct Output {

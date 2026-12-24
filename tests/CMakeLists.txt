@@ -6,6 +6,8 @@ add_executable(tp_core_tests
     clutch/clutch_engine_test.cpp
     clutch/clutch_test.cpp
     collision/collision_test.cpp
+    terrain/terrain_test.cpp
+    pull/mounds_test.cpp
     controls/controls_test.cpp
     crew/crew_test.cpp
     crew/log_reading_test.cpp
@@ -99,7 +101,8 @@ if(TP_BUILD_DATA_IO)
         data/super_stock_runs_test.cpp
         data/brake_steering_runs_test.cpp
         data/wheelie_runs_test.cpp
-        data/hard_spot_runs_test.cpp)
+        data/hard_spot_runs_test.cpp
+        data/pile_runs_test.cpp)
     target_link_libraries(tp_data_tests PRIVATE tp::data GTest::gtest_main)
     target_compile_definitions(tp_data_tests PRIVATE
         TP_DATA_DIR="${TP_DATA_DIR}")

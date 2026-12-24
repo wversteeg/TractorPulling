@@ -67,6 +67,9 @@ std::optional<SetupError> validate(const Setup& setup) noexcept {
     if (!collision::valid(setup.solids)) {
         return SetupError::kSolids;
     }
+    if (!terrain::valid(setup.pile)) {
+        return SetupError::kPile;
+    }
     return std::nullopt;
 }
 
@@ -91,6 +94,8 @@ Snapshot blend(const Snapshot& from, const Snapshot& to, double alpha) noexcept 
     out.front_tire_deflection_m =
         lerp(from.front_tire_deflection_m, to.front_tire_deflection_m, alpha);
     out.rear_sink_m = lerp(from.rear_sink_m, to.rear_sink_m, alpha);
+    out.rear_ground_m = lerp(from.rear_ground_m, to.rear_ground_m, alpha);
+    out.front_ground_m = lerp(from.front_ground_m, to.front_ground_m, alpha);
     out.engine_omega_rad_s = lerp(from.engine_omega_rad_s, to.engine_omega_rad_s, alpha);
     out.boost = lerp(from.boost, to.boost, alpha);
     for (std::size_t i = 0; i < out.stage_boost.size(); ++i) {
@@ -108,6 +113,8 @@ Snapshot blend(const Snapshot& from, const Snapshot& to, double alpha) noexcept 
     out.pushdown = lerp(from.pushdown, to.pushdown, alpha);
     out.pan_back_up = lerp(from.pan_back_up, to.pan_back_up, alpha);
     out.berm_m3 = lerp(from.berm_m3, to.berm_m3, alpha);
+    out.berm_x_m = lerp(from.berm_x_m, to.berm_x_m, alpha);
+    out.berm_y_m = lerp(from.berm_y_m, to.berm_y_m, alpha);
     out.chain_tension_n = lerp(from.chain_tension_n, to.chain_tension_n, alpha);
     out.hitch_to_hook_m = lerp(from.hitch_to_hook_m, to.hitch_to_hook_m, alpha);
     out.hitch_along_m = lerp(from.hitch_along_m, to.hitch_along_m, alpha);
@@ -125,7 +132,8 @@ std::optional<Session> Session::create(const Setup& setup) noexcept {
                                                                   .sled = setup.sled,
                                                                   .track = setup.ground,
                                                                   .start_y_m = setup.start_y_m,
-                                                                  .solids = setup.solids});
+                                                                  .solids = setup.solids,
+                                                                  .pile = setup.pile});
     const std::optional<FixedStepClock> clock = make_clock(setup);
     if (!model || !clock) {
         return std::nullopt;
@@ -256,6 +264,8 @@ Snapshot Session::snapshot() const noexcept {
     const chassis::State& body = tractor.chassis;
     const double start_m = model_.start_line_m();
     const double axle_rad_s = tractor.driveline.output_omega_rad_s;
+    const chassis::Relief relief = pull::relief(model_, pull);
+    const sled::Heap berm = pull::berm(model_, pull);
     const turn::HitchToHook gap = turn::hitch_to_hook(model_, pull);
     const vehicle::TireDeflections squashed =
         vehicle::tire_deflections(model_.tractor().params(), output_.tractor.axle_loads);
@@ -280,10 +290,12 @@ Snapshot Session::snapshot() const noexcept {
             .rear_right_omega_rad_s = axle_rad_s + tractor.differential_rad_s,
             .slip_ratio = output_.tractor.slip_ratio,
             .front_axle_load_n = output_.tractor.axle_loads.front_n,
-            .rear_tire_deflection_m =
-                chassis::rear_tires_deflection_m(model_.tractor().params().chassis, body),
+            .rear_tire_deflection_m = chassis::rear_tires_deflection_m(
+                model_.tractor().params().chassis, body, relief.rear),
             .front_tire_deflection_m = squashed.front_m,
             .rear_sink_m = body.rear_sink_m,
+            .rear_ground_m = relief.rear.height_m,
+            .front_ground_m = relief.front.height_m,
             .engine_omega_rad_s = tractor.engine.omega_rad_s,
             .engine_running = tractor.engine.running,
             .boost = tractor.engine.boost,
@@ -301,7 +313,11 @@ Snapshot Session::snapshot() const noexcept {
             .box_ahead_of_wheels_m = output_.sled.box_ahead_of_wheels_m,
             .pushdown = output_.sled.pushdown,
             .pan_back_up = output_.sled.pan_back_up,
-            .berm_m3 = pull.sled.berm_kg / soil::kLooseDensity_kg_m3,
+            .berm_m3 = berm.mass_kg / soil::kLooseDensity_kg_m3,
+            .berm_x_m = berm.x_m - start_m,
+            .berm_y_m = berm.y_m,
+            .berm_heading_sin = berm.heading.sin,
+            .berm_heading_cos = berm.heading.cos,
             .chain_tension_n = output_.chain.tension_n,
             .chain_hooked = pull.hooked,
             .hitch_to_hook_m = gap.distance_m,

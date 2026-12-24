@@ -131,6 +131,16 @@ TEST(Session, ValidatesItsSetup) {
     setup = reference_setup(Layout::kPro);
     setup.solids.count = 1;
     EXPECT_EQ(validate(setup), SetupError::kSolids) << "a solid without sides";
+
+    setup = reference_setup(Layout::kPro);
+    setup.pile = {.x_m = 135.0,
+                  .height_m = 2.6,
+                  .half_length_m = 5.0,
+                  .half_width_m = 5.0,
+                  .end_length_m = 4.0};
+    EXPECT_FALSE(validate(setup));
+    setup.pile.half_length_m = 0.5;
+    EXPECT_EQ(validate(setup), SetupError::kPile) << "a wall";
 }
 
 // The sled may start off the centre line, as far as keeps the tractor's
@@ -409,6 +419,9 @@ TEST(Session, ShowsTheTractorPullingTheSled) {
     EXPECT_GT(now.slip_ratio, 0.0);
     // The tires throw soil back, and it heaps up in front of the pan.
     EXPECT_GT(now.berm_m3, 0.0);
+    EXPECT_GT(now.berm_x_m, now.pulled_m) << "before the sled's front";
+    EXPECT_LT(now.berm_x_m, now.pulled_m + 1.0);
+    EXPECT_EQ(now.rear_ground_m, 0.0) << "the tires clear of it in the pull";
     // The pull takes weight off the front, never all of it.
     EXPECT_GT(now.front_axle_load_n, 0.0);
     EXPECT_LT(now.front_axle_load_n, start_front_n);
