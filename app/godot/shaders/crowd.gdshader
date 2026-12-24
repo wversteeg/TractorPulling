@@ -33,6 +33,8 @@ uniform float cheer_rise_s = 0.35;
 uniform float arms_up_rad = 2.6;
 uniform float arms_out_rad = 0.35;
 uniform float pump_rad = 0.25;
+// How far out from the middle the shoulders are (People.SHOULDER_M) [m].
+uniform float shoulder_out_m = 0.24;
 
 varying vec4 part;
 varying vec4 person;
@@ -66,7 +68,7 @@ void vertex() {
 	float side = sign(UV2.x);
 	float arm = abs(UV2.x) * up;
 	if (arm > 0.0) {
-		vec3 shoulder = vec3(side * UV2.y, UV.x, UV.y);
+		vec3 shoulder = vec3(side * shoulder_out_m, UV.x, UV.y);
 		float lift = -(arms_up_rad + pump_rad * sin(cheer_s * pace * 1.5 + phase)) * arm;
 		vec3 v = turned(VERTEX - shoulder, vec3(1.0, 0.0, 0.0), lift);
 		v = turned(v, vec3(0.0, 0.0, 1.0), -side * arms_out_rad * arm);

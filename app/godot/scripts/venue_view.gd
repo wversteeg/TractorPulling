@@ -1134,6 +1134,7 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 		_crowd_material.shader = CROWD_SHADER
 		_crowd_material.set_shader_parameter("excitement", CALM)
 		_crowd_material.set_shader_parameter("cheer_for_s", CHEER_S)
+		_crowd_material.set_shader_parameter("shoulder_out_m", People.SHOULDER_M.x)
 	for transform in transforms:
 		_crowd_at.append(Vector2(-transform.origin.z, -transform.origin.x))
 	var models := People.crowd(seated)

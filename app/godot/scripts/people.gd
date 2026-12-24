@@ -37,8 +37,8 @@ const ARM_M := 0.62
 # The crowd raises its arms at a full pull (crowd.gdshader): each arm turns
 # up about its shoulder, the standing people's and the seated people's
 # (their shoulders over the hips on the bench). Each vertex carries its
-# model's shoulder (its UV: height and how far forward; UV2's y how far
-# out, SHOULDER_M's) and its arm's side times how much it turns (UV2's x,
+# model's shoulder (its UV: height and how far forward; how far out is
+# SHOULDER_M's, crowd.gdshader's shoulder_out_m) and its arm's side times how much it turns (UV2's x,
 # +1 the left arm): an arm is out beside the chest below the shoulder, or
 # a hand (skin) low beside the body; nothing in trousers or shoes (a seated
 # person's hands rest on the knees, their legs stay put) [m].
@@ -240,7 +240,7 @@ static func mesh(name: String) -> ArrayMesh:
 				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 					reaches.append(Vector2(height_m, CROWD_SHOULDER_FORWARD_M[pose]))
 					var arm := 0.0 if legs else crowd_arm(point, height_m, slot == "skin")
-					swings.append(Vector2(arm, SHOULDER_M.x))
+					swings.append(Vector2(arm, 0.0))
 			normals.append_array(arrays[Mesh.ARRAY_NORMAL])
 			for index: int in arrays[Mesh.ARRAY_INDEX]:
 				indices.append(from + index)
