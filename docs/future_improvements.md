@@ -681,9 +681,10 @@ for the big features; they are repeated at the end for completeness.
 
 - **More parts from the Blender scripts.** The Pro Stock's and Super
   Stock's parts, the Standard, Sport and Supersport classes' tractors,
-  every closed cab and tire, the people and the sled are models so far;
-  the seats, dashboards, steering wheels and the farm tractors' weights are
-  still built in code.
+  every closed cab and tire, the people, what the driver sits at, the
+  weights and the sled are models; still built in code are a few plain
+  shapes: the cab's floor, the gearbox, the block between a Pro Stock's dash
+  and bonnet, the plates on its weight box, and the dials with their needles.
 - **The people hold still.** The driver's hands stay where they hold the
   steering wheel while it turns under them, nobody leans or looks round,
   and the crowd sways and hops but does not wave or cheer with its arms.

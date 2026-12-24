@@ -274,7 +274,7 @@ const FARM_EXHAUST := "res://assets/models/farm_exhaust.glb"
 const FARM_FENDER_TIRE_RADIUS_M := 0.8
 const FARM_FENDER_WIDTH_M := 0.57
 # A farm tractor's suitcase weights hang below its grille: this high over
-# the front axle, plates this high [m].
+# the front axle, and they and a Sport tractor's slabs this tall [m].
 const FARM_WEIGHTS_UP_M := 0.16
 const FARM_PLATE_HEIGHT_M := 0.4
 # The Sport tractors' parts made in Blender (tools/models/sport_hoods.py and
@@ -332,6 +332,18 @@ const DRIVER_FEET_AT := Vector3(0.37, 0.0, 0.3)
 const WHEEL_TILT_RAD := 0.85
 const WHEEL_RADIUS_M := 0.18
 const STEERING_RATIO := 12.0
+# What the driver sits at, made in Blender (tools/models/cockpit.py): the
+# seat and the steering wheel by kind ("farm" or "racing"), the dashboard
+# round its gauges and the column under a farm tractor's.
+const SEAT := "res://assets/models/seat_%s.glb"
+const STEERING_WHEEL := "res://assets/models/wheel_%s.glb"
+const DASHBOARD := "res://assets/models/dashboard.glb"
+const DASH_COLUMN := "res://assets/models/dash_column.glb"
+# A box of the model's own size, for a part drawn as big as it was made
+# (cockpit.py's UNIT_M, weights.py's bracket) [m].
+const MADE_SIZE_M := 0.2
+const VINYL := Color(0.05, 0.05, 0.055)
+const PIPING := Color(0.8, 0.79, 0.75)
 # The dashboard behind the wheel: a panel leaning back towards the driver
 # with a rev counter and a boost gauge [m, rad]. The needles sweep this far
 # from rest to the top of their dial [rad].
@@ -376,6 +388,14 @@ const ENGINE_WIDTH_M := 0.5
 # as many as the front bracket takes.
 const PLATE_KG := 45.0
 const MAX_PLATES := 12
+# The weights made in Blender (tools/models/weights.py): a suitcase, seen
+# from its side, the bracket a row of them hangs on, and a flat slab.
+const SUITCASE := "res://assets/models/weight_suitcase.glb"
+const WEIGHT_BRACKET := "res://assets/models/weight_bracket.glb"
+const WEIGHT_SLAB := "res://assets/models/weight_slab.glb"
+# A front suitcase's length, and a Sport tractor's front slab's width [m].
+const SUITCASE_LENGTH_M := 0.4
+const FRONT_SLAB_WIDTH_M := 0.68
 # The rear weights: as many behind the axle, then under the belly, then
 # ahead of the rear wheels (each there a pair of half plates, one a side).
 const MAX_BEHIND := 4
@@ -1043,6 +1063,11 @@ func _fitted_model(path: String, along_m: float, across_m: float, up_m: float) -
 	return Art.fitted_model(path, Vector3(along_m, across_m, up_m), _model_material)
 
 
+# A model drawn as big as it was made, about its own origin.
+func _as_made(path: String) -> Node3D:
+	return _fitted_model(path, MADE_SIZE_M, MADE_SIZE_M, MADE_SIZE_M)
+
+
 # The tractor's material for a model's slot, by the slot's name.
 func _model_material(slot: String) -> Material:
 	match slot:
@@ -1064,6 +1089,10 @@ func _model_material(slot: String) -> Material:
 			return _glass()
 		"rubber":
 			return Art.material(TIRE, 0.9)
+		"vinyl":
+			return Art.material(VINYL, 0.6)
+		"piping":
+			return Art.material(PIPING, 0.5)
 		"frame":
 			return Art.material(FRAME, 0.5, 0.3)
 		"gloss":
@@ -1280,22 +1309,13 @@ func _add_seat_and_driver(racing: bool) -> void:
 	# A Pro Stock's driver drawn bigger, about his feet; the seat under him.
 	var grow := PRO_DRIVER_SCALE if _pro_stock else 1.0
 	var seat_z_m := DRIVER_FEET_AT.z + (0.62 - DRIVER_FEET_AT.z) * grow
-	var seat := Art.box(Vector3(0.45, 0.1, 0.45), FRAME, 0.7)
+	# A pulling tractor's seat: a high back with side wings.
+	var seat := _as_made(SEAT % ("racing" if racing else "farm"))
+	seat.name = "Seat"
 	seat.position = TrackSpace.point(-0.05, 0.0, seat_z_m)
 	_cockpit.add_child(seat)
-	# A pulling tractor's seat: a high back with side wings.
-	var back_m := RACING_SEAT_BACK_M if racing else 0.45
-	var back := Art.instance(Art.rounded_box(Vector3(0.45, back_m, 0.08), 0.06 if racing else 0.0,
-			Vector3.AXIS_Z), Art.material(FRAME, 0.7))
-	back.position = TrackSpace.point(-0.27, 0.0, seat_z_m + back_m / 2.0)
-	_cockpit.add_child(back)
-	if racing:
-		for side: float in [-1.0, 1.0]:
-			var wing := Art.box(Vector3(0.06, back_m * 0.6, 0.18), FRAME, 0.7)
-			wing.position = TrackSpace.point(-0.21, side * 0.22, seat_z_m + back_m * 0.4)
-			_cockpit.add_child(wing)
 	_add_dashboard()
-	_add_steering_wheel()
+	_add_steering_wheel(racing)
 	# The driver in overalls, seated, a puller on a pulling frame in a
 	# helmet, as the rules ask: People face +z, the tractor -z
 	# (TrackSpace's x); their hips 0.42 m behind their feet, on the seat.
@@ -1306,9 +1326,9 @@ func _add_seat_and_driver(racing: bool) -> void:
 	_cockpit.add_child(driver)
 
 
-# The steering wheel on its column, tilted back towards the driver: a rim,
-# three spokes and a hub, turned with the front wheels (show_snapshot).
-func _add_steering_wheel() -> void:
+# The steering wheel on its column, tilted back towards the driver, a farm
+# tractor's or a pulling tractor's, turned with the front wheels (show_snapshot).
+func _add_steering_wheel(racing: bool) -> void:
 	var mount := Node3D.new()
 	var at := PRO_WHEEL_AT if _pro_stock else WHEEL_AT
 	mount.position = TrackSpace.point(at.x, at.y, at.z)
@@ -1324,20 +1344,11 @@ func _add_steering_wheel() -> void:
 	column.position = Vector3(0.0, -(column_m / 2.0 + 0.02), 0.0)
 	mount.add_child(column)
 	mount.add_child(_steering_wheel)
-	var rim := Art.instance(_torus(WHEEL_RADIUS_M, 0.02), Art.material(FRAME, 0.45))
-	_steering_wheel.add_child(rim)
-	var hub := Art.cylinder(0.045, 0.04, FRAME, 12, 0.4)
-	_steering_wheel.add_child(hub)
-	# A T: two spokes across and one down towards the driver.
-	for angle: float in [0.0, PI / 2.0, -PI / 2.0]:
-		var spoke := Art.box(Vector3(0.025, 0.012, WHEEL_RADIUS_M), IRON, 0.4, 0.5)
-		spoke.position = Vector3(sin(angle), 0.0, cos(angle)) * WHEEL_RADIUS_M / 2.0
-		spoke.rotation.y = angle
-		_steering_wheel.add_child(spoke)
+	_steering_wheel.add_child(_as_made(STEERING_WHEEL % ("racing" if racing else "farm")))
 
 
 # The dashboard: a panel leaning back towards the driver, its rev counter
-# and boost gauge with needles (show_snapshot), a warning lamp each side.
+# and boost gauge with needles (show_snapshot).
 func _add_dashboard() -> void:
 	var panel := Node3D.new()
 	panel.name = "Dashboard"
@@ -1352,27 +1363,18 @@ func _add_dashboard() -> void:
 	if _farm or _sport:
 		# A farm tractor's stands on a column up from the floor.
 		var foot_m := DASH_AT.z - CAB_FLOOR_M
-		var column := Art.box(Vector3(DASH_COLUMN_M.x, foot_m, DASH_COLUMN_M.y), FRAME, 0.6)
+		var column := _fitted_model(DASH_COLUMN, DASH_COLUMN_M.y, DASH_COLUMN_M.x, foot_m)
 		column.name = "DashColumn"
 		column.position = TrackSpace.point(DASH_AT.x + DASH_COLUMN_M.y / 2.0, 0.0,
 				CAB_FLOOR_M + foot_m / 2.0)
 		_cockpit.add_child(column)
-	var board := Art.box(DASH_SIZE, FRAME, 0.7)
-	panel.add_child(board)
-	var cowl := Art.box(Vector3(DASH_SIZE.x, 0.03, 0.12), FRAME, 0.7)
-	cowl.position = Vector3(0.0, DASH_SIZE.y / 2.0, -0.03)
-	panel.add_child(cowl)
+	panel.add_child(_as_made(DASHBOARD))
 	# Red on the rev counter from the governor's limit up; the boost gauge
 	# has none.
 	var red_from := _high_idle_rad_s / (_rated_rad_s * REV_COUNTER_HEADROOM)
 	for gauge: Array in [[-0.1, _rev_needle, red_from], [0.1, _boost_needle, 2.0]]:
 		var x_m: float = gauge[0]
 		var red_share: float = gauge[2]
-		var bezel := Art.cylinder(GAUGE_RADIUS_M + 0.012, 0.012, CHROME, 24)
-		bezel.material_override = Art.chrome()
-		bezel.rotation.x = PI / 2.0
-		bezel.position = Vector3(x_m, 0.0, DASH_SIZE.z / 2.0)
-		panel.add_child(bezel)
 		# The dials lit from behind, so they read in the cab's shade.
 		var face := Art.cylinder(GAUGE_RADIUS_M, 0.014, DIAL, 24, 0.6)
 		face.name = "RevDial" if x_m < 0.0 else "BoostDial"
@@ -1401,11 +1403,6 @@ func _add_dashboard() -> void:
 		pointer.position = Vector3(0.0, GAUGE_RADIUS_M * 0.4, 0.0)
 		needle.add_child(pointer)
 		needle.rotation.z = NEEDLE_SWEEP_RAD / 2.0
-	for x_m: float in [-0.21, 0.21]:
-		var lamp := Art.cylinder(0.014, 0.01, Color(0.95, 0.6, 0.1), 10, 0.3)
-		lamp.rotation.x = PI / 2.0
-		lamp.position = Vector3(x_m, 0.05, DASH_SIZE.z / 2.0 + 0.003)
-		panel.add_child(lamp)
 
 
 # A colour that shows as it is, unshaded: a backlit dial.
@@ -1735,21 +1732,29 @@ func _show_weights(d: Dictionary) -> void:
 		for i in plates:
 			var side := 1.0 if i % 2 == 0 else -1.0
 			var k := floori(i / 2.0)
-			var plate := _weight_plate(size, _weight_colour(k), true)
+			var plate := _side_plate(size, _weight_colour(k))
 			plate.position = TrackSpace.point(0.0, side * (half_width_m + PLATE_PITCH_M * (k + 0.5)),
 					0.0)
 			_front_weights.add_child(plate)
 	else:
-		# A Sport tractor's hang on its bumper, no bracket under them.
+		# A Sport tractor's slabs hang on its bumper, one ahead of the other;
+		# a farm tractor's suitcases side by side on a bracket.
 		if not _sport:
-			var bracket := Art.box(Vector3(0.7, 0.08, 0.12), IRON)
+			var bracket := _as_made(WEIGHT_BRACKET)
 			bracket.set_meta("bracket", true)
-			bracket.position = TrackSpace.point(0.0, 0.0, -0.32)
+			bracket.position = TrackSpace.point(SUITCASE_LENGTH_M / 2.0, 0.0, 0.0)
 			_front_weights.add_child(bracket)
 		for i in plates:
-			var plate := Art.box(Vector3(0.68, FARM_PLATE_HEIGHT_M if _farm or _sport else 0.5, PLATE_THICK_M),
-					_weight_colour(i), 0.6)
-			plate.position = TrackSpace.point(0.03 + i * PLATE_PITCH_M, 0.0, 0.0)
+			var plate: Node3D
+			if _sport:
+				plate = _weight_model(WEIGHT_SLAB, Vector3(FRONT_SLAB_WIDTH_M, FARM_PLATE_HEIGHT_M,
+						PLATE_THICK_M), _weight_colour(i))
+				plate.position = TrackSpace.point(0.03 + i * PLATE_PITCH_M, 0.0, 0.0)
+			else:
+				plate = _weight_model(SUITCASE, Vector3(PLATE_THICK_M, FARM_PLATE_HEIGHT_M,
+						SUITCASE_LENGTH_M), _weight_colour(i))
+				plate.position = TrackSpace.point(SUITCASE_LENGTH_M / 2.0,
+						(i - (plates - 1) / 2.0) * PLATE_PITCH_M, 0.0)
 			_front_weights.add_child(plate)
 	_show_rear_weights(clampi(ceili((1.0 - position_share) * mass_kg / PLATE_KG
 			- WEIGHT_COUNT_TOLERANCE), 0, MAX_BEHIND + MAX_BELLY + MAX_AHEAD))
@@ -1830,23 +1835,31 @@ func _weight_colour(index: int) -> Color:
 	return WEIGHT if index % 2 == 0 else WEIGHT.darkened(0.2)
 
 
-# A weight `size` big (across, up, along the track): a plain plate, or
-# where it hangs on the tractor's side (`side_on`), in the model's shape.
-func _weight_plate(size: Vector3, colour: Color, side_on: bool) -> Node3D:
-	if not side_on or not _style.has("weight"):
-		return Art.box(size, colour, 0.5, 0.3)
-	return Art.fitted_model(SHAPED_WEIGHT % _style["weight"], Vector3(size.z, size.x, size.y),
+# A weight `size` big (across, up, along the track), a model in `colour`.
+func _weight_model(path: String, size: Vector3, colour: Color) -> Node3D:
+	return Art.fitted_model(path, Vector3(size.z, size.x, size.y),
 			func(slot: String) -> Material:
 				return Art.material(colour, 0.5, 0.3) if slot == "weight" else _model_material(slot))
 
 
-# One rear weight, in one piece or two (`at_m`: x ahead of the axle, y left,
+# A weight on a weight box's side: a Supersport's in its own shape, else a
+# plain plate flush with the box.
+func _side_plate(size: Vector3, colour: Color) -> Node3D:
+	if _style.has("weight"):
+		return _weight_model(SHAPED_WEIGHT % _style["weight"], size, colour)
+	return Art.box(size, colour, 0.5, 0.3)
+
+
+# One rear weight, a slab in one piece or a suitcase each side (`at_m`: x ahead of the axle, y left,
 # z up).
 func _add_rear_weight(index: int, size: Vector3, at_m: Array[Vector3]) -> void:
 	var weight := Node3D.new()
 	var colour := _weight_colour(index)
+	var path := WEIGHT_SLAB
+	if at_m.size() == 2:
+		path = SHAPED_WEIGHT % _style["weight"] if _style.has("weight") else SUITCASE
 	for at in at_m:
-		var plate := _weight_plate(size, colour, at_m.size() == 2)
+		var plate := _weight_model(path, size, colour)
 		plate.position = TrackSpace.point(at.x, at.y, at.z)
 		weight.add_child(plate)
 	_rear_weights.add_child(weight)
@@ -2369,13 +2382,4 @@ func _show_smoke(s: Dictionary) -> void:
 static func _box_mesh(size: Vector3) -> BoxMesh:
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	return mesh
-
-
-static func _torus(radius_m: float, thickness_m: float) -> TorusMesh:
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = radius_m - thickness_m
-	mesh.outer_radius = radius_m + thickness_m
-	mesh.rings = 16
-	mesh.ring_segments = 6
 	return mesh
