@@ -60,8 +60,13 @@ const BREEZE := Vector3(0.12, 0.1, 0.0)
 # drifting back this fast at most, and lives no longer than it takes to
 # reach the plate, nor shorter than DUST_SHORTEST_S [m/s, s].
 const GAP_DUST_DIRECTION := Vector3(0.0, 1.0, 0.25)
+# Otherwise back (+z) and up.
+const DUST_DIRECTION := Vector3(0.0, 0.5, 1.0)
 const GAP_DUST_BACK_M_S := 0.8
 const DUST_SHORTEST_S := 0.6
+# The clods leave the tread a little above and behind where they are
+# reckoned from: kept this much short of the plate [m].
+const ROOM_MARGIN_M := 0.3
 const GRAVITY_M_S2 := 9.81
 
 var dust_only := false
@@ -95,7 +100,7 @@ func _init(only_dust: bool = false) -> void:
 	_dust.lifetime = DUST_LIFETIME_S
 	_dust.emitting = false
 	_dust.local_coords = false
-	_dust.direction = Vector3(0.0, 0.5, 1.0)
+	_dust.direction = DUST_DIRECTION
 	_dust.spread = 45.0
 	_dust.initial_velocity_min = 0.4
 	_dust.initial_velocity_max = DUST_FASTEST_M_S
@@ -146,21 +151,24 @@ func show_tread(slip_speed_m_s: float, ground_speed_m_s: float) -> void:
 	_dust.initial_velocity_max = DUST_FASTEST_M_S * (1.0 + throw)
 
 
-# The sled's plate `room_m` behind the tires (INF: no sled). From the first
-# such frame the throw moves with the tractor, as the plate does.
+# The sled's plate `room_m` behind the tires, or INF: no sled hooked
+# behind. While it is there the throw moves with the tractor, as the plate
+# does, and the dust rises out of the gap; it is set up as the plate comes
+# and goes (the particles in the air then start afresh, not jumping from
+# the world into the tractor's space), and holds in between.
 func set_room_m(room_m: float) -> void:
 	if dust_only:
 		return
-	if is_inf(_room_m) and not is_inf(room_m):
+	var behind := not is_inf(room_m)
+	if behind != not is_inf(_room_m):
 		for part: CPUParticles3D in [_clods, _spray, _dust]:
 			if part != null:
-				part.local_coords = true
-		_dust.direction = GAP_DUST_DIRECTION
+				part.local_coords = behind
+				part.restart()
+		_dust.direction = GAP_DUST_DIRECTION if behind else DUST_DIRECTION
+		_dust.lifetime = clampf(room_m / GAP_DUST_BACK_M_S, DUST_SHORTEST_S, DUST_LIFETIME_S) \
+				if behind else DUST_LIFETIME_S
 	_room_m = maxf(room_m, 0.0)
-	if not is_inf(_room_m):
-		var life_s := clampf(_room_m / GAP_DUST_BACK_M_S, DUST_SHORTEST_S, DUST_LIFETIME_S)
-		if absf(life_s - _dust.lifetime) > 0.25:
-			_dust.lifetime = life_s
 
 
 # The fastest a clod may leave the tread at THROW_ANGLE_RAD and come down
@@ -168,7 +176,7 @@ func set_room_m(room_m: float) -> void:
 static func fastest_short_of_m_s(room_m: float) -> float:
 	if is_inf(room_m):
 		return INF
-	return sqrt(maxf(room_m, 0.0) * GRAVITY_M_S2 / sin(2.0 * THROW_ANGLE_RAD))
+	return sqrt(maxf(room_m - ROOM_MARGIN_M, 0.0) * GRAVITY_M_S2 / sin(2.0 * THROW_ANGLE_RAD))
 
 
 # Whether the throw moves with the tractor (a sled behind it).

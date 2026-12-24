@@ -81,7 +81,8 @@ package "GDScript (app/godot/scripts)" {
     +{static} flame_strength(fuel, boost, flaming_engine) : float :\n the stack's flame, the most powerful engines
     +hitch_position() : Vector3
     +cab_camera() : Camera3D
-    +set_dirt_room(face)
+    +set_dirt_room(face, hooked)
+    +{static} dirt_room_m(behind_m, hooked) : float
   }
   class TractorLook {
     +name : String : the class
