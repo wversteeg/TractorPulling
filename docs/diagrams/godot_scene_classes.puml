@@ -68,6 +68,8 @@ package "GDScript (app/godot/scripts)" {
     +look : TractorLook
     +pulling_look() : bool : a roll bar draws a pulling tractor
     +body_scale() : float : bigger with a longer wheelbase
+    +driver_motion() : Vector3 : lean, sway, nod
+    +{static} driver_head_transform(lean, sway, nod) : Transform3D
     +front_weights_position() : Vector3
     +build(dimensions) : built again for another look or sizes
     +show_snapshot(snapshot, delta)
@@ -204,6 +206,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} official(), arm(), hand() : ArrayMesh
     +{static} operator(shirt) : MeshInstance3D
     +{static} driver(shirt, low_wheel, helmeted, helmet_colour, band) : MeshInstance3D
+    +{static} arm_reach(point) : float : 0 shoulder to 1 hand
     +{static} material(shirt, skin) : ShaderMaterial
   }
   class Art <<static>> {

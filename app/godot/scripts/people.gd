@@ -34,6 +34,22 @@ const PERSON_SHADER := preload("res://shaders/person.gdshader")
 # face +z), and how far from it their hand is [m]: arm() hangs from here.
 const SHOULDER_M := Vector3(0.24, 1.43, 0.0)
 const ARM_M := 0.62
+# The seated driver's arms reach from the shoulders (this far behind the
+# feet) to the hands on the wheel (this far): each vertex of an arm carries
+# how far along it is, 0 at the shoulder to 1 at the hand (its UV's x), so
+# person.gdshader turns the hands with the wheel and bends the arms after
+# them. An arm is above the lap and either out beside the chest or ahead of
+# it; the belt and the legs are not [m].
+const DRIVER_SHOULDER_Z_M := -0.28
+const DRIVER_HAND_Z_M := 0.06
+const DRIVER_LAP_Y_M := 0.55
+const DRIVER_CHEST_FRONT_Z_M := -0.12
+const DRIVER_CHEST_HALF_M := 0.16
+const DRIVER_BELT_Y_M := 0.66
+# The seated driver's hips, about which the body leans, and the neck, about
+# which the head nods [m, as the driver faces +z].
+const DRIVER_HIPS_M := Vector3(0.0, 0.5, -0.33)
+const DRIVER_NECK_M := Vector3(0.0, 1.1, -0.29)
 
 
 static var _meshes := {}
@@ -123,6 +139,16 @@ static func _helmet(colour: Color, band: Color) -> Node3D:
 	return helmet
 
 
+# How far along a seated driver's arm a point is, 0 at the shoulder (or
+# not on an arm) to 1 at the hand (DRIVER_SHOULDER_Z_M).
+static func arm_reach(point: Vector3) -> float:
+	var ahead := point.z > DRIVER_CHEST_FRONT_Z_M
+	var beside := absf(point.x) > DRIVER_CHEST_HALF_M and point.y > DRIVER_BELT_Y_M
+	if point.y < DRIVER_LAP_Y_M or not (ahead or beside):
+		return 0.0
+	return smoothstep(DRIVER_SHOULDER_Z_M, DRIVER_HAND_Z_M, point.z)
+
+
 # A person's model as one mesh of one surface, its slots in the vertex
 # colours (PARTS).
 static func mesh(name: String) -> ArrayMesh:
@@ -133,6 +159,7 @@ static func mesh(name: String) -> ArrayMesh:
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
 	var indices := PackedInt32Array()
+	var reaches := PackedVector2Array()
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var part := (node as MeshInstance3D).mesh
 		for i in part.get_surface_count():
@@ -144,6 +171,9 @@ static func mesh(name: String) -> ArrayMesh:
 				push_error("%s: unknown material slot \"%s\"" % [name, slot])
 				slot = "shirt"
 			points.append_array(arrays[Mesh.ARRAY_VERTEX])
+			if name.begins_with("driver"):
+				for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+					reaches.append(Vector2(arm_reach(point), 0.0))
 			normals.append_array(arrays[Mesh.ARRAY_NORMAL])
 			for index: int in arrays[Mesh.ARRAY_INDEX]:
 				indices.append(from + index)
@@ -157,6 +187,8 @@ static func mesh(name: String) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colours
 	arrays[Mesh.ARRAY_INDEX] = indices
+	if not reaches.is_empty():
+		arrays[Mesh.ARRAY_TEX_UV] = reaches
 	var person := ArrayMesh.new()
 	person.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_meshes[name] = person
