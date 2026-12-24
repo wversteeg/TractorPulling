@@ -32,6 +32,7 @@ package "tp::session" {
     +parking : optional<turn::Parking>
     +start_y_m : double (the sled across the lane, within\n      run::max_start_offset_m)
     +solids : collision::Solids (fences, banks, parked tractors)
+    +pile : terrain::Mound (past the track's end)
     +breakdown : optional<run::Breakdown> (a counting pull)
   }
   enum SetupError
@@ -53,6 +54,7 @@ package "tp::session" {
     +slip_ratio, front_axle_load_n : double
     +rear_tire_deflection_m, front_tire_deflection_m : double
     +rear_sink_m : double
+    +rear_ground_m, front_ground_m : double
     +engine_omega_rad_s : double
     +engine_running : bool
     +boost, fuel : double
@@ -63,6 +65,7 @@ package "tp::session" {
     +pulled_m : double, the sled's front past the start line
     +sled_speed_m_s : double
     +box_ahead_of_wheels_m, pushdown, pan_back_up, berm_m3, chain_tension_n : double
+    +berm_x_m, berm_y_m, berm_heading_sin, berm_heading_cos : double
     +chain_hooked, sled_back : bool
     +pull_rules : bool
     +hitch_to_hook_m, hitch_along_m, hitch_across_m : double

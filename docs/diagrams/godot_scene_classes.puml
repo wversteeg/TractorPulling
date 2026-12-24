@@ -122,6 +122,7 @@ package "GDScript (app/godot/scripts)" {
     +excitement() : float
     +banner_at_m() : float
     +solids() : Array[Dictionary], what stops the tractor
+    +pile() : Dictionary, what it drives over
     +crowd_places() : Array[Vector2]
     +set_look(event) : size, time, track soil
     +look() : Dictionary

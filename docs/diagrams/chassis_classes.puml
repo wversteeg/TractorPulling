@@ -105,15 +105,17 @@ package "tp::chassis" {
     +wheelie_bar_contact_pitch_rad(const Params&) : double
     +hitch(const Params&, const State&) : Hitch
     +rear_tires_rest_deflection_m(const Params&) : double
-    +rear_tires_deflection_m(const Params&, const State&) : double
-    +axle_loads(const Params&, const State&) : AxleLoads
+    +rear_tires_deflection_m(const Params&, const State&, const Rise& = {}) : double
+    +axle_loads(const Params&, const State&, const Relief& = {}) : AxleLoads
+    +front_ahead_m(const Params&, const State&) : double
+    +slope_force_n(const Params&, const AxleLoads&, const Relief&) : double
     +axle_loads_at_rest(const Params&) : AxleLoads
     +predict(const State&, const Params&, resisting_force_n, dt_s,\n      direction = 1) : Prediction
     +end_velocity_m_s(const Prediction&, drive_force_n) : double
     +advance_lateral(State&, const Params&, const SideForces&, dt_s)
     +advance(State&, const Prediction&, drive_force_n, dt_s)
     +stop_against(State&, const Params&, const Obstacle&) : impulse (see collision)
-    +advance_pitch(State&, const Params&, axle_torque_nm, const Drawbar&,\n      front_rolling_resistance, dt_s)
+    +advance_pitch(State&, const Params&, axle_torque_nm, const Drawbar&,\n      front_rolling_resistance, dt_s, const Relief& = {}) (Relief: see terrain)
     +hash_append(Fnv1a&, const State&)
   }
   Params *-- Contact : front_tires

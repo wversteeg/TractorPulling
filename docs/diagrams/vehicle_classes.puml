@@ -84,6 +84,7 @@ package "tp::vehicle" {
   class Ground <<struct>> {
     +rear_left, rear_right : soil::Surface (each side's own)
     +front : soil::Surface
+    +relief : chassis::Relief (raised ground)
   }
   class Output <<struct>> {
     +engine : engine::Output
@@ -131,7 +132,7 @@ package "tp::vehicle" {
     +validate(const Brakes&) : optional<BrakesError>
     +validate(const Differential&) : optional<DifferentialError>
     +initial_state(const Model&) : State
-    +travel_direction(const State&, bool drive_out, double drawbar_pull_n) : double
+    +travel_direction(const State&, bool drive_out, double pull_back_n) : double
     +step(State&, const Model&, const Input&, const Ground&,\n      const chassis::Drawbar&, dt_s) : Output
     +even(const soil::Surface&) : Ground
     +with_rear_tire(const Params&, const tire::Params&) : optional<Params>
