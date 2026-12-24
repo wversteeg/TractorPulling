@@ -50,6 +50,7 @@ func _init() -> void:
 	_check_layouts()
 	_check_parking()
 	_check_solids()
+	_check_pile()
 	_check_event()
 	_check_career_outlives_a_save()
 	_check_career()
@@ -202,6 +203,37 @@ func _check_solids() -> void:
 		var stop_m := -4.0 - float(d["rear_tire_radius_m"]) if parked else -5.5
 		_expect(absf(nose_m - stop_m) < 0.01, "stops at %.2f m: %.2f m" % [stop_m, nose_m])
 	_expect(not run.set_solids([wall]).is_empty(), "no solids once the run has started")
+
+
+# The pile past the track's end: refused where it cannot stand, and driven
+# over from the parking beside the track, raising the tractor.
+func _check_pile() -> void:
+	var run := TractorPullRun.new()
+	var pile := {"x_m": 135.0, "height_m": 2.6, "length_m": 10.0, "ridge_m": 40.0, "end_m": 4.0}
+	_expect(not run.set_pile(pile).is_empty(), "no pile before a setup")
+	run.set_parking(118.0, 4.0)
+	run.setup(TRACTOR, SLED, TRACK, "")
+	_expect(not run.set_pile({"height_m": 2.6, "length_m": 1.0, "end_m": 4.0}).is_empty(),
+			"a wall is refused")
+	var error := run.set_pile(pile)
+	_expect(error.is_empty(), "the pile: " + error)
+	run.set_controls(1.0, 1.0, 1, 0.0, 0.0, 0.0)
+	for i in 60:
+		run.advance(FRAME_60_FPS_NS)
+	run.set_controls(1.0, 0.4, 1, 0.0, 0.0, 0.0)
+	var highest_m := 0.0
+	var nose_up_rad := 0.0
+	for i in 60 * 40:
+		run.advance(FRAME_60_FPS_NS)
+		var s := run.get_snapshot()
+		highest_m = maxf(highest_m, float(s["rear_ground_m"]))
+		nose_up_rad = maxf(nose_up_rad, float(s["tractor_pitch_rad"]))
+		if float(s["tractor_x_m"]) > 143.0:
+			break
+	_expect(float(run.get_snapshot()["tractor_x_m"]) > 143.0,
+			"over the pile: at %.1f m" % run.get_snapshot()["tractor_x_m"])
+	_expect(highest_m > 2.3 and nose_up_rad > 0.35,
+			"up the pile: %.2f m, %.2f rad" % [highest_m, nose_up_rad])
 
 
 # A season's event (TractorPullEvent): the player and the named rivals,
