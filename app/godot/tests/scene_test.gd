@@ -431,8 +431,10 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			"no full-pull banner at a small pull: %s" % banners)
 	_check_track_end(venue, dimensions)
 	venue.set_look({"time": "nonsense", "size": "huge"})
-	_expect(venue.look()["size"] == "club" and venue.look()["time"] == "day",
-			"unknown looks fall back to a club event in the day")
+	_expect(venue.look()["size"] == "club" and venue.look()["time"] == "day"
+			and venue.look()["weather"] == "sunny",
+			"unknown looks fall back to a sunny club event in the day")
+	_check_weather(venue, dimensions)
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
 	var wet := VenueView.track_colours(0.8, 0.25)
@@ -445,6 +447,60 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The weather: read from the event, it covers more of the sky the heavier
+# it is, the sun dimmer and its shadows softer, the ambient light fuller
+# and the haze thicker; the clouds drawn but on low; the venue reflected in
+# the paint at high only.
+func _check_weather(venue: VenueView, dimensions: Dictionary) -> void:
+	venue.set_look({"weather": "overcast"})
+	_expect(venue.look()["weather"] == "overcast", "the event's weather: %s" % venue.look())
+	var world := VenueView.environment()
+	var sun := DirectionalLight3D.new()
+	var lit := {}
+	for weather: String in ["sunny", "cloudy", "overcast"]:
+		VenueView.light(world, sun, "day", weather)
+		var sky := world.environment.sky.sky_material as ShaderMaterial
+		lit[weather] = [float(sky.get_shader_parameter("cover")), sun.light_energy,
+				sun.shadow_opacity, world.environment.ambient_light_energy,
+				world.environment.fog_density]
+	for i in 5:
+		var rising: bool = i == 0 or i >= 3
+		var sunny: float = lit["sunny"][i]
+		var cloudy: float = lit["cloudy"][i]
+		var overcast: float = lit["overcast"][i]
+		_expect(sunny < cloudy and cloudy < overcast if rising
+				else sunny > cloudy and cloudy > overcast,
+				"the heavier the weather, the more cloud, the less sun: %s" % lit)
+	var level := Graphics.level
+	for case: Array in [[Graphics.Level.LOW, 0, false], [Graphics.Level.MEDIUM, 4, false],
+			[Graphics.Level.HIGH, 5, true]]:
+		Graphics.level = case[0]
+		VenueView.light(world, sun, "day", "cloudy")
+		var octaves: int = (world.environment.sky.sky_material as ShaderMaterial) \
+				.get_shader_parameter("octaves")
+		venue.set_reflections(Graphics.reflections())
+		var probe := venue.reflections()
+		_expect(octaves == case[1] and (probe != null) == case[2],
+				"the sky's clouds and the reflections at level %d: %d, %s"
+				% [case[0], octaves, probe])
+		if probe != null:
+			# Only the venue's own things in its picture, not the tractor.
+			var tractor_view: Node3D = _pull.get("tractor_view")
+			var tractor_mesh := tractor_view.find_children("*", "MeshInstance3D", true, false)
+			var venue_mesh := venue.find_children("*", "MultiMeshInstance3D", true, false)
+			_expect(probe.cull_mask & 1 == 0 and not venue_mesh.is_empty()
+					and (venue_mesh[0] as VisualInstance3D).get_layer_mask_value(
+						VenueView.REFLECTED_LAYER)
+					and not tractor_mesh.is_empty()
+					and not (tractor_mesh[0] as VisualInstance3D).get_layer_mask_value(
+						VenueView.REFLECTED_LAYER),
+					"the reflections take the venue but not the tractor")
+	Graphics.level = level
+	venue.set_reflections(Graphics.reflections())
+	world.free()
+	sun.free()
 
 
 # What the tractor stops against is what is drawn: at each size of event the

@@ -84,7 +84,7 @@ package "tp::data" {
     +prize_money_eur : vector<int64>
     +season_prize_eur : vector<int64>
     +garage : GarageDefinition
-    +rounds : vector<SeasonRound{name, Track, size, time_of_day}>
+    +rounds : vector<SeasonRound{name, Track, size, time_of_day, weather}>
     +seed : uint64
   }
   class "season_loader" as SeasonLoader <<free functions>> {
@@ -92,6 +92,7 @@ package "tp::data" {
     +parse_season(text, source, base_directory, read) : Result<SeasonDefinition>
     +name_of(EventSize) : string_view
     +name_of(TimeOfDay) : string_view
+    +name_of(Weather) : string_view
   }
   enum EventSize {
     kSmall
@@ -102,6 +103,11 @@ package "tp::data" {
     kDay
     kSunset
     kEvening
+  }
+  enum Weather {
+    kSunny
+    kCloudy
+    kOvercast
   }
   class CareerDefinition <<struct>> {
     +name : string

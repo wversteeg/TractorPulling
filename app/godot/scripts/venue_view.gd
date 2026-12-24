@@ -19,7 +19,9 @@
 # fences and only a signal light on a pole at the full-pull line; a club
 # event the covered grandstand and the banner; a big event a longer, taller
 # grandstand, a crowd three deep and flames and fireworks for a full pull
-# (celebrate()). The time of day sets the sky, the sun and the floodlights:
+# (celebrate()). The time of day sets the sky, the sun and the floodlights,
+# and the weather how much of the sky the clouds cover and how bright and
+# hard the sun is (light(), WEATHERS):
 # a few dim ones along the track at sunset, and in the evening many bright
 # ones along the track, over the parking and at the track's end (light(),
 # FLOODLIGHTS); the track's soil sets its colour (track_colours()). Past the
@@ -27,7 +29,7 @@
 # tents behind it: at a club or big event a trailer with a big screen
 # showing the run and the standings (TrackEnd).
 #
-# The people, trees, tents, barn, flags and clouds are Kenney's CC0 models
+# The people, trees, tents, barn and flags are Kenney's CC0 models
 # (assets/kenney); the rest is built here. Copies of a thing are one
 # MultiMesh each, and the scenery casts no shadows, for a phone's frame.
 class_name VenueView
@@ -238,18 +240,47 @@ const TIMES := {
 			"ground_horizon": Color(0.45, 0.4, 0.32), "ground": Color(0.22, 0.19, 0.14),
 			"ambient": 0.55, "fog": Color(0.7, 0.78, 0.88), "exposure": 1.05,
 			"sun_pitch_deg": -48.0, "sun_yaw_deg": 35.0, "sun": Color(1.0, 0.97, 0.92),
-			"sun_energy": 1.2},
+			"sun_energy": 1.2, "clouds": 1.0},
 	"sunset": {"sky_top": Color(0.2, 0.25, 0.5), "horizon": Color(0.98, 0.58, 0.32),
 			"ground_horizon": Color(0.55, 0.4, 0.3), "ground": Color(0.2, 0.18, 0.14),
 			"ambient": 0.42, "fog": Color(0.92, 0.62, 0.45), "exposure": 1.1,
 			"sun_pitch_deg": -9.0, "sun_yaw_deg": 70.0, "sun": Color(1.0, 0.6, 0.32),
-			"sun_energy": 1.05},
+			"sun_energy": 1.05, "clouds": 0.85},
 	"evening": {"sky_top": Color(0.01, 0.02, 0.06), "horizon": Color(0.1, 0.11, 0.2),
 			"ground_horizon": Color(0.05, 0.06, 0.07), "ground": Color(0.02, 0.03, 0.02),
 			"ambient": 0.18, "fog": Color(0.07, 0.08, 0.13), "exposure": 1.15,
 			"sun_pitch_deg": -35.0, "sun_yaw_deg": -40.0, "sun": Color(0.55, 0.65, 1.0),
-			"sun_energy": 0.12},
+			"sun_energy": 0.12, "clouds": 0.07},
 }
+# The sky's clouds lit at each time of day ("clouds" above): this bright
+# lit side, this dark underside at full light.
+const CLOUD_LIT := Color(1.0, 0.97, 0.93)
+# The weather at an event (light()): the share of the sky the clouds
+# cover, the sun's light (its energy's share) and its shadows' strength,
+# the ambient light's share (an overcast sky lights from everywhere), the
+# haze's density (times the clear day's), and the clouds' underside: a few
+# white clouds on a sunny day; a mixed sky with the sun in and out, softer
+# shadows; or one grey deck, the sun hidden, flat light and hardly any
+# shadow.
+const WEATHERS := {
+	"sunny": {"cover": 0.12, "sun": 1.0, "shadow": 1.0, "ambient": 1.0, "haze": 1.0,
+			"shade": Color(0.66, 0.7, 0.78)},
+	"cloudy": {"cover": 0.5, "sun": 0.8, "shadow": 0.8, "ambient": 1.15, "haze": 1.6,
+			"shade": Color(0.56, 0.59, 0.66)},
+	"overcast": {"cover": 1.0, "sun": 0.3, "shadow": 0.3, "ambient": 1.5, "haze": 2.6,
+			"shade": Color(0.5, 0.52, 0.56)},
+}
+const SKY_SHADER := preload("res://shaders/sky.gdshader")
+# The clear day's haze [1/m].
+const HAZE_DENSITY := 0.0009
+# The venue's reflections at the high graphics level: one probe over the
+# track, taken once, this far round the lane and this high [m].
+const REFLECTION_ROUND_M := 30.0
+const REFLECTION_HEIGHT_M := 14.0
+# The render layer the venue's own things are on as well, the only one the
+# probe takes: the tractor, the sled and the officials move, so they stay
+# out of its single picture (a tractor would show a frozen copy of itself).
+const REFLECTED_LAYER := 2
 # A full pull's show at a big event: flames from the banner's poles and
 # fireworks over the line, for this long [s].
 const SHOW_S := 3.0
@@ -310,7 +341,10 @@ var _test_pull := false
 var _best_m := -1.0
 var _lane_m := 12.0
 # The event's look (set_look()) and the one the venue was built for.
-var _look := {"size": "club", "time": "day", "clay_fraction": DEFAULT_CLAY_FRACTION,
+# The venue's reflections (_add_reflections()).
+var _reflections: ReflectionProbe
+var _look := {"size": "club", "time": "day", "weather": "sunny",
+		"clay_fraction": DEFAULT_CLAY_FRACTION,
 	"moisture": DEFAULT_MOISTURE}
 var _built_look := {}
 # A full pull's show: the flames and fireworks, made with the banner.
@@ -379,6 +413,7 @@ func build(d: Dictionary) -> void:
 		_add_scenery(length_m, lane_m)
 		_add_farmland(length_m, lane_m)
 		_add_horizon(length_m)
+		_reflections = null
 		_parking = null
 		_parking_built = -1
 	if _parking_built != _parking_layout:
@@ -394,6 +429,8 @@ func build(d: Dictionary) -> void:
 			_add_parking_lights(_parking, lane_m, lights)
 		_parking_built = _parking_layout
 	_lane_m = lane_m
+	if Graphics.reflections() and _reflections == null:
+		_take_reflections()
 	# A rebuild freed the flags: up again as they were.
 	show_flags(_test_pull, _best_m)
 	if full_pull_m != _full_pull_m:
@@ -412,15 +449,17 @@ func build(d: Dictionary) -> void:
 
 
 # The event's look for the next build: TractorPullEvent.get_event()'s
-# "size" and "time", and the track's soil ("track": "clay_fraction",
-# "moisture", from TractorPullRun.get_dimensions()). Missing values keep a
-# club event in the day.
+# "size", "time" and "weather", and the track's soil ("track":
+# "clay_fraction", "moisture", from TractorPullRun.get_dimensions()).
+# Missing values keep a sunny club event in the day.
 func set_look(event: Dictionary) -> void:
 	var track: Dictionary = event.get("track", {})
 	_look = {
 		"size": event.get("size", "club") if SIZES.has(event.get("size", "")) else "club",
 		"time": event.get("time", "day") if event.get("time", "") in ["day", "sunset", "evening"]
 				else "day",
+		"weather": event.get("weather", "sunny") if WEATHERS.has(event.get("weather", ""))
+				else "sunny",
 		"clay_fraction": float(track.get("clay_fraction", DEFAULT_CLAY_FRACTION)),
 		"moisture": float(track.get("moisture", DEFAULT_MOISTURE)),
 	}
@@ -428,6 +467,49 @@ func set_look(event: Dictionary) -> void:
 
 func look() -> Dictionary:
 	return _look
+
+
+# The venue reflected in the paint and chrome at the high graphics level
+# (Graphics.reflections()), else only the sky.
+func set_reflections(on: bool) -> void:
+	if on == (_reflections != null):
+		return
+	if _reflections != null:
+		_reflections.free()
+		_reflections = null
+	elif _sizes != Vector3.ZERO:
+		_take_reflections()
+
+
+func reflections() -> ReflectionProbe:
+	return _reflections
+
+
+# One probe over the whole track, the stands and the lights round it, taken
+# once when it is made (a new one each time the venue is built or the level
+# turns it on): the tractor's paint and chrome show the crowd, the stands
+# and the floodlights, not only the sky. It takes only the venue's own
+# things (REFLECTED_LAYER).
+func _take_reflections() -> void:
+	var length_m := _sizes.x
+	var lane_m := _lane_m
+	_on_reflected_layer(self)
+	_reflections = ReflectionProbe.new()
+	_reflections.cull_mask = 1 << (REFLECTED_LAYER - 1)
+	_reflections.update_mode = ReflectionProbe.UPDATE_ONCE
+	_reflections.size = Vector3(lane_m + 2.0 * REFLECTION_ROUND_M, REFLECTION_HEIGHT_M,
+			length_m + 2.0 * REFLECTION_ROUND_M)
+	_reflections.position = TrackSpace.point(length_m / 2.0, 0.0, REFLECTION_HEIGHT_M / 2.0)
+	_reflections.origin_offset = Vector3(0.0, 1.5 - REFLECTION_HEIGHT_M / 2.0, 0.0)
+	_reflections.box_projection = false
+	add_child(_reflections)
+
+
+func _on_reflected_layer(node: Node) -> void:
+	for child: Node in node.get_children():
+		if child is VisualInstance3D:
+			(child as VisualInstance3D).set_layer_mask_value(REFLECTED_LAYER, true)
+		_on_reflected_layer(child)
 
 
 func _size() -> Dictionary:
@@ -543,18 +625,13 @@ func excitement() -> float:
 	return float(_crowd_material.get_shader_parameter("excitement"))
 
 
-# The sky, its light and a little haze: added by the scene once. A summer
-# afternoon: a deep blue sky paling to the horizon, the sun's disk, a soft
-# glow on bright things, and haze that hides the field's far edge.
+# The sky, its light and a little haze: added by the scene once, then lit
+# for each event (light()): a sky paling to the horizon with the sun's disk
+# and clouds (shaders/sky.gdshader), a soft glow on bright things, and
+# haze that hides the field's far edge.
 static func environment() -> WorldEnvironment:
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.13, 0.33, 0.72)
-	sky_material.sky_horizon_color = Color(0.66, 0.77, 0.9)
-	sky_material.sky_curve = 0.12
-	sky_material.ground_horizon_color = Color(0.45, 0.4, 0.32)
-	sky_material.ground_bottom_color = Color(0.22, 0.19, 0.14)
-	sky_material.sun_angle_max = 12.0
-	sky_material.sun_curve = 0.08
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = SKY_SHADER
 	var sky := Sky.new()
 	sky.sky_material = sky_material
 	var env := Environment.new()
@@ -574,32 +651,46 @@ static func environment() -> WorldEnvironment:
 	env.adjustment_contrast = 1.06
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.7, 0.78, 0.88)
-	env.fog_density = 0.0009
+	env.fog_density = HAZE_DENSITY
 	env.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = env
 	return world
 
 
-# The light for the time of day ("day", "sunset" or "evening") on the
-# scene's sky (environment()) and sun: a high afternoon sun; a low orange
-# sun under a red horizon, the first floodlights on; or night falling, the
-# sky deep blue and a faint cold light left, the floodlights lighting the
-# track (_add_floodlights()).
-static func light(world: WorldEnvironment, sun: DirectionalLight3D, time: String) -> void:
+# The light for the time of day ("day", "sunset" or "evening") and the
+# weather ("sunny", "cloudy" or "overcast"; WEATHERS) on the scene's sky
+# (environment()) and sun: a high afternoon sun; a low orange sun under a
+# red horizon, the first floodlights on; or night falling, the sky deep blue
+# and a faint cold light left, the floodlights lighting the track
+# (_add_floodlights()). The clouds' detail follows the graphics level
+# (Graphics.sky_octaves()): call again when it changes.
+static func light(world: WorldEnvironment, sun: DirectionalLight3D, time: String,
+		weather: String = "sunny") -> void:
 	var look: Dictionary = TIMES.get(time, TIMES["day"])
+	var sky_weather: Dictionary = WEATHERS.get(weather, WEATHERS["sunny"])
 	var env := world.environment
-	var sky := env.sky.sky_material as ProceduralSkyMaterial
-	sky.sky_top_color = look["sky_top"]
-	sky.sky_horizon_color = look["horizon"]
-	sky.ground_horizon_color = look["ground_horizon"]
-	sky.ground_bottom_color = look["ground"]
-	env.ambient_light_energy = look["ambient"]
-	env.fog_light_color = look["fog"]
+	var sky := env.sky.sky_material as ShaderMaterial
+	sky.set_shader_parameter("sky_top", look["sky_top"])
+	sky.set_shader_parameter("horizon", look["horizon"])
+	sky.set_shader_parameter("ground_horizon", look["ground_horizon"])
+	sky.set_shader_parameter("ground", look["ground"])
+	var clouds: float = look["clouds"]
+	sky.set_shader_parameter("cover", sky_weather["cover"])
+	sky.set_shader_parameter("cloud_lit", CLOUD_LIT * clouds)
+	sky.set_shader_parameter("cloud_shade", (sky_weather["shade"] as Color) * clouds)
+	sky.set_shader_parameter("octaves", Graphics.sky_octaves())
+	env.ambient_light_energy = look["ambient"] * sky_weather["ambient"]
+	# A grey day's haze is grey whatever the hour.
+	var fog: Color = look["fog"]
+	env.fog_light_color = fog.lerp(Color(fog.get_luminance(), fog.get_luminance(),
+			fog.get_luminance()), sky_weather["cover"] * 0.6)
+	env.fog_density = HAZE_DENSITY * sky_weather["haze"]
 	env.tonemap_exposure = look["exposure"]
 	sun.rotation = Vector3(deg_to_rad(look["sun_pitch_deg"]), deg_to_rad(look["sun_yaw_deg"]), 0.0)
 	sun.light_color = look["sun"]
-	sun.light_energy = look["sun_energy"]
+	sun.light_energy = look["sun_energy"] * sky_weather["sun"]
+	sun.shadow_opacity = sky_weather["shadow"]
 
 
 func _add_ground(length_m: float, lane_m: float, behind_start_m: float) -> void:
@@ -1298,8 +1389,7 @@ func _add_scoreboard(parent: Node3D, full_pull_m: float, lane_m: float) -> void:
 	parent.add_child(_scoreboard)
 
 
-# Tents behind the standing crowd, a barn at the far end, trees around, a
-# few clouds.
+# Tents behind the standing crowd, a barn at the far end, trees around.
 func _add_scenery(length_m: float, lane_m: float) -> void:
 	var right_m := -(lane_m / 2.0 + FENCE_OUT_M + RETURN_LANE_M + 9.0)
 	for x_m: float in [15.0, 45.0, 75.0]:
@@ -1322,13 +1412,6 @@ func _add_scenery(length_m: float, lane_m: float) -> void:
 		(broadleaves if i % 3 else pines).append(TrackSpace.point(x_m, y_m, 0.0))
 	add_child(Trees.many(Trees.pine(), pines, _random))
 	add_child(Trees.many(Trees.broadleaf(), broadleaves, _random))
-	for i in 7:
-		var cloud := KenneyModels.scene(KenneyModels.CLOUD)
-		cloud.scale = Vector3(30.0, 8.0, 18.0) * _random.randf_range(0.7, 1.3)
-		cloud.position = TrackSpace.point(_random.randf_range(-80.0, 250.0),
-				_random.randf_range(-160.0, 160.0), _random.randf_range(60.0, 90.0))
-		_quiet_all(cloud)
-		add_child(cloud)
 
 
 # Fields of wheat, maize, ploughed land and grass ley round the venue,

@@ -109,26 +109,34 @@ TEST(SeasonLoader, ReadsWhetherTheCrewChiefAdvises) {
               std::string::npos);
 }
 
-// Each event's size and time of day: a club event in the day when the file
-// says nothing, the names it gives otherwise; other names are errors.
+// Each event's size, time of day and weather: a sunny club event in the day
+// when the file says nothing, the names it gives otherwise; other names are
+// errors.
 TEST(SeasonLoader, ReadsEachEventsSizeAndTime) {
     const auto plain = parse_season(kTwoEvents, "season.toml", kSeasons);
     ASSERT_TRUE(plain.ok()) << plain.error().message;
     EXPECT_EQ(plain.value().rounds[0].size, EventSize::kClub);
     EXPECT_EQ(plain.value().rounds[0].time_of_day, TimeOfDay::kDay);
+    EXPECT_EQ(plain.value().rounds[0].weather, Weather::kSunny);
     const auto dressed =
         parse_season(with("name = \"Clay-sand\"\n",
-                          "name = \"Clay-sand\"\nsize = \"big\"\ntime = \"evening\"\n"),
+                          "name = \"Clay-sand\"\nsize = \"big\"\ntime = \"evening\"\n"
+                          "weather = \"overcast\"\n"),
                      "season.toml", kSeasons);
     ASSERT_TRUE(dressed.ok()) << dressed.error().message;
     EXPECT_EQ(dressed.value().rounds[0].size, EventSize::kBig);
     EXPECT_EQ(dressed.value().rounds[0].time_of_day, TimeOfDay::kEvening);
+    EXPECT_EQ(dressed.value().rounds[0].weather, Weather::kOvercast);
+    EXPECT_EQ(dressed.value().rounds[1].weather, Weather::kSunny);
     EXPECT_EQ(dressed.value().rounds[1].size, EventSize::kClub);
     EXPECT_NE(error_of(with("name = \"Clay-sand\"\n", "name = \"Clay-sand\"\nsize = \"huge\"\n"))
                   .find("season.events.size: must be \"small\", \"club\" or \"big\""),
               std::string::npos);
     EXPECT_NE(error_of(with("name = \"Clay-sand\"\n", "name = \"Clay-sand\"\ntime = \"night\"\n"))
                   .find("season.events.time"),
+              std::string::npos);
+    EXPECT_NE(error_of(with("name = \"Clay-sand\"\n", "name = \"Clay-sand\"\nweather = \"rain\"\n"))
+                  .find(R"(season.events.weather: must be "sunny", "cloudy" or "overcast")"),
               std::string::npos);
     // A name of the wrong type is no name either.
     EXPECT_NE(error_of(with("name = \"Clay-sand\"\n", "name = \"Clay-sand\"\nsize = 3\n"))
@@ -143,8 +151,12 @@ TEST(SeasonLoader, ReadsEachEventsSizeAndTime) {
     EXPECT_EQ(club.value().rounds.front().size, EventSize::kClub);
     EXPECT_EQ(club.value().rounds.back().size, EventSize::kBig);
     EXPECT_EQ(club.value().rounds.back().time_of_day, TimeOfDay::kEvening);
+    EXPECT_EQ(club.value().rounds.back().weather, Weather::kSunny);
+    // The rainy day's event pulls under a grey sky, on its covered track.
+    EXPECT_EQ(club.value().rounds[2].weather, Weather::kOvercast);
     EXPECT_EQ(name_of(EventSize::kSmall), "small");
     EXPECT_EQ(name_of(TimeOfDay::kSunset), "sunset");
+    EXPECT_EQ(name_of(Weather::kCloudy), "cloudy");
 }
 
 // A season without a season prize pays only its events.
