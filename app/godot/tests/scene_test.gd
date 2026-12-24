@@ -1063,6 +1063,9 @@ func _check_rough_furrows(dimensions: Dictionary) -> void:
 	var rough: Array = results[1]
 	_expect(TrackMarks.roughness({"chain_tension_n": 25000.0, "sled_speed_m_s": 1.5}) == 0.0
 			and TrackMarks.roughness({"chain_tension_n": 60000.0, "sled_speed_m_s": 12.0}) == 1.0
+			# Halfway between calm and roughest, half rough.
+			and is_equal_approx(TrackMarks.roughness({"chain_tension_n": 28000.0,
+				"sled_speed_m_s": 10.0}), 0.5)
 			and calm[2] == 1.0 and rough[2] < calm[2] and rough[0] > calm[0]
 			and rough[1] > TrackMarks.CLOD_LARGEST_M and calm[1] <= TrackMarks.CLOD_LARGEST_M,
 			"a Pro Stock's pull leaves the furrows rougher than a farm tractor's: %s, %s"

@@ -34,7 +34,7 @@ const CLOD_SHADE_SPREAD := 0.12
 # The power the chain puts into the sled (its tension times the sled's
 # speed) from which the knives leave the band rougher, and at which it is
 # roughest: a light farm class pulls about 30 kW on average, a Super Stock
-# or a Pro Stock several hundred [W].
+# or a Pro Stock several hundred kW [W].
 const CALM_W := 60000.0
 const ROUGHEST_W := 500000.0
 # Each band point the roughness moves this share of the way to the power's
@@ -42,11 +42,12 @@ const ROUGHEST_W := 500000.0
 const ROUGH_FOLLOW := 0.25
 # Roughest: this many times the clods, the biggest this large, thrown this
 # far either side of their furrow (a share of the gap between the furrows),
-# and the band churned this much darker [m].
+# and the band churned this much darker, as seen (sRGB) [ratio, m, share,
+# share].
 const ROUGH_CLODS := 2.0
 const CLOD_ROUGH_LARGEST_M := 0.17
 const CLOD_ROUGH_SPREAD := 1.6
-const ROUGH_DARKER := 0.25
+const ROUGH_DARKER := 0.18
 # The dirt the knives turn up is damper than the surface: its dark shade
 # this much richer and darker.
 const LOOSENED_SATURATION := 1.3
@@ -253,8 +254,11 @@ func _drop_clods(at: Vector2, left: Vector2, heading: float) -> void:
 		var furrow := _random.randi_range(0, _knives - 1)
 		var across_m := (furrow + 0.5) * gap_m - SledView.WIDTH_M / 2.0 \
 				+ _random.randf_range(-0.5, 0.5) * spread * gap_m
-		# Never past the band's edges.
-		across_m = clampf(across_m, -SledView.WIDTH_M / 2.0, SledView.WIDTH_M / 2.0)
+		# Never past the band's edges: one thrown past falls back inside by as
+		# much (never more than a furrow's gap), not all on the edge line.
+		var half_m := SledView.WIDTH_M / 2.0
+		if absf(across_m) > half_m:
+			across_m = signf(across_m) * (2.0 * half_m - absf(across_m))
 		var p := at + left * across_m + behind * _random.randf_range(0.0, STEP_M)
 		# Mostly small crumbs, a few big clods.
 		var size_m := lerpf(CLOD_SMALLEST_M, largest_m, pow(_random.randf(), 2.0))
@@ -316,6 +320,7 @@ static func _material(texture: Texture2D, colour: Color, priority: int) -> Stand
 	m.render_priority = priority
 	# The marks' shades along them (Mark.shades).
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	return m
 
 
