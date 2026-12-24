@@ -151,6 +151,9 @@ struct Snapshot {
     /// The governor's fuel command, 0 to 1 (engine::Output::fuel): with
     /// the boost, how rich the engine burns, for its smoke.
     double fuel = 0.0;
+    /// What the engine gives at its flywheel: its combustion less its
+    /// friction, negative as it holds the tractor back [W]. For its sound.
+    double engine_power_w = 0.0;
     int gear = driveline::kNeutral;
     /// The lowest gear the gearbox goes into now (driveline::lowest_gear):
     /// once the pull is under way, down only as far as the powershift allows.

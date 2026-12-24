@@ -1,15 +1,19 @@
-# An engine's sound from loops made ahead (tools/sounds, a model of
-# the engine; no recordings): the throttle shut, open, and open
-# under full boost, each at several engine speeds, and a turbo's whistle.
+# An engine's sound from loops made ahead (tools/sounds: the Super Stock's
+# cut from a recording, the Pro Stock's from a model of the engine): the
+# throttle shut, open, and open pulling at full power, each at several engine
+# speeds, and a turbo's whistle.
 #
 # Every engine loop holds the same cycles of the engine, firing for firing,
 # in the same time and at the same rate. They all play all the time as one
 # stream (AudioStreamSynchronized), at one pitch, the engine's speed: so all
 # are always at the same crank angle, and the loops blended between (the two
 # nearest speeds of each state) add up instead of beating against each other.
-# The louder or quieter of them follow the throttle and the boost. Each turbo
-# stage whistles on its own, its pitch with its wheel's speed: up with its
-# stage's boost, and slowly down again on its own once the throttle shuts.
+# The louder or quieter of them follow the throttle and the engine's power,
+# and with the throttle open so does the whole: in a pull the throttle stays
+# open and the boost up, so the power is what tells a hard spot in the track
+# from an easy one. Each turbo stage whistles on its own, its pitch with its
+# wheel's speed: up with its stage's boost, and slowly down again on its own
+# once the throttle shuts.
 #
 # Never AudioServer.lock() to set several players at once: Android's driver
 # does not wait for it, but plays a whole buffer of silence (some 22 ms).
@@ -21,7 +25,7 @@ class_name EngineLoops
 extends Node
 
 const FOLDER := "res://assets/sounds/"
-# The loops' states: the throttle shut, open, and open under full boost.
+# The loops' states: the throttle shut, open, and open at full power.
 const SHUT := "shut"
 const OPEN := "open"
 const BOOST := "boost"
@@ -29,10 +33,9 @@ const BOOST := "boost"
 # - speeds_rpm: the engine speeds each state's loops were made at [rpm]
 #   (its script's states);
 # - stage_hz: each turbo stage's whistle at full speed [Hz], the biggest
-#   turbo first, and stage_level, its level: the Super Stock's after a video
-#   of a pull (two thin lines at 7 to 8 kHz), the Pro Stock's after one
-#   revved at the line (1.75 kHz rising to 4.3 kHz, the boost still
-#   building);
+#   turbo first, and stage_level, its level: the Pro Stock's after a video
+#   of one revved at the line (1.75 kHz rising to 4.3 kHz, the boost still
+#   building); none for the Super Stock, whose loops have the recording's;
 # - wheel_low_share: a wheel's speed unboosted, a share of the full, and
 #   wheel_heard_share, below which it is not heard.
 const SUPER_STOCK := "super_stock"
@@ -44,10 +47,10 @@ const ENGINES := {
 			OPEN: [1500, 3000, 6000],
 			BOOST: [1920, 3000, 4000, 6000],
 		},
-		"stage_hz": [5900.0, 7500.0, 7900.0],
-		"stage_level": [0.25, 0.5, 1.0],
-		"wheel_low_share": 0.16,
-		"wheel_heard_share": 0.22,
+		"stage_hz": [],
+		"stage_level": [],
+		"wheel_low_share": 0.0,
+		"wheel_heard_share": 0.0,
 	},
 	PRO_STOCK: {
 		"speeds_rpm": {
@@ -66,9 +69,14 @@ const ENGINES := {
 const REFERENCE_RPM := 3000.0
 const PITCH_LOW := 0.1
 const PITCH_HIGH := 2.5
-# The boost (a share of the most the engine can be built to) from which the
-# engine sounds as in the full-boost loops.
-const FULL_SOUND_BOOST := 0.7
+# The engine's load, 0 to 1, is its power between these shares of the most
+# it makes (a little over it for a moment, as its boost and speed swing); and
+# with the throttle open and no load it is as loud as this share. Shut, its
+# loops play at SHUT_LEVEL: low enough that revving up unloaded is louder.
+const LOAD_FROM_POWER := 0.25
+const LOAD_FULL_POWER := 1.05
+const UNLOADED_LEVEL := 0.4
+const SHUT_LEVEL := 0.7
 # Two loops blended have the same firings but not the same hiss: weights
 # between adding up to 1 (right for the firings) and their squares doing so
 # (right for the hiss).
@@ -86,7 +94,8 @@ const SILENT := 1e-3
 
 # The engine these are the loops of (ENGINES).
 var engine_name: String
-# Whether each loop has a player of its own (the web).
+# Whether each loop has a player of its own: only for the web's samples; the
+# mixer elsewhere may start them a buffer apart, off their shared crank angle.
 var apart: bool
 # The loops, state by state in the engine's speeds' order, how loud each is
 # now, and the index of each state's first.
@@ -107,8 +116,10 @@ var _playing := false
 var _target := {}
 var _rpm := 0.0
 var _throttle := 0.0
-var _boost := 0.0
+var _load := 0.0
 var _wheels := PackedFloat64Array()
+# The most power the engine makes [W], as the run's dimensions have it.
+var max_power_w := 0.0
 # How loud the whole is, 0 (the engine stopped, or the sound off) to 1.
 var _volume := 0.0
 
@@ -131,6 +142,7 @@ func _init(engine := SUPER_STOCK, loops_apart := OS.has_feature("web")) -> void:
 		for loop in _loops:
 			_engine.append(_player(loop))
 	else:
+		assert(_loops.size() <= AudioStreamSynchronized.MAX_STREAMS)
 		_together = AudioStreamSynchronized.new()
 		_together.stream_count = _loops.size()
 		for i in _loops.size():
@@ -169,7 +181,7 @@ func advance(delta: float) -> void:
 	if running:
 		_rpm += (float(_target.get("engine_omega_rad_s", 0.0)) * 60.0 / TAU - _rpm) * follow
 		_throttle += (float(_target.get("throttle", 0.0)) - _throttle) * follow
-		_boost += (float(_target.get("boost", 0.0)) - _boost) * follow
+		_load += (load_of(float(_target.get("engine_power_w", 0.0)), max_power_w) - _load) * follow
 	var stages: PackedFloat64Array = _target.get("stage_boost",
 			PackedFloat64Array([_target.get("boost", 0.0)]))
 	var spin_down := 1.0 - exp(-delta / SPIN_DOWN_S)
@@ -185,7 +197,8 @@ func advance(delta: float) -> void:
 
 func _set_players() -> void:
 	var pitch := clampf(_rpm / REFERENCE_RPM, PITCH_LOW, PITCH_HIGH)
-	var weights := state_weights(_throttle, _boost)
+	var weights := state_weights(_throttle, _load)
+	var loudness := _volume * load_level(_throttle, _load)
 	for state: String in _speeds_rpm:
 		var levels := speed_weights(_speeds_rpm[state], _rpm)
 		for i in levels.size():
@@ -194,11 +207,11 @@ func _set_players() -> void:
 		player.pitch_scale = pitch
 	for i in _loops.size():
 		if apart:
-			_engine[i].volume_db = _db(_volume * _levels[i])
+			_engine[i].volume_db = _db(loudness * _levels[i])
 		else:
 			_together.set_sync_stream_volume(i, _db(_levels[i]))
 	if not apart:
-		_engine[0].volume_db = _db(_volume)
+		_engine[0].volume_db = _db(loudness)
 	for i in _whistles.size():
 		_whistles[i].pitch_scale = _stage_hz[i] * _wheels[i] / WHISTLE_HZ
 		_whistles[i].volume_db = _db(_volume * _stage_level[i] * whistle_level(_wheels[i]))
@@ -220,15 +233,28 @@ static func _db(level: float) -> float:
 	return linear_to_db(maxf(level, 1e-5))
 
 
+# How hard an engine making `power_w` of its most works, 0 to 1.
+static func load_of(power_w: float, most_w: float) -> float:
+	if most_w <= 0.0:
+		return 0.0
+	return clampf((power_w / most_w - LOAD_FROM_POWER) / (LOAD_FULL_POWER - LOAD_FROM_POWER),
+			0.0, 1.0)
+
+
+# How loud the loops play, 0 to 1: by the load, the more so the wider the
+# throttle is open; idling, a load says nothing.
+static func load_level(throttle: float, load_share: float) -> float:
+	return lerpf(SHUT_LEVEL, lerpf(UNLOADED_LEVEL, 1.0, load_share), clampf(throttle, 0.0, 1.0))
+
+
 # How much of each state's loops is heard: the throttle blends from shut to
-# open, the boost from open to full boost.
-static func state_weights(throttle: float, boost: float) -> Dictionary:
+# open, the load from open to full power.
+static func state_weights(throttle: float, load_share: float) -> Dictionary:
 	var open := clampf(throttle, 0.0, 1.0)
-	var boosted := clampf(boost / FULL_SOUND_BOOST, 0.0, 1.0)
 	return {
 		SHUT: pow(1.0 - open, BLEND_POWER),
-		OPEN: pow(open * (1.0 - boosted), BLEND_POWER),
-		BOOST: pow(open * boosted, BLEND_POWER),
+		OPEN: pow(open * (1.0 - load_share), BLEND_POWER),
+		BOOST: pow(open * load_share, BLEND_POWER),
 	}
 
 
