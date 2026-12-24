@@ -279,11 +279,13 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/sled_front.py
 .venv-models/bin/python tools/models/sled_body.py
 .venv-models/bin/python tools/models/sled_cab.py
-# The Super Stock's and Pro Stock's sound (tools/sounds): loops made from a
-# model of the engine (engine_model.py), with numpy and scipy (pinned; never
-# needed by the game or its build), written to app/godot/assets/sounds
+# The Super Stock's and Pro Stock's sound (tools/sounds): loops cut from a
+# recording (the owner's, not in the repository; as a 48 kHz stereo .wav), and
+# made from a model of the engine (engine_model.py), with numpy and scipy
+# (pinned; never needed by the game or its build), written to
+# app/godot/assets/sounds
 python3 -m venv .venv-sounds && .venv-sounds/bin/pip install -r tools/sounds/requirements.txt
-.venv-sounds/bin/python tools/sounds/super_stock.py
+.venv-sounds/bin/python tools/sounds/super_stock.py recording.wav
 .venv-sounds/bin/python tools/sounds/pro_stock.py
 # The game exported (after the godot, godot-android-*, godot-windows and
 # godot-web builds; needs Godot's export templates, ANDROID_HOME and

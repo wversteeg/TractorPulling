@@ -464,6 +464,14 @@ TEST(Engine, MaxNetPowerScalesWithTorque) {
     EXPECT_DOUBLE_EQ(max_net_power_w(params), 2.0 * base_w);
 }
 
+// Combustion less friction, at the flywheel; holding back, it is negative.
+TEST(Engine, OutputPowerIsNetOfFriction) {
+    const Output pulling{.combustion_torque_nm = 500.0, .friction_torque_nm = 100.0};
+    EXPECT_DOUBLE_EQ(output_power_w(pulling, 200.0), 80'000.0);
+    const Output braking{.combustion_torque_nm = 0.0, .friction_torque_nm = 100.0};
+    EXPECT_DOUBLE_EQ(output_power_w(braking, 200.0), -20'000.0);
+}
+
 // A governor set higher (the garage's): full fuel up to a higher speed and
 // the high idle moved with it, the droop and the torque curve kept. Under
 // a load the engine holds a higher speed, giving the same torque there.
