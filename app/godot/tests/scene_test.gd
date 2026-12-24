@@ -455,6 +455,12 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 # hand: the hook-man by the hook while the chain goes on, at his place
 # beside the start otherwise; the measuring official beside the sled once
 # it has stopped down the track, at his place once it is back.
+# The widest tractor over its rear tires (a Pro Stock's, rear_track_m and
+# the section width), and how far clear of them the hook-man stands [m].
+const WIDEST_TIRES_M := 2.35
+const CLEAR_OF_TIRES_M := 0.3
+
+
 func _check_helpers() -> void:
 	_expect(People.walk_swing(Vector3(0.1, 0.1, 0.0)) == Vector2(1.0, 0.0)
 			and People.walk_swing(Vector3(-0.1, 0.1, 0.0)) == Vector2(-1.0, 0.0)
@@ -493,7 +499,7 @@ func _check_helpers() -> void:
 	var home: Vector2 = _pull.hook_man_home(hook, 4.5)
 	_expect(home.y == -4.5 and home.x < hook.x
 			and absf(_pull.hook_man_target({"stage": "to_the_sled"}, hook, home).y - hook.y)
-				> 1.18 + 0.3
+				> WIDEST_TIRES_M / 2.0 + CLEAR_OF_TIRES_M
 			and _pull.hook_man_target({"stage": "taking_up_slack"}, hook, home).distance_to(hook)
 				< 2.0
 			and _pull.hook_man_target({"stage": "pulling"}, hook, home) == home,
