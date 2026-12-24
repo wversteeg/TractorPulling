@@ -2256,7 +2256,9 @@ func _check_engine_loops() -> void:
 	run.call(1500.0, 0.0, 0.0, 0.0, 1.0)
 	_expect(loops.players()[0].playing and loops.state_level(EngineLoops.SHUT) > 0.9
 			and loops.state_level(EngineLoops.BOOST) < 0.01
-			and absf(loops.players()[0].pitch_scale - 0.5) < 0.01, "idling: the shut loops")
+			and absf(loops.players()[0].pitch_scale - 0.5) < 0.01
+			and absf(db_to_linear(loops.players()[0].volume_db) - EngineLoops.SHUT_LEVEL) < 0.01,
+			"idling: the shut loops, quieter than revved up")
 	run.call(6000.0, 1.0, 1.0, 0.0, 1.0)
 	var unloaded := db_to_linear(loops.players()[0].volume_db)
 	_expect(loops.state_level(EngineLoops.OPEN) > 0.9 and loops.state_level(EngineLoops.SHUT) < 0.01

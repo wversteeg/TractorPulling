@@ -71,10 +71,12 @@ const PITCH_LOW := 0.1
 const PITCH_HIGH := 2.5
 # The engine's load, 0 to 1, is its power between these shares of the most
 # it makes (a little over it for a moment, as its boost and speed swing); and
-# with the throttle open and no load it is as loud as this share.
+# with the throttle open and no load it is as loud as this share. Shut, its
+# loops play at SHUT_LEVEL: low enough that revving up unloaded is louder.
 const LOAD_FROM_POWER := 0.25
 const LOAD_FULL_POWER := 1.05
 const UNLOADED_LEVEL := 0.4
+const SHUT_LEVEL := 0.7
 # Two loops blended have the same firings but not the same hiss: weights
 # between adding up to 1 (right for the firings) and their squares doing so
 # (right for the hiss).
@@ -239,10 +241,10 @@ static func load_of(power_w: float, most_w: float) -> float:
 			0.0, 1.0)
 
 
-# How loud the engine is by its load, 0 to 1: the more the wider the
+# How loud the loops play, 0 to 1: by the load, the more so the wider the
 # throttle is open; idling, a load says nothing.
 static func load_level(throttle: float, load_share: float) -> float:
-	return lerpf(1.0, lerpf(UNLOADED_LEVEL, 1.0, load_share), clampf(throttle, 0.0, 1.0))
+	return lerpf(SHUT_LEVEL, lerpf(UNLOADED_LEVEL, 1.0, load_share), clampf(throttle, 0.0, 1.0))
 
 
 # How much of each state's loops is heard: the throttle blends from shut to

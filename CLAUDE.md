@@ -280,7 +280,8 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/sled_body.py
 .venv-models/bin/python tools/models/sled_cab.py
 # The Super Stock's and Pro Stock's sound (tools/sounds): loops cut from a
-# recording (the owner's, not in the repository; as a 48 kHz stereo .wav), and
+# recording (supplied by the owner, not in the repository; see the sounds'
+# README; as a 48 kHz stereo .wav), and
 # made from a model of the engine (engine_model.py), with numpy and scipy
 # (pinned; never needed by the game or its build), written to
 # app/godot/assets/sounds
