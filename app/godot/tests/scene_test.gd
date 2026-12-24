@@ -501,10 +501,10 @@ func _check_crowd() -> void:
 
 # The officials walk: the legs and the free arm swing with their steps, as
 # widely as the pace, and still once they stop; put somewhere far, they are
-# not walked there. The hook-man and the measuring official have nothing in
+# not walked there. The hook-man and the unhooking official have nothing in
 # hand: the hook-man by the hook while the chain goes on, at his place
-# beside the start otherwise; the measuring official beside the sled once
-# it has stopped down the track, at his place once it is back.
+# beside the start otherwise; the unhooking official behind the sled as it
+# is pulled, at its hook until the chain is off, then back at his place.
 # The widest tractor over its rear tires (a Pro Stock's, rear_track_m and
 # the section width), and how far clear of them the hook-man stands [m].
 const WIDEST_TIRES_M := 2.35
@@ -538,13 +538,13 @@ func _check_helpers() -> void:
 			% [swing_most, still, official.walk_rad()])
 	official.free()
 	var hook_man: Flagman = _pull.get("hook_man")
-	var measurer: Flagman = _pull.get("measurer")
+	var unhooker: Flagman = _pull.get("unhooker")
 	_expect(hook_man.is_inside_tree() and hook_man.holds_nothing()
-			and measurer.is_inside_tree() and measurer.holds_nothing()
+			and unhooker.is_inside_tree() and unhooker.holds_nothing()
 			and not (_pull.get("flagman") as Flagman).holds_nothing()
 			and (hook_man.get("_body_material") as ShaderMaterial).get_shader_parameter("shirt")
 				== Flagman.HELPER_SHIRT,
-			"the hook-man and the measuring official at the track, nothing in hand, in orange")
+			"the hook-man and the unhooking official at the track, nothing in hand, in orange")
 	var hook := Vector2(-3.0, 0.5)
 	var home: Vector2 = _pull.hook_man_home(hook, 4.5)
 	_expect(home.y == -4.5 and home.x < hook.x
@@ -555,15 +555,17 @@ func _check_helpers() -> void:
 			and _pull.hook_man_target({"stage": "pulling"}, hook, home) == home,
 			"the hook-man by the hook while the chain goes on, at his place otherwise")
 	var far := Vector2(62.0, 0.3)
-	var place := Vector2(30.0, -4.5)
-	var beside: Vector2 = _pull.measurer_target({"stage": "releasing", "sled_back": false,
-			"pulled_m": 62.0}, far, place, 4.5)
-	_expect(absf(beside.x - far.x) < 2.0 and beside.y == -4.5
-			and _pull.measurer_target({"stage": "parked", "sled_back": true, "pulled_m": 62.0},
-				far, place, 4.5) == place
-			and _pull.measurer_target({"stage": "pulling", "pulled_m": 40.0}, far, place, 4.5)
-				== place,
-			"the measuring official beside the stopped sled, at his place otherwise")
+	var place: Vector2 = _pull.unhooker_home(hook, 4.5)
+	var follow: Vector2 = _pull.unhooker_target({"stage": "pulling"}, far, place, 4.5)
+	var unhook: Vector2 = _pull.unhooker_target({"stage": "releasing", "chain_hooked": true},
+			far, place, 4.5)
+	_expect(place.y == -4.5 and place.x > hook.x
+			and follow.x < far.x and follow.x > far.x - 10.0 and follow.y == -4.5
+			and unhook.distance_to(far) < 1.0
+			and _pull.unhooker_target({"stage": "pulling"}, hook, place, 4.5) == place
+			and _pull.unhooker_target({"stage": "to_the_parking", "chain_hooked": false},
+				far, place, 4.5) == place,
+			"the unhooking official follows the sled, at its hook till the chain is off, then back")
 
 
 # The driver moves: the arms (only they) follow the wheel, the hands on its

@@ -24,10 +24,11 @@ package "GDScript (app/godot/scripts)" {
     +run : TractorPullRun
     +event : TractorPullEvent
     +flagman, end_flagman : Flagman
-    +hook_man, measurer : Flagman, nothing in hand
+    +hook_man, unhooker : Flagman, nothing in hand
     +{static} hook_man_home(hook_start, left_m) : Vector2
     +{static} hook_man_target(snapshot, hook, home) : Vector2
-    +{static} measurer_target(snapshot, hook, home, left_m) : Vector2
+    +{static} unhooker_home(hook_start, left_m) : Vector2
+    +{static} unhooker_target(snapshot, hook, home, left_m) : Vector2
     +parked : Array[TractorView]
     +hitch_marker : MeshInstance3D
     +driver : Callable, a scripted driver for tests
@@ -719,7 +720,7 @@ Pull *-- VenueView : the grandstand, crowd, fences,\nboards, scoreboard, sky, hi
 Pull *-- TrackMarks : ruts and the pan's band,\ncleared each pull
 Pull *-- TractorView
 Pull *-- "3" TractorView : the rivals in their bays\n(a whole turn)
-Pull *-- "4" Flagman : at the start and down the track:\ngreen while the pull is good, red to stop;\na light wand in the evening; the hook-man\nand the measuring official
+Pull *-- "4" Flagman : at the start and down the track:\ngreen while the pull is good, red to stop;\na light wand in the evening; the hook-man\nand the official who unhooks the chain
 Pull *-- SledView
 Pull *-- ChainView
 Pull *-- CameraRig
