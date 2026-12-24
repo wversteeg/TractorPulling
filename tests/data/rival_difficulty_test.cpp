@@ -632,21 +632,22 @@ TEST(RivalDifficulty, OnlyANearlyFullyBuiltSuperStockTractorWinsAtTop) {
 }
 
 // The Super Stock's scripted drivers ease off against wheelspin only where
-// it costs them nothing: a fully built tractor held at full throttle, as a
-// player may, gains little on one driven as the rivals drive, each set up
-// right, on every track of the top season.
-TEST(RivalDifficulty, FullThrottleGainsLittleOnTheSuperStocksRivals) {
+// it costs them little: a tractor held at full throttle, as a player may,
+// gains little on the same one driven as the rivals drive, each set up
+// right, on every track of the season.
+void expect_full_throttle_gains_little(const char* file, double share) {
     constexpr double kMostGain_m = 1.0;
     constexpr double kShortOfTheLine_m = 112.0;
     constexpr int kSledSteps = 3;
     constexpr int kMostSledSteps = 60;
-    const data::SeasonDefinition d = season_named("super_stock_top.toml");
+    const data::SeasonDefinition d = season_named(file);
     const data::EventDefinition& e = d.event;
     const garage::Catalogue& catalogue = d.garage.catalogue;
-    const auto built = garage::equipped(e.reference.tractor, catalogue,
-                                        share_up(catalogue, 1.0, best_route(d, kSupersportGears)));
+    const auto built =
+        garage::equipped(e.reference.tractor, catalogue,
+                         share_up(catalogue, share, best_route(d, kSupersportGears)));
     if (!built) {
-        FAIL() << "the fully built tractor was refused";
+        FAIL() << file << ": the tractor was refused";
     }
     Puller easing = e.reference;
     easing.tractor = *built;
@@ -673,9 +674,19 @@ TEST(RivalDifficulty, FullThrottleGainsLittleOnTheSuperStocksRivals) {
             sled = sled::heavier(venue.sled, steps);
             floored_m = furthest_m(floored);
         }
-        ASSERT_LT(floored_m, kShortOfTheLine_m) << round.name << ": still a full pull";
-        EXPECT_LT(floored_m - furthest_m(easing), kMostGain_m) << round.name;
+        ASSERT_LT(floored_m, kShortOfTheLine_m)
+            << file << ", " << round.name << ": still a full pull";
+        EXPECT_LT(floored_m - furthest_m(easing), kMostGain_m)
+            << file << ", share " << share << ", " << round.name;
     }
+}
+
+TEST(RivalDifficulty, FullThrottleGainsLittleOnTheSuperStocksPromoRivals) {
+    expect_full_throttle_gains_little("super_stock_promo.toml", 0.5);
+}
+
+TEST(RivalDifficulty, FullThrottleGainsLittleOnTheSuperStocksTopRivals) {
+    expect_full_throttle_gains_little("super_stock_top.toml", 1.0);
 }
 
 // A new tractor is at the back, but it pulls: on every track of its class's

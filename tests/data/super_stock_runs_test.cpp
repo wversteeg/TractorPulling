@@ -236,7 +236,7 @@ struct Ground {
     double slip_least;
     double slip_most;
     double wheel_most_km_h = 125.0;
-    double floating_least = 0.7;
+    bool nose_up = true;
 };
 
 void PrintTo(const Ground& ground, std::ostream* out) {
@@ -267,7 +267,11 @@ TEST_P(SuperStockOnTrack, PullsAsTheOwnersFiguresAndPastAProStock) {
     EXPECT_LT(ss.omega_rad_s, units::rpm_to_rad_s(6200.0));
     EXPECT_GT(ss.boost_pa, units::bar_to_pa(8.0));
     EXPECT_LE(ss.boost_pa, units::bar_to_pa(12.0));
-    EXPECT_GE(ss.floating_share, ground.floating_least);
+    if (ground.nose_up) {
+        EXPECT_GT(ss.floating_share, 0.7);
+    } else {
+        EXPECT_LT(ss.floating_share, 0.1);
+    }
 }
 
 // Slip on dry hard clay 0.50 to 0.65, on a normal track 0.55 to 0.75 and
@@ -277,7 +281,7 @@ INSTANTIATE_TEST_SUITE_P(Tracks, SuperStockOnTrack,
                          ::testing::Values(Ground{"dry_hard_clay.toml", 0.45, 0.65},
                                            Ground{"firm_loam.toml", 0.50, 0.75},
                                            Ground{"covered_heavy_clay.toml", 0.55, 0.80},
-                                           Ground{"sandy_clay.toml", 0.60, 0.82, 130.0, 0.0}),
+                                           Ground{"sandy_clay.toml", 0.60, 0.82, 130.0, false}),
                          [](const auto& param) {
                              const std::string file = param.param.file;
                              return file.substr(0, file.find('.'));
