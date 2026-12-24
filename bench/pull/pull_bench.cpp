@@ -1,3 +1,4 @@
+#include "tp/core/collision/collision.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/soil/soil.hpp"
 #include "tp/data/sled/sled_loader.hpp"
@@ -6,6 +7,7 @@
 #include <benchmark/benchmark.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <string>
 
@@ -20,9 +22,7 @@ constexpr double kOutOfReach_m = 1.0e9;
 // The reference track: moist, rolled clay and sand.
 constexpr tp::soil::Composition kSoil{.clay_fraction = 0.5, .moisture = 0.14, .compaction = 0.8};
 
-// One full 1 kHz step of a pull: the chain, the whole tractor and the sled.
-// The per-step cost of the simulation.
-void BM_PullStep(benchmark::State& state) {
+void pull_step(benchmark::State& state, const tp::collision::Solids& solids) {
     const auto tractor =
         tp::data::load_tractor(std::string{TP_DATA_DIR} + "/tractors/farm_stock_light.toml");
     const auto sled = tp::data::load_sled(std::string{TP_DATA_DIR} + "/sleds/light_class.toml");
@@ -34,11 +34,12 @@ void BM_PullStep(benchmark::State& state) {
     steady_sled.pushdown_start_m = kOutOfReach_m;
     steady_sled.box_travel_distance_m = kOutOfReach_m;
     steady_sled.box_gearbox = {};  // no gears: the box may take any travel
-    const auto model = tp::pull::Model::create(
-        {.tractor = tractor.value(),
-         .sled = steady_sled,
-         .track = {
-             .soil = kSoil, .moisture_along_m = std::nullopt, .compaction_along_m = std::nullopt}});
+    const auto model = tp::pull::Model::create({.tractor = tractor.value(),
+                                                .sled = steady_sled,
+                                                .track = {.soil = kSoil,
+                                                          .moisture_along_m = std::nullopt,
+                                                          .compaction_along_m = std::nullopt},
+                                                .solids = solids});
     if (!model) {
         state.SkipWithError("inconsistent tractor or sled");
         return;
@@ -62,6 +63,35 @@ void BM_PullStep(benchmark::State& state) {
         state.SkipWithError("left steady pulling: the benchmark would time something else");
     }
 }
+
+// One full 1 kHz step of a pull: the chain, the whole tractor and the sled.
+// The per-step cost of the simulation.
+void BM_PullStep(benchmark::State& state) {
+    pull_step(state, {});
+}
 BENCHMARK(BM_PullStep);
+
+// The same step with as many solids round the track as it takes: fences the
+// tractor drives along between, and parked tractors behind the start line.
+void BM_PullStepAmongSolids(benchmark::State& state) {
+    constexpr std::size_t kFences = 4;
+    constexpr double kEndless_m = 1.0e6;  // along the whole benchmark
+    tp::collision::Solids solids;
+    solids.count = solids.at.size();
+    for (std::size_t i = 0; i < solids.count; ++i) {
+        const auto place = static_cast<double>(i);
+        const double side = i % 2 == 0 ? 1.0 : -1.0;
+        solids.at[i] = i < kFences ? tp::collision::Solid{.y_m = side * (12.0 + place),
+                                                          .length_m = kEndless_m,
+                                                          .width_m = 1.0}
+                                   : tp::collision::Solid{.x_m = -5.0 * place,
+                                                          .y_m = -15.0,
+                                                          .heading_rad = 1.5,
+                                                          .length_m = 3.7,
+                                                          .width_m = 2.3};
+    }
+    pull_step(state, solids);
+}
+BENCHMARK(BM_PullStepAmongSolids);
 
 }  // namespace

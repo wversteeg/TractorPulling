@@ -27,6 +27,8 @@ namespace tp::turn {
 namespace {
 
 constexpr double kDt_s = 0.001;
+// The tires stop at the fenders; the body's pitch moves the hitch by less.
+constexpr double kPitched_m = 1e-5;
 constexpr run::Rules kRules{.track_length_m = 100.0,
                             .max_duration_s = 120.0,
                             .lane_width_m = 12.0,
@@ -71,7 +73,7 @@ void place_span(const pull::Model& model, pull::State& state, double span_m) {
 
 // The whole tractor beside the lane, out to its tires' outer edges.
 TEST(Parking, MustBeBesideTheTrack) {
-    constexpr Footprint kWide{.half_width_m = 1.2};
+    constexpr vehicle::Footprint kWide{.half_width_m = 1.2};
     EXPECT_FALSE(validate(kParking, kRules, kWide));
     EXPECT_FALSE(validate({.x_m = 0.0, .y_m = 7.2}, kRules, kWide));
     EXPECT_EQ(validate({.x_m = 0.0, .y_m = 7.1}, kRules, kWide), ParamError::kInTheLane);
@@ -83,7 +85,7 @@ TEST(Parking, MustBeBesideTheTrack) {
 // facing the lane its front tires must stay out, facing away its rear
 // tires.
 TEST(Parking, TurnedItsWholeLengthStaysOut) {
-    constexpr Footprint kTractor{.half_width_m = 1.2, .behind_m = 0.8, .ahead_m = 2.9};
+    constexpr vehicle::Footprint kTractor{.half_width_m = 1.2, .behind_m = 0.8, .ahead_m = 2.9};
     constexpr double kFacingLeft_rad = std::numbers::pi / 2.0;
     EXPECT_FALSE(
         validate({.x_m = -12.0, .y_m = -9.0, .heading_rad = kFacingLeft_rad}, kRules, kTractor));
@@ -153,30 +155,30 @@ TEST(Turn, HooksOnInFrontOfTheSled) {
 
 // Backing up too far, the rear tires stop against the sled's fenders: the
 // tractor stands there, its hitch where the fenders hold it, and the chain
-// hooks on. Beside the sled, or past the fenders' depth, they do not hold.
+// hooks on. Clear of the sled to its side they do not hold.
 TEST(Turn, TheFendersStopATractorBackingIntoTheSled) {
     const pull::Model model = reference_model();
     const double stop_m = fender_stop_m(model);
     ASSERT_GT(stop_m, 0.0);
     ASSERT_LT(stop_m, model.sled().chain.length_m);
-    State state = from_the_parking(model, kParking);
-    place_hitch(model, state.run.pull, stop_m - 0.05, 0.0);
-    state.run.pull.tractor.chassis.velocity_m_s = -1.0;
-    step(state, model, kRules, kParking, {}, kDt_s);
-    EXPECT_NEAR(hitch_to_hook(model, state.run.pull).along_m, stop_m, 1e-9);
-    EXPECT_EQ(state.run.pull.tractor.chassis.velocity_m_s, 0.0);
+    const auto backed_in = [&](double across_m) {
+        State state = from_the_parking(model, kParking);
+        place_hitch(model, state.run.pull, stop_m - 0.05, across_m);
+        state.run.pull.tractor.chassis.velocity_m_s = -1.0;
+        step(state, model, kRules, kParking, {}, kDt_s);
+        return state;
+    };
+    const State state = backed_in(0.0);
+    EXPECT_NEAR(hitch_to_hook(model, state.run.pull).along_m, stop_m, kPitched_m);
+    EXPECT_NEAR(state.run.pull.tractor.chassis.velocity_m_s, 0.0, 1e-9);
     EXPECT_EQ(state.stage, Stage::kTakingUpSlack);
 
-    const auto held = [&](double along_m, double across_m) {
-        State beside = from_the_parking(model, kParking);
-        place_hitch(model, beside.run.pull, along_m, across_m);
-        beside.run.pull.tractor.chassis.velocity_m_s = -1.0;
-        step(beside, model, kRules, kParking, {}, kDt_s);
-        return beside.run.pull.tractor.chassis.velocity_m_s == 0.0;
-    };
-    const sled::Fenders& fenders = model.sled().fenders;
-    EXPECT_FALSE(held(stop_m - 0.05, 1.1 * fenders.half_span_m)) << "beside the sled";
-    EXPECT_FALSE(held(stop_m - 1.1 * fenders.depth_m, 0.0)) << "past the fenders";
+    const double beside_m =
+        vehicle::footprint(model.tractor().params()).half_width_m + 0.5 * model.sled().body.width_m;
+    EXPECT_GT(backed_in(0.95 * beside_m).run.pull.tractor.chassis.velocity_m_s, -0.9)
+        << "its corner on the sled";
+    EXPECT_LT(backed_in(1.05 * beside_m).run.pull.tractor.chassis.velocity_m_s, -0.9)
+        << "beside the sled";
 }
 
 // After the pull too: backing off, the tractor stops at the fenders, and
@@ -191,7 +193,7 @@ TEST(Turn, TheFendersStopATractorBackingOffAfterThePull) {
     place_hitch(model, state.run.pull, stop_m - 0.05, 0.0);
     state.run.pull.tractor.chassis.velocity_m_s = -1.0;
     step(state, model, kRules, kParking, {.clutch_pedal = 1.0, .gear = driveline::kReverse}, kDt_s);
-    EXPECT_NEAR(hitch_to_hook(model, state.run.pull).along_m, stop_m, 1e-9);
+    EXPECT_NEAR(hitch_to_hook(model, state.run.pull).along_m, stop_m, kPitched_m);
     EXPECT_EQ(state.run.pull.tractor.chassis.velocity_m_s, 0.0);
     EXPECT_EQ(state.stage, Stage::kToTheParking) << "standing with the chain slack: off";
 }

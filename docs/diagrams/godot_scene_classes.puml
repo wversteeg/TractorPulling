@@ -122,6 +122,8 @@ package "GDScript (app/godot/scripts)" {
     +excitement() : float
     +banner_at_m() : float
     +set_look(event) : size, time, weather, track soil
+    +solids() : Array[Dictionary], what stops the tractor
+    +crowd_places() : Array[Vector2]
     +look() : Dictionary
     +celebrate() : a big event's full-pull show
     +show_running() : bool

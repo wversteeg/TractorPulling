@@ -9,6 +9,7 @@ package "components (see their class diagrams)" {
   class "sled::Params / State\n+ Chain, Loads, HookForce" as Sled
   class "chassis::Drawbar / Hitch" as Chassis
   class "track::Params / Model" as Track
+  class "collision::Solids / Box\n+ contact()" as Collision
 }
 
 package "tp::pull" {
@@ -17,6 +18,7 @@ package "tp::pull" {
     +sled : sled::Params
     +track : track::Params
     +start_y_m : double (the sled across the lane, + left)
+    +solids : collision::Solids
   }
   class Model {
     -tractor_ : vehicle::Model
@@ -24,6 +26,8 @@ package "tp::pull" {
     -track_ : track::Model
     -start_y_m_ : double
     -sled_start_m_ : double
+    -solids_ : array<collision::Box, 8>, in the pull's coordinates
+    -solid_count_ : size_t
     +{static} create(const Params&) : optional<Model>
     +tractor() : const vehicle::Model&
     +sled() : const sled::Params&
@@ -31,6 +35,7 @@ package "tp::pull" {
     +sled_start_m() : double, the sled's rear wheels at the start
     +start_line_m() : double, the sled's front at the start
     +start_y_m() : double, where the sled and tractor start across
+    +solids() : span<const collision::Box>
   }
   class State <<struct>> {
     +tractor : vehicle::State
@@ -61,6 +66,7 @@ package "tp::pull" {
     kSled
     kTrack
     kStartPosition
+    kSolids
   }
   class "pull functions" as PullFns <<free functions>> {
     +validate(const Params&) : optional<ParamError>
@@ -69,6 +75,9 @@ package "tp::pull" {
     +step(State&, const Model&, const vehicle::Input&, dt_s) : Output
     +hitch_end(const Model&, const State&) : ChainEnd
     +hook_end(const Model&, const State&) : ChainEnd
+    +tractor_box(const Model&, const chassis::State&) : collision::Box
+    +sled_box(const sled::Params&, const sled::State&) : collision::Box
+    +parked(const vehicle::Params&, x_m, y_m, heading_rad) : collision::Solid
     +hash_append(Fnv1a&, const State&)
   }
   Model *-- Params
@@ -83,6 +92,8 @@ package "tp::pull" {
 Params *-- Vehicle
 Params *-- Sled
 Params *-- Track
+Params *-- Collision
+PullFns ..> Collision : the tractor stops against\nthe solids and the sled
 PullFns ..> Chassis : hitch(), Drawbar
 note bottom of PullFns
   the chain pulls only when stretched, along its own line:

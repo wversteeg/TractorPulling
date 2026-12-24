@@ -843,11 +843,24 @@ func _class_base_look(dimensions: Dictionary) -> TractorLook:
 	return TractorLook.for_class(class_label, str(dimensions.get("protection", "cab")))
 
 
+# The tractor stops against what the venue draws beside the track and, in
+# a whole turn, the rivals in their bays.
+func _place_solids(lane_m: float, turn: bool) -> void:
+	var rivals: Array[Vector3] = []
+	if turn:
+		for bay in venue_view.rival_bays():
+			rivals.append(Vector3(bay.x, -(lane_m / 2.0 + bay.y), bay.z))
+	var error := run.set_solids(venue_view.solids(), rivals)
+	if not error.is_empty():
+		push_error("cannot place the solids: " + error)
+
+
 # The parking, its rivals and the official, for a whole turn.
 func _build_turn(dimensions: Dictionary) -> void:
 	var lane_m: float = dimensions["lane_width_m"]
 	var turn: bool = run.get_snapshot().get("stage", "pulling") != "pulling"
 	_whole_turn = turn
+	_place_solids(lane_m, turn)
 	_chain_m = dimensions["chain_length_m"]
 	var bays := venue_view.bays()
 	# Built for the first whole turn only: a pull from the line has none.

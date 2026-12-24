@@ -5,6 +5,7 @@ add_executable(tp_core_tests
     chassis/chassis_test.cpp
     clutch/clutch_engine_test.cpp
     clutch/clutch_test.cpp
+    collision/collision_test.cpp
     controls/controls_test.cpp
     crew/crew_test.cpp
     crew/log_reading_test.cpp
@@ -30,6 +31,7 @@ add_executable(tp_core_tests
     math/exp_test.cpp
     math/random_test.cpp
     math/trig_test.cpp
+    pull/contacts_test.cpp
     pull/pull_test.cpp
     rules/class_rules_test.cpp
     run/run_test.cpp

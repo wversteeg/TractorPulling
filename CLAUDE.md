@@ -272,6 +272,8 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/rims.py
 .venv-models/bin/python tools/models/farm_hoods.py
 .venv-models/bin/python tools/models/farm_parts.py
+.venv-models/bin/python tools/models/cockpit.py
+.venv-models/bin/python tools/models/weights.py
 .venv-models/bin/python tools/models/sport_hoods.py
 .venv-models/bin/python tools/models/sport_parts.py
 .venv-models/bin/python tools/models/sled_front.py
