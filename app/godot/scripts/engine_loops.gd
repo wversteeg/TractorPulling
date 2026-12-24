@@ -162,7 +162,10 @@ func _init(engine := SUPER_STOCK, loops_apart := OS.has_feature("web")) -> void:
 	var index := {}
 	for state: String in made["loops"]:
 		var by_speed: Dictionary = made["loops"][state]
-		_speeds_rpm[state] = by_speed.keys()
+		var rising := by_speed.keys()
+		rising.sort()
+		assert(rising == by_speed.keys(), "speed_weights needs rising speeds")
+		_speeds_rpm[state] = rising
 		_slots[state] = PackedInt32Array()
 		_slot_levels[state] = PackedFloat64Array()
 		for entry: Array in by_speed.values():
@@ -372,7 +375,7 @@ func blowing_off() -> bool:
 	return _blow_off != null and _blow_off.playing
 
 
-# How much of the loops of `state` is heard now, for tests.
+# How much of `state` is blended in now, before its loops' own levels, for tests.
 func state_level(state: String) -> float:
 	var level := 0.0
 	for weight in speed_weights(_speeds_rpm[state], _rpm):

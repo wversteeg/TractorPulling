@@ -143,6 +143,11 @@ if [[ "${apk_data_files}" -ne "${data_files}" ]]; then
     echo "the APK has ${apk_data_files} of the ${data_files} data files" >&2
     exit 1
 fi
+# The licences that ask to go with every copy.
+if ! grep -q ' assets/assets/sounds/super_stock/LICENSE-engine-sim.txt$' <<<"${apk_files}"; then
+    echo "the APK has no LICENSE-engine-sim.txt" >&2
+    exit 1
+fi
 export_preset "Windows Desktop" "${output}/windows/TractorPulling.exe"
 if [[ ! -f "${output}/windows/libtp_godot.windows.template_debug.x86_64.dll" ]]; then
     echo "the Windows export has no extension DLL next to it" >&2

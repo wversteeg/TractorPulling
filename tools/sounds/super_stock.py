@@ -2,11 +2,11 @@
 
 Both supplied by the game's owner and not in the repository (see
 app/godot/assets/sounds/README.md): a pull, which idles, is revved twice,
-pulls up to 6000 rpm and lets off; and a folder of the engine held at five
-speeds, and its turbos blowing off. Under full power the game plays loops cut
-from the pull; idling, revving up and letting off, the held speeds (the pull
-passes those too quickly: a loop of a second's worth of pieces, each a little
-brighter or louder than the last, throbs as it comes round).
+pulls up to 6000 rpm and lets off; and a folder of the engine held at steady
+speeds (HELD), and its turbos blowing off. Under full power the game plays
+loops cut from the pull; idling, revving up and letting off, the held speeds
+(the pull passes those too quickly: a loop of a second's worth of pieces, each
+a little brighter or louder than the last, throbs as it comes round).
 
 - The firing's pitch is followed through the pull, by its harmonics; a held
   speed's is one pitch.
