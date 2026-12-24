@@ -438,6 +438,8 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	_check_weather(venue, dimensions)
 	_check_crowd()
 	_check_crowd_sound()
+	_check_dressing(venue, dimensions)
+	_check_life(venue, dimensions)
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
 	var wet := VenueView.track_colours(0.8, 0.25)
@@ -450,6 +452,95 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The venue's life: more people about the bigger the event, walking in the
+# pits behind the bays and between the tents past the track's end, and the
+# quad riding up and down outside the left fence, clear of the masts and
+# the grandstand.
+func _check_life(venue: VenueView, dimensions: Dictionary) -> void:
+	var lane_m: float = dimensions["lane_width_m"]
+	var counts := {}
+	for size: String in ["small", "club", "big"]:
+		venue.set_look({"size": size, "time": "evening"})
+		venue.build(dimensions)
+		counts[size] = venue.life().walkers().size()
+	var life := venue.life()
+	var behind_bays := true
+	for place in VenueLife.pit_places(venue.bays(), lane_m):
+		for bay in venue.bays():
+			# Past the bay's back edge (a bay ends 1 m behind the rear axle).
+			behind_bays = behind_bays and -place.y > lane_m / 2.0 + bay.y \
+					+ VenueView.BAY_BEHIND_REAR_AXLE_M + 1.0
+	var past_pile := true
+	for place in VenueLife.tent_places(venue.track_end().tent_spots()):
+		past_pile = past_pile and place.x > venue.track_end().pile_at_m().y
+	var quad := life.quad()
+	var quad_y_m := -quad.position.x
+	var masts_m := lane_m / 2.0 + VenueView.FENCE_OUT_M + 1.0
+	var poles_m := lane_m / 2.0 + VenueView.STAND_FROM_M - 0.5
+	var from := quad.position
+	var walker := life.walkers()[0]
+	var walker_from := walker.position
+	for i in 900:
+		life._process(1.0 / 30.0)
+	_expect(counts["small"] < counts["club"] and counts["club"] < counts["big"],
+			"more people about the bigger the event: %s" % counts)
+	_expect(behind_bays and past_pile and life.walkers().size() == counts["big"],
+			"people walk behind the bays and at the tents past the pile")
+	_expect(quad_y_m - 0.6 > masts_m and quad_y_m + 0.6 < poles_m
+			and quad.position.distance_to(from) > 1.0 and walker.position != walker_from,
+			"the quad rides between the masts and the grandstand: %.2f m out (masts %.2f, poles %.2f)"
+			% [quad_y_m, masts_m, poles_m])
+
+
+# The venue dressed: bunting in the class's colours along the fences and
+# the stand, flags in them; in the evening the floodlights' beams in the
+# haze (from the medium graphics level), and the crowd's cameras flashing
+# at sunset and in the evening, none in the day; the big screen's caption.
+func _check_dressing(venue: VenueView, dimensions: Dictionary) -> void:
+	var blue := Color(0.08, 0.3, 0.72)
+	var dressed := VenueView.dress_for(blue)
+	var white_class := VenueView.dress_for(Color(0.93, 0.93, 0.91))
+	var yellow_class := VenueView.dress_for(Color(0.95, 0.8, 0.1))
+	_expect(dressed[0] == blue and dressed[1] == VenueView.DRESS_WHITE
+			and dressed[2] == VenueView.DRESS_YELLOW and white_class[1] == VenueView.DRESS_DARK
+			and yellow_class[2] == VenueView.DRESS_BLUE,
+			"the dress: the class's colour, white or dark, yellow or blue: %s" % [dressed])
+	venue.set_look({"size": "club", "time": "day", "dress": blue})
+	venue.build(dimensions)
+	var pennants := venue.pennants()
+	var in_dress := pennants.all(func(c: Color) -> bool: return c in dressed)
+	_expect(pennants.size() > 400 and in_dress and pennants.count(blue) > pennants.size() / 4,
+			"bunting along the fences and the stand, in the class's colours: %d" % pennants.size())
+	_expect(venue.beams().is_empty() and venue.flash_spots().is_empty(),
+			"no beams and no flashes in the day")
+	var level := Graphics.level
+	Graphics.level = Graphics.Level.LOW
+	venue.set_look({"size": "club", "time": "evening", "dress": blue})
+	venue.build(dimensions)
+	var beams := venue.beams()
+	var hidden_low := beams.all(func(b: MeshInstance3D) -> bool: return not b.visible)
+	venue.set_haze(true)
+	var shown := beams.all(func(b: MeshInstance3D) -> bool: return b.visible)
+	Graphics.level = level
+	venue.set_haze(Graphics.level >= Graphics.Level.MEDIUM)
+	# Each beam hangs below its lamp, reaching down towards the ground.
+	var downwards := beams.all(func(b: MeshInstance3D) -> bool:
+		return b.basis.y.normalized().y > 0.3 and b.position.y < VenueView.FLOODLIGHT_HEIGHT_M)
+	var flashes := venue.flash_spots()
+	var above_seats := flashes.all(func(at: Vector3) -> bool: return at.y > 0.9)
+	_expect(beams.size() >= venue.floodlight_masts().size() and hidden_low and shown and downwards,
+			"the evening's beams in the haze, one per lamp, hidden at the low level: %d" % beams.size())
+	_expect(flashes.size() > 50 and above_seats,
+			"the crowd's cameras flash in the evening: %d" % flashes.size())
+	var end := venue.track_end()
+	end.show_live(Vector3(0.0, 0.0, -40.0), 1.0, TrackEnd.caption("A. Puller", 42.126))
+	var live := end.caption_shown()
+	end.show_standings(PackedStringArray())
+	_expect(live == "A. Puller   42.13 m" and end.caption_shown().is_empty()
+			and TrackEnd.caption("", 7.0) == "7.00 m",
+			"the big screen's caption: the puller and the distance, live only: %s" % live)
 
 
 # The crowd heard: its murmur growing with its excitement, the roar only

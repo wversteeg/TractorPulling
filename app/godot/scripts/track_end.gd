@@ -83,11 +83,22 @@ const STANDINGS_TITLE := "TODAY'S STANDINGS"
 const PANEL := Color(0.02, 0.03, 0.08)
 const TITLE := Color(1.0, 0.75, 0.15)
 const LINE_TEXT := Color(0.93, 0.94, 0.96)
+# The live picture's caption, as television shows it: a dark bar along its
+# foot, this high, this far in from the edges, with the puller's name and
+# the distance [px].
+const CAPTION_HEIGHT_PX := 34
+const CAPTION_IN_PX := 10
+# The caption's text: in from the bar's ends and edges, and its size [px].
+const CAPTION_TEXT_IN_PX := Vector2(10, 2)
+const CAPTION_FONT_PX := 22
+const CAPTION_BAR := Color(0.02, 0.03, 0.08, 0.85)
 
 var _screen_view: SubViewport = null
 var _tv: Camera3D = null
 var _standings: Control = null
 var _standings_text: Label = null
+var _caption: ColorRect = null
+var _caption_text: Label = null
 var _mode := "none"
 var _lines := PackedStringArray()
 var _since_s := 0.0
@@ -96,6 +107,8 @@ var _pile_at_m := Vector2.ZERO
 var _ridge_m := 0.0
 var _trailers := 0
 var _tents := 0
+# Each tent's middle, x down the track and y to the left [m].
+var _tent_spots: Array[Vector2] = []
 
 
 # Built for a track `length_m` long with a lane `lane_m` wide, the clay in
@@ -126,6 +139,7 @@ func build(length_m: float, lane_m: float, strip_m: float, shades: Array[Color],
 	if screen:
 		_add_screen(at_m, strip_m * SCREEN_LEFT_SHARE)
 	_tents = 0
+	_tent_spots.clear()
 	for i in tents:
 		_add_tent(from_m + PILE_LENGTH_M + TENTS_PAST_PILE_M,
 				strip_m / 2.0 + TENTS_OUT_M + TENT_M / 2.0 + (TENT_M + TENT_GAP_M) * i,
@@ -142,6 +156,10 @@ func pile_at_m() -> Vector2:
 func pile() -> Dictionary:
 	return {"x_m": (_pile_at_m.x + _pile_at_m.y) / 2.0, "height_m": PILE_HEIGHT_M,
 			"length_m": PILE_LENGTH_M, "ridge_m": _ridge_m, "end_m": PILE_END_M}
+
+
+func tent_spots() -> Array[Vector2]:
+	return _tent_spots
 
 
 func tent_count() -> int:
@@ -178,7 +196,7 @@ func _add_pile(from_m: float, strip_m: float, shades: Array[Color]) -> void:
 	var heap := Art.instance(_heap_mesh(), dirt)
 	heap.name = "Pile"
 	heap.position = TrackSpace.point(from_m + PILE_LENGTH_M / 2.0, 0.0, 0.0)
-	add_child(VenueView._quiet(heap))
+	add_child(VenueView.quiet(heap))
 	# Lumps along its foot, so it reads as a heap and not a wedge.
 	var lumps: Array[Transform3D] = []
 	var y_m := -strip_m / 2.0
@@ -193,7 +211,7 @@ func _add_pile(from_m: float, strip_m: float, shades: Array[Color]) -> void:
 	var sphere := SphereMesh.new()
 	sphere.radial_segments = 8
 	sphere.rings = 4
-	add_child(VenueView._quiet(Art.many(sphere, lumps, dirt)))
+	add_child(VenueView.quiet(Art.many(sphere, lumps, dirt)))
 
 
 # The pile round its middle: two long flanks up to the ridge across the
@@ -232,13 +250,14 @@ func _add_trailer(x_m: float, y_m: float, colour: Color) -> void:
 	add_child(trailer)
 	var body := Art.box(Vector3(TRAILER_SIZE_M.z, TRAILER_SIZE_M.y, TRAILER_SIZE_M.x), colour, 0.6)
 	body.position = Vector3(0.0, TRAILER_WHEEL_M * 2.0 + TRAILER_SIZE_M.y / 2.0, 0.0)
-	trailer.add_child(VenueView._quiet(body))
+	trailer.add_child(VenueView.quiet(body))
 	_add_running_gear(trailer)
 
 
 # A pop-up tent: four legs, a valance round the top and a pyramid roof in
 # `roof`, at (`x_m`, `y_m`) on the track's ground.
 func _add_tent(x_m: float, y_m: float, roof: Color) -> void:
+	_tent_spots.append(Vector2(x_m, y_m))
 	var tent := Node3D.new()
 	tent.position = TrackSpace.point(x_m, y_m, 0.0)
 	add_child(tent)
@@ -247,16 +266,16 @@ func _add_tent(x_m: float, y_m: float, roof: Color) -> void:
 		for across: float in [-1.0, 1.0]:
 			var leg := Art.box(Vector3(0.05, TENT_LEGS_M, 0.05), TENT_LEG, 0.4, 0.6)
 			leg.position = Vector3(across * half_m, TENT_LEGS_M / 2.0, along * half_m)
-			tent.add_child(VenueView._quiet(leg))
+			tent.add_child(VenueView.quiet(leg))
 	var valance := Art.box(Vector3(TENT_M, 0.25, TENT_M), roof, 0.8)
 	valance.position = Vector3(0.0, TENT_LEGS_M - 0.125, 0.0)
-	tent.add_child(VenueView._quiet(valance))
+	tent.add_child(VenueView.quiet(valance))
 	# A four-sided cone: the roof's corners over the legs.
 	var pyramid := Art.cylinder_mesh(0.02, half_m * sqrt(2.0), TENT_PEAK_M, 4)
 	var cover := Art.instance(pyramid, Art.material(roof, 0.8))
 	cover.rotation.y = PI / 4.0
 	cover.position = Vector3(0.0, TENT_LEGS_M + TENT_PEAK_M / 2.0, 0.0)
-	tent.add_child(VenueView._quiet(cover))
+	tent.add_child(VenueView.quiet(cover))
 
 
 # A trailer's wheels (two axles under its middle, a wheel at each end) and
@@ -268,10 +287,10 @@ func _add_running_gear(trailer: Node3D) -> void:
 			wheel.rotation.x = PI / 2.0
 			wheel.position = Vector3(along * TRAILER_AXLES_APART_M / 2.0, TRAILER_WHEEL_M,
 					side * TRAILER_SIZE_M.x / 2.0)
-			trailer.add_child(VenueView._quiet(wheel))
+			trailer.add_child(VenueView.quiet(wheel))
 	var drawbar := Art.box(Vector3(DRAWBAR_M, 0.12, 0.12), DRAWBAR)
 	drawbar.position = Vector3(TRAILER_SIZE_M.z / 2.0 + DRAWBAR_M / 2.0, TRAILER_WHEEL_M * 2.0, 0.0)
-	trailer.add_child(VenueView._quiet(drawbar))
+	trailer.add_child(VenueView.quiet(drawbar))
 
 
 # The screen trailer: a mast lifting the screen high over the pile, facing
@@ -284,17 +303,17 @@ func _add_screen(x_m: float, y_m: float) -> void:
 	var base := Art.box(Vector3(TRAILER_SIZE_M.z, SCREEN_BASE_HEIGHT_M, TRAILER_SIZE_M.x),
 			SCREEN_TRAILER, 0.5)
 	base.position = Vector3(0.0, TRAILER_WHEEL_M * 2.0 + SCREEN_BASE_HEIGHT_M / 2.0, 0.0)
-	trailer.add_child(VenueView._quiet(base))
+	trailer.add_child(VenueView.quiet(base))
 	_add_running_gear(trailer)
 	var deck_m := TRAILER_WHEEL_M * 2.0 + SCREEN_BASE_HEIGHT_M
 	var mast := Art.box(Vector3(0.35, SCREEN_FOOT_M - deck_m, 0.35), DRAWBAR, 0.5, 0.5)
 	mast.position = foot + Vector3(0.0, (SCREEN_FOOT_M + deck_m) / 2.0, 0.0)
-	add_child(VenueView._quiet(mast))
+	add_child(VenueView.quiet(mast))
 	var middle := foot + Vector3(0.0, SCREEN_FOOT_M + SCREEN_SIZE_M.y / 2.0, 0.0)
 	var frame := Art.box(Vector3(SCREEN_SIZE_M.x + 2.0 * SCREEN_FRAME_M,
 			SCREEN_SIZE_M.y + 2.0 * SCREEN_FRAME_M, 0.3), Color(0.03, 0.03, 0.04), 0.4)
 	frame.position = middle
-	add_child(VenueView._quiet(frame))
+	add_child(VenueView.quiet(frame))
 
 	_screen_view = SubViewport.new()
 	_screen_view.size = SCREEN_PIXELS
@@ -306,6 +325,7 @@ func _add_screen(x_m: float, y_m: float) -> void:
 	_tv.far = 600.0
 	_screen_view.add_child(_tv)
 	_add_standings_panel()
+	_add_caption()
 
 	var quad := QuadMesh.new()
 	quad.size = SCREEN_SIZE_M
@@ -316,7 +336,7 @@ func _add_screen(x_m: float, y_m: float) -> void:
 	var face := Art.instance(quad, glow)
 	# A quad faces +z: in TrackSpace towards the start line.
 	face.position = middle + Vector3(0.0, 0.0, 0.16)
-	add_child(VenueView._quiet(face))
+	add_child(VenueView.quiet(face))
 	show_standings(PackedStringArray())
 
 
@@ -340,10 +360,39 @@ func _add_standings_panel() -> void:
 	_standings.add_child(_standings_text)
 
 
+func _add_caption() -> void:
+	_caption = ColorRect.new()
+	_caption.color = CAPTION_BAR
+	_caption.position = Vector2(CAPTION_IN_PX, SCREEN_PIXELS.y - CAPTION_HEIGHT_PX - CAPTION_IN_PX)
+	_caption.size = Vector2(SCREEN_PIXELS.x - 2 * CAPTION_IN_PX, CAPTION_HEIGHT_PX)
+	_caption.visible = false
+	_screen_view.add_child(_caption)
+	_caption_text = Label.new()
+	_caption_text.position = CAPTION_TEXT_IN_PX
+	_caption_text.size = _caption.size - 2 * CAPTION_TEXT_IN_PX
+	_caption_text.add_theme_font_size_override("font_size", CAPTION_FONT_PX)
+	_caption_text.add_theme_color_override("font_color", LINE_TEXT)
+	_caption_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption_text.clip_text = true
+	_caption.add_child(_caption_text)
+
+
+# The caption for the live picture: who pulls (none in practice) and how
+# far the sled is down the track.
+static func caption(name: String, pulled_m: float) -> String:
+	var distance := "%.2f m" % maxf(pulled_m, 0.0)
+	return distance if name.is_empty() else "%s   %s" % [name, distance]
+
+
+# What the live picture's caption says, "" when none shows (for the tests).
+func caption_shown() -> String:
+	return _caption_text.text if _caption != null and _caption.visible else ""
+
+
 # During the run: the TV camera follows `target` (the tractor, in Godot's
 # space) from beside the track, a little ahead of it; the screen redrawn
 # SCREEN_RATE_HZ times a second.
-func show_live(target: Vector3, delta: float) -> void:
+func show_live(target: Vector3, delta: float, caption_text := "") -> void:
 	if _screen_view == null:
 		return
 	if _mode != "live":
@@ -355,6 +404,8 @@ func show_live(target: Vector3, delta: float) -> void:
 	if _since_s < 1.0 / SCREEN_RATE_HZ:
 		return
 	_since_s = 0.0
+	_caption.visible = not caption_text.is_empty()
+	_caption_text.text = caption_text
 	# Godot's -z is down the track, -x the track's right.
 	var along_m := -target.z
 	_tv.position = TrackSpace.point(along_m + TV_AHEAD_M, -TV_OUT_M - _lane_m / 2.0, TV_HEIGHT_M)
@@ -368,6 +419,7 @@ func show_standings(rows: Array) -> void:
 	if _screen_view == null:
 		return
 	_mode = "standings"
+	_caption.visible = false
 	_lines = PackedStringArray()
 	for row: PackedStringArray in rows.slice(0, STANDINGS_LINES):
 		_lines.append("%s %s  %s" % [row[0].lpad(3), row[1], row[2]])

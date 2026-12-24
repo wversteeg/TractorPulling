@@ -228,6 +228,9 @@ var practice := false
 # The season's next event is started and waits behind the start screen.
 var _event_ready := false
 var _title := ""
+# The player's name on the big screen's caption in an event pull; none in
+# practice.
+var _puller_name := ""
 var _shown_log := -1
 var _shown_turn := ""
 var _time_s := 0.0
@@ -495,6 +498,7 @@ func _ready() -> void:
 
 func _start_autoplay() -> void:
 	practice = true
+	_puller_name = ""
 	run.clear_parking()
 	if _build(run.setup(tractor_path, sled_path, track_path, _controls_path())):
 		_set_screen(Screen.PULLING)
@@ -755,6 +759,7 @@ func _place_parking() -> void:
 
 func _start_practice() -> void:
 	practice = true
+	_puller_name = ""
 	var path := _practice_track_path()
 	_title = "Practice  ·  %s" % (event.get_event().get("name", "") if path.is_empty()
 			else track_name_of(path))
@@ -766,6 +771,7 @@ func _start_practice() -> void:
 func _start_event_pull() -> void:
 	var info := event.get_event()
 	practice = false
+	_puller_name = str(_player_line(event.get_standings()).get("name", ""))
 	_title = "%s  ·  %s" % [EventTexts.pull_name(info.get("pull_kind", ""),
 			info.get("pull_off_round", 0)), info.get("name", "")]
 	_place_parking()
@@ -812,6 +818,8 @@ func _build(error: String) -> bool:
 	look["track"] = {
 		"clay_fraction": dimensions.get("clay_fraction", VenueView.DEFAULT_CLAY_FRACTION),
 		"moisture": dimensions.get("moisture", VenueView.DEFAULT_MOISTURE)}
+	# Dressed in the class's colour.
+	look["dress"] = _class_base_look(dimensions).paint
 	venue_view.set_look(look)
 	VenueView.light(world, sun, venue_view.look()["time"], venue_view.look()["weather"])
 	# In the evening the officials signal with light wands, not flags.
@@ -1012,6 +1020,10 @@ func _process(delta: float) -> void:
 		if screen == Screen.EVENT:
 			_show_event()
 	_show(delta)
+	if venue_view.life() != null:
+		# The people about stand still with the run (the exit menu, the
+		# restart choice).
+		venue_view.life().set_process(not (screen == Screen.PULLING and _stands_still()))
 	if screen == Screen.PULLING and not _stands_still():
 		replay.record(_snapshot, delta)
 	# The engine is heard on the track during the turn and the replay, not
@@ -1135,6 +1147,7 @@ func _set_graphics(level: Graphics.Level) -> void:
 	Graphics.apply(level, get_viewport(), sun)
 	VenueView.light(world, sun, venue_view.look()["time"], venue_view.look()["weather"])
 	venue_view.set_reflections(Graphics.reflections())
+	venue_view.set_haze(Graphics.level >= Graphics.Level.MEDIUM)
 
 
 # The run stands still: the restart choice or the exit menu is up.
@@ -1410,7 +1423,8 @@ func _show(delta: float) -> void:
 			_show_screen_standings()
 	else:
 		_screen_standings = false
-		venue_view.show_screen_live(tractor_view.global_position, delta)
+		venue_view.show_screen_live(tractor_view.global_position, delta,
+				TrackEnd.caption(_puller_name, pulled_m))
 	track_marks.show_snapshot(s)
 	# The cameras shake with the work: the throttle, more as the tires slip.
 	cameras.rumble = clampf(RUMBLE_PER_THROTTLE * float(s["throttle"])
@@ -1617,7 +1631,8 @@ static func end_flagman_at(s: Dictionary, now_m: float, home_m: float, lane_m: f
 func _show_replay_frame(s: Dictionary, pulled_m: float, delta: float) -> void:
 	replay_overlay.show_distance(pulled_m)
 	track_marks.show_snapshot(s)
-	venue_view.show_screen_live(tractor_view.global_position, delta)
+	venue_view.show_screen_live(tractor_view.global_position, delta,
+			TrackEnd.caption(_puller_name, pulled_m))
 	_show_chain(s)
 	_show_officials(s, delta)
 

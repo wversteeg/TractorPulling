@@ -152,20 +152,37 @@ package "GDScript (app/godot/scripts)" {
     +floodlight_masts() : Array[Vector2], at sunset and in the evening
     +rival_lights() : Array[Vector2], a post behind each rival's bay
     +track_end() : TrackEnd
-    +show_screen_live(target, delta)
+    +show_screen_live(target, delta, caption)
+    +dress() : Array[Color]
+    +{static} dress_for(own) : Array[Color]
+    +set_haze(on)
+    +pennants() : Array[Color]
+    +flash_spots() : Array[Vector3]
+    +beams() : Array[MeshInstance3D]
+    +life() : VenueLife
     +show_screen_standings(rows)
     +cheering_s() : float : since a full pull, INF after
     +{static} jacket_share(look) : float
+  }
+  class VenueLife {
+    +build(size, pits, tents, quad_ends, quad_y_m)
+    +{static} pit_places(bays, lane_m) : PackedVector2Array
+    +{static} tent_places(spots) : PackedVector2Array
+    +walkers() : Array[Flagman]
+    +quad() : Node3D
   }
   class TrackEnd {
     the pile of dirt past the run-off, the trailers and
     pop-up tents behind it, a big screen at a club or big event
     +build(length_m, lane_m, strip_m, shades, trailers, screen, tents)
     +tent_count() : int
+    +tent_spots() : Array[Vector2]
     +pile_at_m() : Vector2
     +trailer_count() : int
     +has_screen() : bool
-    +show_live(target, delta) : a TV camera, 12 Hz
+    +show_live(target, delta, caption) : a TV camera, 12 Hz
+    +{static} caption(name, pulled_m) : String
+    +caption_shown() : String
     +show_standings(rows)
     +screen_mode() : String
     +screen_lines() : PackedStringArray
@@ -183,7 +200,7 @@ package "GDScript (app/godot/scripts)" {
     +shown_signal() : String
     +hand_position(), signal_position() : Vector3
     +cloth_normal() : Vector3
-    +empty_handed() : an orange-shirted helper
+    +empty_handed(shirt) : a helper (orange), or anyone about
     +holds_nothing() : bool
     +walk_rad() : float : the legs' swing, from its steps
   }
@@ -825,6 +842,8 @@ SledView ..> Art
 ChainView ..> Art
 VenueView ..> Art
 VenueView *-- TrackEnd : past the\ntrack's end
+VenueView *-- VenueLife : the pits, the tents,\nthe quad
+VenueLife *-- "*" Flagman : people walking about
 TrackEnd ..> Art
 VenueView ..> TrackSpace
 VenueView ..> KenneyModels : CC0 models (assets/kenney):\ntents, barn, clouds
