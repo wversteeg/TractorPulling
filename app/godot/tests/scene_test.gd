@@ -218,7 +218,8 @@ func _check() -> void:
 	# few at each of the band's points, none past its points' share.
 	var knives := int(dimensions.get("knives", 0))
 	_expect(knives == 0 or (marks.clod_count() > counts.z
-			and marks.clod_count() <= counts.z * Graphics.particles(TrackMarks.CLODS_PER_POINT)),
+			and marks.clod_count() <= counts.z * ceili(
+				Graphics.particles(TrackMarks.CLODS_PER_POINT) * TrackMarks.ROUGH_CLODS)),
 			"the knives' clods: %d on %d band points, %d knives" % [
 				marks.clod_count(), counts.z, knives])
 
@@ -1037,6 +1038,38 @@ func _check_clay(venue: VenueView, dimensions: Dictionary) -> void:
 			or smoothed[1].get_luminance() > clay[1].get_luminance(),
 			"behind knives the band loosened, darker than a pan's smoothed one: %s, %s" % [
 				clay[1], smoothed[1]])
+	_check_rough_furrows(claylike)
+
+
+# The knives leave the band rougher the more power the chain puts into the
+# sled: a light farm class's pull calm, a Pro Stock's at full power rough
+# (darker, more and bigger clods), the same model for every class.
+func _check_rough_furrows(dimensions: Dictionary) -> void:
+	var ploughed := dimensions.duplicate()
+	ploughed["knives"] = maxi(int(dimensions.get("knives", 0)), 6)
+	var results := []
+	# A farm tractor's pull (25 kN at 1.5 m/s), a Pro Stock's (60 kN at 12 m/s).
+	for pull: Vector2 in [Vector2(25000.0, 1.5), Vector2(60000.0, 12.0)]:
+		var marks := TrackMarks.new()
+		marks.build(ploughed)
+		for i in 100:
+			var x_m := 0.25 * i
+			marks.show_snapshot({"tractor_x_m": x_m + 8.0, "tractor_y_m": 0.0,
+				"tractor_heading_rad": 0.0, "sled_x_m": x_m, "sled_y_m": 0.0,
+				"sled_heading_rad": 0.0, "chain_tension_n": pull.x, "sled_speed_m_s": pull.y})
+		results.append([marks.clod_count(), marks.biggest_clod_m(), marks.band_shade()])
+		marks.free()
+	var calm: Array = results[0]
+	var rough: Array = results[1]
+	_expect(TrackMarks.roughness({"chain_tension_n": 25000.0, "sled_speed_m_s": 1.5}) == 0.0
+			and TrackMarks.roughness({"chain_tension_n": 60000.0, "sled_speed_m_s": 12.0}) == 1.0
+			# Halfway between calm and roughest, half rough.
+			and is_equal_approx(TrackMarks.roughness({"chain_tension_n": 28000.0,
+				"sled_speed_m_s": 10.0}), 0.5)
+			and calm[2] == 1.0 and rough[2] < calm[2] and rough[0] > calm[0]
+			and rough[1] > TrackMarks.CLOD_LARGEST_M and calm[1] <= TrackMarks.CLOD_LARGEST_M,
+			"a Pro Stock's pull leaves the furrows rougher than a farm tractor's: %s, %s"
+			% [rough, calm])
 
 
 # Past the track's end: a pile of dirt across the track from 130 to 140 m
