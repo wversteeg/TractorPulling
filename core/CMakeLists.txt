@@ -3,6 +3,7 @@ add_library(tp_core STATIC
     src/chassis/chassis.cpp
     src/clutch/clutch.cpp
     src/collision/collision.cpp
+    src/terrain/terrain.cpp
     src/controls/controls.cpp
     src/crew/crew.cpp
     src/crew/log_reading.cpp

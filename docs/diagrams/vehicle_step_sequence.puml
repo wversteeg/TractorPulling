@@ -10,12 +10,12 @@ participant "tire" as Tire
 participant "solve_chain" as Solve
 participant "clutch::resolve" as Clutch
 
-Caller -> Step : step(state, model, {throttle, clutch_pedal, gear, steering, brakes},\n  Ground{rear_left, rear_right, front surface}, Drawbar{pull, lift, side}, dt_s)
+Caller -> Step : step(state, model, {throttle, clutch_pedal, gear, steering, brakes},\n  Ground{rear_left, rear_right, front surface, relief}, Drawbar{pull, lift, side}, dt_s)
 opt requested gear differs
   Step -> Driveline : shift(gear, clutch capacity == 0)
 end
-Step -> Chassis : axle_loads(state)
-Chassis --> Step : rear / front / wheelie bar load
+Step -> Chassis : axle_loads(state, relief), slope_force_n()
+Chassis --> Step : rear / front / wheelie bar load,\nwhat a slope holds back
 loop left and right side (wheel speed = axle ∓ differential,\n  ground speed = u ∓ yaw rate · track / 2)
   Step -> Tire : traction(wheel speed, ground speed, load per tire, that side's surface)
   Tire --> Step : force, slope (linearized), slip

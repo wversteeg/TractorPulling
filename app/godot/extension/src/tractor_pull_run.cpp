@@ -114,6 +114,8 @@ const char* describe(session::SetupError error) {
             return "the sled must start well inside the lane";
         case session::SetupError::kSolids:
             return "invalid solids round the track";
+        case session::SetupError::kPile:
+            return "invalid pile past the track's end";
     }
     return "invalid setup";
 }
@@ -280,6 +282,25 @@ godot::String TractorPullRun::set_solids(const godot::Array& solids, const godot
     if (!fits) {
         return "too many solids round the track";
     }
+    return rebuild(setup);
+}
+
+godot::String TractorPullRun::set_pile(const godot::Dictionary& pile) {
+    if (!setup_ || !frames_.empty()) {
+        return "the pile is placed after a setup, before the run starts";
+    }
+    session::Setup setup = *setup_;
+    const double length_m = pile.get("length_m", 0.0);
+    const double ridge_m = pile.get("ridge_m", 0.0);
+    setup.pile = {.x_m = pile.get("x_m", 0.0),
+                  .height_m = pile.get("height_m", 0.0),
+                  .half_length_m = 0.5 * length_m,
+                  .half_width_m = 0.5 * ridge_m,
+                  .end_length_m = pile.get("end_m", 0.0)};
+    return rebuild(setup);
+}
+
+godot::String TractorPullRun::rebuild(const session::Setup& setup) {
     if (const auto error = session::validate(setup)) {
         return describe(*error);
     }
@@ -334,6 +355,8 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["rear_tire_deflection_m"] = s.rear_tire_deflection_m;
     out["front_tire_deflection_m"] = s.front_tire_deflection_m;
     out["rear_sink_m"] = s.rear_sink_m;
+    out["rear_ground_m"] = s.rear_ground_m;
+    out["front_ground_m"] = s.front_ground_m;
     out["engine_omega_rad_s"] = s.engine_omega_rad_s;
     out["engine_running"] = s.engine_running;
     out["boost"] = s.boost;
@@ -361,6 +384,9 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["pushdown"] = s.pushdown;
     out["pan_back_up"] = s.pan_back_up;
     out["berm_m3"] = s.berm_m3;
+    out["berm_x_m"] = s.berm_x_m;
+    out["berm_y_m"] = s.berm_y_m;
+    out["berm_heading_rad"] = std::atan2(s.berm_heading_sin, s.berm_heading_cos);
     out["chain_tension_n"] = s.chain_tension_n;
     out["stage"] = stage_name(s.stage);
     out["chain_hooked"] = s.chain_hooked;
@@ -1002,6 +1028,7 @@ void TractorPullRun::_bind_methods() {
     ClassDB::bind_method(D_METHOD("clear_parking"), &TractorPullRun::clear_parking);
     ClassDB::bind_method(D_METHOD("set_solids", "solids", "parked"), &TractorPullRun::set_solids,
                          DEFVAL(godot::Array()));
+    ClassDB::bind_method(D_METHOD("set_pile", "pile"), &TractorPullRun::set_pile);
     ClassDB::bind_method(D_METHOD("set_controls", "throttle", "clutch_pedal", "gear", "steering",
                                   "brake_left", "brake_right"),
                          &TractorPullRun::set_controls);

@@ -1,0 +1,58 @@
+@startuml terrain_classes
+title Terrain (tp::terrain): heaps of soil a tractor drives over
+hide empty members
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+package "tp::terrain" {
+  class Mound <<struct>> {
+    +x_m, y_m : double, its middle
+    +heading : math::SinCos, the way over it
+    +height_m : double, 0 for none
+    +half_length_m : double, ridge to foot
+    +half_width_m, end_length_m : double
+  }
+  class Spot <<struct>> {
+    +height_m : double
+    +slope_x, slope_y : double
+  }
+  class "terrain functions" as Fns <<free functions>> {
+    +valid(const Mound&) : bool
+    +spot(const Mound&, x_m, y_m) : Spot
+    +reach_m(const Mound&) : double
+    --
+    kMaxSlope 1
+    kRounding_m 0.4
+  }
+  Fns ..> Mound
+  Fns ..> Spot
+}
+package "tp::sled" {
+  class Heap <<struct>> {
+    +mass_kg, x_m, y_m : double
+    +heading : math::SinCos
+  }
+  class "heap(params, state) : Heap\nmound(params, heap) : Mound" as SledFns <<free functions>>
+  SledFns ..> Heap
+}
+package "tp::chassis" {
+  class Rise <<struct>> {
+    +height_m : double
+    +slope : double, along the body
+    +rate_m_s : double
+  }
+  class Relief <<struct>> {
+    +rear, front : Rise
+  }
+  Relief *-- Rise
+}
+class "pull::relief(model, state) : Relief" as PullRelief <<free function>>
+SledFns ..> Mound : the berm, packed\nunder the tires
+PullRelief ..> SledFns : the berm lying\non the track
+PullRelief ..> Fns : under each tire
+PullRelief ..> Relief
+note bottom of Relief
+  the contacts press in by the ground's height, and
+  each load leans back by its slope: the work of climbing
+end note
+@enduml

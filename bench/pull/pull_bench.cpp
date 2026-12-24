@@ -94,4 +94,32 @@ void BM_PullStepAmongSolids(benchmark::State& state) {
 }
 BENCHMARK(BM_PullStepAmongSolids);
 
+// What a step costs more while the tractor stands on the berm the sled left:
+// the ground's height and slope under each tire.
+void BM_ReliefOnTheBerm(benchmark::State& state) {
+    const auto tractor =
+        tp::data::load_tractor(std::string{TP_DATA_DIR} + "/tractors/farm_stock_light.toml");
+    const auto sled = tp::data::load_sled(std::string{TP_DATA_DIR} + "/sleds/light_class.toml");
+    if (!tractor || !sled) {
+        state.SkipWithError("data");
+        return;
+    }
+    const auto model = tp::pull::Model::create(
+        {.tractor = tractor.value(),
+         .sled = sled.value(),
+         .track = {
+             .soil = kSoil, .moisture_along_m = std::nullopt, .compaction_along_m = std::nullopt}});
+    if (!model) {
+        state.SkipWithError("model");
+        return;
+    }
+    tp::pull::State pull = tp::pull::initial_state(*model);
+    pull.left_berm = {.mass_kg = 1500.0, .x_m = pull.tractor.chassis.position_m + 0.3};
+    for (auto _ : state) {
+        benchmark::DoNotOptimize(pull);
+        benchmark::DoNotOptimize(tp::pull::relief(*model, pull));
+    }
+}
+BENCHMARK(BM_ReliefOnTheBerm);
+
 }  // namespace
