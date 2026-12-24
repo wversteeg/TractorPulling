@@ -1,26 +1,32 @@
-"""The Super Stock's sound: loops cut from a recording of an engine.
+"""The Super Stock's sound: loops cut from recordings of one engine.
 
-The recording (supplied by the game's owner, with leave to use it in the game;
-not in the repository, see app/godot/assets/sounds/README.md) idles, is revved
-twice, pulls up to 6000 rpm and lets off. From it, each loop the game blends:
+Both supplied by the game's owner and not in the repository (see
+app/godot/assets/sounds/README.md): a pull, which idles, is revved twice,
+pulls up to 6000 rpm and lets off; and a folder of the engine held at steady
+speeds (HELD), and its turbos blowing off. Under full power the game plays
+loops cut from the pull; idling, revving up and letting off, the held speeds
+(the pull passes those too quickly: a loop of a second's worth of pieces, each
+a little brighter or louder than the last, throbs as it comes round).
 
-- the firing's pitch is followed through the recording, by its harmonics;
-- the sound is resampled by the crank instead of by time, so that every
-  firing is as long, whatever the engine did;
-- pieces from around the loop's speed are joined to CYCLES cycles: on through
+- The firing's pitch is followed through the pull, by its harmonics; a held
+  speed's is one pitch.
+- The sound is resampled by the crank instead of by time, so that every
+  firing is as long, whatever the engine did.
+- Pieces from around the loop's speed are joined to CYCLES cycles: on through
   the recording for as long as it stays near that speed, then on where the
-  waveform fits best; the end is blended into the start;
-- the loops are turned to one crank angle, so the game can blend them.
+  waveform fits best; the end is blended into the start.
+- The loops are turned to one crank angle, so the game can blend them.
 
-The recording's whistle is in the loops, its pitch going with the engine's.
+The recordings' whistle is in the loops, its pitch going with the engine's.
 
-Run: python tools/sounds/super_stock.py recording.wav  (48 kHz stereo; numpy
-and scipy, requirements.txt)
+Run: python tools/sounds/super_stock.py pull.wav held/  (16 bit at 48 kHz;
+numpy and scipy, requirements.txt)
 Writes app/godot/assets/sounds/super_stock/*.wav; app/godot/scripts/
 engine_loops.gd plays them: keep the names and speeds there.
 """
 
 import sys
+from pathlib import Path
 
 import numpy as np
 from scipy import signal
@@ -49,24 +55,22 @@ KNOWN = ((0, 5.2, 60, 5), (20, 26, 298, 14), (34.5, 37, 60, 5))
 PIECE = 9 * N
 BLEND = 3 * N
 
-SHUT = ((0.3, 5.3), (6.4, 8.4), (9.7, 12.4), (31.2, 37))
-RISING = ((5.6, 6.1), (8.7, 9.35), (13, 20))
-# (state, speed it is played at [rpm]): where in the recording [s], around
-# what speed [rpm], within what share of it, and its level (rms). Nothing in
-# it lets off above 4500 rpm, and little pulls below 2000: the nearest is.
-LOOPS = {
-    ("shut", 1500): (SHUT, 1230, 0.12, 0.076),
-    ("shut", 2400): (SHUT, 2400, 0.22, 0.10),
-    ("shut", 3840): (SHUT, 3800, 0.2, 0.13),
-    ("shut", 6000): (((9.4, 10.6), (31, 32)), 4400, 0.2, 0.15),
-    ("open", 1500): (((5.6, 6.2), (8.7, 9.4), (12.6, 16)), 2100, 0.4, 0.21),
-    ("open", 3000): (RISING, 3000, 0.22, 0.21),
-    ("open", 6000): (((17, 20.5),), 5500, 0.1, 0.21),
-    ("boost", 1920): (((13, 17),), 2100, 0.25, 0.255),
-    ("boost", 3000): (((13, 17),), 3000, 0.2, 0.255),
-    ("boost", 4000): (((14, 17), (28, 30.6)), 4100, 0.14, 0.27),
-    ("boost", 6000): (((20, 26.5),), 5950, 0.06, 0.27),
+# From the pull, by the speed it is played at [rpm]: where in it [s], around
+# what speed [rpm], within what share of it.
+PULLING = {
+    4000: (((14, 17), (28, 30.6)), 4100, 0.14),
+    6000: (((20, 26.5),), 5950, 0.06),
 }
+PULLING_RMS = 0.27
+# The held speeds [rpm], by their file.
+HELD = {
+    1200: "1_stationair_1200rpm.wav",
+    2000: "2_laag_2000rpm.wav",
+    3200: "3_midden_3200rpm.wav",
+    4400: "4_hoog_4400rpm.wav",
+}
+HELD_RMS = 0.255
+BLOW_OFF = "6_turbo_afblazen.wav"
 # Peaks past this are rounded off, to at most PEAK_KNEE + PEAK_ROOM.
 PEAK_KNEE = 0.8
 PEAK_ROOM = 0.15
@@ -107,8 +111,7 @@ def firing_pitch(x):
 class ByCrank:
     """The recording resampled by the crank: N samples a firing."""
 
-    def __init__(self, sides):
-        times, pitch = firing_pitch(sides.mean(0))
+    def __init__(self, sides, times, pitch):
         clock = np.arange(sides.shape[1]) / RATE_HZ
         firings = np.cumsum(np.interp(clock, times, pitch)) / RATE_HZ
         crank = np.arange(0, firings[-1], 1 / N)
@@ -179,22 +182,52 @@ def loop(recording, spans_s, rpm, within, random):
     return y / y.std()
 
 
-def main(path):
+def held_pitch(x, near_hz):
+    """The one pitch of an engine held at a speed [Hz], by its harmonics."""
+    size = np.abs(np.fft.rfft(x * np.hanning(len(x)), 4 * len(x)))
+    pitches = np.linspace(0.97, 1.03, 3001) * near_hz
+    bins = pitches * 4 * len(x) / RATE_HZ
+    scores = sum(np.log(size[np.round(bins * k).astype(int)] + 1e-3 * size.max())
+                 for k in (1, 2, 3, 4))
+    return pitches[scores.argmax()]
+
+
+def read(path):
+    """A 16 bit recording's (left, right), a single channel as both."""
     rate_hz, x = wavfile.read(path)
-    if rate_hz != RATE_HZ or x.ndim != 2 or x.dtype != np.int16:
-        raise SystemExit(f"{path}: want 16 bit stereo at {RATE_HZ} Hz")
-    recording = ByCrank(x.T / 32768)
+    if rate_hz != RATE_HZ or x.dtype != np.int16:
+        raise SystemExit(f"{path}: want 16 bit at {RATE_HZ} Hz")
+    return (np.stack([x, x]) if x.ndim == 1 else x.T) / 32768
+
+
+def write(name, y, rms):
+    y = y * rms
+    over = np.maximum(np.abs(y) - PEAK_KNEE, 0)
+    y = np.sign(y) * (np.minimum(np.abs(y), PEAK_KNEE) + PEAK_ROOM * np.tanh(over / PEAK_ROOM))
+    wavfile.write(FOLDER / f"{name}.wav", SAMPLES_PER_CYCLE * REFERENCE_RPM // 120,
+                  np.round(y.T * 32767).astype(np.int16))
+    print(f"{name}: rms {y.std():.3f}, peak {np.abs(y).max():.2f}")
+
+
+def main(pull_path, held_path):
     random = np.random.default_rng(SEED)
-    for (state, speed), (spans_s, rpm, within, rms) in LOOPS.items():
-        y = loop(recording, spans_s, rpm, within, random) * rms
-        over = np.maximum(np.abs(y) - PEAK_KNEE, 0)
-        y = np.sign(y) * (np.minimum(np.abs(y), PEAK_KNEE) + PEAK_ROOM * np.tanh(over / PEAK_ROOM))
-        wavfile.write(FOLDER / f"{state}_{speed}.wav", SAMPLES_PER_CYCLE * REFERENCE_RPM // 120,
-                      np.round(y.T * 32767).astype(np.int16))
-        print(f"{state}_{speed}: rms {y.std():.3f}, peak {np.abs(y).max():.2f}")
+    sides = read(pull_path)
+    pull = ByCrank(sides, *firing_pitch(sides.mean(0)))
+    for speed, where in PULLING.items():
+        write(f"boost_{speed}", loop(pull, *where, random), PULLING_RMS)
+    for speed, name in HELD.items():
+        sides = read(held_path / name)
+        pitch_hz = held_pitch(sides.mean(0), speed / RPM_PER_HZ)
+        # Seamless loops themselves: round again for as long as is needed.
+        rounds = int(np.ceil(1.2 * FIRINGS / pitch_hz * RATE_HZ / sides.shape[1])) + 1
+        held = ByCrank(np.tile(sides, rounds), [0.0], [pitch_hz])
+        everywhere = ((0, np.inf),)
+        write(f"held_{speed}", loop(held, everywhere, speed, 0.02, random), HELD_RMS)
+    wavfile.write(FOLDER / "blow_off.wav", RATE_HZ,
+                  np.round(read(held_path / BLOW_OFF)[0] * 32767).astype(np.int16))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 3:
         raise SystemExit(__doc__)
-    main(sys.argv[1])
+    main(sys.argv[1], Path(sys.argv[2]))
