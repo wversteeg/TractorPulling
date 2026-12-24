@@ -46,6 +46,22 @@ const BANNER := Color(0.1, 0.32, 0.65)
 const SHIRTS: Array[Color] = [Color(0.9, 0.2, 0.15), Color(0.2, 0.45, 0.85), Color(0.95, 0.8, 0.2),
 		Color(0.25, 0.65, 0.3), Color(0.95, 0.95, 0.95), Color(0.15, 0.15, 0.2),
 		Color(0.95, 0.5, 0.15), Color(0.6, 0.3, 0.7)]
+# Jackets, dark and plain, for a grey day or the evening: this share of
+# the crowd wears one in each weather and at each time of day (the larger
+# counts).
+const JACKETS: Array[Color] = [Color(0.12, 0.16, 0.3), Color(0.15, 0.25, 0.17),
+		Color(0.1, 0.1, 0.11), Color(0.35, 0.36, 0.38), Color(0.4, 0.12, 0.1),
+		Color(0.3, 0.22, 0.15)]
+const JACKET_SHARE := {"sunny": 0.0, "cloudy": 0.3, "overcast": 0.65}
+const EVENING_JACKET_SHARE := {"day": 0.0, "sunset": 0.25, "evening": 0.6}
+# The crowd's people vary in height (times their model's) and in build
+# (wider or narrower); this share are children, smaller still.
+const HEIGHTS := Vector2(0.88, 1.08)
+const BUILDS := Vector2(0.92, 1.14)
+const CHILD_SHARE := 0.07
+const CHILD_HEIGHTS := Vector2(0.6, 0.72)
+# A full pull's cheer: arms up for this long (crowd.gdshader) [s].
+const CHEER_S := 4.0
 
 # The grass field, and the clay strip's margin past the lane [m].
 const FIELD_M := Vector2(1100.0, 1100.0)
@@ -178,11 +194,11 @@ const SIZES := {
 	"small": {"stand_rows": 0, "stand_along_m": Vector2(5.0, 95.0), "seat_fill": 0.0,
 			"standing_rows": 1, "standing_fill": 0.45, "left_crowd": true, "banner": false,
 			"show": false, "sign": "", "trailers": 1, "screen": false, "tents": 2},
-	"club": {"stand_rows": 4, "stand_along_m": Vector2(5.0, 95.0), "seat_fill": 0.75,
+	"club": {"stand_rows": 4, "stand_along_m": Vector2(5.0, 95.0), "seat_fill": 0.88,
 			"standing_rows": 2, "standing_fill": 0.8, "left_crowd": false, "banner": true,
 			"show": false, "sign": "TRACTOR PULLING  ·  CLUB PULL", "trailers": 2, "screen": true,
 			"tents": 3},
-	"big": {"stand_rows": 7, "stand_along_m": Vector2(-5.0, 110.0), "seat_fill": 0.95,
+	"big": {"stand_rows": 7, "stand_along_m": Vector2(-5.0, 110.0), "seat_fill": 0.98,
 			"standing_rows": 3, "standing_fill": 0.95, "left_crowd": false, "banner": true,
 			"show": true, "sign": "TRACTOR PULLING  ·  GRAND PRIX", "trailers": 2, "screen": true,
 			"tents": 4},
@@ -324,6 +340,8 @@ var _red_lamp := StandardMaterial3D.new()
 var _green_lamp := StandardMaterial3D.new()
 var _signal := ""
 var _crowd_material: ShaderMaterial
+# Since the last full pull, while the crowd cheers (celebrate()) [s].
+var _cheer_s := INF
 # The track's length, lane width and the clay's reach behind the start
 # line the venue was built for [m].
 var _sizes := Vector3.ZERO
@@ -530,6 +548,21 @@ func celebrate() -> void:
 	for part in _show:
 		part.restart()
 		part.emitting = true
+	_cheer_s = 0.0
+
+
+# The crowd's cheer: how long since the full pull, for the shader; once
+# over, far past it.
+func _process(delta: float) -> void:
+	if _cheer_s > CHEER_S or _crowd_material == null:
+		return
+	_cheer_s += delta
+	_crowd_material.set_shader_parameter("cheer_s", _cheer_s if _cheer_s <= CHEER_S else 1000.0)
+
+
+# How long since the full pull the crowd cheers for, or INF [s].
+func cheering_s() -> float:
+	return _cheer_s if _cheer_s <= CHEER_S else INF
 
 
 # Whether the last full pull set off the show (for the tests).
@@ -1004,7 +1037,7 @@ func _add_grandstand(lane_m: float) -> void:
 				# Facing the track (the model faces +z: turned to +x, the
 				# track's right), a little turned towards the action.
 				var basis := Basis(Vector3.UP, PI / 2.0 + _random.randf_range(-0.35, 0.35))
-				basis = basis.scaled(Vector3.ONE * PERSON_SCALE * _random.randf_range(0.9, 1.05))
+				basis = basis * Basis.from_scale(_person_size())
 				# The hips on the bench, the feet in front of it.
 				seats.append(Transform3D(basis, TrackSpace.point(x_m + _random.randf_range(-0.1, 0.1),
 						y_m - 0.15, z_m)))
@@ -1087,7 +1120,7 @@ func _add_standing_crowd(length_m: float, lane_m: float, side: float) -> void:
 		while x_m < length_m + 15.0:
 			if _random.randf() < fill:
 				var basis := Basis(Vector3.UP, side * PI / 2.0 + _random.randf_range(-0.5, 0.5))
-				basis = basis.scaled(Vector3.ONE * PERSON_SCALE * _random.randf_range(0.85, 1.05))
+				basis = basis * Basis.from_scale(_person_size())
 				var y_m := side * (bank_from_m + 0.4 + row * 1.0 + _random.randf_range(0.0, 0.4))
 				people.append(Transform3D(basis, TrackSpace.point(
 						x_m + _random.randf_range(-0.3, 0.3), y_m, BANK_HEIGHT_M - 0.05)))
@@ -1105,6 +1138,8 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 		_crowd_material = ShaderMaterial.new()
 		_crowd_material.shader = CROWD_SHADER
 		_crowd_material.set_shader_parameter("excitement", CALM)
+		_crowd_material.set_shader_parameter("cheer_for_s", CHEER_S)
+		_crowd_material.set_shader_parameter("shoulder_out_m", People.SHOULDER_M.x)
 	for transform in transforms:
 		_crowd_at.append(Vector2(-transform.origin.z, -transform.origin.x))
 	var models := People.crowd(seated)
@@ -1121,9 +1156,29 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 		add_child(_quiet(Art.many(models[k], places, _crowd_material, white, custom)))
 
 
+# A shirt, or on a grey day or in the evening often a dark jacket
+# (JACKET_SHARE).
 func _shirt() -> Color:
+	if _random.randf() < jacket_share(_look):
+		return JACKETS[_random.randi() % JACKETS.size()]
 	var colour: Color = SHIRTS[_random.randi() % SHIRTS.size()]
 	return colour.lerp(Color.WHITE, _random.randf_range(0.0, 0.25))
+
+
+# The share of the crowd in jackets at an event's look ("weather", "time").
+static func jacket_share(look: Dictionary) -> float:
+	return maxf(float(JACKET_SHARE.get(look.get("weather", "sunny"), 0.0)),
+			float(EVENING_JACKET_SHARE.get(look.get("time", "day"), 0.0)))
+
+
+# A crowd person's size in their own axes: their height, their build across
+# and through them (the same), a child now and then (CHILD_SHARE).
+func _person_size() -> Vector3:
+	var height := _random.randf_range(HEIGHTS.x, HEIGHTS.y)
+	if _random.randf() < CHILD_SHARE:
+		height = _random.randf_range(CHILD_HEIGHTS.x, CHILD_HEIGHTS.y)
+	var build := _random.randf_range(BUILDS.x, BUILDS.y)
+	return Vector3(build, 1.0, build) * height * PERSON_SCALE
 
 
 # A banner over the full-pull line on two poles.

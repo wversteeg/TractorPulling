@@ -424,6 +424,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 		venue.celebrate()
 		_expect(venue.show_running() == (size == "big"),
 				"a full pull's show at a %s event: %s" % [size, venue.show_running()])
+		_expect(venue.cheering_s() == 0.0, "the crowd cheers at a full pull at a %s event" % size)
 	_check_solids(venue, dimensions)
 	_expect(people["small"] < people["club"] and people["club"] < people["big"],
 			"bigger events, bigger crowds: %s" % people)
@@ -435,6 +436,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			and venue.look()["weather"] == "sunny",
 			"unknown looks fall back to a sunny club event in the day")
 	_check_weather(venue, dimensions)
+	_check_crowd()
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
 	var wet := VenueView.track_colours(0.8, 0.25)
@@ -447,6 +449,54 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	# Back to the event's own look.
 	venue.set_look(_pull.get("event").get_event())
 	venue.build(dimensions)
+
+
+# The crowd: jackets on a grey day or in the evening, none in the sun; the
+# arms (only they, and both sides) raise from the shoulder for the cheer.
+func _check_crowd() -> void:
+	_expect(VenueView.jacket_share({"weather": "sunny", "time": "day"}) == 0.0
+			and VenueView.jacket_share({"weather": "overcast", "time": "day"}) > 0.5
+			and VenueView.jacket_share({"weather": "cloudy", "time": "day"}) > 0.0
+			and VenueView.jacket_share({"weather": "sunny", "time": "evening"}) > 0.5,
+			"jackets on a grey day and in the evening, T-shirts in the sun")
+	_expect(People.crowd_arm(Vector3(0.28, 1.2, 0.0), 1.43, false) == 1.0
+			and People.crowd_arm(Vector3(-0.28, 1.2, 0.0), 1.43, false) == -1.0
+			and People.crowd_arm(Vector3(0.1, 1.2, 0.0), 1.43, false) == 0.0
+			and People.crowd_arm(Vector3(0.1, 0.85, 0.0), 1.43, true) == 1.0
+			and People.crowd_arm(Vector3(0.14, 1.6, 0.0), 1.43, true) == 0.0,
+			"the crowd's arms and hands raise, the chest and the face not")
+	# Every model carries its arms, and no triangle is torn: where its
+	# corners raise unalike (part arm, part body or leg), the still ones are
+	# at the shoulder, about which the arm turns (a seated person's wrist on
+	# the knee, left behind, would not be).
+	var armless := 0
+	var torn := 0
+	for model: ArrayMesh in People.crowd(false) + People.crowd(true):
+		var parts := model.surface_get_arrays(0)
+		var swing: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV2]
+		var shoulders: PackedVector2Array = parts[Mesh.ARRAY_TEX_UV]
+		var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = parts[Mesh.ARRAY_INDEX]
+		var arms := 0
+		for weight in swing:
+			arms += 1 if absf(weight.x) > 0.5 else 0
+		armless += 1 if arms == 0 else 0
+		for t in range(0, indices.size(), 3):
+			var a := swing[indices[t]].x
+			var b := swing[indices[t + 1]].x
+			var c := swing[indices[t + 2]].x
+			if maxf(absf(a), maxf(absf(b), absf(c))) - minf(absf(a), minf(absf(b), absf(c))) \
+					<= 0.5:
+				continue
+			for k in 3:
+				var i := indices[t + k]
+				var side := signf(points[i].x) if points[i].x != 0.0 else 1.0
+				var shoulder := Vector3(side * People.SHOULDER_M.x, shoulders[i].x, shoulders[i].y)
+				if absf(swing[i].x) < 0.5 and points[i].distance_to(shoulder) > 0.2:
+					torn += 1
+					break
+	_expect(armless == 0 and torn == 0,
+			"the crowd's models carry their arms (%d without), none torn (%d)" % [armless, torn])
 
 
 # The officials walk: the legs and the free arm swing with their steps, as

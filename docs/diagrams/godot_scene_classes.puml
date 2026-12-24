@@ -148,6 +148,8 @@ package "GDScript (app/godot/scripts)" {
     +track_end() : TrackEnd
     +show_screen_live(target, delta)
     +show_screen_standings(rows)
+    +cheering_s() : float : since a full pull, INF after
+    +{static} jacket_share(look) : float
   }
   class TrackEnd {
     the pile of dirt past the run-off, the trailers and
@@ -216,6 +218,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} driver(shirt, low_wheel, helmeted, helmet_colour, band) : MeshInstance3D
     +{static} arm_reach(point) : float : 0 shoulder to 1 hand
     +{static} walk_swing(point) : Vector2 : leg side, right arm
+    +{static} crowd_arm(point, shoulder_y_m, skin) : float : arm side
     +{static} material(shirt, skin) : ShaderMaterial
   }
   class Art <<static>> {
