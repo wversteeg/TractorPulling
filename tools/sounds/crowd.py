@@ -45,7 +45,7 @@ VOWELS = np.array([
     [660, 1720, 2410],  # ae
 ])
 FORMANT_SCALE = {"man": 1.0, "woman": 1.17, "child": 1.3}
-PITCH_HZ = {"man": (95, 140), "woman": (180, 250), "child": (250, 330)}
+PITCH_HZ = {"man": (85, 125), "woman": (165, 220), "child": (240, 300)}
 # A talking crowd: how many voices, how fast they speak [syllables/s], how
 # much of the time a voice is quiet between words, and a roaring one.
 MURMUR_VOICES = 70
@@ -54,16 +54,18 @@ SYLLABLES_HZ = (3.5, 6.0)
 PAUSE_SHARE = 0.45
 ROAR_PITCH_UP = 1.5
 # Whistles over the roar: how many, their pitch and warble [Hz].
-WHISTLES = 6
-WHISTLE_HZ = (1800, 3000)
+WHISTLES = 3
+WHISTLE_HZ = (1300, 2000)
 WHISTLE_WARBLE_HZ = 6.0
 # Applause: hands, their pace [claps/s], a clap's decay [s] and colour [Hz].
 HANDS = 120
 CLAP_HZ = (3.0, 6.0)
-CLAP_DECAY_S = 0.006
-CLAP_BAND_HZ = (700, 4000)
+CLAP_DECAY_S = 0.009
+CLAP_BAND_HZ = (450, 1600)
+# Heard across the track the claps lose their crack above this [Hz].
+CLAP_TOP_HZ = 2000.0
 # The horn's chord [Hz], its attack and release [s], and how far it sags.
-HORN_CHORD_HZ = (370.0, 466.0, 554.0)
+HORN_CHORD_HZ = (233.0, 294.0, 349.0)
 HORN_ATTACK_S = 0.04
 HORN_RELEASE_S = 0.12
 HORN_SAG = 0.015
@@ -71,10 +73,16 @@ HORN_SAG = 0.015
 # distance (a low-pass from FAR_LOWPASS_HZ at the farthest), and the stands'
 # reflection after this long and this loud [m, Hz, s].
 DISTANCE_M = (8.0, 60.0)
-FAR_LOWPASS_HZ = 1800.0
-NEAR_LOWPASS_HZ = 5000.0
+FAR_LOWPASS_HZ = 900.0
+NEAR_LOWPASS_HZ = 2600.0
 ECHO_S = 0.045
 ECHO_SHARE = 0.25
+# The crowd's body: the low of many voices together, felt more than
+# heard, as a share of the voices' level, and its band [Hz].
+BODY_SHARE = 0.35
+BODY_HZ = (60.0, 400.0)
+# The formants' sharpness (Q): broad, so no voice rings.
+FORMANT_Q = 3.5
 # Each file's peak, as a share of full scale.
 PEAK = 0.8
 
@@ -96,14 +104,14 @@ def resonator(x: np.ndarray, hz: float, q: float) -> np.ndarray:
 
 
 def kind_of_voice() -> str:
-    return rng.choice(["man", "woman", "child"], p=[0.55, 0.38, 0.07])
+    return rng.choice(["man", "woman", "child"], p=[0.62, 0.33, 0.05])
 
 
 def glottal(n: int, pitch_hz: np.ndarray) -> np.ndarray:
     """A voice's buzz: a sawtooth at the pitch, softened, with breath in it."""
     phase = np.cumsum(pitch_hz / RATE_HZ) % 1.0
-    buzz = lowpass(1.0 - 2.0 * phase, 1200.0, 1)
-    return buzz + 0.15 * rng.standard_normal(n)
+    buzz = lowpass(1.0 - 2.0 * phase, 700.0, 2)
+    return buzz + 0.08 * lowpass(rng.standard_normal(n), 1500.0)
 
 
 def syllables(n: int, rate_hz: float, pause_share: float) -> tuple[np.ndarray, np.ndarray]:
@@ -142,7 +150,7 @@ def voice(n: int, raised: bool) -> np.ndarray:
     for v in np.unique(vowel):
         part = np.where(vowel == v, buzz, 0.0)
         for k, formant in enumerate(VOWELS[v] * scale):
-            out += resonator(part, formant, 6.0) / (k + 1)
+            out += resonator(part, formant, FORMANT_Q) / (k + 1) ** 1.5
     return out * envelope
 
 
@@ -156,7 +164,7 @@ def heard_from_track(x: np.ndarray, distance_m: float) -> np.ndarray:
 def with_echo(x: np.ndarray) -> np.ndarray:
     delay = int(ECHO_S * RATE_HZ)
     out = x.copy()
-    out[delay:] += ECHO_SHARE * lowpass(x, 2500.0)[:-delay]
+    out[delay:] += ECHO_SHARE * lowpass(x, 1500.0)[:-delay]
     return out
 
 
@@ -166,8 +174,10 @@ def crowd(seconds: float, voices: int, raised: bool) -> np.ndarray:
     for _ in range(voices):
         out += heard_from_track(voice(n, raised), rng.uniform(*DISTANCE_M))
     # The crowd's bed: the voices too many and far to tell apart.
-    bed = bandpass(rng.standard_normal(n), 150.0, 1500.0)
+    bed = bandpass(rng.standard_normal(n), 120.0, 900.0)
     out += 0.08 * np.std(out) / np.std(bed) * bed
+    body = bandpass(rng.standard_normal(n), *BODY_HZ)
+    out += BODY_SHARE * np.std(out) / np.std(body) * body
     return with_echo(out)
 
 
@@ -212,7 +222,7 @@ def applause(seconds: float) -> np.ndarray:
             out[i:i + clap_n] += clap[: n - i] * level * rng.uniform(0.7, 1.0)
             at += 1.0 / pace * rng.uniform(0.9, 1.1) * (1.0 + 0.4 * at / seconds)
     fade = np.clip((seconds - np.arange(n) / RATE_HZ) / 1.0, 0.0, 1.0)
-    return with_echo(out * fade)
+    return with_echo(lowpass(out * fade, CLAP_TOP_HZ))
 
 
 def horn(seconds: float) -> np.ndarray:
@@ -224,7 +234,7 @@ def horn(seconds: float) -> np.ndarray:
     for hz in HORN_CHORD_HZ:
         phase = np.cumsum(hz * sag) / RATE_HZ % 1.0
         out += 1.0 - 2.0 * phase
-    out = lowpass(out, 3500.0)
+    out = lowpass(out, 1600.0)
     envelope = np.clip(np.minimum(t / HORN_ATTACK_S, (seconds - t) / HORN_RELEASE_S), 0.0, 1.0)
     return with_echo(heard_from_track(out * envelope, 25.0))
 
@@ -239,7 +249,7 @@ def write(name: str, x: np.ndarray) -> None:
 def main() -> None:
     write("murmur", seamless(crowd(MURMUR_S, MURMUR_VOICES, False), MURMUR_S))
     roar = crowd(ROAR_S, ROAR_VOICES, True)
-    roar += 0.25 * np.std(roar) * whistles(len(roar)) / 0.5
+    roar += 0.12 * np.std(roar) * whistles(len(roar)) / 0.5
     write("roar", seamless(roar, ROAR_S))
     write("applause", applause(APPLAUSE_S))
     write("horn", horn(HORN_S))
