@@ -140,6 +140,23 @@ static func material(shirt: Color, skin: float = 0.3) -> ShaderMaterial:
 	return m
 
 
+# Where a seated driver's left hand (+x) holds the wheel's rim: the middle
+# of the hand's points [m].
+static func left_grip(driver_mesh: Mesh) -> Vector3:
+	var arrays := driver_mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var reaches: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var box := AABB()
+	var found := false
+	for i in points.size():
+		if reaches[i].x > 0.99 and points[i].x > 0.0:
+			box = box.expand(points[i]) if found else AABB(points[i], Vector3.ZERO)
+			found = true
+	if not found:
+		push_error("The driver's model has no left hand on the wheel")
+	return box.get_center()
+
+
 static func _one(name: String, shirt: Color) -> MeshInstance3D:
 	var person := MeshInstance3D.new()
 	person.mesh = mesh(name)

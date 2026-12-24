@@ -433,6 +433,10 @@ for the big features; they are repeated at the end for completeness.
 - **The difficulty is measured with a scripted player.** `RivalDifficulty`
   places a player who drives as the reference driver does, always in the
   best gear. How a person places, with touch controls, is not measured.
+- **A tall gear on the edge of bogging.** A Super Stock 75 % built, on firm
+  loam and one sled weight, loses about 3 m to the same one at full
+  throttle: eased from 0.9 slip it bogs in 5th and is geared down. A sled
+  step or two lighter it pulls further than at full throttle.
 
 ## Competition
 

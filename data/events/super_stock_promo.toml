@@ -12,7 +12,9 @@ seed = 2026
 
 # The reference driver, as the Pro Stock's: the revs held up on a slipping
 # clutch through the launch until every stage has come in, and the throttle
-# played against wheelspin past spin_ease_slip.
+# played against wheelspin past spin_ease_slip: later than the Pro Stock's,
+# as this tire pulls on spun harder. Eased at 0.75 a built tractor stopped 1
+# to 5 m short of one held at full throttle, which the player got for free.
 [event.driver]
 gear = 5
 select_gear_s = 0.5
@@ -22,7 +24,7 @@ downshift_share = 0.0                  # no powershift: one gear the whole pull
 launch_hold_share = 0.9
 launch_hold_max_s = 12.0
 launch_feather_share = 0.05       # the clutch worked smoothly about the hold
-spin_ease_slip = 0.75
+spin_ease_slip = 0.9
 
 # The field: Super Stock tractors from about a new one to a little over half
 # of the class's garage (garages/super_stock.toml), wider apart than the Pro
