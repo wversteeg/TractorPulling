@@ -223,7 +223,7 @@ for the big features; they are repeated at the end for completeness.
 - **Heavier classes.** Each class needs its own tractor, tire and sled data;
   in stronger classes wheelspin matters more than engine torque.
 
-- **The other classes' sound.** Only the Super Stock, the Supersport 3.6 t and the Pro Stock have
+- **The other classes' sound.** Only the Super Stock, the Supersports and the Pro Stock have
   loops made ahead (`tools/sounds`, `engine_loops.gd`), cut from
   recordings or from a model of the engine; the other diesels still have the sound made as it runs
   (`engine_sound.gd`), to be replaced the same way, class by class.

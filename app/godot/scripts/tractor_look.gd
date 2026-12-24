@@ -102,6 +102,7 @@ static func schemes() -> Dictionary:
 	# The class's biggest rebuilt farm tractors: a modern one's round
 	# nose until the dealer's model is picked.
 	supersport_4500.style_id = "ss_modern"
+	supersport_4500.sound = EngineLoops.SUPERSPORT_4500
 	var pro_stock := TractorLook.new()
 	pro_stock.name = "Pro Stock"
 	pro_stock.smoke = 1.0

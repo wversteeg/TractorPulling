@@ -1,5 +1,5 @@
 # An engine's sound from loops made ahead (tools/sounds: the Super Stock's
-# and Supersport 3.6 t's cut from recordings, the Pro Stock's from a model of the engine): the
+# and the Supersports' cut from recordings, the Pro Stock's from a model of the engine): the
 # throttle shut, open, and open pulling at full power, each at several engine
 # speeds, and a turbo's whistle.
 #
@@ -43,6 +43,7 @@ const BOOST := "boost"
 const SUPER_STOCK := "super_stock"
 const PRO_STOCK := "pro_stock"
 const SUPERSPORT_3600 := "supersport_3600"
+const SUPERSPORT_4500 := "supersport_4500"
 const ENGINES := {
 	SUPER_STOCK: {
 		"loops": {
@@ -85,6 +86,25 @@ const ENGINES := {
 			# where the loop held at 2200 rpm is the dullest of the five. Past
 			# the ends the last loop plays on.
 			BOOST: {1500: ["held_1500", 1.0], 2200: ["held_2700", 1.0], 2700: ["held_3200", 1.0]},
+		},
+		"blow_off": "blow_off",
+		"blow_off_level": 0.45,
+		"stage_hz": [],
+		"stage_level": [],
+		"wheel_low_share": 0.0,
+		"wheel_heard_share": 0.0,
+	},
+	SUPERSPORT_4500: {
+		"loops": {
+			SHUT: {760: ["held_760", 0.4], 1060: ["held_1060", 0.4], 1500: ["held_1500", 0.42],
+					1840: ["held_1840", 0.44], 2200: ["held_2200", 0.46], 2700: ["held_2700", 0.5],
+					3200: ["held_3200", 0.55]},
+			OPEN: {760: ["held_760", 0.8], 1060: ["held_1060", 0.8], 1500: ["held_1500", 0.8],
+					1840: ["held_1840", 0.8], 2200: ["held_2200", 0.8], 2700: ["held_2700", 0.8],
+					3200: ["held_3200", 0.8]},
+			# Brighter under load, as the lighter class's: this engine pulls at
+			# 1700 to 2400 rpm, and its loops have less hiss.
+			BOOST: {1500: ["held_2200", 1.0], 1840: ["held_2700", 1.0], 2200: ["held_3200", 1.0]},
 		},
 		"blow_off": "blow_off",
 		"blow_off_level": 0.45,
