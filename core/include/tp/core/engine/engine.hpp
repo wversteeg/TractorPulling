@@ -464,6 +464,12 @@ struct Output {
     double drowned_share = 1.0;
 };
 
+/// What the engine gave at its flywheel in a step at `omega_rad_s`: its
+/// combustion less its friction, negative as it holds back [W].
+[[nodiscard]] constexpr double output_power_w(const Output& output, double omega_rad_s) noexcept {
+    return (output.combustion_torque_nm - output.friction_torque_nm) * omega_rad_s;
+}
+
 /// Feeds every field of `state` into `hash`, for replay and determinism tests.
 /// The intercooler's core only for an engine with a charge air model, and
 /// the turbo stages' boost only where there is any, so every other engine's

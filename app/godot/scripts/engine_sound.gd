@@ -283,6 +283,7 @@ func configure(dimensions: Dictionary, engine_loops := "") -> void:
 		if made_ahead == null:
 			made_ahead = EngineLoops.new(engine_loops)
 			add_child(made_ahead)
+		made_ahead.max_power_w = dimensions.get("max_net_power_w", 0.0)
 		return
 	if loops:
 		_idle_loop_omega_rad_s = idle_omega_rad_s
