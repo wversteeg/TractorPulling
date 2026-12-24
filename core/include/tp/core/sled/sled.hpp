@@ -2,6 +2,7 @@
 
 #include "tp/core/hash/fnv1a.hpp"
 #include "tp/core/soil/soil.hpp"
+#include "tp/core/terrain/terrain.hpp"
 #include "tp/core/tire/tire.hpp"
 
 #include <cstdint>
@@ -458,6 +459,38 @@ void collect(State& state, const Params& params, double thrown_soil_m3_s, double
 /// own engine [m/s].
 inline constexpr double kDriveBack_m_s = 2.0;
 
+/// A heap of loose soil on the track: the berm, in front of the pan while
+/// the sled pushes it, and left lying there once the sled drives back.
+struct Heap {
+    double mass_kg = 0.0;
+    /// Its middle, x along the track and y to the left [m].
+    double x_m = 0.0;
+    double y_m = 0.0;
+    /// The way the sled that pushed it stood.
+    math::SinCos heading{.sin = 0.0, .cos = 1.0};
+};
+
+/// The berm where the sled has it now, its foot no further ahead of the
+/// sled's front than kHeapFoot_m.
+[[nodiscard]] Heap heap(const Params& params, const State& state) noexcept;
+
+/// Loose soil under a tire packs: a heap is this share of its loose volume
+/// once driven over (loose soil against the packed track's about
+/// 2000 kg/m³).
+inline constexpr double kPackedShare = 0.75;
+/// The tires press a heap out to flanks of one in this many.
+inline constexpr double kHeapFlank = 3.0;
+/// How far ahead of the sled's front the heap's foot lies at most [m]: the
+/// pan pushed it up behind the rear tires, which keep it off where they run
+/// (their axle about 1.6 m ahead as a pull stops). A big heap lies further
+/// back, under the pan, so it does not lift a tractor that has just stopped,
+/// only one that backs up onto it.
+inline constexpr double kHeapFoot_m = 1.5;
+
+/// The heap as a tire driving over it feels it: packed to kPackedShare and
+/// pressed out to its flanks, across the sled's width, where it lies.
+[[nodiscard]] terrain::Mound mound(const Params& params, const Heap& heap) noexcept;
+
 /// How fast the operator runs the weight box back along the rails after a
 /// pull, the sled standing, before it drives back [m/s].
 inline constexpr double kBoxBack_m_s = 0.75;
@@ -466,13 +499,20 @@ inline constexpr double kBoxBack_m_s = 0.75;
 /// back to its start at kBoxBack_m_s, the sled standing, so it drives back
 /// light (the push-down eases off with the box, and at once past where the
 /// box stops); then it drives
-/// itself back, the pan lifted (the berm is dropped: the track keeps no
-/// soil), straight towards its start at `start_x_m`, `start_y_m` across
-/// the track, at kDriveBack_m_s. Returns true once it stands there,
-/// straight, ready for the next pull. Its velocity is negative while it
-/// drives.
+/// itself back, the pan lifted off its berm (it has none any more: where it
+/// lay is the caller's to keep, see heap()), straight towards its start at `start_x_m`, `start_y_m`
+/// across the track, at kDriveBack_m_s. Returns true once it stands there, straight, ready for the
+/// next pull. Its velocity is negative while it drives.
 bool drive_back(State& state, const Params& params, double start_x_m, double start_y_m,
                 double dt_s) noexcept;
+
+constexpr void hash_append(hash::Fnv1a& hash, const Heap& heap) noexcept {
+    hash.add(heap.mass_kg);
+    hash.add(heap.x_m);
+    hash.add(heap.y_m);
+    hash.add(heap.heading.sin);
+    hash.add(heap.heading.cos);
+}
 
 constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(state.position_m);

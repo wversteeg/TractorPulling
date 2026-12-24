@@ -823,6 +823,32 @@ TEST(VehicleReversing, ComesToRestWithoutRollingForwards) {
     EXPECT_EQ(back.state.driveline.output_omega_rad_s, 0.0);
 }
 
+// Reverse meshes once the wheels stand, also with the tractor still sliding
+// on them: on the flat too it slides on forwards, slowing without a jerk to
+// rest, and backs up only once the clutch is let in.
+TEST(VehicleReversing, PutIntoReverseWhileSlidingItComesToRest) {
+    const Model model = reference_model();
+    State state = initial_state(model);
+    state.chassis.velocity_m_s = 2.0;
+    const Input sliding{.clutch_pedal = 1.0,
+                        .gear = driveline::kReverse,
+                        .brake_left = 1.0,
+                        .brake_right = 1.0,
+                        .pull_on = false};
+    double last_m_s = state.chassis.velocity_m_s;
+    for (int i = 0; i < 3000; ++i) {
+        step(state, model, sliding, kGround, {}, kDt_s);
+        EXPECT_LE(state.chassis.velocity_m_s, last_m_s);
+        if (last_m_s > kReverseCreep_m_s) {
+            EXPECT_GE(state.chassis.velocity_m_s, last_m_s - 0.02) << "no jerk, step " << i;
+        }
+        last_m_s = state.chassis.velocity_m_s;
+    }
+    EXPECT_EQ(state.driveline.gear, driveline::kReverse);
+    EXPECT_EQ(state.chassis.velocity_m_s, 0.0);
+    EXPECT_EQ(state.driveline.output_omega_rad_s, 0.0);
+}
+
 // Off the pull the chain alone pulls on the hitch: a standing tractor with
 // the drive out (the clutch pressed, or in neutral) rolls back on it, as a
 // stretched chain eases. With the clutch in the engine holds it, as do the

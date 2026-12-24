@@ -25,7 +25,7 @@ between and their blend), so 833 µs. The limits live in
 ## How it is checked
 
 - **On CI's ARM runner**, the release jobs run the budgeted benchmarks
-  (`BM_GameStep`, `BM_GameStepBreakable`, `BM_SessionFrame`, `BM_PullStep`, `BM_PullStepAmongSolids`, `BM_VehicleStep` and the
+  (`BM_GameStep`, `BM_GameStepBreakable`, `BM_SessionFrame`, `BM_PullStep`, `BM_PullStepAmongSolids`, `BM_ReliefOnTheBerm`, `BM_VehicleStep` and the
   most expensive step, `BM_VehicleStepBrakeHeld`, where a brake holds its
   side at rest) five times and compare the median CPU times with the `ci_arm64_ns` limits
   (`scripts/check_speed_budget.py`). The limits only mean something on that

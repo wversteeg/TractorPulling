@@ -598,6 +598,61 @@ void advance(State& state, const Prediction& prediction, double forward_n, doubl
     state.distance_m += velocity_m_s * dt_s;
 }
 
+namespace {
+
+// The berm lies across the sled's width and a little past it, from this far
+// ahead of the sled's front; its middle moves ahead as it grows, by this
+// times the root of its cross-section [m].
+constexpr double kBermPastSled_m = 0.1;
+constexpr double kBermAheadOfFront_m = 0.2;
+constexpr double kBermGrowsAhead = 0.62;
+
+double berm_half_width_m(const Params& params) noexcept {
+    return std::max(0.5 * params.body.width_m, kPanHalfWidth_m) + kBermPastSled_m;
+}
+
+// Of a heap this heavy, along the sled [m²].
+double cross_section_m2(const Params& params, double mass_kg) noexcept {
+    return mass_kg / soil::kLooseDensity_kg_m3 / (2.0 * berm_half_width_m(params));
+}
+
+// Packed under a tire, a ridge h high with flanks of 1 in n has a
+// cross-section of n h²; their length [m].
+double heap_flank_m(const Params& params, double mass_kg) noexcept {
+    return std::sqrt(kHeapFlank * kPackedShare * cross_section_m2(params, mass_kg));
+}
+
+// The middle of a berm this heavy, ahead of the sled's front [m]: its foot
+// no further than kHeapFoot_m.
+double ahead_of_front_m(const Params& params, double mass_kg) noexcept {
+    return std::min(
+        kBermAheadOfFront_m + kBermGrowsAhead * std::sqrt(cross_section_m2(params, mass_kg)),
+        kHeapFoot_m - terrain::kRounding_m - heap_flank_m(params, mass_kg));
+}
+
+}  // namespace
+
+Heap heap(const Params& params, const State& state) noexcept {
+    const double ahead_m = params.hook_ahead_of_wheels_m - params.body.front_behind_hook_m +
+                           ahead_of_front_m(params, state.berm_kg);
+    const math::SinCos heading = math::sin_cos_any(state.heading_rad);
+    return {.mass_kg = state.berm_kg,
+            .x_m = state.position_m + ahead_m * heading.cos,
+            .y_m = state.lateral_position_m + ahead_m * heading.sin,
+            .heading = heading};
+}
+
+terrain::Mound mound(const Params& params, const Heap& heap) noexcept {
+    const double flank_m = heap_flank_m(params, heap.mass_kg);
+    return {.x_m = heap.x_m,
+            .y_m = heap.y_m,
+            .heading = heap.heading,
+            .height_m = flank_m / kHeapFlank,
+            .half_length_m = flank_m,
+            .half_width_m = berm_half_width_m(params),
+            .end_length_m = flank_m};
+}
+
 bool drive_back(State& state, const Params& params, double start_x_m, double start_y_m,
                 double dt_s) noexcept {
     state.berm_kg = 0.0;

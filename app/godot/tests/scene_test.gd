@@ -635,6 +635,14 @@ func _check_track_end(venue: VenueView, dimensions: Dictionary) -> void:
 		var end := venue.track_end()
 		_expect(end != null and end.pile_at_m() == Vector2(length_m + 30.0, length_m + 40.0),
 				"the pile at the track's end at a %s event: %s" % [size, end.pile_at_m()])
+		# The tractor drives over the pile it sees.
+		var pile := end.pile()
+		var drawn: AABB = (end.get_node("Pile") as MeshInstance3D).get_aabb()
+		_expect(is_equal_approx(drawn.size.y, pile["height_m"])
+				and is_equal_approx(drawn.size.z, pile["length_m"])
+				and is_equal_approx(drawn.size.x, pile["ridge_m"] + 2.0 * pile["end_m"])
+				and is_equal_approx(pile["x_m"], length_m + 35.0),
+				"%s event: the pile %s drawn as %s" % [size, pile, drawn])
 		_expect(end.trailer_count() == (1 if size == "small" else 2)
 				and end.has_screen() == (size != "small")
 				and end.tent_count() == {"small": 2, "club": 3, "big": 4}[size],
