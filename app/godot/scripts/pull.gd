@@ -180,6 +180,8 @@ var cameras := CameraRig.new()
 var controls := DriveControls.new()
 var hud := Hud.new()
 var engine_sound := EngineSound.new()
+# The crowd heard from the track.
+var crowd_sound := CrowdSound.new()
 var start_screen := StartScreen.new()
 var board := BoardScreen.new()
 var setup_screen := SetupScreen.new()
@@ -283,7 +285,7 @@ func _ready() -> void:
 	print("Tractor Pulling, ", BuildInfo.describe())
 	_add_world()
 	for node: Node in [venue_view, track_view, track_marks, tractor_view, sled_view, chain_view,
-			flagman, end_flagman, hook_man, unhooker, hitch_marker, cameras, engine_sound]:
+			flagman, end_flagman, hook_man, unhooker, hitch_marker, cameras, engine_sound, crowd_sound]:
 		add_child(node)
 	var marker := BoxMesh.new()
 	marker.size = Vector3(1.2, 0.02, 0.15)
@@ -324,6 +326,7 @@ func _ready() -> void:
 	settings_screen.changed.connect(_change_settings)
 	settings_screen.sound_changed.connect(func(on: bool) -> void:
 		engine_sound.enabled = on
+		crowd_sound.enabled = on
 		_keep_settings())
 	settings_screen.debug_changed.connect(func(on: bool) -> void:
 		hud.debug = on
@@ -474,6 +477,7 @@ func _ready() -> void:
 		hud.show_fps = settings.fps
 		_set_graphics(settings.graphics)
 		engine_sound.enabled = settings.sound
+		crowd_sound.enabled = settings.sound
 		haptics.set_enabled_by_key(settings.haptics)
 		var error := event.load_career(career_path)
 		if not error.is_empty():
@@ -830,6 +834,8 @@ func _build(error: String) -> bool:
 	sled_view.start_run(run.get_snapshot())
 	hud.build(dimensions)
 	engine_sound.configure(dimensions, _class_base_look(dimensions).sound)
+	crowd_sound.configure(str(venue_view.look()["size"]))
+	crowd_sound.reset()
 	haptics.configure(dimensions)
 	cameras.cab = tractor_view.cab_camera()
 	cameras.reset_framing()
@@ -1008,6 +1014,9 @@ func _process(delta: float) -> void:
 	# The engine is heard on the track during the turn and the replay, not
 	# behind the result or the menus: it fades out as the result comes up.
 	engine_sound.show_snapshot(_snapshot if screen in [Screen.PULLING, Screen.REPLAY] else {})
+	# The crowd likewise, as excited as the stands look.
+	crowd_sound.show_heard(inverse_lerp(VenueView.CALM, 1.0, venue_view.excitement()),
+			screen in [Screen.PULLING, Screen.REPLAY])
 	if screen == Screen.REPLAY:
 		_show_replay_shot()
 		return
@@ -1422,6 +1431,18 @@ func _show(delta: float) -> void:
 		hud.show_ending(ResultScreen.ending_text(result), full_pull)
 		if full_pull:
 			venue_view.celebrate()
+		if over:
+			crowd_sound.pull_ended(full_pull, crowd_share(result, _full_pull_m))
+		else:
+			crowd_sound.reset()
+
+
+# How far a pull got for the crowd's applause, a share of the full pull: 0
+# if it was put out (off the lane, the engine broken) [share].
+static func crowd_share(result: Dictionary, full_pull_m: float) -> float:
+	if ResultScreen.ending_name(result) in ["out_of_bounds", "engine_broke"] or full_pull_m <= 0.0:
+		return 0.0
+	return float(result.get("distance_m", 0.0)) / full_pull_m
 
 
 # The officials' signal from the run's stage: "green" while the pull is

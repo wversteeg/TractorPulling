@@ -29,6 +29,8 @@ package "GDScript (app/godot/scripts)" {
     +{static} hook_man_target(snapshot, hook, home) : Vector2
     +{static} unhooker_home(hook_start, left_m) : Vector2
     +{static} unhooker_target(snapshot, hook, home, left_m) : Vector2
+    +{static} unhooker_pace_m_s(snapshot, to_go_m) : float
+    +{static} crowd_share(result, full_pull_m) : float
     +parked : Array[TractorView]
     +hitch_marker : MeshInstance3D
     +driver : Callable, a scripted driver for tests
@@ -318,6 +320,16 @@ package "GDScript (app/godot/scripts)" {
     +{static} state_weights(throttle, load_share)
     +{static} speed_weights(speeds_rpm, rpm)
     +making() : bool
+  }
+  class CrowdSound {
+    +enabled : bool
+    +murmur, roar, applause, horn : AudioStreamPlayer
+    +configure(size)
+    +show_heard(excitement, heard)
+    +pull_ended(full_pull, share)
+    +reset()
+    +{static} levels_db(excitement, cheer_s, size_db) : Vector2
+    +{static} applause_db(share, size_db) : float
   }
   class EngineSound {
     +enabled : bool
@@ -736,6 +748,7 @@ MenuPanel <|-- ExitScreen
 Pull *-- Hud
 Pull *-- EngineSound : the engine heard on the track,\nmade from the snapshot
 AudioStreamPlayer <|-- EngineSound
+Pull *-- CrowdSound : the crowd heard,\nas excited as the stands look
 EngineSound *-- EngineLoops : a Super Stock's or\nPro Stock's sound
 Pull *-- Haptics : the phone vibrates in the pull
 Pull *-- HapticsScreen : from the settings
