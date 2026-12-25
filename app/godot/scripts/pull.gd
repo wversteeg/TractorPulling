@@ -1269,6 +1269,8 @@ func _show_result() -> void:
 	if not practice and _moved_back:
 		entry = event.move_back()
 	if not practice and entry.is_empty():
+		# Towed back, the turn still goes on: the pull's result and its wear
+		# are settled since the pull ended.
 		entry = event.record_pull(run)
 	_keep_pull_log()
 	_towed = _snapshot.get("stage", "") in TOW_STAGES

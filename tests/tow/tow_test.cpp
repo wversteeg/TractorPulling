@@ -150,23 +150,28 @@ TEST(Tow, ComesBesideTheLaneWhileThePullerStillMoves) {
 }
 
 // Sent for a puller that stopped sooner than expected, the pickup rolling
-// up at full speed brakes as hard as it can, no harder.
+// up at full speed brakes no harder than it can, however short the room is,
+// and still ends at the nose, standing.
 TEST(Tow, SentWhileStillRollingItBrakesNoHarderThanItCan) {
-    const Pose far{.x_m = 40.0};
-    const Pose stopped{.x_m = 100.0};
-    State state;
-    while (std::abs(state.speed_m_s) < kStraight_m_s - 0.01) {
-        come(state, kSite, far, kNose_m, kDt_s);
+    constexpr Pose kFar{.x_m = 40.0};
+    for (int x_m = 90; x_m <= 125; ++x_m) {
+        const Pose stopped{.x_m = static_cast<double>(x_m)};
+        State state;
+        while (std::abs(state.speed_m_s) < kStraight_m_s - 0.01) {
+            come(state, kSite, kFar, kNose_m, kDt_s);
+        }
+        send(state, kSite, stopped, kNose_m);
+        Towed puller{.pose = stopped};
+        double hardest_m_s = 0.0;
+        for (int i = 0; i < 100000 && state.phase == Phase::kFetching; ++i) {
+            const double before_m_s = state.speed_m_s;
+            step(state, kSite, puller, kNose_m, kDt_s);
+            hardest_m_s = std::max(hardest_m_s, std::abs(state.speed_m_s - before_m_s));
+        }
+        EXPECT_LE(hardest_m_s, kHardestBraking_m_s2 * kDt_s + 5e-3) << "stopped at " << x_m;
+        EXPECT_EQ(state.phase, Phase::kRaising);
+        EXPECT_NEAR(nose_gap_m(state, stopped), 0.0, 1e-3) << "stopped at " << x_m;
     }
-    send(state, kSite, stopped, kNose_m);
-    Towed puller{.pose = stopped};
-    for (int i = 0; i < 100000 && state.phase == Phase::kFetching; ++i) {
-        const double before_m_s = state.speed_m_s;
-        step(state, kSite, puller, kNose_m, kDt_s);
-        ASSERT_LE(std::abs(state.speed_m_s - before_m_s), kHardestBraking_m_s2 * kDt_s + 5e-3);
-    }
-    EXPECT_EQ(state.phase, Phase::kRaising);
-    EXPECT_NEAR(nose_gap_m(state, stopped), 0.0, 1e-3);
 }
 
 // Everything the next step depends on is in the hash.
