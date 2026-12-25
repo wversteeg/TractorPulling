@@ -22,6 +22,7 @@ var panel_size := PANEL_SIZE
 # The small orange line over the title (add_title()).
 var eyebrow_label: Label = null
 var _box := VBoxContainer.new()
+var _back: BackButton = null
 
 
 func _ready() -> void:
@@ -107,8 +108,18 @@ func add_button(row: HBoxContainer, text: String, icon: String = "") -> TouchBut
 	return button
 
 
+# The way back (BackButton), in the panel's top left corner, outside its
+# column.
+func add_back_button() -> BackButton:
+	_back = BackButton.new(BackButton.PANEL_AT)
+	_box.get_parent().add_child(_back)
+	return _back
+
+
 # Lets go of any finger on the buttons, as when the screen is hidden.
 func release_buttons() -> void:
+	if _back != null:
+		_back.release()
 	for row in _box.get_children():
 		for button in row.get_children():
 			if button is TouchButton:

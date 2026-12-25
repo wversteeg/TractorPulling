@@ -403,7 +403,7 @@ func _check_haptics() -> void:
 
 # The exit button in the top right corner, the camera button beside it;
 # the exit menu stands the run still, Cancel goes on with it, and the
-# settings' Done comes back to the menu.
+# settings' Back comes back to the menu.
 func _check_exit_menu(controls: DriveControls, run: TractorPullRun) -> void:
 	var exit: ExitScreen = _pull.get("exit_screen")
 	var settings: SettingsScreen = _pull.get("settings_screen")
@@ -425,9 +425,9 @@ func _check_exit_menu(controls: DriveControls, run: TractorPullRun) -> void:
 	_tap(exit.settings_button)
 	await _frames(2)
 	_expect(settings.visible and not exit.visible, "the settings from the exit menu")
-	_tap(settings.done_button)
+	_tap(settings.back_button)
 	await _frames(2)
-	_expect(exit.visible and not settings.visible, "Done: back to the exit menu")
+	_expect(exit.visible and not settings.visible, "Back: the exit menu again")
 	_tap(exit.cancel_button)
 	await _frames(5)
 	_expect(not exit.visible and controls.visible
@@ -479,7 +479,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	# the project; an export's file names it.
 	_expect(settings.build_label.text == "Development build"
 			and not settings.build_label.get_global_rect().intersects(
-				settings.done_button.get_global_rect())
+				settings.back_button.get_global_rect())
 			and root.get_visible_rect().encloses(settings.build_label.get_global_rect()),
 			"the build at the bottom: %s" % settings.build_label.text)
 	_expect(BuildInfo.describe("res://tests/data/build_info.cfg") == "Build 86 · 8206bca",
@@ -631,7 +631,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			"a settings file without the sound reads it on")
 	await _check_haptics_menu(settings)
 	_check_haptics()
-	_tap(settings.done_button)
+	_tap(settings.back_button)
 	await _frames(2)
 	_expect(start.visible and not settings.visible, "done: back to the start screen")
 	_tap(start.practice_button)
@@ -720,7 +720,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	_tap(start.settings_button)
 	await _frames(2)
 	_tap(settings.easy_button)
-	_tap(settings.done_button)
+	_tap(settings.back_button)
 	await _frames(2)
 	_tap(start.practice_button)
 	await _frames(2)
@@ -751,7 +751,7 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	_tap(settings.tilt_button)
 	_expect(settings.tilt_button.selected and GameSettings.read(SETTINGS_PATH).tilt,
 			"tilt picked and kept")
-	_tap(settings.done_button)
+	_tap(settings.back_button)
 	await _frames(2)
 	_tap(start.practice_button)
 	await _frames(2)
@@ -804,7 +804,7 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	_tap(start.settings_button)
 	await _frames(2)
 	_tap(settings.slider_button)
-	_tap(settings.done_button)
+	_tap(settings.back_button)
 	await _frames(2)
 	_tap(start.practice_button)
 	await _frames(2)

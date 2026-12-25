@@ -85,6 +85,8 @@ package "GDScript (app/godot/scripts)" {
     +show_cockpit(snapshot) : wheel and gauges
     +{static} flame_strength(fuel, boost, flaming_engine) : float :\n the stack's flame, the most powerful engines
     +hitch_position() : Vector3
+    +extent() : AABB
+    +part_point(part) : Vector3 : where a garage part shows
     +cab_camera() : Camera3D
     +set_dirt_room(face, hooked)
     +{static} dirt_room_m(behind_m, hooked) : float
@@ -446,7 +448,7 @@ package "GDScript (app/godot/scripts)" {
   class SettingsScreen {
     +easy_button, pro_button : TouchButton
     +slider_button, tilt_button : TouchButton
-    +new_career_button, start_button, done_button : TouchButton
+    +new_career_button, start_button, back_button : TouchButton
     +sound_on_button, sound_off_button, haptics_button : TouchButton
     +keep_money_button : TouchButton, for testing
     +keeps_money() : bool
@@ -478,7 +480,10 @@ package "GDScript (app/godot/scripts)" {
     +event : TractorPullEvent, for the dyno charts
     +view : WORKSHOP, UPGRADE, CHOICE, ENGINE
     +upgrade_pins, choice_pins : Array[PartPin]
-    +buy_button, back_button, done_button : TouchButton
+    +buy_button : TouchButton
+    +back_button : BackButton
+    +showroom : Showroom, the player's tractor
+    +show_tractor(dimensions, look)
     +alternative_buttons : Array[TouchButton]
     +paint_shop_button : TouchButton
     +maintenance_button, new_engine_button : TouchButton
@@ -503,8 +508,20 @@ package "GDScript (app/godot/scripts)" {
     +ballast_share, ballast_kg : float
     +hitch_low_m, hitch_top_m, hitch_m : float
     +footprint : float
-    +anchor(part) : Vector2
     +to_px(m) : Vector2
+  }
+  class Showroom {
+    a tractor on a floor in its own lit world
+    +tractor : TractorView
+    +camera : Camera3D
+    +turntable : Node3D
+    +show_tractor(dimensions, look)
+    +frame_side(ahead_rad, up_rad, fov_deg, aspect, share)
+    +part_px(part) : Vector2
+  }
+  class BackButton {
+    "‹ Back", top left on every screen
+    with a way back
   }
   class PartPin {
     a part's pin: progress ring, icon, € badge
@@ -592,13 +609,13 @@ package "GDScript (app/godot/scripts)" {
     the ground along the track, the crew's spots
     +lane : LaneMap
     +start_slider : TouchSlider, upright: full right .. full left
-    +done_button : TouchButton
+    +back_button : BackButton
     +show_track(track, track_name, crew, start)
     +show_start(y_m)
     +release_buttons()
     +release_sliders()
     ..signals..
-    done_requested
+    back_requested
   }
   class ResultScreen {
     +again_button, menu_button : TouchButton
@@ -789,9 +806,11 @@ Pull *-- CareerScreen : a new season, the class\nand level picked
 Pull *-- SettingsScreen : from the start screen's gear
 Pull *-- GarageScreen : from the start screen
 Pull *-- DealerScreen : before a class's first season;\nthe garage's paint shop
-DealerScreen *-- TractorView : on the turntable
+DealerScreen *-- Showroom : the turntable
+Showroom *-- TractorView
 DealerScreen ..> TractorModels
-GarageScreen *-- TractorSketch : the workshop
+GarageScreen *-- Showroom : the workshop
+GarageScreen *-- BackButton
 GarageScreen *-- PartPin : a pin per part
 GarageScreen *-- LevelLine
 GarageScreen *-- DynoChart
@@ -800,6 +819,8 @@ SetupScreen *-- WearBar
 ResultScreen *-- WearBar
 Control <|-- WearBar
 TouchButton <|-- PartPin
+TouchButton <|-- BackButton
+MenuPanel ..> BackButton : add_back_button()
 GarageScreen ..> GarageArt
 Pull ..> GameSettings : read at the start,\nwritten on a change
 SettingsScreen ..> BuildInfo : shows

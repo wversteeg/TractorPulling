@@ -1,10 +1,7 @@
-# A pulling tractor from the side, in colour, for the garage's workshop and
-# the pit board: a Sport class farm tractor stripped for pulling, under a
+# A pulling tractor from the side, in colour, for the pit board: a Sport class farm tractor stripped for pulling, under a
 # roll bar, on puller tires, with its wheelie bar, drawbar and weights.
 # Drawn to scale in metres, x forward from the rear axle and y up from it,
-# fitted into the control; parts can be found on it (anchor()) for the
-# workshop's pins, and the pit board shows the setup on it: where the
-# weights sit, the hitch's hole and the tires' footprint.
+# fitted into the control. It shows the setup: where the weights sit, the hitch's hole and the tires' footprint.
 class_name TractorSketch
 extends Control
 
@@ -46,7 +43,7 @@ const HIGHLIGHT := Color(0.96, 0.71, 0.36)
 const HOLE := Color(0.35, 0.38, 0.45)
 const HOLE_SET := Color(0.31, 0.53, 0.85)
 
-# The setup to show (the pit board), or none (the workshop):
+# The setup to show:
 # `ballast_share` the weights from rearmost (0) to foremost (1) and their
 # mass [kg], below 0 none drawn; the hitch's holes from `hitch_low_m` to
 # `hitch_top_m` with `hitch_m` set, no ladder unless `hitch_low_m` > 0;
@@ -58,21 +55,6 @@ var hitch_low_m := 0.0
 var hitch_top_m := 0.5
 var hitch_m := 0.5
 var footprint := -1.0
-# Each part's point on the tractor [m], for anchor().
-const ANCHORS_M := {
-	"engine_torque": Vector2(1.95, 0.22),
-	"engine": Vector2(1.3, 0.22),
-	"rear_tire_grade": Vector2(-0.15, 0.62),
-	"rear_tire": Vector2(-0.15, 0.62),
-	"ballast_kg": Vector2(3.62, 0.16),
-	"hitch_height_m": Vector2(-0.5, -0.38),
-	"load_downshift_gears": Vector2(0.55, -0.1),
-	"driveline": Vector2(0.55, -0.1),
-	"rated_rpm": Vector2(2.55, -0.08),
-	"boost_bar": Vector2(1.6, 0.4),
-	"turbo_stages": Vector2(1.9, 0.4),
-	"coolant_c": Vector2(3.4, 0.3),
-}
 
 
 func _ready() -> void:
@@ -95,14 +77,6 @@ func _axle() -> Vector2:
 # A point on the tractor [m] in the control's pixels.
 func to_px(m: Vector2) -> Vector2:
 	return _axle() + Vector2(m.x, -m.y) * _scale()
-
-
-# Where part `part` is on the drawing, in the control's pixels (its centre
-# if the part is not drawn).
-func anchor(part: String) -> Vector2:
-	if ANCHORS_M.has(part):
-		return to_px(ANCHORS_M[part])
-	return size / 2.0
 
 
 func _draw() -> void:

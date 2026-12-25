@@ -8,7 +8,7 @@
 # highest. A level not yet open has a padlock and says what opens it; the
 # player's level now is marked; the one picked is blue (the highest open
 # unless the caller says otherwise). The money, one wallet for every class,
-# sits top right; "Start season" starts it there (start_requested), "‹"
+# sits top right; "Start season" starts it there (start_requested), "Back"
 # goes back (back_requested).
 class_name CareerScreen
 extends Control
@@ -85,11 +85,12 @@ func _ready() -> void:
 	add_child(_stage)
 	var bar := _panel(_stage, Rect2(0, 0, STAGE.x, TOP_BAR_HEIGHT), Color(0.04, 0.05, 0.07, 0.9), 0)
 	bar.z_index = -1
-	back_button = _button(_stage, "‹", Rect2(24, 10, 46, 44), 30)
+	back_button = BackButton.new()
+	_stage.add_child(back_button)
 	back_button.tapped.connect(func() -> void: back_requested.emit())
-	_title = _label(_stage, Rect2(80, 12, 520, 40), TITLE_SIZE, GarageArt.TEXT)
+	_title = _label(_stage, Rect2(BackButton.TITLE_X, 4, 520, 40), TITLE_SIZE, GarageArt.TEXT)
 	_title.text = "CAREER"
-	_subtitle = _label(_stage, Rect2(80, 40, 760, 22), SMALL_SIZE, GarageArt.DIM)
+	_subtitle = _label(_stage, Rect2(BackButton.TITLE_X, 40, 760, 22), SMALL_SIZE, GarageArt.DIM)
 	_money = _label(_stage, Rect2(980, 12, 272, 40), MONEY_SIZE, GarageArt.ORANGE_LIGHT)
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_label(_stage, Rect2(MARGIN, 80, 800, 22), SMALL_SIZE, GarageArt.DIM).text = \
@@ -111,13 +112,13 @@ func _ready() -> void:
 
 # `career` is TractorPullEvent.get_career(); `pick` the rung to start on
 # picked (the highest open when -1 or not open); `can_go_back` whether
-# "‹" shows.
+# "Back" shows.
 func show_career(career: Dictionary, pick: int = -1, can_go_back: bool = true) -> void:
 	_subtitle.text = "%s  ·  each class keeps its own tractor" % String(career.get("name",
 			"Career"))
 	_money.text = GarageScreen.euros(int(career.get("money_eur", 0)))
 	back_button.visible = can_go_back
-	_title.position.x = 80.0 if can_go_back else 28.0
+	_title.position.x = BackButton.TITLE_X if can_go_back else BackButton.TITLE_ALONE_X
 	_subtitle.position.x = _title.position.x
 	_choices = career.get("choices", [])
 	_promotion_place = maxi(int(career.get("promotion_place", 2)), 1)

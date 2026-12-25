@@ -1,6 +1,7 @@
 # The garage, from the start screen, in three views:
 #
-# - The workshop: the tractor itself is the menu (TractorSketch). Each part
+# - The workshop: the tractor itself, as it pulls, is the menu
+#   (Showroom). Each part
 #   has a pin on it (PartPin): its icon in a ring that fills as the part is
 #   built up, and a € badge when its next level is affordable. A side panel
 #   gives the tractor's power and how much of the garage is bought.
@@ -49,7 +50,7 @@ const PIN_AT := {
 	"boost_bar": Vector2(390, 112),
 	"engine": Vector2(555, 82),
 	"engine_torque": Vector2(720, 112),
-	"rated_rpm": Vector2(875, 170),
+	"rated_rpm": Vector2(875, 320),
 	"ballast_kg": Vector2(865, 560),
 	"hitch_height_m": Vector2(40, 420),
 	"rear_tire": Vector2(40, 250),
@@ -57,18 +58,26 @@ const PIN_AT := {
 	"coolant_c": Vector2(700, 560),
 	# The engine's settings (the Supersport 4.5 t's): where the stage has
 	# room, the water pump by the intercooler.
-	"fuel_curve_tilt": Vector2(40, 75),
-	"wastegate_range": Vector2(40, 560),
+	"fuel_curve_tilt": Vector2(200, 560),
+	"wastegate_range": Vector2(875, 170),
 	"water_max_kg_s": Vector2(570, 560),
 	# The Pro Stock's engine map, where the governor's pin goes: no class
 	# has both, a Pro Stock has no governor.
-	"map_torque_gain": Vector2(875, 170),
+	"map_torque_gain": Vector2(875, 320),
 	# The Super Stock's: its turbo stages beside its first turbo, and its
 	# methanol in the water pump's place (no class has both).
 	"turbo_stages": Vector2(555, 82),
 	"leanest_fuel_per_air": Vector2(570, 560),
 }
-const SKETCH_RECT := Rect2(150, 250, 830, 340)
+# The tractor fills this share of its view, clear of the pins; the floor
+# shows whole round it.
+const TRACTOR_RECT := Rect2(150, 180, 830, 460)
+const TRACTOR_SHARE := 0.74
+# The tractor stands with its right side to the player, turned a little to
+# show its front; seen from afar, so it is drawn almost flat [rad, deg].
+const TRACTOR_AHEAD_RAD := 0.3
+const TRACTOR_UP_RAD := 0.12
+const TRACTOR_FOV_DEG := 16.0
 # What each part does, for its screen when there is no dyno to show.
 const ABOUT := {
 	"engine_torque": "More fuel and air: the engine's torque all through its range.",
@@ -93,10 +102,10 @@ var view := View.WORKSHOP
 # The upgrade or choice the view shows.
 var view_index := 0
 
-var done_button: TouchButton
 # Shown in the workshop when the class's dealer paints (has_paint_shop).
 var paint_shop_button: TouchButton
 var has_paint_shop := false
+# One step back: from a part to the workshop, from there to the menu.
 var back_button: TouchButton
 var buy_button: TouchButton
 # The workshop's pins, in the garage's order.
@@ -120,6 +129,8 @@ var _garage: Dictionary = {}
 var _message := ""
 var _stage := Control.new()
 var _workshop := Control.new()
+# The lines from the pins, over the tractor.
+var _leaders := Control.new()
 var _part := Control.new()
 var _choice := Control.new()
 var _engine := Control.new()
@@ -136,7 +147,8 @@ var _money: Label
 var _status: Label
 var _icon := Control.new()
 var _icon_part := ""
-var _sketch := TractorSketch.new()
+# The player's tractor, as it pulls.
+var showroom := Showroom.new(true)
 var _power: Label
 var _bought: Label
 var _bought_bar := ColorRect.new()
@@ -184,6 +196,25 @@ func show_garage(garage: Dictionary, message: String = "") -> void:
 	_message = message
 	_money.text = euros(int(garage.get("money_eur", 0)))
 	_show_view()
+
+
+# The player's tractor for the workshop, as it pulls: its `dimensions`
+# (TractorPullEvent.get_tractor_dimensions()) with the parts fitted, and its
+# class's `look` in the model and paint bought.
+func show_tractor(dimensions: Dictionary, look: TractorLook) -> void:
+	if dimensions.is_empty():
+		return
+	showroom.show_tractor(dimensions, look)
+	showroom.frame_side(TRACTOR_AHEAD_RAD, TRACTOR_UP_RAD, TRACTOR_FOV_DEG,
+			TRACTOR_RECT.size.aspect(), TRACTOR_SHARE)
+	_leaders.queue_redraw()
+
+
+func _go_back() -> void:
+	if view == View.WORKSHOP:
+		done.emit()
+	else:
+		show_workshop()
 
 
 func show_workshop() -> void:
@@ -234,10 +265,11 @@ func _show_view() -> void:
 	_part.visible = view == View.UPGRADE
 	_choice.visible = view == View.CHOICE
 	_engine.visible = view == View.ENGINE
-	back_button.visible = view != View.WORKSHOP
-	done_button.visible = view == View.WORKSHOP
 	paint_shop_button.visible = view == View.WORKSHOP and has_paint_shop
-	_title.position.x = 28.0 if view == View.WORKSHOP else 128.0
+	# A part's icon stands before its name.
+	_title.position.x = BackButton.TITLE_X if view == View.WORKSHOP \
+			else BackButton.TITLE_X + 48.0
+	_subtitle.position.x = _title.position.x
 	match view:
 		View.WORKSHOP:
 			_show_workshop()
@@ -247,6 +279,8 @@ func _show_view() -> void:
 			_show_choice()
 		View.ENGINE:
 			_show_engine()
+	# A line under the title makes room for itself.
+	_title.position.y = 12.0 if _subtitle.text.is_empty() else 4.0
 	_icon.queue_redraw()
 	if not _message.is_empty():
 		_status.text = _message
@@ -263,29 +297,31 @@ func _show_view() -> void:
 
 func _build_top_bar() -> void:
 	var bar := _panel(_stage, Rect2(0, 0, STAGE.x, TOP_BAR_HEIGHT), Color(0.04, 0.05, 0.07, 0.9), 0)
-	back_button = _button(_stage, "‹", Rect2(24, 10, 46, 44), 30)
-	back_button.tapped.connect(show_workshop)
-	_icon.position = Vector2(80, 14)
+	back_button = BackButton.new()
+	back_button.tapped.connect(_go_back)
+	_stage.add_child(back_button)
+	_icon.position = Vector2(BackButton.TITLE_X, 14)
 	_icon.size = Vector2(36, 36)
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_icon.draw.connect(func() -> void:
 		if not _icon_part.is_empty():
 			GarageArt.draw_icon(_icon, _icon_part, _icon.size / 2.0, 32.0, GarageArt.ORANGE))
 	_stage.add_child(_icon)
-	_title = _label(_stage, Rect2(128, 12, 520, 40), TITLE_SIZE, GarageArt.TEXT)
-	_subtitle = _label(_stage, Rect2(128, 40, 700, 22), 13, GarageArt.DIM)
-	_money = _label(_stage, Rect2(880, 12, 220, 40), MONEY_SIZE, GarageArt.ORANGE_LIGHT)
+	_title = _label(_stage, Rect2(BackButton.TITLE_X, 12, 520, 40), TITLE_SIZE, GarageArt.TEXT)
+	_subtitle = _label(_stage, Rect2(BackButton.TITLE_X, 40, 760, 22), 13, GarageArt.DIM)
+	_money = _label(_stage, Rect2(980, 12, 272, 40), MONEY_SIZE, GarageArt.ORANGE_LIGHT)
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	done_button = _button(_stage, "Done", Rect2(1120, 8, 136, 48), 24)
-	done_button.tapped.connect(func() -> void: done.emit())
 	bar.z_index = -1
 
 
 func _build_workshop() -> void:
-	_workshop.draw.connect(_draw_leaders)
-	_sketch.position = SKETCH_RECT.position
-	_sketch.size = SKETCH_RECT.size
-	_workshop.add_child(_sketch)
+	showroom.position = TRACTOR_RECT.position
+	showroom.size = TRACTOR_RECT.size
+	_workshop.add_child(showroom)
+	_leaders.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_leaders.size = STAGE
+	_leaders.draw.connect(_draw_leaders)
+	_workshop.add_child(_leaders)
 	var side := _panel(_workshop, Rect2(1030, 84, 222, 250), GarageArt.PANEL, CORNER)
 	_label(side, Rect2(16, 12, 190, 20), 13, GarageArt.DIM).text = "YOUR TRACTOR"
 	_power = _label(side, Rect2(16, 30, 200, 48), 36, GarageArt.TEXT)
@@ -304,7 +340,6 @@ func _build_workshop() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.text = "Tap a part to see its levels. € on a part: its next level is affordable."
 	paint_shop_button = _button(_workshop, "Paint shop", Rect2(1030, 346, 222, 64), 24)
-	paint_shop_button.rounded = true
 	paint_shop_button.icon = "paint"
 	paint_shop_button.tapped.connect(func() -> void: paint_shop_requested.emit())
 	_engine_card = _panel(_workshop, Rect2(1030, 422, 222, 236), GarageArt.PANEL, CORNER)
@@ -314,7 +349,6 @@ func _build_workshop() -> void:
 	_engine_card.add_child(_card_bar)
 	_card_words = _label(_engine_card, Rect2(16, 66, 190, 36), 24, GarageArt.TEXT)
 	maintenance_button = _button(_engine_card, "Maintenance", Rect2(16, 156, 190, 64), 22)
-	maintenance_button.rounded = true
 	maintenance_button.tapped.connect(open_engine)
 
 
@@ -348,7 +382,7 @@ func _build_part() -> void:
 	_next_note = _label(right, Rect2(146, 124, 430, 40), 15, GarageArt.DIM)
 	_next_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	buy_button = _button(right, "Buy", Rect2(18, 196, 260, 70), 26)
-	buy_button.selected = true
+	buy_button.primary = true
 	buy_button.tapped.connect(func() -> void: buy_requested.emit(view_index))
 	var line_panel := _panel(_part, Rect2(28, 404, 1224, 262), GarageArt.PANEL, CORNER)
 	_label(line_panel, Rect2(16, 10, 400, 20), 13, GarageArt.DIM).text = "STEP BY STEP"
@@ -447,7 +481,7 @@ func _show_workshop() -> void:
 	var share := _bought_share(upgrades, choices)
 	_bought.text = "%d %%" % roundi(share * 100.0)
 	_bought_bar.size.x = 190.0 * share
-	_workshop.queue_redraw()
+	_leaders.queue_redraw()
 
 
 func _show_upgrade() -> void:
@@ -728,11 +762,14 @@ func _pin(part: String, used: Dictionary) -> PartPin:
 func _draw_leaders() -> void:
 	for pin: PartPin in upgrade_pins + choice_pins:
 		var from := pin.position + pin.ring_centre()
-		var to := _sketch.position + _sketch.anchor(pin.part)
-		var direction := (to - from).normalized()
-		from += direction * (PartPin.RING_RADIUS + 4.0)
-		_workshop.draw_dashed_line(from, to, Color(GarageArt.ORANGE, 0.75), 2.0, 7.0)
-		_workshop.draw_circle(to, 4.0, GarageArt.ORANGE)
+		var to := showroom.position + showroom.part_px(pin.part)
+		# To a part below, from under the pin's words, not through them.
+		if to.y - from.y > absf(to.x - from.x):
+			from = pin.position + Vector2(pin.size.x / 2.0, pin.size.y)
+		else:
+			from += (to - from).normalized() * (PartPin.RING_RADIUS + 4.0)
+		_leaders.draw_dashed_line(from, to, Color(GarageArt.ORANGE, 0.75), 2.0, 7.0)
+		_leaders.draw_circle(to, 4.0, GarageArt.ORANGE)
 
 
 # The share of the garage's money bought: every upgrade's levels and every
@@ -791,6 +828,7 @@ func _button(parent: Control, text: String, rect: Rect2, font_size: int) -> Touc
 	button.text = text
 	button.font_size = font_size
 	button.fires_on_release = true
+	button.rounded = true
 	button.position = rect.position
 	button.size = rect.size
 	parent.add_child(button)

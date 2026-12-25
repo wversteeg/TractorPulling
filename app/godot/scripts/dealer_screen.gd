@@ -46,9 +46,6 @@ const FRONT_QUARTER_RAD := -1.86
 const CAMERA_FROM := Vector3(5.2, 2.3, 5.6)
 const CAMERA_AT := Vector3(0.0, 0.95, 0.0)
 const CAMERA_FOV_DEG := 38.0
-const FLOOR_RADIUS_M := 3.6
-const FLOOR := Color(0.1, 0.105, 0.12)
-const SHOWROOM := Color(0.09, 0.1, 0.13)
 
 var mode := Mode.BUY
 # The model and paint picked (the dealer's indices).
@@ -59,7 +56,7 @@ var action_button: TouchButton
 var model_buttons: Array[TouchButton] = []
 var swatches: Array[TouchButton] = []
 # The tractor on the turntable, as the player would get it.
-var preview := TractorView.new()
+var preview: TractorView
 
 var _dealer: Dictionary = {}
 var _dimensions: Dictionary = {}
@@ -75,8 +72,12 @@ var _paint_name: Label
 var _status: Label
 var _models := Control.new()
 var _swatch_row := Control.new()
-var _viewport := SubViewport.new()
-var _turntable := Node3D.new()
+var _showroom := Showroom.new()
+var _turntable := _showroom.turntable
+
+
+func _init() -> void:
+	preview = _showroom.tractor
 
 
 func _ready() -> void:
@@ -176,6 +177,8 @@ func _show(message: String) -> void:
 			if buying else "Your tractor in another colour. The garage's parts stay as they are."
 	_money.text = GarageScreen.euros(int(_dealer.get("money_eur", 0)))
 	back_button.visible = not buying
+	_title.position.x = BackButton.TITLE_ALONE_X if buying else BackButton.TITLE_X
+	_subtitle.position.x = _title.position.x
 	_models.visible = buying
 	_models_heading.text = "MODELS" if buying else "YOUR TRACTOR"
 	for i in model_buttons.size():
@@ -212,10 +215,8 @@ func _show(message: String) -> void:
 		_status.text = "The first colour came with the tractor; another costs %s." % \
 				GarageScreen.euros(int(_dealer.get("paint_cost_eur", 0)))
 	if not _dimensions.is_empty() and not model.is_empty():
-		preview.look = look_for(_base, _dealer, picked_model, picked_paint)
-		preview.build(_dimensions)
-		# The turntable turns about the tractor's middle, between its axles.
-		preview.position = Vector3(0.0, 0.0, float(_dimensions["wheelbase_m"]) / 2.0)
+		_showroom.show_tractor(_dimensions,
+				look_for(_base, _dealer, picked_model, picked_paint))
 
 
 # ---------------------------------------------------------------- building
@@ -224,73 +225,24 @@ func _show(message: String) -> void:
 func _build_top_bar() -> void:
 	var bar := _panel(_stage, Rect2(0, 0, STAGE.x, TOP_BAR_HEIGHT), Color(0.04, 0.05, 0.07, 0.9), 0)
 	bar.z_index = -1
-	back_button = _button(_stage, "‹", Rect2(24, 10, 46, 44), 30)
+	back_button = BackButton.new()
+	_stage.add_child(back_button)
 	back_button.tapped.connect(func() -> void: back_requested.emit())
-	_title = _label(_stage, Rect2(88, 12, 600, 40), TITLE_SIZE, GarageArt.TEXT)
-	_subtitle = _label(_stage, Rect2(88, 40, 760, 22), 13, GarageArt.DIM)
+	_title = _label(_stage, Rect2(BackButton.TITLE_X, 4, 600, 40), TITLE_SIZE, GarageArt.TEXT)
+	_subtitle = _label(_stage, Rect2(BackButton.TITLE_X, 40, 760, 22), 13, GarageArt.DIM)
 	_money = _label(_stage, Rect2(1000, 12, 256, 40), MONEY_SIZE, GarageArt.ORANGE_LIGHT)
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
-# The turntable in its own world: a showroom floor, a key light and the
-# tractor turning slowly before a still camera.
+# The showroom's turntable, the tractor turning slowly before a still
+# camera.
 func _build_preview() -> void:
 	var frame := _panel(_stage, PREVIEW_RECT, GarageArt.PANEL, CORNER)
-	var container := SubViewportContainer.new()
-	container.stretch = true
-	container.position = Vector2(2, 2)
-	container.size = PREVIEW_RECT.size - Vector2(4, 4)
-	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(container)
-	_viewport.own_world_3d = true
-	_viewport.msaa_3d = Viewport.MSAA_2X
-	container.add_child(_viewport)
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = SHOWROOM
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.75, 0.78, 0.85)
-	environment.ambient_light_energy = 0.4
-	# A showroom's sky for the chrome and the paint to reflect, the
-	# background left plain.
-	var showroom_sky := ProceduralSkyMaterial.new()
-	showroom_sky.sky_top_color = Color(0.55, 0.6, 0.68)
-	showroom_sky.sky_horizon_color = Color(0.85, 0.87, 0.9)
-	showroom_sky.ground_horizon_color = Color(0.4, 0.4, 0.42)
-	showroom_sky.ground_bottom_color = Color(0.12, 0.12, 0.13)
-	environment.sky = Sky.new()
-	environment.sky.sky_material = showroom_sky
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	_viewport.add_child(world)
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
-	key.light_energy = 0.9
-	key.shadow_enabled = true
-	_viewport.add_child(key)
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-20.0, -140.0, 0.0)
-	fill.light_energy = 0.35
-	_viewport.add_child(fill)
-	var floor_mesh := CylinderMesh.new()
-	floor_mesh.top_radius = FLOOR_RADIUS_M
-	floor_mesh.bottom_radius = FLOOR_RADIUS_M
-	floor_mesh.height = 0.06
-	floor_mesh.radial_segments = 64
-	var showroom_floor := MeshInstance3D.new()
-	showroom_floor.mesh = floor_mesh
-	showroom_floor.material_override = Art.material(FLOOR, 0.6)
-	showroom_floor.position.y = -0.03
-	_turntable.add_child(showroom_floor)
-	_turntable.add_child(preview)
-	_viewport.add_child(_turntable)
-	var camera := Camera3D.new()
-	camera.fov = CAMERA_FOV_DEG
-	camera.position = CAMERA_FROM
-	_viewport.add_child(camera)
-	camera.look_at_from_position(CAMERA_FROM, CAMERA_AT, Vector3.UP)
-	camera.current = true
+	_showroom.position = Vector2(2, 2)
+	_showroom.size = PREVIEW_RECT.size - Vector2(4, 4)
+	frame.add_child(_showroom)
+	_showroom.camera.fov = CAMERA_FOV_DEG
+	_showroom.camera.look_at_from_position(CAMERA_FROM, CAMERA_AT, Vector3.UP)
 	_name = _label(_stage, Rect2(ABOUT_RECT.position, Vector2(ABOUT_RECT.size.x, 40)), NAME_SIZE,
 			GarageArt.TEXT)
 	_about = _label(_stage, Rect2(ABOUT_RECT.position + Vector2(0, 44),
@@ -379,17 +331,6 @@ func _label(parent: Control, rect: Rect2, font_size: int, colour: Color) -> Labe
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(label)
 	return label
-
-
-func _button(parent: Control, text: String, rect: Rect2, font_size: int) -> TouchButton:
-	var button := TouchButton.new()
-	button.text = text
-	button.font_size = font_size
-	button.fires_on_release = true
-	button.position = rect.position
-	button.size = rect.size
-	parent.add_child(button)
-	return button
 
 
 # A paint to pick: a disc of the paint with a band of its trim, ringed in

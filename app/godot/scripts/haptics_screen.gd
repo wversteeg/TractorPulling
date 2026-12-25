@@ -44,9 +44,8 @@ func _ready() -> void:
 	var last := add_button_row()
 	all_on_button = add_button(last, "All on")
 	all_off_button = add_button(last, "All off")
-	back_button = add_button(last, "Back")
-	back_button.primary = true
-	for button: TouchButton in [all_on_button, all_off_button, back_button]:
+	back_button = add_back_button()
+	for button: TouchButton in [all_on_button, all_off_button]:
 		button.custom_minimum_size = ROW_BUTTON_SIZE
 	all_on_button.tapped.connect(func() -> void: _set_all(true))
 	all_off_button.tapped.connect(func() -> void: _set_all(false))
