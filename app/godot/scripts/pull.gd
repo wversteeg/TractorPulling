@@ -279,7 +279,7 @@ var _choosing := false
 var _choice_made := false
 var _moved_back := false
 # The exit menu is up (the run stands still), and the settings were opened
-# from it (their Done goes back to it).
+# from it (their Back goes to it).
 var _paused := false
 var _settings_from_pull := false
 # The chain has been on in this pull: leaving the event now is no DNS.
@@ -350,7 +350,7 @@ func _ready() -> void:
 		haptics.set_enabled_by_key(by_key)
 		_keep_settings())
 	haptics_screen.done.connect(func() -> void: _set_screen(Screen.SETTINGS))
-	# Done: back to the exit menu over the pull it was opened from, else to
+	# Back to the exit menu over the pull it was opened from, else to
 	# the start screen.
 	settings_screen.done.connect(func() -> void:
 		if _settings_from_pull:
@@ -387,28 +387,24 @@ func _ready() -> void:
 		var error := event.buy_upgrade(index)
 		if error.is_empty():
 			_save_season()
-		garage_screen.show_garage(event.get_garage(),
-				"" if error.is_empty() else "Cannot buy it: %s." % error))
+		_refresh_garage("" if error.is_empty() else "Cannot buy it: %s." % error))
 	garage_screen.choice_requested.connect(func(choice: int, alternative: int) -> void:
 		var owned: bool = event.get_garage()["choices"][choice]["alternatives"][alternative]["owned"]
 		var error := event.fit_alternative(choice, alternative) if owned \
 				else event.buy_alternative(choice, alternative)
 		if error.is_empty():
 			_save_season()
-		garage_screen.show_garage(event.get_garage(),
-				"" if error.is_empty() else "Cannot %s it: %s." % ["fit" if owned else "buy", error]))
+		_refresh_garage("" if error.is_empty() else "Cannot %s it: %s." % ["fit" if owned else "buy", error]))
 	garage_screen.maintain_requested.connect(func(stage: int) -> void:
 		var error := event.maintain(stage)
 		if error.is_empty():
 			_save_season()
-		garage_screen.show_garage(event.get_garage(),
-				"Maintained." if error.is_empty() else "Cannot maintain it: %s." % error))
+		_refresh_garage("Maintained." if error.is_empty() else "Cannot maintain it: %s." % error))
 	garage_screen.new_engine_requested.connect(func() -> void:
 		var error := event.new_engine()
 		if error.is_empty():
 			_save_season()
-		garage_screen.show_garage(event.get_garage(),
-				"A new engine fitted." if error.is_empty() else "Cannot fit one: %s." % error))
+		_refresh_garage("A new engine fitted." if error.is_empty() else "Cannot fit one: %s." % error))
 	garage_screen.done.connect(show_start)
 	setup_screen.tuning_changed.connect(func(ballast_position: float, bar: float,
 			hitch_m: float) -> void:
@@ -662,8 +658,15 @@ func show_start(error: String = "") -> void:
 # dealer paints; `message` what the last purchase said, if anything.
 func _show_garage(message: String = "") -> void:
 	garage_screen.has_paint_shop = not (event.get_dealer().get("models", []) as Array).is_empty()
-	garage_screen.show_garage(event.get_garage(), message)
+	_refresh_garage(message)
 	_set_screen(Screen.GARAGE)
+
+
+# The garage as it is now, and the tractor in it with the parts fitted.
+func _refresh_garage(message: String = "") -> void:
+	var dimensions := event.get_tractor_dimensions()
+	garage_screen.show_garage(event.get_garage(), message)
+	garage_screen.show_tractor(dimensions, class_look(dimensions))
 
 
 # The class's dealer: to buy the class's tractor, or (`paint_shop`) to

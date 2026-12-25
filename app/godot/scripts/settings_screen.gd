@@ -30,7 +30,7 @@ signal done
 signal new_career_requested(rung: int, keep_money: bool)
 signal money_requested(amount_eur: int)
 
-# Laid out as the pit board: the title with Done beside it, a card of the
+# Laid out as the pit board: the title beside the way back, a card of the
 # driving settings and one of sound and feel, each a row with its name, a
 # short note and a pair of buttons, the hint under them and the career's
 # strip at the bottom [px].
@@ -41,7 +41,8 @@ const NOTE_SIZE := 15
 const HINT_SIZE := 18
 const BUILD_SIZE := 15
 const SETTING_FONT_SIZE := 24
-const DONE_RECT := Rect2(928.0, 4.0, 180.0, 64.0)
+# Where the title starts, clear of the way back.
+const TITLE_X := 132.0
 const DRIVING_RECT := Rect2(0.0, 88.0, 640.0, 344.0)
 const FEEL_RECT := Rect2(660.0, 88.0, 448.0, 344.0)
 const HINT_RECT := Rect2(0.0, 440.0, 1108.0, 52.0)
@@ -77,7 +78,7 @@ var new_career_button: TouchButton
 var start_button: TouchButton
 var money_button: TouchButton
 var keep_money_button: TouchButton
-var done_button: TouchButton
+var back_button: TouchButton
 # The build, in the panel's bottom padding, below the last row.
 var build_label := Label.new()
 var _hint: Label
@@ -115,10 +116,9 @@ func _ready() -> void:
 	layout.custom_minimum_size = panel_size - 2.0 * Vector2(PADDING, PADDING)
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_item(layout)
-	_text(layout, "GAME", Rect2(0.0, 0.0, 600.0, 22.0), MenuPanel.EYEBROW_SIZE, GarageArt.ORANGE)
-	_text(layout, "Settings", Rect2(0.0, 20.0, 600.0, 48.0), TITLE_SIZE, GarageArt.TEXT)
-	done_button = _button(layout, "Done", DONE_RECT)
-	done_button.primary = true
+	_text(layout, "GAME", Rect2(TITLE_X, 0.0, 600.0, 22.0), MenuPanel.EYEBROW_SIZE, GarageArt.ORANGE)
+	_text(layout, "Settings", Rect2(TITLE_X, 20.0, 600.0, 48.0), TITLE_SIZE, GarageArt.TEXT)
+	back_button = add_back_button()
 	var driving := _card(layout, DRIVING_RECT, "Driving")
 	var pair := _row(driving, 0, "Controls", "Easy works the clutch for you",
 			"Easy", "Pro")
@@ -185,7 +185,7 @@ func _ready() -> void:
 	graphics_low_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.LOW))
 	graphics_medium_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.MEDIUM))
 	graphics_high_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.HIGH))
-	done_button.tapped.connect(func() -> void: done.emit())
+	back_button.tapped.connect(func() -> void: done.emit())
 	new_career_button.tapped.connect(_ask_new_career)
 	start_button.tapped.connect(_next_start)
 	money_button.tapped.connect(func() -> void: money_requested.emit(TEST_MONEY_EUR))
@@ -211,7 +211,7 @@ func release_buttons() -> void:
 			haptics_button, debug_on_button, debug_off_button, fps_on_button, fps_off_button,
 			graphics_low_button,
 			graphics_medium_button, graphics_high_button, new_career_button, start_button,
-			money_button, keep_money_button, done_button]:
+			money_button, keep_money_button, back_button]:
 		button.release()
 
 

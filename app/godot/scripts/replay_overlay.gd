@@ -1,5 +1,5 @@
-# Over the replay (PullReplay): "REPLAY" and the pull's distance at the top
-# left, and "Back" at the top right, back to the result.
+# Over the replay (PullReplay): "Back" to the result at the top left, and
+# beside it "REPLAY" and the pull's distance.
 class_name ReplayOverlay
 extends Control
 
@@ -8,9 +8,10 @@ signal back_requested
 const MARGIN := 24.0
 const TITLE_SIZE := 34
 const LINE_SIZE := 26
-const BACK_SIZE := Vector2(180.0, 76.0)
+# Where the words start, clear of the way back.
+const WORDS_X := BackButton.PANEL_AT.x + BackButton.CARD_SIZE.x + 20.0
 
-var back_button := TouchButton.new()
+var back_button := BackButton.new(BackButton.PANEL_AT)
 var _title := Label.new()
 var _distance := Label.new()
 
@@ -26,14 +27,9 @@ func _ready() -> void:
 	_title.text = "REPLAY"
 	_title.add_theme_font_size_override("font_size", TITLE_SIZE)
 	_title.add_theme_color_override("font_color", GarageArt.ORANGE)
-	_title.position = Vector2(MARGIN, MARGIN)
+	_title.position = Vector2(WORDS_X, MARGIN)
 	_distance.add_theme_font_size_override("font_size", LINE_SIZE)
-	_distance.position = Vector2(MARGIN, MARGIN + TITLE_SIZE + 12.0)
-	back_button.text = "Back"
-	back_button.custom_minimum_size = BACK_SIZE
-	back_button.size = BACK_SIZE
-	back_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	back_button.position = Vector2(-BACK_SIZE.x - MARGIN, MARGIN)
+	_distance.position = Vector2(WORDS_X, MARGIN + TITLE_SIZE + 12.0)
 	back_button.tapped.connect(func() -> void: back_requested.emit())
 	add_child(back_button)
 

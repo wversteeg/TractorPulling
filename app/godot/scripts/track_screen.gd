@@ -9,7 +9,7 @@
 class_name TrackScreen
 extends Control
 
-signal done_requested
+signal back_requested
 
 const STAGE := Vector2(1280.0, 720.0)
 const BACKGROUND := Color(0.06, 0.07, 0.09, 0.985)
@@ -40,7 +40,7 @@ const MILD := 0.1
 const MIDDLE_M := 0.5
 
 var start_slider := TouchSlider.new()
-var done_button: TouchButton
+var back_button: TouchButton
 var lane := LaneMap.new()
 var _stage := Control.new()
 var _title: Label
@@ -72,11 +72,11 @@ func _ready() -> void:
 	add_child(_stage)
 
 	SetupScreen.make_panel(_stage, Rect2(0, 0, STAGE.x, 64), Color(0.04, 0.05, 0.07, 0.9), 0)
-	_title = SetupScreen.make_label(_stage, Rect2(28, 12, 1040, 40), 26, GarageArt.TEXT)
+	_title = SetupScreen.make_label(_stage, Rect2(BackButton.TITLE_X, 12, 1080, 40), 26, GarageArt.TEXT)
 	_title.clip_text = true
-	done_button = SetupScreen.make_button(_stage, "Done", Rect2(1100, 8, 156, 48), 26)
-	done_button.selected = true
-	done_button.tapped.connect(func() -> void: done_requested.emit())
+	back_button = BackButton.new()
+	_stage.add_child(back_button)
+	back_button.tapped.connect(func() -> void: back_requested.emit())
 
 	var lane_panel := SetupScreen.make_panel(_stage, Rect2(28, 78, 1224, 318), GarageArt.PANEL,
 			14)
@@ -167,7 +167,7 @@ func show_start(y_m: float) -> void:
 
 
 func release_buttons() -> void:
-	done_button.release()
+	back_button.release()
 
 
 func release_sliders() -> void:

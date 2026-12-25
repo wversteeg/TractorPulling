@@ -78,7 +78,6 @@ const ENGINE_COLOUR := Color(0.88, 0.5, 0.2, 0.9)
 # The engine block (GarageArt.draw_icon()), on the button to its card.
 const ENGINE_ICON := "engine_torque"
 const ENGINE_BUTTON_AT := Vector2(1052, 366)
-const ENGINE_BUTTON_ON_CARD := Vector2(1052, 92)
 # The engine screen's dyno from this far below the torque peak [rpm].
 const DYNO_BELOW_PEAK_RPM := 400.0
 # The engine's settings move in steps of this much of their range.
@@ -165,6 +164,8 @@ var water_slider := TouchSlider.new()
 var mixture_slider := TouchSlider.new()
 var map_slider := TouchSlider.new()
 var engine_button: TouchButton
+# The engine has settings: its button shows on the pit board.
+var _has_engine_settings := false
 var _engine_card: Panel
 var _dyno := DynoChart.new()
 var _dyno_legend: Label
@@ -204,12 +205,13 @@ func _ready() -> void:
 	add_child(_stage)
 
 	make_panel(_stage, Rect2(0, 0, STAGE.x, 64), Color(0.04, 0.05, 0.07, 0.9), 0)
-	_title = make_label(_stage, Rect2(28, 12, 860, 40), 26, GarageArt.TEXT)
-	back_button = make_button(_stage, "Back", Rect2(940, 8, 140, 48), 24)
+	_title = make_label(_stage, Rect2(BackButton.TITLE_X, 12, 900, 40), 26, GarageArt.TEXT)
+	back_button = BackButton.new()
+	_stage.add_child(back_button)
 	pull_button = make_button(_stage, "Pull ›", Rect2(1100, 8, 156, 48), 26)
-	pull_button.selected = true
+	pull_button.primary = true
 	pull_button.tapped.connect(func() -> void: pull_requested.emit())
-	back_button.tapped.connect(func() -> void: back_requested.emit())
+	back_button.tapped.connect(_go_back)
 
 	var card := make_panel(_stage, Rect2(28, 84, 330, 560), GarageArt.PANEL, 14)
 	_track_heading = make_label(card, Rect2(16, 10, 300, 20), 13, GarageArt.DIM)
@@ -294,7 +296,7 @@ func _ready() -> void:
 	_sled_panel.visible = false
 
 	track_screen.visible = false
-	track_screen.done_requested.connect(close_track)
+	track_screen.back_requested.connect(close_track)
 	add_child(track_screen)
 
 
@@ -463,7 +465,7 @@ func _process(_delta: float) -> void:
 		tuning_changed.emit(now.x, now.y, now.z)
 	# The sliders go only to their steps (steps_between()).
 	var engine := _engine_values()
-	if engine_button.visible and engine != _sent_engine:
+	if _has_engine_settings and engine != _sent_engine:
 		_sent_engine = engine
 		engine_changed.emit(engine[0], engine[1], engine[2], engine[3], engine[4])
 	var start := start_y_m()
@@ -535,10 +537,16 @@ func show_engine_card(shown: bool) -> void:
 	_engine_card.visible = shown
 	for panel: Control in _pit_panels:
 		panel.visible = not shown
-	engine_button.text = "‹ Tractor" if shown else "Engine ›"
-	engine_button.icon = "" if shown else ENGINE_ICON
-	engine_button.primary = not shown
-	engine_button.position = ENGINE_BUTTON_ON_CARD if shown else ENGINE_BUTTON_AT
+	engine_button.visible = _has_engine_settings and not shown
+
+
+# One step back: from the engine's screen to the pit board, from there to
+# the screen before.
+func _go_back() -> void:
+	if _engine_card.visible:
+		show_engine_card(false)
+	else:
+		back_requested.emit()
 
 
 # The engine card's sliders and the button that opens it, from
@@ -560,9 +568,8 @@ func _show_engine_settings(tuning: Dictionary) -> void:
 		slider.queue_redraw()
 		any = any or has
 	_show_water_row(methanol)
-	engine_button.visible = any
-	if not any:
-		show_engine_card(false)
+	_has_engine_settings = any
+	show_engine_card(any and _engine_card.visible)
 	# Each slider goes only to its steps, so it moves as finely as the part
 	# allows. The settings as the session has them count as sent: one saved
 	# off the steps goes to the nearest, and _process() sends that once.
@@ -820,10 +827,9 @@ func _make_engine_card() -> void:
 	_engine_card.visible = false
 	engine_button = make_button(_stage, "Engine ›", Rect2(ENGINE_BUTTON_AT, Vector2(186, 50)), 22)
 	engine_button.icon = ENGINE_ICON
-	engine_button.rounded = true
 	engine_button.primary = true
 	engine_button.visible = false
-	engine_button.tapped.connect(func() -> void: show_engine_card(not _engine_card.visible))
+	engine_button.tapped.connect(func() -> void: show_engine_card(true))
 
 
 func _add_engine_slider(box: Control, slider: TouchSlider, from: float, to: float) -> void:
@@ -1056,6 +1062,7 @@ static func make_button(parent: Control, text: String, rect: Rect2, font_size: i
 	button.text = text
 	button.font_size = font_size
 	button.fires_on_release = true
+	button.rounded = true
 	button.position = rect.position
 	button.size = rect.size
 	parent.add_child(button)

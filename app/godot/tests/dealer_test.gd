@@ -149,6 +149,7 @@ func _paint_shop(event: TractorPullEvent, dealer_screen: DealerScreen) -> void:
 	start.garage_requested.emit()
 	await _frames(2)
 	_expect(garage.visible and garage.paint_shop_button.visible, "the garage has a paint shop")
+	_check_workshop_tractor(garage)
 	_tap(garage.paint_shop_button)
 	await _frames(2)
 	_expect(dealer_screen.visible and dealer_screen.mode == DealerScreen.Mode.PAINT
@@ -165,8 +166,34 @@ func _paint_shop(event: TractorPullEvent, dealer_screen: DealerScreen) -> void:
 	_expect(garage.visible and int(dealer["paint"]) == 0
 			and int(dealer["money_eur"]) == money - PAINT_COST_EUR,
 			"painted for the paint job's price: %s" % dealer)
+	_expect(garage.showroom.tractor.look.paint
+			== Color(String(dealer["paints"][0]["paint"])), "the workshop's tractor repainted")
 	_tap(garage.paint_shop_button)
 	await _frames(2)
 	_tap(dealer_screen.back_button)
 	await _frames(2)
 	_expect(garage.visible, "back from the paint shop to the garage")
+
+
+# The workshop's tractor is the player's, the model and colour bought, all
+# of it in view, with each pin's line ending on it; every screen's way
+# back is the same button in the same place.
+func _check_workshop_tractor(garage: GarageScreen) -> void:
+	var showroom := garage.showroom
+	var drawn := showroom.tractor.look
+	_expect(drawn.style_id == MODEL_STYLE and drawn.paint == Color(PAINT_COLOUR),
+			"the workshop's tractor as bought: %s, %s" % [drawn.style_id, drawn.paint])
+	var frame := Rect2(Vector2.ZERO, showroom.size)
+	var box := showroom.tractor.extent()
+	for i in 8:
+		var corner := showroom.point_px(box.get_endpoint(i))
+		_expect(frame.has_point(corner), "all of the tractor in view: %s" % corner)
+	for pin: PartPin in garage.upgrade_pins + garage.choice_pins:
+		var at := showroom.part_px(pin.part)
+		_expect(frame.has_point(at), "%s on the tractor: %s" % [pin.part, at])
+		_expect(box.grow(0.01).has_point(showroom.tractor.part_point(pin.part)),
+				"%s within the tractor" % pin.part)
+	for name: String in ["dealer_screen", "career_screen", "setup_screen"]:
+		var back: Control = _pull.get(name).get("back_button")
+		_expect(back is BackButton and back.global_position == garage.back_button.global_position,
+				"%s's way back where the garage's is: %s" % [name, back.global_position])

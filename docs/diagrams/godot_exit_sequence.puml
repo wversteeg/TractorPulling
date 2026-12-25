@@ -20,7 +20,7 @@ end
 Pull -> Exit : show_menu(withdrawal; "" in practice)
 alt Settings
   Player -> Exit : Settings
-  Pull -> Pull : the settings screen; its Done\nback to the exit menu
+  Pull -> Pull : the settings screen; its Back\nto the exit menu
 else Cancel (or Stay)
   Player -> Exit : Cancel
   Pull -> Pull : the run goes on

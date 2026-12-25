@@ -25,8 +25,6 @@ const ROW_WIDTH := 1130.0
 const ROW_GAP := 14
 # Back and the save icon in the panel's top corners, and the toggles of
 # the axis and the pull before beside the crew chief's words.
-const CORNER_INSET := Vector2(24.0, 24.0)
-const BACK_SIZE := Vector2(150.0, 64.0)
 const SAVE_SIZE := Vector2(64.0, 64.0)
 const SAVE_ICON_FONT_SIZE := 40
 const TOGGLE_SIZE := Vector2(160.0, 56.0)
@@ -94,12 +92,11 @@ func _ready() -> void:
 		button.font_size = PAGE_FONT_SIZE
 		button.tapped.connect(show_page.bind(i))
 		page_buttons.append(button)
-	back_button = _corner_button("Back", "", BACK_SIZE, PAGE_FONT_SIZE)
-	back_button.position = CORNER_INSET
-	back_button.primary = true
+	back_button = add_back_button()
 	back_button.tapped.connect(func() -> void: back_requested.emit())
 	save_button = _corner_button("", "save", SAVE_SIZE, SAVE_ICON_FONT_SIZE)
-	save_button.position = Vector2(panel_size.x - CORNER_INSET.x - SAVE_SIZE.x, CORNER_INSET.y)
+	save_button.position = Vector2(panel_size.x - BackButton.PANEL_AT.x - SAVE_SIZE.x,
+			BackButton.PANEL_AT.y)
 	save_button.tapped.connect(func() -> void: save_requested.emit())
 	_saved = add_line(SAVED_SIZE, GarageArt.DIM)
 	show_page(0)

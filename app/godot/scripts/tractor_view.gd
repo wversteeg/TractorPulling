@@ -609,6 +609,8 @@ var _axle_height_m := 0.0
 # with the weights further back or the tires softer.
 var _rest_axle_height_m := 0.0
 var _wheelbase_m := 0.0
+# From the middle to over the rear tires' outsides [m].
+var _half_width_m := 1.0
 # The tires' deflection now [m].
 var _rear_deflection_m := 0.0
 var _front_deflection_m := 0.0
@@ -855,6 +857,7 @@ func _build_body(d: Dictionary) -> void:
 	_rear_deflection_m = _rear_rest_deflection_m
 	_front_deflection_m = _front_rest_deflection_m
 	var rear_width_m: float = d["rear_tire_width_m"]
+	_half_width_m = (rear_track_m + rear_width_m) / 2.0
 	_tread = String(d.get("rear_tire_tread", "cut"))
 	if not _tread in TREADS:
 		_tread = "cut"
@@ -2319,6 +2322,62 @@ static func dirt_room_m(behind_m: float, hooked: bool) -> float:
 # Drawn as a pulling tractor (behind a roll bar) rather than a farm one.
 func pulling_look() -> bool:
 	return _pulling_look
+
+
+# The box round all that is drawn of the tractor, its weights as they hang,
+# standing on the ground at the origin (Godot's axes) [m]; not its smoke,
+# its flame or the dirt.
+func extent() -> AABB:
+	var boxes: Array[AABB] = []
+	_collect_boxes(_body, _body.transform, boxes)
+	var all := boxes[0]
+	for box in boxes:
+		all = all.merge(box)
+	return all
+
+
+# The boxes of the meshes shown under `node`, which is at `at`.
+func _collect_boxes(node: Node3D, at: Transform3D, boxes: Array[AABB]) -> void:
+	if node.is_queued_for_deletion() or not node.visible \
+			or node in [_shimmer, _pillar_foot, _pillar, _flame]:
+		return
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		boxes.append(at * (node as MeshInstance3D).get_aabb())
+	for child in node.get_children():
+		if child is Node3D:
+			_collect_boxes(child as Node3D, at * (child as Node3D).transform, boxes)
+
+
+# Where garage part `part` shows on the tractor's right side, standing on
+# the ground at the origin (Godot's axes) [m]; the hood's middle for a part
+# not to be seen.
+func part_point(part: String) -> Vector3:
+	var hood_m := _hood_top_m * _hood_scale
+	var side_m := -HOOD_WIDTH_M / 2.0 * _hood_scale
+	var nose_m := _wheelbase_m + _hood_reach_m
+	# Just ahead of the rear tires, where the hood is clear of them.
+	var clear_m := _rear_radius_m + 0.1
+	match part:
+		"rear_tire_grade", "rear_tire":
+			return _body.position + TrackSpace.point(-0.45 * _rear_radius_m, -_half_width_m,
+					0.7 * _rear_radius_m)
+		"ballast_kg":
+			return _body.position + _front_weights.position
+		"hitch_height_m":
+			return _body.position + _hitch.position
+		"load_downshift_gears", "driveline":
+			return _body.position + TrackSpace.point(clear_m, side_m, -0.15)
+		"boost_bar", "turbo_stages", "wastegate_range":
+			return _body.position + Vector3(_flame.position.x, hood_m + 0.12, _flame.position.z)
+		"coolant_c", "water_max_kg_s", "leanest_fuel_per_air":
+			return _body.position + TrackSpace.point(nose_m - 0.15, side_m, 0.4 * hood_m)
+		"rated_rpm", "map_torque_gain":
+			return _body.position + TrackSpace.point(lerpf(clear_m, nose_m, 0.75), side_m,
+					0.7 * hood_m)
+		"fuel_curve_tilt":
+			return _body.position + TrackSpace.point(lerpf(clear_m, nose_m, 0.2), side_m,
+					0.25 * hood_m)
+	return _body.position + TrackSpace.point(lerpf(clear_m, nose_m, 0.45), side_m, 0.6 * hood_m)
 
 
 # How much bigger than drawn the pulling tractor's body is: 1 for the

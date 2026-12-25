@@ -628,7 +628,7 @@ func _play() -> void:
 	_expect(settings.visible and settings.easy_button.selected and settings.slider_button.selected,
 			"the settings, as default")
 	await _shot("1a_settings")
-	_tap(settings.done_button)
+	_tap(settings.back_button)
 	await _frames(2)
 	_expect(start.visible and not settings.visible, "back from the settings")
 
@@ -643,14 +643,14 @@ func _play() -> void:
 	_expect(garage.visible and garage.view == GarageScreen.View.WORKSHOP
 			and int(stock["money_eur"]) == START_MONEY_EUR and stock["can_buy"]
 			and garage.upgrade_pins.size() == 1 and garage.choice_pins.size() == 1
-			and garage.upgrade_pins[0].affordable and garage.done_button.visible,
+			and garage.upgrade_pins[0].affordable and garage.back_button.visible,
 			"the workshop: %s" % stock)
 	await _shot("1c_garage")
 	_tap(garage.upgrade_pins[0])
 	await _frames(2)
 	_expect(garage.view == GarageScreen.View.UPGRADE and garage.buy_button.visible
-			and not garage.buy_button.disabled and garage.back_button.visible
-			and not garage.done_button.visible, "the powershift's screen")
+			and not garage.buy_button.disabled and garage.back_button.visible,
+			"the powershift's screen")
 	await _shot("1c_garage_part")
 	_tap(garage.buy_button)
 	await _frames(2)
@@ -672,7 +672,7 @@ func _play() -> void:
 	garage.show_garage(event.get_garage())
 	_tap(garage.back_button)
 	await _frames(2)
-	_tap(garage.done_button)
+	_tap(garage.back_button)
 	await _frames(2)
 	_expect(start.visible and not garage.visible, "back from the garage")
 
@@ -898,7 +898,7 @@ func _play() -> void:
 # report, the ground along the track from the start to the full-pull line
 # (as prepared: the same grip as the track card's at the start), the
 # spots listed, and the start slider where the pit board's is, which moves
-# the sled's start (its bottom end full right); "Done" goes back.
+# the sled's start (its bottom end full right); "Back" closes it.
 func _check_track_screen(setup: SetupScreen, event: TractorPullEvent) -> void:
 	var track := setup.track_screen
 	var before := float(event.get_crew_report().get("start_y_m", 0.0))
@@ -937,7 +937,7 @@ func _check_track_screen(setup: SetupScreen, event: TractorPullEvent) -> void:
 	var right := float(event.get_crew_report().get("start_y_m", 0.0))
 	_expect(right < 0.0 and is_equal_approx(setup.start_y_m(), right),
 			"the track screen's start moves the sled: %f" % right)
-	_tap(track.done_button)
+	_tap(track.back_button)
 	await _frames(2)
 	_expect(not track.visible and setup.visible and setup.pull_button.is_visible_in_tree(),
 			"back to the pit board")
@@ -1108,7 +1108,7 @@ func _check_garage_choice(event: TractorPullEvent, garage: GarageScreen) -> void
 # engine whose garage parts are bought), the card over the tractor, a
 # slider for each setting the engine has; the fuel curve slid to the low
 # end is the season's (kept for the engine even while it lacks the part);
-# "‹ Tractor" back. The settings in words.
+# "Back" to the pit board. The settings in words.
 func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	_expect(not setup.engine_button.visible, "no engine settings on the practice tractor")
 	var tuning := event.get_tuning()
@@ -1154,9 +1154,8 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 			% [setup._dyno_tiles[0].text, setup._dyno_tiles[2].text])
 	_expect(not setup._view.is_visible_in_tree() and not setup.ballast_slider.is_visible_in_tree(),
 			"the engine's screen over the whole pit board")
-	_expect(setup.engine_button.icon.is_empty() and not setup.engine_button.primary
-			and setup.engine_button.position == SetupScreen.ENGINE_BUTTON_ON_CARD,
-			"‹ Tractor, plain, at the top")
+	_expect(not setup.engine_button.visible and setup.back_button.is_visible_in_tree(),
+			"Back, not Engine ›, on the engine's screen")
 	await _shot("1b_engine_dyno")
 	_slide_to_start(setup.fuel_curve_slider)
 	await _frames(2)
@@ -1164,11 +1163,11 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 			and event.get_save().contains("fuel_curve = -1"),
 			"the fuel curve to the low end, saved: %s" % event.get_tuning())
 	await _shot("1b_engine")
-	_tap(setup.engine_button)
+	_tap(setup.back_button)
 	await _frames(2)
-	_expect(not setup.fuel_curve_slider.is_visible_in_tree() and setup._view.is_visible_in_tree()
-			and setup.engine_button.position == SetupScreen.ENGINE_BUTTON_AT,
-			"‹ Tractor: the tractor again")
+	_expect(setup.visible and not setup.fuel_curve_slider.is_visible_in_tree()
+			and setup._view.is_visible_in_tree() and setup.engine_button.visible,
+			"Back: the pit board again, one step")
 	# A setting saved off the steps (a pump changed since): the slider goes
 	# to the nearest step, and the session hears of it.
 	event.set_engine_tuning(0.48, 0.0, 0.0)
@@ -1220,7 +1219,7 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 			% [setup.map_slider.ticks.size(), SetupScreen.map_words(mapped),
 			SetupScreen.map_risk_words(mapped)])
 	await _shot("1b_engine_map")
-	_tap(setup.engine_button)
+	_tap(setup.back_button)
 	await _frames(2)
 	_expect(SetupScreen.map_words({}) == "Map as it comes"
 			and SetupScreen.map_words({"map": true, "map_gain_share": 0.0}) == "Soft, as it comes"
@@ -1244,7 +1243,7 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 			"the mixture's slider in the water's place: %d steps, %s"
 			% [setup.mixture_slider.ticks.size(), SetupScreen.mixture_words(methanol)])
 	await _shot("1b_engine_mixture")
-	_tap(setup.engine_button)
+	_tap(setup.back_button)
 	await _frames(2)
 	event.set_engine_tuning(0.0, 0.0, 0.0, 0.0)
 	setup.show_setup("Engine", event.get_tuning(), false, false)
@@ -1483,7 +1482,7 @@ func _check_keep_money(pull: Node) -> void:
 	_tap(settings.keep_money_button)
 	await _frames(1)
 	_expect(not settings.keeps_money(), "back to the start money")
-	_tap(settings.done_button)
+	_tap(settings.back_button)
 	await _frames(2)
 
 
