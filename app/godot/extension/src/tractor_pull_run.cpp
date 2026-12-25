@@ -136,6 +136,12 @@ const char* stage_name(turn::Stage stage) {
             return "to_the_parking";
         case turn::Stage::kParked:
             return "parked";
+        case turn::Stage::kClearingTheSled:
+            return "clearing_the_sled";
+        case turn::Stage::kPickedUp:
+            return "picked_up";
+        case turn::Stage::kTowedBack:
+            return "towed_back";
     }
     return "unknown";
 }

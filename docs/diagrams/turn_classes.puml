@@ -9,6 +9,7 @@ package "components (see their class diagrams)" {
   class "pull::Model / State / Output\n+ hitch_end(), hook_end()" as Pull
   class "vehicle::Input" as Input
   class "engine::initial_state()" as Engine
+  class "tow::State / Site\n+ send(), step()" as Tow
 }
 
 package "tp::turn" {
@@ -20,10 +21,15 @@ package "tp::turn" {
     kReleasing
     kToTheParking
     kParked
+    kClearingTheSled
+    kPickedUp
+    kTowedBack
   }
   class Parking <<struct>> {
     +x_m : double
     +y_m : double
+    +heading_rad : double
+    +towed_back : bool
   }
   class State <<struct>> {
     +stage : Stage
@@ -33,6 +39,9 @@ package "tp::turn" {
     +sled_back : bool
     +restarts : uint8
     +restart_declined : bool
+    +unhooked_x_m, unhooked_y_m, clear_by_m : double
+    +cleared : bool
+    +tow : tow::State
   }
   class HitchToHook <<struct>> {
     +distance_m : double
@@ -54,13 +63,16 @@ package "tp::turn" {
     +may_restart(const State&) : bool (the chain held on while true)
     +restart(State&, const pull::Model&)
     +decline_restart(State&)
+    +to_be_towed(const State&, const Parking&) : bool
+    +clear_to_go_m(const State&) : double
+    +tow_site(const pull::Model&, const run::Rules&, const Parking&) : tow::Site
     +step(State&, const pull::Model&, const run::Rules&,\n      const Parking&, vehicle::Input, dt_s) : pull::Output
     +hash_append(Fnv1a&, const State&)
     --
     kAtRest_m_s 0.05, kHookOffLine_m 0.4, kHookTurned_rad 0.26,
     kTakeUpTension_n 1000, kReadyTautWithin_m 0.1, kReadyStretched_m 0.001,
     kFlagAfter_s 2, kChainEasesBack_m_s 0.05, kReleaseSlack_m 0.3,
-    kParkedWithin_m 2, kRestartPedal 0.95
+    kClearOfSled_m 10, kParkedWithin_m 2, kRestartPedal 0.95
   }
   State *-- Stage
   TurnFns ..> State
@@ -69,6 +81,8 @@ package "tp::turn" {
   TurnFns ..> ParamError
 }
 State *-- Run
+State *-- Tow : the pickup, once sent
+TurnFns ..> Tow : a class towed back, a broken engine
 TurnFns ..> Run : the pull
 TurnFns ..> Pull : off the pull, and the chain's ends
 TurnFns ..> Input : pull_on per stage

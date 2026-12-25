@@ -140,11 +140,10 @@ for the big features; they are repeated at the end for completeness.
 
 ## Tractor
 
-- **A broken engine is towed off.** After a breakage the tractor rolls out
-  with its engine dead, but once the pull is over the turn starts the
-  engine again so the tractor drives back to the parking. A broken
-  tractor is pulled off the track by another tractor; no smoke, noise or
-  oil on the track either.
+- **A breakage leaves no trace.** A broken tractor is fetched by the
+  pickup, but there is no smoke, noise or oil on the track.
+- **The pickup drives a set route.** It has no engine or tires of its own,
+  nothing stops it, and the puller's tires do not drag it (`tp::tow`).
 - **The rear tires as one linear spring.** The rear axle rides on the
   rear tires as one spring-damper (chassis::Params::rear_tires): their
   stiffness from the working deflection at the set pressure, linear in

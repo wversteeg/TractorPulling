@@ -3,6 +3,7 @@
 #include "tp/core/clutch/clutch.hpp"
 #include "tp/core/engine/engine.hpp"
 #include "tp/core/math/trig.hpp"
+#include "tp/core/terrain/terrain.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -100,12 +101,13 @@ bool parked(const pull::Model& model, const pull::State& state, const Parking& p
 // Outside the pull, and in it before the sled has moved
 // (run::kStallRestartsWithin_m), the driver starts a stalled engine again,
 // the clutch pressed or the gear out, as a real one would before driving on.
-void restart_if_stalled(pull::State& state, const pull::Model& model,
+// Not a broken engine: it stays dead.
+void restart_if_stalled(run::State& run, const pull::Model& model,
                         const vehicle::Input& input) noexcept {
-    engine::State& engine = state.tractor.engine;
-    const bool may_start =
-        input.clutch_pedal >= kRestartPedal || state.tractor.driveline.gear == driveline::kNeutral;
-    if (!engine.running && may_start) {
+    engine::State& engine = run.pull.tractor.engine;
+    const bool may_start = input.clutch_pedal >= kRestartPedal ||
+                           run.pull.tractor.driveline.gear == driveline::kNeutral;
+    if (!engine.running && may_start && run.broke == engine::Breakage::kNone) {
         engine = engine::initial_state(model.tractor().params().engine);
     }
 }
@@ -152,9 +154,65 @@ void wait_for_the_flag(State& state, const pull::Model& model, const vehicle::In
     }
 }
 
+// How far a tractor that is to be towed back drives clear of the sled:
+// kClearOfSled_m, or less where the pickup before its nose would stand on
+// the pile past the track's end [m].
+double clear_by_m(const pull::Model& model, const chassis::State& body) noexcept {
+    const terrain::Mound& pile = model.pile();
+    if (pile.height_m <= 0.0) {
+        return kClearOfSled_m;
+    }
+    const double nose_m = vehicle::footprint(model.tractor().params()).ahead_m;
+    const double pickup_front_m = body.position_m + nose_m + tow::kFrameReach_m + tow::kLength_m;
+    return std::clamp(pile.x_m - pile.half_length_m - pickup_front_m, 0.0, kClearOfSled_m);
+}
+
+// The pickup sets off to the tractor where it stands.
+void send_the_pickup(State& state, const pull::Model& model, const run::Rules& rules,
+                     const Parking& parking) noexcept {
+    const chassis::State& body = state.run.pull.tractor.chassis;
+    state.tow = tow::send(
+        tow_site(model, rules, parking),
+        {.x_m = body.position_m, .y_m = body.lateral_position_m, .heading_rad = body.heading_rad},
+        vehicle::footprint(model.tractor().params()).ahead_m);
+    state.stage = Stage::kPickedUp;
+}
+
+// kPickedUp and kTowedBack, after the step: the pickup's step, and the
+// tractor where its frame has it. The engine idles on and the tires roll
+// by their own models; only the body is placed.
+void be_towed(State& state, const pull::Model& model, const run::Rules& rules,
+              const Parking& parking, const chassis::State& before, double dt_s) noexcept {
+    const vehicle::Params& tractor = model.tractor().params();
+    chassis::State& body = state.run.pull.tractor.chassis;
+    tow::Towed towed{.pose = {.x_m = before.position_m,
+                              .y_m = before.lateral_position_m,
+                              .heading_rad = before.heading_rad}};
+    tow::step(state.tow, tow_site(model, rules, parking), towed,
+              vehicle::footprint(tractor).ahead_m, dt_s);
+    body.position_m = towed.pose.x_m;
+    body.lateral_position_m = towed.pose.y_m;
+    body.heading_rad = towed.pose.heading_rad;
+    body.velocity_m_s = towed.speed_m_s;
+    body.lateral_velocity_m_s = 0.0;
+    body.yaw_rate_rad_s = towed.yaw_rate_rad_s;
+    if (state.tow.raised > 0.0) {
+        // The small angle that has the front axle so high.
+        body.pitch_rad = state.tow.raised * tow::kRaise_m / tractor.chassis.wheelbase_m;
+        body.pitch_rate_rad_s = 0.0;
+    }
+    if (state.tow.phase == tow::Phase::kDone) {
+        state.stage = Stage::kParked;
+    } else if (state.tow.phase == tow::Phase::kTowing) {
+        state.stage = Stage::kTowedBack;
+    }
+}
+
 // kReleasing, after the step: the sled held once it stops, the chain off
-// once it is slack.
-void release(State& state, const pull::Model& model) noexcept {
+// once it is slack. A tractor with a broken engine cannot back off: the
+// officials take its chain off as it stands.
+void release(State& state, const pull::Model& model, const run::Rules& rules,
+             const Parking& parking) noexcept {
     pull::State& pull = state.run.pull;
     if (pull.sled_mode == pull::SledMode::kOnTheChain && pull.sled.velocity_m_s == 0.0) {
         // Stopped after the pull: the official holds it from now on.
@@ -163,15 +221,51 @@ void release(State& state, const pull::Model& model) noexcept {
     // Off only once the sled stands too: one still rolling can run up on
     // the tractor and slacken the chain by itself. Nor while the driver
     // may still choose to pull again: the chain stays on for it.
-    if (pull.sled_mode == pull::SledMode::kHeld && stands(pull) && !may_restart(state) &&
-        chain_span_m(model, pull) <= model.sled().chain.length_m - kReleaseSlack_m) {
-        pull.hooked = false;
-        pull.sled_mode = pull::SledMode::kDrivingBack;
+    const bool broke = state.run.broke != engine::Breakage::kNone;
+    if (pull.sled_mode != pull::SledMode::kHeld || !stands(pull) || may_restart(state) ||
+        (!broke && chain_span_m(model, pull) > model.sled().chain.length_m - kReleaseSlack_m)) {
+        return;
+    }
+    pull.hooked = false;
+    pull.sled_mode = pull::SledMode::kDrivingBack;
+    if (broke) {
+        send_the_pickup(state, model, rules, parking);
+    } else if (parking.towed_back) {
+        const chassis::State& body = pull.tractor.chassis;
+        state.unhooked_x_m = body.position_m;
+        state.unhooked_y_m = body.lateral_position_m;
+        state.clear_by_m = clear_by_m(model, body);
+        state.stage = Stage::kClearingTheSled;
+    } else {
         state.stage = Stage::kToTheParking;
     }
 }
 
 }  // namespace
+
+bool to_be_towed(const State& state, const Parking& parking) noexcept {
+    return state.from_the_parking &&
+           (parking.towed_back || state.run.broke != engine::Breakage::kNone);
+}
+
+double clear_to_go_m(const State& state) noexcept {
+    if (state.stage != Stage::kClearingTheSled || state.cleared) {
+        return 0.0;
+    }
+    const chassis::State& body = state.run.pull.tractor.chassis;
+    const double dx_m = body.position_m - state.unhooked_x_m;
+    const double dy_m = body.lateral_position_m - state.unhooked_y_m;
+    return std::max(state.clear_by_m - std::sqrt(dx_m * dx_m + dy_m * dy_m), 0.0);
+}
+
+tow::Site tow_site(const pull::Model& model, const run::Rules& rules,
+                   const Parking& parking) noexcept {
+    return {.full_pull_x_m = model.start_line_m() + rules.full_pull_line_m,
+            .half_lane_m = 0.5 * rules.lane_width_m,
+            .bay = {.x_m = model.start_line_m() + parking.x_m,
+                    .y_m = parking.y_m,
+                    .heading_rad = parking.heading_rad}};
+}
 
 double fender_stop_m(const vehicle::Params& tractor, const sled::Body& sled) noexcept {
     // The rear tires' backs are a tire's radius behind the axle, the hitch
@@ -254,45 +348,70 @@ void restart(State& state, const pull::Model& model) noexcept {
     }
 }
 
+namespace {
+
+// One step of the pull itself.
+pull::Output step_the_pull(State& state, const pull::Model& model, const run::Rules& rules,
+                           vehicle::Input input, double dt_s) noexcept {
+    const pull::State& pull = state.run.pull;
+    input.pull_on = true;
+    // A stall before the sled has moved is no stop (run::stopped): the
+    // driver starts the engine again, ready to pull.
+    // Not a broken engine: it stays dead (run::step).
+    if (pull.sled.position_m - model.sled_start_m() < run::kStallRestartsWithin_m &&
+        state.run.broke == engine::Breakage::kNone) {
+        restart_if_stalled(state.run, model, input);
+    }
+    // The driver starts a stall at the start again (above): no stop.
+    run::Rules with_a_driver = rules;
+    with_a_driver.restarts_a_stall = true;
+    const pull::Output out = run::step(state.run, model, with_a_driver, input, dt_s);
+    if (state.run.result && !state.from_the_parking) {
+        // At the line the pull is the whole turn.
+        state.stage = Stage::kParked;
+    } else if (state.run.result) {
+        // The chain stays on until the tractor backs off; a sled still
+        // rolling (a full pull, a disqualification) rolls on until it
+        // stops, and is then held (kReleasing).
+        state.stage = Stage::kReleasing;
+    }
+    return out;
+}
+
+// What drives the tractor off the pull: the driver, until it is parked,
+// stopped clear of the sled or on the pickup's frame.
+vehicle::Input driven_by(const State& state, const vehicle::Input& driver) noexcept {
+    switch (state.stage) {
+        case Stage::kParked:
+        case Stage::kPickedUp:
+        case Stage::kTowedBack:
+            // Idling in neutral: the engine cools down on the way back, the
+            // sled finishes driving back once the tractor is there.
+            return {.pull_on = false};
+        case Stage::kClearingTheSled:
+            return state.cleared ? vehicle::Input{.brake_left = 1.0, .brake_right = 1.0} : driver;
+        default:
+            return driver;
+    }
+}
+
+}  // namespace
+
 pull::Output step(State& state, const pull::Model& model, const run::Rules& rules,
                   const Parking& parking, vehicle::Input input, double dt_s) noexcept {
     pull::State& pull = state.run.pull;
     if (state.stage == Stage::kPulling) {
-        input.pull_on = true;
-        // A stall before the sled has moved is no stop (run::stopped): the
-        // driver starts the engine again, ready to pull.
-        // Not a broken engine: it stays dead (run::step).
-        if (pull.sled.position_m - model.sled_start_m() < run::kStallRestartsWithin_m &&
-            state.run.broke == engine::Breakage::kNone) {
-            restart_if_stalled(pull, model, input);
-        }
-        // The driver starts a stall at the start again (above): no stop.
-        run::Rules with_a_driver = rules;
-        with_a_driver.restarts_a_stall = true;
-        const pull::Output out = run::step(state.run, model, with_a_driver, input, dt_s);
-        if (state.run.result && !state.from_the_parking) {
-            // At the line the pull is the whole turn.
-            state.stage = Stage::kParked;
-        } else if (state.run.result) {
-            // The chain stays on until the tractor backs off; a sled still
-            // rolling (a full pull, a disqualification) rolls on until it
-            // stops, and is then held (kReleasing).
-            state.stage = Stage::kReleasing;
-        }
-        return out;
+        return step_the_pull(state, model, rules, input, dt_s);
     }
-    if (state.stage == Stage::kParked) {
-        if (!state.from_the_parking) {
-            return {};
-        }
-        // The turn is over: the tractor idles where it stands while the
-        // sled finishes driving back.
-        input = vehicle::Input{.pull_on = false};
+    if (state.stage == Stage::kParked && !state.from_the_parking) {
+        return {};
     }
+    input = driven_by(state, input);
     // Past a full pull the sled rolls on, and the pull's rules with it,
     // until it stops.
     input.pull_on = pull_rules_apply(state);
-    restart_if_stalled(pull, model, input);
+    restart_if_stalled(state.run, model, input);
+    const chassis::State before = pull.tractor.chassis;
     const pull::Output out = pull::step(pull, model, input, dt_s);
     state.sled_back = state.sled_back || (pull.sled_mode == pull::SledMode::kDrivingBack &&
                                           pull.sled.position_m == model.sled_start_m() &&
@@ -315,12 +434,22 @@ pull::Output step(State& state, const pull::Model& model, const run::Rules& rule
             wait_for_the_flag(state, model, input, dt_s);
             break;
         case Stage::kReleasing:
-            release(state, model);
+            release(state, model, rules, parking);
             break;
         case Stage::kToTheParking:
             if (parked(model, pull, parking)) {
                 state.stage = Stage::kParked;
             }
+            break;
+        case Stage::kClearingTheSled:
+            state.cleared = state.cleared || clear_to_go_m(state) <= 0.0;
+            if (state.cleared && stands(pull)) {
+                send_the_pickup(state, model, rules, parking);
+            }
+            break;
+        case Stage::kPickedUp:
+        case Stage::kTowedBack:
+            be_towed(state, model, rules, parking, before, dt_s);
             break;
         case Stage::kPulling:
         case Stage::kParked:

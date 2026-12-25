@@ -3,10 +3,14 @@
 #include "tp/core/chassis/chassis.hpp"
 #include "tp/core/engine/wear.hpp"
 #include "tp/core/hash/fnv1a.hpp"
+#include "tp/core/math/trig.hpp"
 #include "tp/core/soil/soil.hpp"
+#include "tp/core/terrain/terrain.hpp"
+#include "tp/core/tow/tow.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace tp::session {
 
@@ -21,6 +25,33 @@ std::optional<FixedStepClock> make_clock(const Setup& setup) noexcept {
 // from + alpha * (to - from) can miss `to` by a few ulp.
 double lerp(double from, double to, double alpha) noexcept {
     return std::lerp(from, to, alpha);
+}
+
+// Between two headings the short way round: a tractor towed back up the
+// track turns past ±π.
+double turn_between(double from_rad, double to_rad, double alpha) noexcept {
+    constexpr double kPi = std::numbers::pi;
+    if (std::abs(to_rad - from_rad) <= kPi) {
+        return lerp(from_rad, to_rad, alpha);
+    }
+    const double turned_rad = std::remainder(to_rad - from_rad, 2.0 * kPi);
+    return std::remainder(from_rad + alpha * turned_rad, 2.0 * kPi);
+}
+
+Pickup blend(const Pickup& from, const Pickup& to, double alpha) noexcept {
+    Pickup out = to;
+    if (!from.present) {
+        return out;
+    }
+    out.x_m = lerp(from.x_m, to.x_m, alpha);
+    out.y_m = lerp(from.y_m, to.y_m, alpha);
+    out.heading_rad = turn_between(from.heading_rad, to.heading_rad, alpha);
+    out.speed_m_s = lerp(from.speed_m_s, to.speed_m_s, alpha);
+    out.curvature_per_m = lerp(from.curvature_per_m, to.curvature_per_m, alpha);
+    out.raised = lerp(from.raised, to.raised, alpha);
+    out.rear_ground_m = lerp(from.rear_ground_m, to.rear_ground_m, alpha);
+    out.front_ground_m = lerp(from.front_ground_m, to.front_ground_m, alpha);
+    return out;
 }
 
 }  // namespace
@@ -73,14 +104,12 @@ std::optional<SetupError> validate(const Setup& setup) noexcept {
     return std::nullopt;
 }
 
-// Headings blend as plain numbers: they stay within ±π, and a tractor in
-// its lane never turns near the ±π seam.
 Snapshot blend(const Snapshot& from, const Snapshot& to, double alpha) noexcept {
     Snapshot out = to;
     out.time_s = lerp(from.time_s, to.time_s, alpha);
     out.tractor_x_m = lerp(from.tractor_x_m, to.tractor_x_m, alpha);
     out.tractor_y_m = lerp(from.tractor_y_m, to.tractor_y_m, alpha);
-    out.tractor_heading_rad = lerp(from.tractor_heading_rad, to.tractor_heading_rad, alpha);
+    out.tractor_heading_rad = turn_between(from.tractor_heading_rad, to.tractor_heading_rad, alpha);
     out.tractor_pitch_rad = lerp(from.tractor_pitch_rad, to.tractor_pitch_rad, alpha);
     out.tractor_speed_m_s = lerp(from.tractor_speed_m_s, to.tractor_speed_m_s, alpha);
     out.steering_rad = lerp(from.steering_rad, to.steering_rad, alpha);
@@ -119,6 +148,8 @@ Snapshot blend(const Snapshot& from, const Snapshot& to, double alpha) noexcept 
     out.hitch_across_m = lerp(from.hitch_across_m, to.hitch_across_m, alpha);
     out.chain_slack_m = lerp(from.chain_slack_m, to.chain_slack_m, alpha);
     out.flag_progress = lerp(from.flag_progress, to.flag_progress, alpha);
+    out.clear_to_go_m = lerp(from.clear_to_go_m, to.clear_to_go_m, alpha);
+    out.pickup = blend(from.pickup, to.pickup, alpha);
     return out;
 }
 
@@ -256,6 +287,29 @@ void Session::log_step() noexcept {
     }
 }
 
+Pickup Session::pickup() const noexcept {
+    if (!turn::to_be_towed(turn_, parking_)) {
+        return {};
+    }
+    const tow::State& tow = turn_.tow;
+    const tow::Pose at = tow.phase == tow::Phase::kWaiting
+                             ? tow::waiting_place(turn::tow_site(model_, rules_, parking_))
+                             : tow.pickup;
+    const math::SinCos heading = math::sin_cos_any(at.heading_rad);
+    const terrain::Mound& pile = model_.pile();
+    return {.present = true,
+            .x_m = at.x_m - model_.start_line_m(),
+            .y_m = at.y_m,
+            .heading_rad = at.heading_rad,
+            .speed_m_s = tow.speed_m_s,
+            .curvature_per_m = tow.curvature_per_m,
+            .raised = tow.raised,
+            .rear_ground_m = terrain::spot(pile, at.x_m, at.y_m).height_m,
+            .front_ground_m = terrain::spot(pile, at.x_m + tow::kWheelbase_m * heading.cos,
+                                            at.y_m + tow::kWheelbase_m * heading.sin)
+                                  .height_m};
+}
+
 Snapshot Session::snapshot() const noexcept {
     const pull::State& pull = turn_.run.pull;
     const vehicle::State& tractor = pull.tractor;
@@ -325,7 +379,9 @@ Snapshot Session::snapshot() const noexcept {
             .chain_slack_m = turn::chain_slack_m(model_, pull),
             .flag_progress = flag_progress,
             .sled_back = turn_.sled_back,
-            .pull_rules = turn::pull_rules_apply(turn_)};
+            .pull_rules = turn::pull_rules_apply(turn_),
+            .clear_to_go_m = turn::clear_to_go_m(turn_),
+            .pickup = pickup()};
 }
 
 run::Result Session::so_far() const noexcept {

@@ -44,6 +44,13 @@ package "tp::session" {
     +brake_left : double
     +brake_right : double
   }
+  class Pickup <<struct>> {
+    +present : bool
+    +x_m, y_m, heading_rad : double
+    +speed_m_s, curvature_per_m : double
+    +raised : double, 0 to 1
+    +rear_ground_m, front_ground_m : double
+  }
   class Snapshot <<struct>> {
     +time_s : double, the pull's clock
     +stage : turn::Stage
@@ -67,6 +74,8 @@ package "tp::session" {
     +berm_x_m, berm_y_m, berm_heading_sin, berm_heading_cos : double
     +chain_hooked, sled_back : bool
     +pull_rules : bool
+    +clear_to_go_m : double
+    +pickup : Pickup
     +hitch_to_hook_m, hitch_along_m, hitch_across_m : double
     +chain_slack_m : double
     +flag_progress : double
@@ -137,6 +146,7 @@ package "tp::session" {
   Session ..> Setup : create
   Session ..> Controls : advance
   Session ..> Frame : returns
+  Snapshot *-- Pickup
   Session *-- Snapshot : previous, current
   Session *-- PullLog : a sample every 50 ms of the pull\n(on past the result until the sled stops)\nand where it ended; output only,\nnot hashed
   SessionFns ..> Setup
