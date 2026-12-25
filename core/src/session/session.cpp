@@ -149,6 +149,7 @@ Snapshot blend(const Snapshot& from, const Snapshot& to, double alpha) noexcept 
     out.chain_slack_m = lerp(from.chain_slack_m, to.chain_slack_m, alpha);
     out.flag_progress = lerp(from.flag_progress, to.flag_progress, alpha);
     out.clear_to_go_m = lerp(from.clear_to_go_m, to.clear_to_go_m, alpha);
+    out.make_room_m = lerp(from.make_room_m, to.make_room_m, alpha);
     out.pickup = blend(from.pickup, to.pickup, alpha);
     return out;
 }
@@ -381,6 +382,7 @@ Snapshot Session::snapshot() const noexcept {
             .sled_back = turn_.sled_back,
             .pull_rules = turn::pull_rules_apply(turn_),
             .clear_to_go_m = turn::clear_to_go_m(turn_),
+            .make_room_m = turn::make_room_m(turn_, model_, rules_, parking_),
             .pickup = pickup()};
 }
 

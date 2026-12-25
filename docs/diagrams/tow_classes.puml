@@ -12,6 +12,7 @@ package "tp::tow" {
   class Site <<struct>> {
     +wait_x_m, wait_out_m : double
     +half_lane_m : double
+    +pile_from_x_m : double, infinity: none
     +bay : Pose
   }
   enum Phase {
@@ -51,6 +52,7 @@ package "tp::tow" {
   class "tow functions" as TowFns <<free functions>> {
     +waiting_place(const Site&) : Pose
     +route_to_the_nose(const Site&, from_x_m, const Pose& puller, nose_m) : Route
+    +room_m(const Site&, const Pose& puller, nose_m) : double
     +route_home(const Site&, const Pose& from, nose_m) : Route
     +come(State&, const Site&, const Pose& puller, nose_m, dt_s)
     +send(State&, const Site&, const Pose& puller, nose_m)
@@ -58,8 +60,10 @@ package "tp::tow" {
     +hash_append(Fnv1a&, const State&)
     --
     kPoleReach_m 2.6, kWheelbase_m 2.6, kLength_m 3.1,
-    kTurnRadius_m 5, kReturnLane_m 3, kBesidePile_m 2, kWaitsPastLine_m 12,
-    kStraightBack_m 1.5, kStraight_m_s 4.5, kTurn_m_s 2.2,
+    kTurnRadius_m 5, kReturnLane_m 3, kTurnsOut_m 8,
+    kBesidePile_m 2, kWaitsPastLine_m 12,
+    kStraightBack_m 1, kTail_m 0.8, kHalfWidth_m 1.1,
+    kStraight_m_s 4.5, kTurn_m_s 2.2,
     kAcceleration_m_s2 0.9, kHardestBraking_m_s2 1.125,
     kRaise_m 0.3, kRaise_s 2.5
   }

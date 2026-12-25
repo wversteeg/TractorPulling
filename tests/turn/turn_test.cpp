@@ -1086,9 +1086,7 @@ TEST(Turn, ThePickupWaitsBesideThePile) {
     }
 }
 
-// The pickup keeps off the pile past the track's end while it hooks on: a
-// tractor that got nearly there drives less far, or not at all.
-TEST(Turn, ATractorNearThePileDrivesLessFar) {
+pull::Model model_with_a_pile() {
     const auto model = pull::Model::create({.tractor = vehicle::testing::reference_params(),
                                             .sled = sled::testing::reference_params(),
                                             .track = track::testing::reference_params(),
@@ -1097,20 +1095,77 @@ TEST(Turn, ATractorNearThePileDrivesLessFar) {
                                                      .half_length_m = 5.0,
                                                      .half_width_m = 6.0,
                                                      .end_length_m = 3.0}});
-    ASSERT_TRUE(model.has_value());
+    if (!model) {
+        std::abort();
+    }
+    return *model;
+}
+
+// The pickup keeps off the pile past the track's end while it hooks on: a
+// tractor that got nearly there drives less far, or not at all.
+TEST(Turn, ATractorNearThePileDrivesLessFar) {
+    const pull::Model model = model_with_a_pile();
     Parking parking = kParking;
     parking.towed_back = true;
     const auto clear_by_m = [&](double pulled_m) {
-        State state = after_the_pull(*model, pulled_m);
-        step(state, *model, kRules, parking, {.clutch_pedal = 1.0}, kDt_s);
+        State state = after_the_pull(model, pulled_m);
+        step(state, model, kRules, parking, {.clutch_pedal = 1.0}, kDt_s);
         EXPECT_EQ(state.stage, Stage::kClearingTheSled);
         return state.clear_by_m;
     };
     EXPECT_EQ(clear_by_m(60.0), kClearOfSled_m);
-    const double near_m = clear_by_m(112.0);
+    const double near_m = clear_by_m(103.0);
     EXPECT_GT(near_m, 0.0);
     EXPECT_LT(near_m, kClearOfSled_m);
     EXPECT_EQ(clear_by_m(125.0), 0.0);
+}
+
+// Stopped too close to the pile, or over it, for the pickup to get at the
+// nose without driving onto it: the driver backs off, however long it takes,
+// and only then does the pickup set off.
+TEST(Turn, ThePickupWaitsUntilTheTractorHasBackedOffThePile) {
+    const pull::Model model = model_with_a_pile();
+    Parking parking = kParking;
+    parking.towed_back = true;
+    State state = after_the_pull(model, 122.0);
+    chassis::State& body = state.run.pull.tractor.chassis;
+    const auto stand = [&](int steps) {
+        for (int i = 0; i < steps && state.stage != Stage::kPickedUp; ++i) {
+            step(state, model, kRules, parking, {.clutch_pedal = 1.0}, kDt_s);
+        }
+    };
+    stand(2 * static_cast<int>(kClearWithin_s / kDt_s));
+    EXPECT_EQ(state.stage, Stage::kClearingTheSled);
+    EXPECT_EQ(state.tow.phase, tow::Phase::kWaiting);
+    EXPECT_EQ(clear_to_go_m(state), 0.0) << "not told to drive on";
+    const double straight_m = make_room_m(state, model, kRules, parking);
+    EXPECT_GT(straight_m, 5.0);
+    body.heading_rad = -0.8;
+    EXPECT_LT(make_room_m(state, model, kRules, parking), straight_m - 3.0)
+        << "the nose to the return lane, less room is needed";
+    body.heading_rad = 0.0;
+    body.position_m -= straight_m + 0.1;
+    stand(5000);
+    EXPECT_EQ(state.stage, Stage::kPickedUp);
+    EXPECT_EQ(make_room_m(state, model, kRules, parking), 0.0);
+}
+
+// With a broken engine it cannot back off: the officials push it.
+TEST(Turn, ABrokenTractorIsPushedBackFromThePile) {
+    const pull::Model model = model_with_a_pile();
+    State state = after_the_pull(model, 118.0);
+    state.run.result = run::Result{.ending = run::Ending::kEngineBroke,
+                                   .distance_m = 118.0,
+                                   .breakage = engine::Breakage::kRod};
+    state.run.broke = engine::Breakage::kRod;
+    state.run.pull.tractor.engine.running = false;
+    state.run.pull.tractor.engine.omega_rad_s = 0.0;
+    const double at_m = state.run.pull.tractor.chassis.position_m;
+    for (int i = 0; i < 60000 && state.stage != Stage::kPickedUp; ++i) {
+        step(state, model, kRules, kParking, {.clutch_pedal = 1.0}, kDt_s);
+    }
+    EXPECT_EQ(state.stage, Stage::kPickedUp);
+    EXPECT_LT(state.run.pull.tractor.chassis.position_m, at_m - 1.0);
 }
 
 }  // namespace

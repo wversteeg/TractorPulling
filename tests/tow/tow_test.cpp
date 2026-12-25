@@ -210,18 +210,65 @@ TEST(Tow, SetsThePullerDownInItsBay) {
     }
 }
 
-// The way home stays off the fence, and the puller stays on the frame
+// Where there is room for it before the pile (room_m), no corner of the
+// pickup gets onto it, turning in to the nose or out again; turned to the
+// return lane, the puller may stand closer.
+TEST(Tow, KeepsOffThePile) {
+    Site site = kSite;
+    site.pile_from_x_m = 130.0;
+    int fetched = 0;
+    for (const double y_m : {-4.0, 0.0, 4.0}) {
+        for (const double heading_rad : {-1.4, -0.8, -0.3, 0.0, 0.3}) {
+            for (int x_m = 126; x_m > 100; --x_m) {
+                const Pose puller{
+                    .x_m = static_cast<double>(x_m), .y_m = y_m, .heading_rad = heading_rad};
+                if (room_m(site, puller, kNose_m) < 0.0) {
+                    continue;
+                }
+                ++fetched;
+                Towing run{.state = sent(site, puller), .puller = {.pose = puller}};
+                double furthest_m = 0.0;
+                bool beside = true;
+                for (int i = 0; i < 300000 && run.state.phase != Phase::kDone; ++i) {
+                    step(run.state, site, run.puller, kNose_m, kDt_s);
+                    const Pose& at = run.state.pickup;
+                    // Up along the pile to begin with, clear of its foot.
+                    beside = beside && at.y_m == -site.wait_out_m;
+                    if (!beside) {
+                        furthest_m = std::max(
+                            furthest_m, at.x_m +
+                                            std::max(kLength_m * std::cos(at.heading_rad),
+                                                     -kTail_m * std::cos(at.heading_rad)) +
+                                            kHalfWidth_m * std::abs(std::sin(at.heading_rad)));
+                    }
+                }
+                EXPECT_EQ(run.state.phase, Phase::kDone);
+                EXPECT_LT(furthest_m, site.pile_from_x_m + 0.1) << x_m << ' ' << heading_rad;
+                break;
+            }
+        }
+    }
+    EXPECT_EQ(fetched, 15);
+    const auto room = [&](double heading_rad) {
+        return room_m(site, {.x_m = 118.0, .heading_rad = heading_rad}, kNose_m);
+    };
+    EXPECT_LT(room(0.0), 0.0);
+    EXPECT_GT(room(-0.8), room(0.0) + 3.0);
+    EXPECT_GT(room_m(kSite, {.x_m = 118.0}, kNose_m), 1e6) << "no pile";
+}
+
+// The way home stays off the bales, and the puller stays on the frame
 // without folding against it or a jolt.
 TEST(Tow, TowsSmoothlyAlongTheReturnLane) {
-    constexpr double kFence_m = 6.0;
-    constexpr double kHalfWidth_m = 1.3;
+    // The game's bales, out from the chalk line.
+    constexpr double kBales_m = 11.0;
     for (const Pose& puller : standing_places()) {
         const Towing run = tow(kSite, puller);
         EXPECT_LT(run.widest_gap_m, 1e-6);
         EXPECT_LT(run.sharpest_fold_rad, 1.2);
         EXPECT_LT(run.hardest_jolt_m_s, 0.005);
         if (std::abs(puller.y_m) <= kSite.half_lane_m) {
-            EXPECT_LT(run.furthest_out_m, kFence_m - kHalfWidth_m) << puller.x_m;
+            EXPECT_LT(run.furthest_out_m, kBales_m - 1.3) << puller.x_m;
         }
     }
 }

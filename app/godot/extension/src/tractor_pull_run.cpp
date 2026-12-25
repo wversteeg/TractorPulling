@@ -389,6 +389,7 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["stage"] = stage_name(s.stage);
     // To be towed back: how far still to drive clear of the sled.
     out["clear_to_go_m"] = s.clear_to_go_m;
+    out["make_room_m"] = s.make_room_m;
     out["chain_hooked"] = s.chain_hooked;
     out["pull_rules"] = s.pull_rules;
     out["hitch_to_hook_m"] = s.hitch_to_hook_m;

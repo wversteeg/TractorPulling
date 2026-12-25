@@ -113,12 +113,18 @@ inline constexpr double kChainEasesBack_m_s = 0.05;
 /// between the hitch and the hook, with the tractor standing [m].
 inline constexpr double kReleaseSlack_m = 0.3;
 /// To be towed back, the tractor drives this far from where the chain came
-/// off [m], or as far as leaves the pickup its length before the pile past
-/// the track's end.
+/// off [m], or less where the pickup needs the room before the pile past the
+/// track's end (tow::room_m), the tractor's way to a stop kept free.
 inline constexpr double kClearOfSled_m = 10.0;
 /// A driver who has not driven clear by then stays where they are: the
 /// tractor is stopped and the pickup comes for it there [s].
 inline constexpr double kClearWithin_s = 30.0;
+inline constexpr double kStopsWithin_m = 3.0;
+/// Too close to the pile the tractor backs off until the pickup has this
+/// much room to spare [m]; the officials push one with a broken engine back,
+/// this fast [m/s].
+inline constexpr double kRoomToSpare_m = 0.5;
+inline constexpr double kPushedBack_m_s = 0.8;
 /// The pickup is called in the pull already, once the sled is past
 /// kRestartBefore_m and slower than this share of its top speed; otherwise
 /// once the pull is over and counts.
@@ -156,7 +162,11 @@ struct State {
     double clear_by_m = 0.0;
     /// Steps since then (kClearWithin_s).
     std::uint64_t clearing_steps = 0;
-    /// It has driven that far, or taken too long: it is being stopped.
+    /// Too close to the pile for the pickup: to back off, however long it
+    /// takes.
+    bool backing_off = false;
+    /// It has driven that far, taken too long, or made room: it is being
+    /// stopped.
     bool cleared = false;
     /// The pickup, once it has been called.
     tow::State tow = {};
@@ -238,6 +248,13 @@ inline constexpr std::uint8_t kMaxRestarts = 1;
 /// other stage.
 [[nodiscard]] double clear_to_go_m(const State& state) noexcept;
 
+/// How far the tractor still has to back off from the pile past the track's
+/// end before the pickup can get at its nose (Stage::kClearingTheSled) [m]:
+/// less the further its nose is turned to the return lane; 0 with room
+/// enough and in any other stage.
+[[nodiscard]] double make_room_m(const State& state, const pull::Model& model,
+                                 const run::Rules& rules, const Parking& parking) noexcept;
+
 /// Where the pickup works, in the pull's coordinates.
 [[nodiscard]] tow::Site tow_site(const pull::Model& model, const run::Rules& rules,
                                  const Parking& parking) noexcept;
@@ -269,6 +286,7 @@ constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
         hash.add(state.unhooked_heading_rad);
         hash.add(state.clear_by_m);
         hash.add(state.clearing_steps);
+        hash.add(state.backing_off);
         hash.add(state.cleared);
         tow::hash_append(hash, state.tow);
     }

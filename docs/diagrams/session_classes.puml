@@ -74,7 +74,7 @@ package "tp::session" {
     +berm_x_m, berm_y_m, berm_heading_sin, berm_heading_cos : double
     +chain_hooked, sled_back : bool
     +pull_rules : bool
-    +clear_to_go_m : double
+    +clear_to_go_m, make_room_m : double
     +pickup : Pickup
     +hitch_to_hook_m, hitch_along_m, hitch_across_m : double
     +chain_slack_m : double
