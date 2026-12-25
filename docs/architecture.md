@@ -176,8 +176,10 @@ tractor with a broken engine is fetched where it stands, in any class.
 ### Pickup (`tp::tow`)
 
 The tractor that fetches a puller: it waits at the end of the track beside
-the pile of dirt, comes along beside the lane as the pull slows down, backs its frame up to the puller's nose, raises it and tows the
-puller round into the return lane, along it and through its bay. It follows
+the pile of dirt, comes along beside the lane as the pull slows down, backs
+the pole on its three-point linkage up to the hook on the puller's nose
+(`vehicle::pickup_hook_ahead_m()`), raises it and tows the puller round into
+the return lane, along it and through its bay. It follows
 a route of straights and arcs planned when it sets off, at a set pace; the
 puller trails on its rear wheels as a trailer does.
 
@@ -322,6 +324,11 @@ officials (`Flagman`, at the start and walking ahead of the tractor down
 the track, with a flag, or a light wand in the evening) and the gantry's and the `Hud`'s lights showing the run's
 signal (green while the pull is good, red to wait or to stop), and the
 `Hud` saying what to do next; the result screen comes once the run says the turn is over.
+In a class whose tractors are towed back (and with a broken engine) it
+comes as soon as the pickup fetches the tractor: the run goes on behind the
+result, its log and the standings, `PickupView` drawing the pickup tractor
+from the snapshot and a camera beside it following the way back, until the
+tractor is in its bay or the player continues; the replay holds it.
 Who pulls next, and the standings, are the event's answer.
 `DriveControls` is the easy layout on a touch screen: a steering slider, a
 hand throttle and gear buttons, each following its own finger so both

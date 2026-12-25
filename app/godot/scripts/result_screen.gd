@@ -3,7 +3,10 @@
 # event; after a practice pull, "Again" or "Menu". "Replay" plays the pull
 # again from beside the track (PullReplay), where one was recorded; "Log"
 # shows the pull's data log (LogScreen), where the tractor has a logger;
-# without one, a floppy disk saves the pull for diagnosis (RunSave).
+# without one, a floppy disk saves the pull for diagnosis (RunSave). At an
+# event "Standings" shows the event so far with this pull in it. While the
+# pickup tows the tractor back the panel stands at the left, the way back
+# in view beside it.
 class_name ResultScreen
 extends MenuPanel
 
@@ -12,6 +15,7 @@ signal menu_requested
 signal continue_requested
 signal replay_requested
 signal log_requested
+signal standings_requested
 signal save_requested
 
 const LINE_SIZE := 28
@@ -32,6 +36,8 @@ const ENDINGS := {
 # The endings that put a pull out: no distance counts (0 m).
 const PUT_OUT := ["out_of_bounds", "engine_broke"]
 const RESULT_SIZE := Vector2(960.0, 600.0)
+# While towed back: narrower, the buttons in two rows.
+const TOWED_SIZE := Vector2(600.0, 640.0)
 const ENGINE_BAR_SIZE := Vector2(260.0, 18.0)
 const ENGINE_SIZE := 22
 const SAVE_SIZE := Vector2(90.0, 90.0)
@@ -46,6 +52,7 @@ var menu_button: TouchButton
 var continue_button: TouchButton
 var replay_button: TouchButton
 var log_button: TouchButton
+var standings_button: TouchButton
 # A floppy disk: the pull saved for diagnosis (RunSave), where the tractor
 # has no data logger (with one, the log screen saves it).
 var save_button: TouchButton
@@ -89,12 +96,19 @@ func _ready() -> void:
 	engine_row.add_child(engine_words)
 	add_item(engine_row)
 	_saved = add_line(SAVED_SIZE, GarageArt.DIM)
-	var row := add_button_row()
+	# The buttons go on to a second row where the panel is too narrow.
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", int(GAP))
+	row.add_theme_constant_override("v_separation", int(GAP / 2.0))
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_item(row)
 	again_button = add_button(row, "Again", "restart")
 	again_button.primary = true
 	menu_button = add_button(row, "Menu")
 	continue_button = add_button(row, "Continue", "continue")
 	continue_button.primary = true
+	standings_button = add_button(row, "Standings")
 	replay_button = add_button(row, "Replay")
 	log_button = add_button(row, "Log")
 	save_button = add_button(row, "", "save")
@@ -105,6 +119,7 @@ func _ready() -> void:
 	menu_button.tapped.connect(func() -> void: menu_requested.emit())
 	continue_button.tapped.connect(func() -> void: continue_requested.emit())
 	replay_button.tapped.connect(func() -> void: replay_requested.emit())
+	standings_button.tapped.connect(func() -> void: standings_requested.emit())
 	log_button.tapped.connect(func() -> void: log_requested.emit())
 	save_button.tapped.connect(func() -> void: save_requested.emit())
 
@@ -112,9 +127,11 @@ func _ready() -> void:
 # `title` names the pull, `result` is the run's get_result(). `entry` is
 # the event's log entry for the pull (TractorPullEvent.record_pull()), or {}
 # for a practice pull. `can_replay`: a replay of it was recorded;
-# `can_log`: the tractor has a data logger, its log can be shown.
+# `can_log`: the tractor has a data logger, its log can be shown; `towed`:
+# the pickup is towing it back meanwhile.
 func show_result(title: String, result: Dictionary, entry: Dictionary,
-		can_replay: bool = false, can_log: bool = false) -> void:
+		can_replay: bool = false, can_log: bool = false, towed: bool = false) -> void:
+	place(TOWED_SIZE if towed else RESULT_SIZE, towed)
 	var distance_m: float = result["distance_m"]
 	_pull.text = title.to_upper()
 	_distance.text = "%.2f m" % distance_m
@@ -134,6 +151,7 @@ func show_result(title: String, result: Dictionary, entry: Dictionary,
 	again_button.visible = practice
 	menu_button.visible = practice
 	continue_button.visible = not practice
+	standings_button.visible = not practice
 	replay_button.visible = can_replay
 	log_button.visible = can_log
 	save_button.visible = not can_log

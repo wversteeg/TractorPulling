@@ -24,6 +24,15 @@ const SIDE_OFFSET := Vector3(-2.0, -10.0, 3.5)
 const HITCH_OUT_M := 6.0
 const HITCH_UP_M := 2.2
 const HITCH_BACK_PER_M := 0.9
+# The tow camera, over the way back behind the pickup: off to the left
+# behind the tractor's stopping place, in the track's axes (x along, y left,
+# z up) from the tractor [m], turning after it slowly [1/s]; its field of
+# view [deg]. The view shifted so the tractors show right of a panel on the
+# left: this share of the half width.
+const TOW_OFFSET := Vector3(-8.5, 10.5, 4.5)
+const TOW_RATE_PER_S := 4.0
+const TOW_FOV_DEG := 50.0
+const TOW_ASIDE_SHARE := 0.42
 # How fast the cab camera turns to look back in reverse, and forward again
 # [1/s].
 const CAB_TURN_RATE_PER_S := 6.0
@@ -90,6 +99,10 @@ var _hitch_camera := Camera3D.new()
 var _hitch_apart_m := 0.0
 var _hitch_heading_rad := 0.0
 var _heading_rad := 0.0
+# Watching the tow back (show_tow); where that camera looks.
+var _tow_wanted := false
+var _tow_camera := Camera3D.new()
+var _tow_at := Vector3.INF
 # The rig's own cameras, by View. The cab's slot holds one never placed or
 # shown: the cab view is the tractor's camera (`cab`).
 var _cameras: Array[Camera3D] = []
@@ -109,6 +122,9 @@ func _ready() -> void:
 		_places.append(Vector3.ZERO)
 	_hitch_camera.far = FAR_M
 	add_child(_hitch_camera)
+	_tow_camera.far = FAR_M
+	_tow_camera.fov = TOW_FOV_DEG
+	add_child(_tow_camera)
 	_cameras[view].make_current()
 
 
@@ -126,6 +142,8 @@ func next() -> void:
 
 
 func current_camera() -> Camera3D:
+	if _tow_wanted:
+		return _tow_camera
 	if showing_hitch():
 		return _hitch_camera
 	return cab if view == View.CAB and cab != null else _cameras[view]
@@ -146,6 +164,29 @@ func show_hitch(wanted: bool, apart_m: float = 0.0, heading_rad: float = 0.0) ->
 	current_camera().make_current()
 
 
+# The way back behind the pickup, from beside it, while `wanted`; off
+# again, the view picked comes back.
+func show_tow(wanted: bool) -> void:
+	if wanted == _tow_wanted:
+		return
+	_tow_wanted = wanted
+	_tow_at = Vector3.INF
+	current_camera().make_current()
+
+
+# The tow camera follows `target` (between the tractor and the pickup) at a
+# distance, a slow pan; the first frame there at once.
+func follow_tow(target: Vector3, delta: float) -> void:
+	var weight := 1.0 if _tow_at == Vector3.INF else 1.0 - exp(-TOW_RATE_PER_S * delta)
+	_tow_at = target if _tow_at == Vector3.INF else _tow_at.lerp(target, weight)
+	_tow_camera.global_position = _tow_at \
+			+ TrackSpace.point(TOW_OFFSET.x, TOW_OFFSET.y, TOW_OFFSET.z)
+	_tow_camera.look_at(_tow_at, Vector3.UP)
+	var view_px := get_viewport().get_visible_rect().size
+	_tow_camera.h_offset = -TOW_ASIDE_SHARE * TOW_OFFSET.length() \
+			* tan(deg_to_rad(TOW_FOV_DEG) / 2.0) * view_px.x / maxf(view_px.y, 1.0)
+
+
 func showing_hitch() -> bool:
 	return _hitch_wanted and not _hitch_dismissed and view != View.CAB
 
@@ -159,6 +200,7 @@ func set_reversing(reversing: bool) -> void:
 func reset_framing() -> void:
 	_hitch_wanted = false
 	_hitch_dismissed = false
+	_tow_wanted = false
 	_reversing = false
 	_cab_turn = 0.0
 	_turn_cab()

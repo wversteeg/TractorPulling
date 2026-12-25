@@ -211,7 +211,7 @@ private:
     godot::String rebuild(const session::Setup& setup);
     /// Applies the controls file and starts the session; "" or the error.
     godot::String start(session::Setup setup, const godot::String& controls_path,
-                        const data::ReadFile& read);
+                        const data::ReadFile& read, bool towed_back = false);
     void reset();
 
     std::optional<session::Session> session_;

@@ -1011,6 +1011,10 @@ std::optional<session::Setup> TractorPullEvent::player_setup() const {
     return setup;
 }
 
+bool TractorPullEvent::towed_back() const {
+    return definition_ && definition_->event.class_rules.towed_back;
+}
+
 std::optional<session::Setup> TractorPullEvent::practice_setup(const data::Track* track) const {
     std::optional<session::Setup> setup = practice_setup_as_set(track);
     if (setup && definition_ && practice_sled_steps_ != 0) {

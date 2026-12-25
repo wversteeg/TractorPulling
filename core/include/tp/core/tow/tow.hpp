@@ -9,13 +9,15 @@
 namespace tp::tow {
 
 /// The pickup tractor that fetches a puller after its pull: it waits at
-/// the end of the track beside the pile of dirt there, backs up to the puller's nose with a
-/// frame on its three-point linkage, raises the nose with it and tows the
-/// puller home along the return lane, round into its bay.
+/// the end of the track beside the pile of dirt there, backs up to the hook
+/// on the puller's nose with a pole on its three-point linkage, raises the
+/// nose with it and tows the puller home along the return lane, round into
+/// its bay. Every `nose_m` here is how far that hook is ahead of the
+/// puller's rear axle (vehicle::pickup_hook_ahead_m).
 ///
 /// Simplified: the pickup follows a planned route of straights and arcs at
 /// a set pace, without an engine or tires of its own, and nothing stops it.
-/// The puller trails from the frame on its rear wheels, which roll without
+/// The puller trails from the pole on its rear wheels, which roll without
 /// slipping sideways, as a trailer's do. Positions are in the pull's
 /// coordinates (docs/conventions.md).
 
@@ -27,9 +29,9 @@ struct Pose {
     double heading_rad = 0.0;
 };
 
-/// From the pickup's rear axle back to where its frame holds the puller's
+/// From the pickup's rear axle back to where its pole holds the puller's
 /// nose, and forward to its front axle [m].
-inline constexpr double kFrameReach_m = 2.6;
+inline constexpr double kPoleReach_m = 2.6;
 inline constexpr double kWheelbase_m = 2.6;
 /// Its front tires' front ahead of its rear axle [m].
 inline constexpr double kLength_m = 3.1;
@@ -49,7 +51,10 @@ inline constexpr double kStraightBack_m = 1.5;
 inline constexpr double kStraight_m_s = 4.5;
 inline constexpr double kTurn_m_s = 2.2;
 inline constexpr double kAcceleration_m_s2 = 0.9;
-/// The frame raises the puller's nose this far, in this long [m, s].
+/// The hardest it brakes [m/s²]: a little harder than it plans to, so that it
+/// keeps to its plan step by step.
+inline constexpr double kHardestBraking_m_s2 = 1.25 * kAcceleration_m_s2;
+/// The pole raises the puller's nose this far, in this long [m, s].
 inline constexpr double kRaise_m = 0.3;
 inline constexpr double kRaise_s = 2.5;
 
@@ -114,7 +119,7 @@ struct State {
     double along_m = 0.0;
 };
 
-/// The puller on the frame.
+/// The puller on the pole.
 struct Towed {
     Pose pose = {};
     /// Forward [m/s].
@@ -132,7 +137,7 @@ struct Towed {
 [[nodiscard]] Route route_to_the_nose(const Site& site, double from_x_m, const Pose& puller,
                                       double nose_m) noexcept;
 
-/// The way home from `from`, the puller `nose_m` long behind the frame:
+/// The way home from `from`, the puller `nose_m` long behind the pole:
 /// round into the return lane, along it, and through the bay until the
 /// puller's rear axle stands on its spot, its tail to the lane. A bay lying
 /// along the track is driven into straight.
@@ -147,8 +152,15 @@ void come(State& state, const Site& site, const Pose& puller, double nose_m, dou
 /// from where it has come.
 void send(State& state, const Site& site, const Pose& puller, double nose_m) noexcept;
 
-/// One step of the pickup, and of `puller` while it is on the frame.
+/// One step of the pickup, and of `puller` while it is on the pole.
 void step(State& state, const Site& site, Towed& puller, double nose_m, double dt_s) noexcept;
+
+constexpr void hash_append(hash::Fnv1a& hash, const Leg& leg) noexcept {
+    hash.add(leg.length_m);
+    hash.add(leg.curvature_per_m);
+    hash.add(leg.backwards);
+    hash.add(leg.end_speed_m_s);
+}
 
 constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(static_cast<std::uint64_t>(state.phase));
@@ -156,7 +168,12 @@ constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(state.pickup.y_m);
     hash.add(state.pickup.heading_rad);
     hash.add(state.speed_m_s);
+    hash.add(state.curvature_per_m);
     hash.add(state.raised);
+    hash.add(static_cast<std::uint64_t>(state.route.count));
+    for (const Leg& leg : state.route.legs) {
+        hash_append(hash, leg);
+    }
     hash.add(static_cast<std::uint64_t>(state.leg));
     hash.add(state.along_m);
 }

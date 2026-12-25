@@ -285,7 +285,7 @@ func _check_pit_board_tractor(event: TractorPullEvent) -> void:
 	_expect(tractor.look.style_id == MODEL_STYLE, "the pit board's tractor as bought")
 	var camera_at := showroom.camera.transform
 	var frame := Rect2(Vector2.ZERO, showroom.size)
-	var middles := PackedFloat64Array()
+	var at_front := PackedInt32Array()
 	var hitches := PackedFloat64Array()
 	var patches := PackedFloat64Array()
 	for at_end: bool in [false, true]:
@@ -295,7 +295,7 @@ func _check_pit_board_tractor(event: TractorPullEvent) -> void:
 		setup.pressure_slider.value = setup.pressure_slider.start_value if at_end \
 				else setup.pressure_slider.end_value
 		await _frames(3)
-		middles.append(tractor.extent().position.z)
+		at_front.append((tractor.get("_front_weights") as Node3D).get_child_count())
 		# On the tractor: let down, its tires lower all of it.
 		hitches.append(tractor.part_point("hitch_height_m").y
 				- tractor.part_point("rear_tire").y)
@@ -315,7 +315,7 @@ func _check_pit_board_tractor(event: TractorPullEvent) -> void:
 			_expect(frame.has_point(showroom.point_px(point)),
 					"in view with the settings combined, %d" % corner)
 	_expect(setup.marks.hole_count() > 1, "the bought drawbar's holes")
-	_expect(middles[1] < middles[0], "weights at the front reach further ahead: %s" % middles)
+	_expect(at_front[1] > at_front[0], "more weights hang at the front: %s" % at_front)
 	_expect(hitches[1] > hitches[0], "the hitch moves up on the tractor: %s" % hitches)
 	_expect(patches[1] > patches[0], "let down, a longer footprint: %s" % patches)
 	_expect(showroom.camera.transform == camera_at, "the view stands still")

@@ -373,6 +373,9 @@ public:
     /// The player's next pull, for TractorPullRun: nothing unless one is
     /// due.
     [[nodiscard]] std::optional<session::Setup> player_setup() const;
+    /// Whether the class's tractors are towed back after a pull
+    /// (rules::ClassRules::towed_back).
+    [[nodiscard]] bool towed_back() const;
     /// A practice pull at the event: the player's tractor on the event's
     /// sled as it is now; nothing before an event.
     /// A practice pull at the event, or with `track` on that track instead

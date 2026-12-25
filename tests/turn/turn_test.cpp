@@ -946,7 +946,10 @@ TEST(Turn, ATowedClassIsPickedUpClearOfTheSled) {
     double picked_up_at_m = 0.0;
     double most_pitch_rad = 0.0;
     for (int i = 0; i < 200000 && state.stage != Stage::kParked; ++i) {
-        step(state, model, kRules, parking, drive_clear(state), kDt_s);
+        const pull::Output out = step(state, model, kRules, parking, drive_clear(state), kDt_s);
+        if (stages.back() == Stage::kTowedBack && pull.tractor.chassis.velocity_m_s > 0.5) {
+            ASSERT_NEAR(out.tractor.slip_ratio, 0.0, 0.01) << "its wheels roll along";
+        }
         if (stages.back() != state.stage) {
             stages.push_back(state.stage);
             if (state.stage == Stage::kPickedUp) {
@@ -962,13 +965,45 @@ TEST(Turn, ATowedClassIsPickedUpClearOfTheSled) {
                                           Stage::kPickedUp, Stage::kTowedBack, Stage::kParked}));
     EXPECT_GE(picked_up_at_m - unhooked_at_m, kClearOfSled_m);
     EXPECT_LT(picked_up_at_m - unhooked_at_m, kClearOfSled_m + 3.0);
-    EXPECT_NEAR(most_pitch_rad * model.tractor().params().chassis.wheelbase_m, tow::kRaise_m, 1e-9);
+    EXPECT_NEAR(most_pitch_rad * vehicle::pickup_hook_ahead_m(model.tractor().params()),
+                tow::kRaise_m, 1e-9);
     const chassis::State& body = pull.tractor.chassis;
     EXPECT_NEAR(body.position_m, model.start_line_m() + parking.x_m, 0.8);
     EXPECT_NEAR(body.lateral_position_m, parking.y_m, 0.8);
     EXPECT_NEAR(body.heading_rad, -parking.heading_rad, 0.25) << "nose away from the lane";
     EXPECT_NEAR(body.pitch_rad, 0.0, 0.01);
     EXPECT_FALSE(to_be_towed(state, kParking));
+}
+
+// Only driving on takes the tractor clear of the sled: backing up to it
+// leaves it further to go.
+TEST(Turn, BackingUpDoesNotClearTheSled) {
+    const pull::Model model = reference_model();
+    Parking parking = kParking;
+    parking.towed_back = true;
+    State state = after_the_pull(model, 60.0);
+    step(state, model, kRules, parking, {.clutch_pedal = 1.0}, kDt_s);
+    ASSERT_EQ(state.stage, Stage::kClearingTheSled);
+    chassis::State& body = state.run.pull.tractor.chassis;
+    body.position_m = state.unhooked_x_m - 4.0;
+    EXPECT_NEAR(clear_to_go_m(state), kClearOfSled_m + 4.0, 0.01);
+    body.position_m = state.unhooked_x_m + 4.0;
+    EXPECT_NEAR(clear_to_go_m(state), kClearOfSled_m - 4.0, 0.01);
+}
+
+// A driver who does not drive on is fetched all the same, where they stand.
+TEST(Turn, ADriverWhoStaysPutIsFetchedInTime) {
+    const pull::Model model = reference_model();
+    Parking parking = kParking;
+    parking.towed_back = true;
+    State state = after_the_pull(model, 60.0);
+    int steps = 0;
+    while (state.stage != Stage::kPickedUp && steps < 100000) {
+        step(state, model, kRules, parking, {.clutch_pedal = 1.0}, kDt_s);
+        ++steps;
+    }
+    EXPECT_NEAR(steps * kDt_s, kClearWithin_s, 1.0);
+    EXPECT_NEAR(state.run.pull.tractor.chassis.position_m, state.unhooked_x_m, 0.1);
 }
 
 // A broken engine does not drive off: its tractor is fetched where it

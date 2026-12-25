@@ -28,8 +28,8 @@ constexpr Site kOnTheLeft{.wait_x_m = 135.0,
                           .bay = {.x_m = -12.0, .y_m = 14.0, .heading_rad = -kPi / 2.0}};
 
 Pose frame_end(const State& state) {
-    return {.x_m = state.pickup.x_m - kFrameReach_m * std::cos(state.pickup.heading_rad),
-            .y_m = state.pickup.y_m - kFrameReach_m * std::sin(state.pickup.heading_rad)};
+    return {.x_m = state.pickup.x_m - kPoleReach_m * std::cos(state.pickup.heading_rad),
+            .y_m = state.pickup.y_m - kPoleReach_m * std::sin(state.pickup.heading_rad)};
 }
 
 double nose_gap_m(const State& state, const Pose& puller) {
@@ -147,6 +147,50 @@ TEST(Tow, ComesBesideTheLaneWhileThePullerStillMoves) {
     // Rolling the other way as it is sent, it brakes first.
     state.speed_m_s = 2.0;
     fetch_s(state);
+}
+
+// Sent for a puller that stopped sooner than expected, the pickup rolling
+// up at full speed brakes no harder than it can, however short the room is,
+// and still ends at the nose, standing.
+TEST(Tow, SentWhileStillRollingItBrakesNoHarderThanItCan) {
+    constexpr Pose kFar{.x_m = 40.0};
+    for (int x_m = 90; x_m <= 125; ++x_m) {
+        const Pose stopped{.x_m = static_cast<double>(x_m)};
+        State state;
+        while (std::abs(state.speed_m_s) < kStraight_m_s - 0.01) {
+            come(state, kSite, kFar, kNose_m, kDt_s);
+        }
+        send(state, kSite, stopped, kNose_m);
+        Towed puller{.pose = stopped};
+        double hardest_m_s = 0.0;
+        for (int i = 0; i < 100000 && state.phase == Phase::kFetching; ++i) {
+            const double before_m_s = state.speed_m_s;
+            step(state, kSite, puller, kNose_m, kDt_s);
+            hardest_m_s = std::max(hardest_m_s, std::abs(state.speed_m_s - before_m_s));
+        }
+        EXPECT_LE(hardest_m_s, kHardestBraking_m_s2 * kDt_s + 5e-3) << "stopped at " << x_m;
+        EXPECT_EQ(state.phase, Phase::kRaising);
+        EXPECT_NEAR(nose_gap_m(state, stopped), 0.0, 1e-3) << "stopped at " << x_m;
+    }
+}
+
+// Everything the next step depends on is in the hash.
+TEST(Tow, TheHashCoversTheRouteAndTheArc) {
+    const auto hash_of = [](const State& state) {
+        hash::Fnv1a hash;
+        hash_append(hash, state);
+        return hash.value();
+    };
+    const State state = sent(kSite, {.x_m = 60.0});
+    State bent = state;
+    bent.curvature_per_m += 0.01;
+    EXPECT_NE(hash_of(bent), hash_of(state));
+    State longer = state;
+    longer.route.legs.front().length_m += 0.01;
+    EXPECT_NE(hash_of(longer), hash_of(state));
+    State shorter = state;
+    --shorter.route.count;
+    EXPECT_NE(hash_of(shorter), hash_of(state));
 }
 
 TEST(Tow, SetsThePullerDownInItsBay) {

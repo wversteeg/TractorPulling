@@ -35,6 +35,11 @@
 # again six places later at an event, or let count: RestartScreen)
 # and back to the bay along the return lane while the sled drives itself
 # back; the result screen comes once the tractor stands in its bay again.
+# From the Supersport 3.6 t up (and with a broken engine) the tractor does
+# not drive back: clear of the sled it is stopped, and a pickup tractor
+# (PickupView) lifts its nose and tows it to its bay. The result comes as
+# soon as it is fetched, its log and the standings with it, and the tow goes
+# on behind them (_tow_goes_on()).
 # The rivals wait in the bays behind. Without it (and with `autoplay`), a
 # pull from the start line, hooked on.
 #
@@ -47,13 +52,17 @@
 extends Node3D
 
 enum Screen { START, SETTINGS, HAPTICS, GARAGE, EVENT, SETUP, PULLING, RESULT, EVENT_END,
-		SEASON, CAREER, DEALER, REPLAY, LOG }
+		SEASON, CAREER, DEALER, REPLAY, LOG, STANDINGS }
 # The menus drawn over the backdrop (MenuBackdrop), not over the venue;
 # the 3D world is not drawn behind it.
 # A whole turn's stages up to and through the pull: no result yet.
 const PULL_STAGES := ["to_the_sled", "taking_up_slack", "waiting_for_the_flag", "pulling"]
 # The stages once the pull is over: the chain coming off, the way back.
 const AFTER_PULL_STAGES := ["releasing"] + SledView.CHAIN_OFF_STAGES
+# The pickup has the tractor: no more driving, the result can be shown.
+const TOW_STAGES := ["picked_up", "towed_back"]
+# The screens the tow goes on behind.
+const TOW_SCREENS: Array[Screen] = [Screen.RESULT, Screen.LOG, Screen.STANDINGS]
 const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Screen.HAPTICS,
 		Screen.GARAGE, Screen.EVENT, Screen.SETUP, Screen.EVENT_END, Screen.SEASON, Screen.CAREER,
 		Screen.DEALER]
@@ -102,6 +111,8 @@ const DROP_CLUTCH_S := 1.0
 const NS_PER_S := 1_000_000_000.0
 # How long the stopped sled stays in view before the result screen.
 const RESULT_DELAY_S := 2.0
+# The event so far, from the result: beside the way back in view.
+const STANDINGS_SIZE := Vector2(640.0, 640.0)
 # Where the tracks a practice pull may be on lie.
 const PRACTICE_TRACKS_DIR := "res://data/tracks"
 # The replay's camera sees the whole venue [m].
@@ -179,6 +190,7 @@ var track_marks := TrackMarks.new()
 var tractor_view := TractorView.new()
 var sled_view := SledView.new()
 var chain_view := ChainView.new()
+var pickup_view := PickupView.new()
 var cameras := CameraRig.new()
 var controls := DriveControls.new()
 var hud := Hud.new()
@@ -200,6 +212,10 @@ var _career_back := Screen.START
 var result_screen := ResultScreen.new()
 # The pull's data log, from the result ("Log").
 var log_screen := LogScreen.new()
+# The event so far, from the result ("Standings").
+var standings_board := BoardScreen.new()
+# The pull's result was shown while the pickup had the tractor.
+var _towed := false
 # The last pull's data log, with the settings it was pulled on, and the
 # last one on its track before it (LogStore) to lay under it.
 var _pull_log := {}
@@ -291,6 +307,7 @@ func _ready() -> void:
 	print("Tractor Pulling, ", BuildInfo.describe())
 	_add_world()
 	for node: Node in [venue_view, track_view, track_marks, tractor_view, sled_view, chain_view,
+			pickup_view,
 			flagman, end_flagman, hook_man, unhooker, hitch_marker, cameras, engine_sound, crowd_sound]:
 		add_child(node)
 	var marker := BoxMesh.new()
@@ -302,13 +319,15 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
-			log_screen, restart_screen, exit_screen, replay_overlay]:
+			log_screen, standings_board, restart_screen, exit_screen, replay_overlay]:
 		layer.add_child(node)
 	add_child(layer)
 	add_child(_replay_camera)
 	_replay_camera.far = REPLAY_CAMERA_FAR_M
 	result_screen.replay_requested.connect(_start_replay)
 	result_screen.log_requested.connect(_show_log)
+	result_screen.standings_requested.connect(_show_standings)
+	standings_board.first_tapped.connect(func() -> void: _set_screen(Screen.RESULT))
 	log_screen.back_requested.connect(func() -> void: _set_screen(Screen.RESULT))
 	log_screen.save_requested.connect(func() -> void: log_screen.show_saved(save_pull()))
 	result_screen.save_requested.connect(func() -> void: result_screen.show_saved(save_pull()))
@@ -869,6 +888,7 @@ func _build(error: String) -> bool:
 	_choice_made = false
 	_moved_back = false
 	_hooked_on = false
+	_towed = false
 	restart_screen.visible = false
 	_show(0.0)
 	_framing = Vector3.ZERO
@@ -921,6 +941,10 @@ func _build_turn(dimensions: Dictionary) -> void:
 	var lane_m: float = dimensions["lane_width_m"]
 	var turn: bool = run.get_snapshot().get("stage", "pulling") != "pulling"
 	_whole_turn = turn
+	if turn:
+		# Built with the scene, not as it is called: a broken engine is
+		# fetched in every class.
+		pickup_view.build()
 	_place_solids(lane_m, turn)
 	_chain_m = dimensions["chain_length_m"]
 	var bays := venue_view.bays()
@@ -967,13 +991,16 @@ func _set_screen(next: Screen) -> void:
 	board.visible = screen in [Screen.EVENT, Screen.EVENT_END, Screen.SEASON]
 	result_screen.visible = screen == Screen.RESULT
 	log_screen.visible = screen == Screen.LOG
+	standings_board.visible = screen == Screen.STANDINGS
 	replay_overlay.visible = screen == Screen.REPLAY
 	restart_screen.visible = false
 	_choosing = false
 	exit_screen.visible = false
 	_paused = false
 	controls.visible = screen == Screen.PULLING
-	hud.visible = screen in [Screen.PULLING, Screen.RESULT]
+	# Not beside the result's panel at the left, with the tow in view.
+	hud.visible = screen == Screen.PULLING \
+			or (screen in [Screen.RESULT, Screen.STANDINGS] and not _towed)
 	# Again only for practice: an event's pull counts. Exit for every pull
 	# the player drives.
 	controls.restart_button.visible = practice
@@ -989,6 +1016,7 @@ func _set_screen(next: Screen) -> void:
 	board.release_buttons()
 	result_screen.release_buttons()
 	log_screen.release_buttons()
+	standings_board.release_buttons()
 	restart_screen.release_buttons()
 	exit_screen.release_buttons()
 	replay_overlay.release_buttons()
@@ -1013,11 +1041,13 @@ func _process(delta: float) -> void:
 		run.advance(int(delta * NS_PER_S))
 		_offer_restart()
 		# Over once the pull has ended at the line, or the tractor is back
-		# in its bay after a whole turn.
-		if run.is_over() and not autoplay:
+		# in its bay after a whole turn, or the pickup fetches it.
+		if (run.is_over() or _snapshot.get("stage", "") in TOW_STAGES) and not autoplay:
 			_ended_s += delta
 			if _ended_s >= RESULT_DELAY_S:
 				_show_result()
+	elif _tow_goes_on():
+		run.advance(int(delta * NS_PER_S))
 	elif screen in [Screen.START, Screen.SETTINGS, Screen.HAPTICS,
 			Screen.GARAGE, Screen.EVENT, Screen.SETUP]:
 		# The rivals get on with their work (their gears first) while the
@@ -1034,7 +1064,9 @@ func _process(delta: float) -> void:
 		replay.record(_snapshot, delta)
 	# The engine is heard on the track during the turn and the replay, not
 	# behind the result or the menus: it fades out as the result comes up.
-	engine_sound.show_snapshot(_snapshot if screen in [Screen.PULLING, Screen.REPLAY] else {})
+	# A towed tractor's idles on behind it, to cool down.
+	engine_sound.show_snapshot(_snapshot if screen in [Screen.PULLING, Screen.REPLAY]
+			or _tow_goes_on() else {})
 	# The crowd likewise, as excited as the stands look.
 	crowd_sound.show_heard(inverse_lerp(VenueView.CALM, 1.0, venue_view.excitement()),
 			screen in [Screen.PULLING, Screen.REPLAY])
@@ -1053,6 +1085,10 @@ func _process(delta: float) -> void:
 	cameras.show_hitch(framing_hitch(_snapshot, _chain_m),
 			float(_snapshot.get("hitch_to_hook_m", 0.0)),
 			float(_snapshot.get("sled_heading_rad", 0.0)))
+	cameras.show_tow(_towed and screen in TOW_SCREENS)
+	if _towed:
+		var middle := (tractor_view.global_position + pickup_view.tractor.global_position) / 2.0
+		cameras.follow_tow(middle, delta)
 	cameras.set_reversing(int(_snapshot.get("gear", 0)) < 0)
 	cameras.follow(_camera_target(delta), delta, true, _follow_heading())
 
@@ -1208,15 +1244,38 @@ func _end_choice() -> void:
 	controls.visible = screen == Screen.PULLING
 
 
+# The result, its log or the standings are up, and the pickup is still
+# fetching or towing the tractor: the run goes on.
+func _tow_goes_on() -> bool:
+	return screen in TOW_SCREENS and _towed and not run.is_over()
+
+
+# The event so far, this pull in it (the result's "Standings").
+func _show_standings() -> void:
+	var standings := event.get_standings()
+	standings_board.set_title("Standings so far")
+	standings_board.set_rows(EventTexts.standing_rows(standings),
+			EventTexts.player_rows(standings), false)
+	# A test pull is in them once it is kept.
+	standings_board.set_status("" if not _player_line(standings).is_empty()
+			else "Your pull is not in the standings yet.")
+	standings_board.set_buttons("Back")
+	standings_board.place(STANDINGS_SIZE, _towed)
+	_set_screen(Screen.STANDINGS)
+
+
 func _show_result() -> void:
 	var entry := {}
 	if not practice and _moved_back:
 		entry = event.move_back()
 	if not practice and entry.is_empty():
+		# Towed back, the turn still goes on: the pull's result and its wear
+		# are settled since the pull ended.
 		entry = event.record_pull(run)
 	_keep_pull_log()
+	_towed = _snapshot.get("stage", "") in TOW_STAGES
 	result_screen.show_result(_title, run.get_result(), entry, replay.has_pull(),
-			has_data_logger())
+			has_data_logger(), _towed)
 	# The standings again, now with this pull in them.
 	_show_screen_standings()
 	_set_screen(Screen.RESULT)
@@ -1409,6 +1468,7 @@ func _show(delta: float) -> void:
 		_hooked_on = true
 	tractor_view.show_snapshot(s, delta)
 	sled_view.show_snapshot(s, delta)
+	pickup_view.show_pickup(s.get("pickup", {}), delta)
 	tractor_view.set_dirt_room(sled_view.face_position(), bool(s.get("chain_hooked", false)))
 	# After the pull its distance stays on the boards while the sled drives
 	# back, until the turn is over.

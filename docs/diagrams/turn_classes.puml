@@ -39,7 +39,9 @@ package "tp::turn" {
     +sled_back : bool
     +restarts : uint8
     +restart_declined : bool
-    +unhooked_x_m, unhooked_y_m, clear_by_m : double
+    +unhooked_x_m, unhooked_y_m, unhooked_heading_rad : double
+    +clear_by_m : double
+    +clearing_steps : uint64
     +cleared : bool
     +tow : tow::State
   }
@@ -72,7 +74,8 @@ package "tp::turn" {
     kAtRest_m_s 0.05, kHookOffLine_m 0.4, kHookTurned_rad 0.26,
     kTakeUpTension_n 1000, kReadyTautWithin_m 0.1, kReadyStretched_m 0.001,
     kFlagAfter_s 2, kChainEasesBack_m_s 0.05, kReleaseSlack_m 0.3,
-    kClearOfSled_m 10, kPickupCalledBelow 0.7, kParkedWithin_m 2, kRestartPedal 0.95
+    kClearOfSled_m 10, kClearWithin_s 30,
+    kPickupCalledBelow 0.7, kParkedWithin_m 2, kRestartPedal 0.95
   }
   State *-- Stage
   TurnFns ..> State

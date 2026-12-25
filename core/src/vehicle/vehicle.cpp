@@ -565,6 +565,11 @@ Footprint footprint(const Params& params) noexcept {
         .ahead_m = params.chassis.wheelbase_m + params.front_tire.radius_m};
 }
 
+double pickup_hook_ahead_m(const Params& params) noexcept {
+    return std::max(footprint(params).ahead_m, params.chassis.ballast.front_ahead_of_rear_axle_m) +
+           kHookPastFrontWeights_m;
+}
+
 double travel_direction(const State& state, bool drive_out, double pull_back_n) noexcept {
     const int gear = state.driveline.gear;
     const bool standing =

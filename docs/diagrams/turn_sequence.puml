@@ -36,10 +36,10 @@ else any other stage
   else kToTheParking
     Turn -> Turn : standing within 2 m of the parking: kParked
   else kClearingTheSled
-    Turn -> Turn : 10 m on (less near the pile) the tractor is braked;\nstanding, the pickup is sent (tow::send): kPickedUp
+    Turn -> Turn : 10 m on (less near the pile), or after 30 s, the tractor is braked;\nstanding, the pickup is sent (tow::send): kPickedUp
   else kPickedUp, kTowedBack
     Turn -> Tow : step(tow, site, the puller's pose)
-    Tow --> Turn : the pickup, the nose raised; towed, the puller on its frame
+    Tow --> Turn : the pickup, the nose raised; towed, the puller on its pole
     Turn -> Turn : the body placed there, the engine idling;\nset down in the bay: kParked
   end
 end

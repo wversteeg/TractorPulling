@@ -16,6 +16,8 @@ const PADDING := 36.0
 const BUTTON_SIZE := Vector2(200.0, 90.0)
 const BUTTON_FONT_SIZE := 30
 const GAP := 24.0
+# From the screen's left edge to a panel at the left (place()).
+const LEFT_EDGE := 24.0
 
 # Set before the panel enters the tree.
 var panel_size := PANEL_SIZE
@@ -23,6 +25,7 @@ var panel_size := PANEL_SIZE
 var eyebrow_label: Label = null
 var _box := VBoxContainer.new()
 var _back: BackButton = null
+var _panel: Panel = null
 
 
 func _ready() -> void:
@@ -38,17 +41,25 @@ func _ready() -> void:
 	style.shadow_color = SHADOW
 	panel.add_theme_stylebox_override("panel", style)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -panel_size.x / 2.0
-	panel.offset_right = panel_size.x / 2.0
-	panel.offset_top = -panel_size.y / 2.0
-	panel.offset_bottom = panel_size.y / 2.0
+	_panel = panel
+	place(panel_size, false)
 	add_child(panel)
 	_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE,
 			int(PADDING))
 	_box.add_theme_constant_override("separation", int(GAP / 2.0))
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(_box)
+
+
+# The panel `panel_px` big, in the middle, or `at_left` of the screen, the
+# scene behind it in view beside it.
+func place(panel_px: Vector2, at_left: bool) -> void:
+	panel_size = panel_px
+	_panel.set_anchors_preset(Control.PRESET_CENTER_LEFT if at_left else Control.PRESET_CENTER)
+	_panel.offset_left = LEFT_EDGE if at_left else -panel_px.x / 2.0
+	_panel.offset_right = _panel.offset_left + panel_px.x
+	_panel.offset_top = -panel_px.y / 2.0
+	_panel.offset_bottom = panel_px.y / 2.0
 
 
 # A line of text, `font_size` high, in `colour`.
@@ -96,7 +107,7 @@ func add_button_row() -> HBoxContainer:
 	return row
 
 
-func add_button(row: HBoxContainer, text: String, icon: String = "") -> TouchButton:
+func add_button(row: Container, text: String, icon: String = "") -> TouchButton:
 	var button := TouchButton.new()
 	button.text = text
 	button.icon = icon

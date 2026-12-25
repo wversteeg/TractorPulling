@@ -127,6 +127,14 @@ struct Footprint {
 };
 [[nodiscard]] Footprint footprint(const Params& params) noexcept;
 
+/// The hook at the nose that the pickup tractor lifts and tows the tractor
+/// by stands this far past its front weights' place [m]: ahead of the
+/// weights themselves.
+inline constexpr double kHookPastFrontWeights_m = 0.4;
+/// How far ahead of the rear axle the hook's hole is: past the front
+/// weights, or the front tires where they reach further [m].
+[[nodiscard]] double pickup_hook_ahead_m(const Params& params) noexcept;
+
 /// Which part of `params` is invalid, if any; each component's own validate()
 /// says what is wrong with it.
 [[nodiscard]] std::optional<ParamError> validate(const Params& params) noexcept;

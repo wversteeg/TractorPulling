@@ -121,7 +121,7 @@ struct Pickup {
     /// Of the turn it is in, positive to the left [1/m]: for its front
     /// wheels' angle.
     double curvature_per_m = 0.0;
-    /// How far its frame has raised the tractor's nose, 0 to 1.
+    /// How far its pole has raised the tractor's nose, 0 to 1.
     double raised = 0.0;
     /// The ground under its rear and front wheels above the flat (the pile
     /// past the track's end) [m].
