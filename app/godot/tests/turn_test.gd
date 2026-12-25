@@ -96,6 +96,7 @@ func _play() -> void:
 			"no signal before the chain is on")
 	_check_steer_hint(hud)
 	_check_front(hud)
+	_check_towed_texts(hud)
 	_check_reverse_key(_pull.get("controls"))
 
 	var stages: Array[String] = [s["stage"]]
@@ -243,6 +244,16 @@ func _check_end_flagman(full_pull_m: float) -> void:
 	var home: float = at.call({"stage": "parked", "tractor_x_m": 0.0, "tractor_y_m": 8.0,
 			"sled_back": true}, 81.0, 10.0)
 	_expect(home == 80.0, "back at his place: %.1f m" % home)
+
+
+# Told to drive clear of the sled, then to stop for the pickup.
+func _check_towed_texts(hud: Hud) -> void:
+	_expect(hud.turn_text({"stage": "clearing_the_sled", "clear_to_go_m": 7.2})
+			== "Drive on, clear of the sled: 8 m", "told how far to drive clear")
+	_expect(hud.turn_text({"stage": "clearing_the_sled", "clear_to_go_m": 0.0})
+			.begins_with("Stop"), "then to stop")
+	_expect(not hud.turn_text({"stage": "picked_up"}).is_empty()
+			and not hud.turn_text({"stage": "towed_back"}).is_empty(), "told it is towed back")
 
 
 # The front as the HUD shows it: down, yellow, what its tires carry; up,

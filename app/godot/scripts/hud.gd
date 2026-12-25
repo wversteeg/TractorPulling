@@ -305,7 +305,7 @@ func show_snapshot(s: Dictionary, title: String, pro: bool) -> void:
 	_boost = s.get("boost", 0.0)
 	_gauge.text = "%.1f bar" % boost_bar() if _full_boost_bar > 0.0 else ""
 	# The chain off after the pull: the bar starts again for the next one.
-	var chain_off: bool = s.get("stage", "pulling") in ["to_the_parking", "parked"] \
+	var chain_off: bool = s.get("stage", "pulling") in SledView.CHAIN_OFF_STAGES \
 			and not bool(s.get("chain_hooked", true))
 	_sled_m = 0.0 if chain_off else float(s["pulled_m"])
 	_pushdown = 0.0 if chain_off else float(s["pushdown"])
@@ -432,6 +432,14 @@ func turn_text(s: Dictionary) -> String:
 				return ""
 			var gap := Vector2(float(s["tractor_x_m"]), float(s["tractor_y_m"])) - _parking
 			return "Back to your bay: %.0f m" % gap.length()
+		"clearing_the_sled":
+			var clear_m := float(s.get("clear_to_go_m", 0.0))
+			return "Drive on, clear of the sled: %.0f m" % ceilf(clear_m) if clear_m > 0.0 \
+					else "Stop: the pickup is coming"
+		"picked_up":
+			return "The pickup lifts your nose"
+		"towed_back":
+			return "Towed back to your bay"
 		"parked":
 			return "Parked" if _parking != Vector2.INF else ""
 	return ""

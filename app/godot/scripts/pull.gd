@@ -52,8 +52,8 @@ enum Screen { START, SETTINGS, HAPTICS, GARAGE, EVENT, SETUP, PULLING, RESULT, E
 # the 3D world is not drawn behind it.
 # A whole turn's stages up to and through the pull: no result yet.
 const PULL_STAGES := ["to_the_sled", "taking_up_slack", "waiting_for_the_flag", "pulling"]
-# The stages once the pull is over: the chain coming off, the drive back.
-const AFTER_PULL_STAGES := ["releasing", "to_the_parking", "parked"]
+# The stages once the pull is over: the chain coming off, the way back.
+const AFTER_PULL_STAGES := ["releasing"] + SledView.CHAIN_OFF_STAGES
 const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Screen.HAPTICS,
 		Screen.GARAGE, Screen.EVENT, Screen.SETUP, Screen.EVENT_END, Screen.SEASON, Screen.CAREER,
 		Screen.DEALER]
@@ -1624,7 +1624,7 @@ static func end_flagman_at(s: Dictionary, now_m: float, home_m: float, lane_m: f
 			return maxf(ahead_m, move_toward(now_m, home_m, END_FLAGMAN_WALK_M_S * delta))
 		"releasing":
 			return maxf(now_m, ahead_m)
-		"to_the_parking", "parked":
+		"to_the_parking", "clearing_the_sled", "picked_up", "towed_back", "parked":
 			var gone := absf(float(s.get("tractor_y_m", 0.0))) > lane_m / 2.0 \
 					or absf(tractor_m - now_m) > END_FLAGMAN_CLEAR_M
 			if not (bool(s.get("sled_back", false)) and gone):
