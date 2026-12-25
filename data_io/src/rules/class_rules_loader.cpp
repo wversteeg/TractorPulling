@@ -23,6 +23,7 @@ Result<rules::ClassRules> read_class_rules(const toml::table& root, std::string_
     if (const std::optional<double> pto_hp = reader.optional_number("class.max_pto_power_hp")) {
         class_rules.max_pto_power_w = units::metric_hp_to_w(*pto_hp);
     }
+    class_rules.towed_back = reader.optional_flag("class.towed_back").value_or(false);
     if (const std::optional<LoadError>& error = reader.error()) {
         return *error;
     }

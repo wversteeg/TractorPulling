@@ -12,3 +12,4 @@
 max_mass_kg = 4500.0          # tractor as weighed, driver included
 max_engine_speed_rpm = 3200.0 # unloaded: the 8364 cm³ engine's (9000 cm³: 2700)
 max_hitch_height_m = 0.5      # and never above the rear axle centre
+towed_back = true             # a pickup tractor takes them back after a pull

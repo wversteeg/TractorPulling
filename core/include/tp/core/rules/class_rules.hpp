@@ -22,6 +22,9 @@ struct ClassRules {
     /// Hitch point above the ground [m]. It may also never be above the rear
     /// axle's centre.
     double max_hitch_height_m = 0.0;
+    /// After a pull the tractors may not drive back themselves: a pickup
+    /// tractor takes them to the parking (turn::Parking::towed_back).
+    bool towed_back = false;
 };
 
 enum class ParamError : std::uint8_t {
