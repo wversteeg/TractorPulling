@@ -136,6 +136,9 @@ func _check_card(id: String, run: TractorPullRun) -> void:
 		await _frames(2)
 		root.get_texture().get_image().save_png("%s/%s.png" % [_shots, id])
 	if step.get("hint", false):
+		var readout := (_pull.get("controls") as DriveControls).gear_readout.get_global_rect()
+		_expect(not _card.hint_rect().intersects(readout), "%s clear of the gear: %s, %s"
+				% [id, _card.hint_rect(), readout])
 		return
 	var card := _card.card_rect()
 	_expect(root.get_visible_rect().encloses(card), "%s on the screen: %s" % [id, card])

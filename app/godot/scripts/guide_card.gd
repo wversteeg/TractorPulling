@@ -28,7 +28,8 @@ const FRAME_CORNER := 14
 const PULSE_RAD_S := 4.0
 const PULSE_FAINTEST := 0.45
 const HINT_TOP := 262.0
-const HINT_SIZE := 28
+# Small enough that the longest stays clear of the gear readout.
+const HINT_SIZE := 22
 const HINT_PADDING := Vector2(18.0, 8.0)
 
 var next_button := TouchButton.new()
@@ -126,6 +127,10 @@ func step_shown() -> String:
 
 func card_rect() -> Rect2:
 	return _card.get_global_rect()
+
+
+func hint_rect() -> Rect2:
+	return _hint.get_global_rect()
 
 
 # Where a card of `card` goes on a `screen`, both sizes: beside `target`
