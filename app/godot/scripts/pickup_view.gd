@@ -52,6 +52,13 @@ var pole := Node3D.new()
 var _built := false
 
 
+# Its parts in the tree from the start, so that they go with it even when no
+# pull was ever built.
+func _init() -> void:
+	add_child(tractor)
+	tractor.add_child(pole)
+
+
 func _ready() -> void:
 	visible = false
 
@@ -69,14 +76,12 @@ func build() -> void:
 	look.smoke = 0.0
 	look.style_id = STYLE
 	tractor.look = look
-	add_child(tractor)
 	tractor.build(DIMENSIONS)
 	var model := (load(POLE) as PackedScene).instantiate() as Node3D
 	model.rotation.y = PI / 2.0
 	Art.surface_model(model, _surface)
 	pole.add_child(model)
 	pole.position = TrackSpace.point(-LINKS_BEHIND_M, 0.0, LINKS_UP_M)
-	tractor.add_child(pole)
 
 
 # The pickup as the run has it: `s` the snapshot's "pickup", {} for none.
