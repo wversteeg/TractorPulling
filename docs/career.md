@@ -398,7 +398,9 @@ side by side, each fitted between events (K-6), each best somewhere:
   (half as much again as it drags moving, `sled::Params::breakaway_ratio`), so the
   chain holds the tractor a moment while the clutch slips and the turbo
   spools; the scripted pullers feather the held clutch
-  (`launch_feather_share`), fully in within the hold's longest time (about
+  (`launch_feather_share`) by where the revs are going, not only where
+  they are (`driver::kRevsAhead_s`), so the engine does not swing up and
+  down through the launch; it is fully in within the hold's longest time (about
   30 m at the latest), and pull each gear at full or eased (85 %) hand
   throttle, whichever went further at their gear trial.
 

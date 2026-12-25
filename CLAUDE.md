@@ -151,7 +151,7 @@ cmake --preset release && cmake --build --preset release
 # A run: the tractor pulls the sled on its chain until the sled's first stop
 # or a full pull (then pull-offs on a heavier sled); prints each result.
 # --downshift S shifts a gear down under load (the powershift step) once the
-# engine falls below S of its rated speed, as the scripted pullers do;
+# engine falls 0.02 below S of its rated speed, as the scripted pullers do;
 # --launch-hold S holds the clutch back while the engine is below S of its
 # rated speed, as they launch (a tall gear needs it on the 15 t sled), and
 # --feather F works that held clutch smoothly within F of the rated speed;

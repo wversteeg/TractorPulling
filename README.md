@@ -274,14 +274,18 @@ pulled down, and the driver never shifts (`LoadDownshiftRuns`).
 
 The scripted rivals shift the same way. Once the clutch is fully in, a
 driver waits for the engine to come back from the launch's dip and then
-watches the rev counter: when the sled pulls it below their
+watches the rev counter: when the sled pulls it clearly below their
 `downshift_share` of the rated speed, they shift one gear down under load
 (`driver::Plan`). Each rival draws their own share
-(`event.field.downshift_share`, 82 to 95 %), so some shift at the right
+(`event.field.downshift_share`, 82 to 95 %; the shift comes once the engine
+is 2 % of its rated speed under that, `driver::kPulledDown_share`, so not on
+a wobble of the revs), so some shift at the right
 moment and some a little early. `tp_pull run --downshift S` shifts as they
-do, and `--launch-hold S` lets the clutch in as they do: held back while
-the engine is below S of its rated speed, which a tall gear needs to get
-the 15 t sled going.
+do, and `--launch-hold S --feather 0.05` lets the clutch in as they do:
+held back while the engine is below S of its rated speed, which a tall gear
+needs to get the 15 t sled going, and worked smoothly by where the revs are
+going. Without `--feather` the clutch only goes in or out at its full rate,
+which pumps the engine up and down: no rival drives so.
 
 ### From the parking to the sled and back
 

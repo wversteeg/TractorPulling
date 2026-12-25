@@ -462,8 +462,10 @@ TEST(SupersportRuns, TheCrewChiefReadsEachWrongSetting) {
     const std::optional<crew::Mark> bog = mark_of(bogged.reading, crew::Sight::kBog);
     ASSERT_TRUE(bog.has_value());
     EXPECT_EQ(bog.value_or(crew::Mark{}).advice, crew::Advice::kFuelCurveLowEnd);
-    EXPECT_LT(bog.value_or(crew::Mark{}).from_m, 0.5 * bogged.distance_m);
-    EXPECT_GT(read_pull(heavy, 0.0, 0.0).distance_m, bogged.distance_m + 10.0);
+    // It bogs once the sled has grown heavy, well before the end.
+    EXPECT_LT(bog.value_or(crew::Mark{}).from_m, 0.8 * bogged.distance_m);
+    EXPECT_GT(read_pull(heavy, 0.0, 0.0).distance_m, bogged.distance_m + 4.0);
+    EXPECT_GT(read_pull(heavy, -1.0, 0.0).distance_m, bogged.distance_m + 10.0);
 
     const Read drowned = read_pull(heavy, -1.0, 1.0);
     const std::optional<crew::Mark> wet = mark_of(drowned.reading, crew::Sight::kDrowned);
