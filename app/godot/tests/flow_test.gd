@@ -582,6 +582,11 @@ func _play() -> void:
 			and EventTexts.season_rows(field).size() == 15
 			and EventTexts.player_rows(field) == PackedInt32Array([11]),
 			"every puller on the boards, the player's row marked")
+	field[0]["pull_off_distances_m"] = PackedFloat64Array([91.0, 93.5])
+	var short := EventTexts.short_standing_rows(field)
+	_expect(short.size() == 15 and short[0] == PackedStringArray(["1.", "P1", "93.50 m"])
+			and short[1] == PackedStringArray(["2.", "P2", "98.00 m"]),
+			"in short, each puller's last pull: %s" % [short.slice(0, 2)])
 	var bold := EventTexts.leading_rows(log, 4)
 	bold.sort()
 	_expect(bold == PackedInt32Array([1, 3, 6, 7, 9]), "the bold rows: %s" % bold)

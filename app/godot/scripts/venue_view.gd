@@ -98,10 +98,11 @@ const GRASS_Y_M := -0.06
 const RUN_UP_M := 40.0
 const OVERRUN_M := 30.0
 # On the right, between the lane and the bales, room to drive back to the
-# parking after a pull, and for the parking behind the start line: the
-# fence, the bales and everything past them stand this much further out
-# there [m].
-const RETURN_LANE_M := 6.0
+# parking after a pull, and for the pickup to turn round (tow::kTurnsOut_m
+# in the core, its corners 1.8 m further out: short of the boards), and for
+# the parking behind the start line: the fence, the bales and everything
+# past them stand this much further out there [m].
+const RETURN_LANE_M := 8.0
 # How far past the lane's edges the fields stay clear: the stands, banks
 # and tents are inside, on the right past the return lane [m].
 const FIELDS_CLEAR_OF_LANE_M := 30.0 + RETURN_LANE_M

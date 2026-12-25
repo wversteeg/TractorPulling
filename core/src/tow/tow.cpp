@@ -13,6 +13,8 @@ namespace {
 
 constexpr double kPi = std::numbers::pi;
 constexpr double kQuarter_rad = 0.5 * kPi;
+// How closely a way is looked along for the pile [m].
+constexpr double kLooksEvery_m = 1.0;
 // A leg shorter than this is left out [m].
 constexpr double kShortest_m = 1e-9;
 // A bay whose line crosses the return lane flatter than this lies along the
@@ -73,6 +75,15 @@ double top_speed_m_s(const Leg& leg) noexcept {
     return leg.curvature_per_m == 0.0 ? kStraight_m_s : kTurn_m_s;
 }
 
+// How far down the track the pickup gets, standing at `at`: its body's
+// corners or the end of its pole.
+double front_x_m(const Pose& at) noexcept {
+    const math::SinCos heading = math::sin_cos_any(at.heading_rad);
+    const double body_m = std::max(kLength_m * heading.cos, -kTail_m * heading.cos) +
+                          kHalfWidth_m * std::abs(heading.sin);
+    return at.x_m + std::max(body_m, -kPoleReach_m * heading.cos);
+}
+
 // Lays a route leg by leg and keeps where it has got to.
 class Layer {
 public:
@@ -95,6 +106,70 @@ public:
         turn(angle_rad);
         straight(std::max(share - 1.0, 0.0) * 2.0 * kTurnRadius_m);
         turn(-angle_rad);
+    }
+
+    // Round into the lane at `lane_y_m` on `side` of the track, to face up the
+    // track there: turning to that side only, past the lane as far as
+    // `widest_m` from the track's middle and back into it; where that is not
+    // room enough, first swinging out the other way.
+    void round_into(double lane_y_m, double side, double widest_m) noexcept {
+        const math::SinCos at = math::sin_cos_any(at_.heading_rad);
+        const double needs_m = kTurnRadius_m * (1.0 + std::abs(at.cos));
+        const double lane_m = side * lane_y_m;
+        const double turns_at_m =
+            std::clamp(side * at_.y_m + needs_m, lane_m, std::max(widest_m, lane_m));
+        round_to(side * turns_at_m, side);
+        aside(side * (turns_at_m - lane_m));
+    }
+
+    // Round to face up the track at `lane_y_m` on `side` of it.
+    void round_to(double lane_y_m, double side) noexcept {
+        // As on the right: the lane at heading -π/2, up the track -π.
+        const double from_rad = -side * at_.heading_rad;
+        const double cos = math::sin_cos_any(from_rad).cos;
+        const double out_m = side * (lane_y_m - at_.y_m);
+        const auto turn_to = [&](double was_rad, double to_rad) {
+            turn(side * (was_rad - to_rad));
+        };
+        // Square to the lane, straight out, and round.
+        const double squared_m = kTurnRadius_m * (from_rad >= -kQuarter_rad ? cos : -cos);
+        const double straight_m = out_m - squared_m - kTurnRadius_m;
+        // round_into picks a lane it just fits in: rounding must not tip
+        // that into a swing.
+        if (straight_m > -kShortest_m) {
+            turn_to(from_rad, -kQuarter_rad);
+            straight(straight_m);
+            turn_to(-kQuarter_rad, -kPi);
+            return;
+        }
+        // Too near: out the other way, just so far that the turn ends there.
+        const double swing_cos = 0.5 * (out_m / kTurnRadius_m - 1.0 + cos);
+        if (swing_cos >= 0.0) {
+            const double swing_rad = angle_aside(std::min(1.0 - swing_cos, 1.0));
+            turn_to(from_rad, swing_rad);
+            turn_to(swing_rad, -kPi);
+            return;
+        }
+        const double away_m = kTurnRadius_m * (from_rad <= kQuarter_rad ? cos : -cos);
+        turn_to(from_rad, kQuarter_rad);
+        straight(std::max(kTurnRadius_m - away_m - out_m, 0.0));
+        turn_to(kQuarter_rad, -kPi);
+    }
+
+    // The furthest down the track the pickup's body gets on the way [m].
+    [[nodiscard]] double furthest_x_m(const Pose& from) const noexcept {
+        Pose at = from;
+        double furthest_m = front_x_m(at);
+        for (std::size_t i = 0; i < route_.count; ++i) {
+            const Leg& leg = route_.legs.at(i);
+            const double parts = std::ceil(leg.length_m / kLooksEvery_m);
+            const double by_m = (leg.backwards ? -leg.length_m : leg.length_m) / parts;
+            for (int part = 0; part < static_cast<int>(parts); ++part) {
+                at = moved(at, by_m, leg.curvature_per_m);
+                furthest_m = std::max(furthest_m, front_x_m(at));
+            }
+        }
+        return furthest_m;
     }
 
     // The route, each leg's end slow enough for all that follows.
@@ -142,13 +217,12 @@ Pose at_the_nose(const Pose& puller, double nose_m) noexcept {
     return moved(puller, nose_m + kPoleReach_m, 0.0);
 }
 
-// From the nose out to level with the waiting place, beside the lane:
-// driven backwards it is the way in to the nose.
+// From the nose round to face up the track, level with the waiting place
+// beside the lane: driven backwards it is the way in to the nose.
 Layer laid_from_the_nose(const Site& site, const Pose& puller, double nose_m) noexcept {
     Layer layer{at_the_nose(puller, nose_m)};
     layer.straight(kStraightBack_m);
-    layer.turn(-layer.at().heading_rad);
-    layer.aside(waiting_place(site).y_m - layer.at().y_m);
+    layer.round_into(waiting_place(site).y_m, side_of(site), site.half_lane_m + kTurnsOut_m);
     return layer;
 }
 
@@ -251,31 +325,39 @@ void trail(const State& state, const Pose& before, Towed& puller, double nose_m,
 }  // namespace
 
 Pose waiting_place(const Site& site) noexcept {
-    return {.x_m = site.wait_x_m, .y_m = side_of(site) * site.wait_out_m, .heading_rad = 0.0};
+    return {.x_m = site.wait_x_m, .y_m = side_of(site) * site.wait_out_m, .heading_rad = kPi};
 }
 
 Route route_to_the_nose(const Site& site, double from_x_m, const Pose& puller,
                         double nose_m) noexcept {
     Layer layer = laid_from_the_nose(site, puller, nose_m);
-    layer.straight(from_x_m - layer.at().x_m);
+    layer.straight(layer.at().x_m - from_x_m);
     return layer.finish_backwards();
+}
+
+double room_m(const Site& site, const Pose& puller, double nose_m) noexcept {
+    if (std::isinf(site.pile_from_x_m)) {
+        return site.pile_from_x_m;
+    }
+    const Pose nose = at_the_nose(puller, nose_m);
+    Layer out{nose};
+    out.round_into(side_of(site) * (site.half_lane_m + kReturnLane_m), side_of(site),
+                   site.half_lane_m + kTurnsOut_m);
+    return site.pile_from_x_m -
+           std::max(laid_from_the_nose(site, puller, nose_m).furthest_x_m(nose),
+                    out.furthest_x_m(nose));
 }
 
 Route route_home(const Site& site, const Pose& from, double nose_m) noexcept {
     const Entry entry = entry_to(site, nose_m);
     const double side = side_of(site);
     Layer layer{from};
-    layer.turn(-layer.at().heading_rad);
-    // Round towards the return lane: two quarter turns take two radii, so
-    // nearer to it the pickup first swings out the other way.
-    const double swing_m =
-        std::max(2.0 * kTurnRadius_m - side * (entry.lane_y_m - layer.at().y_m), 0.0);
     // Forward first where the bay is further down the track than the turn.
-    layer.straight(std::max(entry.x_m - layer.at().x_m, 0.0));
-    layer.aside(-side * swing_m);
-    layer.turn(side * kQuarter_rad);
-    layer.straight(side * (entry.lane_y_m - layer.at().y_m) - kTurnRadius_m);
-    layer.turn(side * kQuarter_rad);
+    if (entry.x_m > layer.at().x_m - kTurnRadius_m) {
+        layer.turn(-layer.at().heading_rad);
+        layer.straight(std::max(entry.x_m - layer.at().x_m, 0.0));
+    }
+    layer.round_into(entry.lane_y_m, side, site.half_lane_m + kTurnsOut_m);
     layer.straight(layer.at().x_m - entry.x_m);
     layer.turn(entry.turn_rad);
     layer.straight(entry.through_m);
@@ -288,14 +370,15 @@ void come(State& state, const Site& site, const Pose& puller, double nose_m, dou
         state.phase = Phase::kComing;
     }
     const double turn_in_x_m = laid_from_the_nose(site, puller, nose_m).at().x_m;
-    const double to_go_m = std::min(turn_in_x_m, site.wait_x_m) - state.pickup.x_m;
+    // Forward is up the track.
+    const double to_go_m = state.pickup.x_m - std::min(turn_in_x_m, site.wait_x_m);
     // As fast as it can still stop there.
     const double wanted_m_s = std::copysign(
         std::min(kStraight_m_s, std::sqrt(2.0 * kAcceleration_m_s2 * std::abs(to_go_m))), to_go_m);
     const double change_m_s = kAcceleration_m_s2 * dt_s;
     state.speed_m_s =
         std::clamp(wanted_m_s, state.speed_m_s - change_m_s, state.speed_m_s + change_m_s);
-    state.pickup.x_m += state.speed_m_s * dt_s;
+    state.pickup.x_m -= state.speed_m_s * dt_s;
 }
 
 void send(State& state, const Site& site, const Pose& puller, double nose_m) noexcept {

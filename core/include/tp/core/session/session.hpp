@@ -242,6 +242,9 @@ struct Snapshot {
     /// To be towed back: how far the tractor still has to drive clear of
     /// the sled (turn::clear_to_go_m) [m].
     double clear_to_go_m = 0.0;
+    /// How far it still has to back off from the pile for the pickup
+    /// (turn::make_room_m) [m].
+    double make_room_m = 0.0;
     Pickup pickup = {};
 };
 

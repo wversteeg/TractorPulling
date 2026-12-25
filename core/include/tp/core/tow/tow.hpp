@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 
 namespace tp::tow {
 
@@ -39,13 +40,21 @@ inline constexpr double kLength_m = 3.1;
 inline constexpr double kTurnRadius_m = 5.0;
 /// The middle of the return lane, out from the chalk line [m].
 inline constexpr double kReturnLane_m = 3.0;
+/// Turning round it may go out so far from the chalk line, and comes back
+/// into the lane from there [m]. Its front corner swings 1.8 m further out;
+/// the game's distance boards start 11.75 m out, its bales 13.2 m.
+inline constexpr double kTurnsOut_m = 9.5;
 /// It waits level with the middle of the pile past the track's end, its own
 /// middle this far out from the pile's foot; without a pile, in the return
 /// lane this far past the full-pull line [m].
 inline constexpr double kBesidePile_m = 2.0;
 inline constexpr double kWaitsPastLine_m = 12.0;
 /// The last of the way to the nose is straight back [m].
-inline constexpr double kStraightBack_m = 1.5;
+inline constexpr double kStraightBack_m = 1.0;
+/// Its body for keeping off the pile: its rear tires behind its rear axle and
+/// half its width [m].
+inline constexpr double kTail_m = 0.8;
+inline constexpr double kHalfWidth_m = 1.1;
 /// How fast it drives on a straight and round a turn [m/s], and how
 /// quickly it speeds up and slows down [m/s²].
 inline constexpr double kStraight_m_s = 4.5;
@@ -65,6 +74,9 @@ struct Site {
     double wait_x_m = 0.0;
     double wait_out_m = 0.0;
     double half_lane_m = 0.0;
+    /// Where the pile past the track's end begins: the pickup turns before
+    /// it [m].
+    double pile_from_x_m = std::numeric_limits<double>::infinity();
     /// The puller's bay: which side of the lane it is on, the return lane
     /// is too.
     Pose bay = {};
@@ -73,7 +85,7 @@ struct Site {
 enum class Phase : std::uint8_t {
     /// Beside the lane, or no pickup at all.
     kWaiting,
-    /// Called while the puller still moves: backing up beside the lane to
+    /// Called while the puller still moves: driving beside the lane to
     /// where it will turn in, and keeping level with it from there.
     kComing,
     /// On its way to the puller's nose.
@@ -128,14 +140,20 @@ struct Towed {
     double yaw_rate_rad_s = 0.0;
 };
 
-/// Where the pickup waits, facing down the track.
+/// Where the pickup waits, facing back up the track.
 [[nodiscard]] Pose waiting_place(const Site& site) noexcept;
 
-/// The way from `from_x_m` down the track, level with the waiting place,
-/// back to the nose of a puller standing at `puller`, `nose_m` ahead of its
-/// rear axle.
+/// The way from `from_x_m` down the track, level with the waiting place, to
+/// the nose of a puller standing at `puller`, `nose_m` ahead of its rear
+/// axle: up the track past it, and round backwards in front of it.
 [[nodiscard]] Route route_to_the_nose(const Site& site, double from_x_m, const Pose& puller,
                                       double nose_m) noexcept;
+
+/// How much room the pickup has before the pile, turning in to the nose of a
+/// puller standing at `puller` and out again with it [m]: negative, it would
+/// drive that far onto the pile. Less is needed the further the puller's nose
+/// is turned to the return lane.
+[[nodiscard]] double room_m(const Site& site, const Pose& puller, double nose_m) noexcept;
 
 /// The way home from `from`, the puller `nose_m` long behind the pole:
 /// round into the return lane, along it, and through the bay until the

@@ -72,24 +72,27 @@ static func who_text(line: Dictionary) -> String:
 	return "%s (guest)" % line["name"] if line.get("guest", false) else String(line["name"])
 
 
+# The main round's result of a line of the standings.
+static func main_result(line: Dictionary) -> String:
+	if line.get("did_not_start", false):
+		return "DNS"
+	if line.get("withdrawn", false) and not line.get("made_pull_off", false):
+		return "out of bounds, DNF" if line["disqualified"] else "DNF"
+	if line["disqualified"]:
+		return "out of bounds"
+	if line["full_pull"]:
+		return "full pull"
+	return "%.2f m" % float(line["distance_m"])
+
+
 # A row of the event's standings: place, who, the result that counts (the
 # main round's, then each pull-off's) and the points the place scores in
 # the championship ("guest" for a guest, outside it). Who left the event
 # reads DNS (before hooking on) or DNF; in the pull-off, after their main
 # round's result.
 static func standing_row(line: Dictionary) -> PackedStringArray:
-	var result: String
+	var result := main_result(line)
 	var left_pull_off: bool = line.get("withdrawn", false) and line.get("made_pull_off", false)
-	if line.get("did_not_start", false):
-		result = "DNS"
-	elif line.get("withdrawn", false) and not left_pull_off:
-		result = "out of bounds, DNF" if line["disqualified"] else "DNF"
-	elif line["disqualified"]:
-		result = "out of bounds"
-	elif line["full_pull"]:
-		result = "full pull"
-	else:
-		result = "%.2f m" % float(line["distance_m"])
 	var rounds: PackedFloat64Array = line.get("pull_off_distances_m", PackedFloat64Array())
 	for i in rounds.size():
 		result += ", pull-off %s%.2f m" % ["" if rounds.size() == 1 else "%d: " % (i + 1),
@@ -176,6 +179,21 @@ static func standing_rows(standings: Array) -> Array[PackedStringArray]:
 	var rows: Array[PackedStringArray] = []
 	for line: Dictionary in standings:
 		rows.append(standing_row(line))
+	return rows
+
+
+# The standings in short: place, who and the distance of their last pull
+# (the last pull-off's, or the main round's result).
+static func short_standing_rows(standings: Array) -> Array[PackedStringArray]:
+	var rows: Array[PackedStringArray] = []
+	for line: Dictionary in standings:
+		var rounds: PackedFloat64Array = line.get("pull_off_distances_m", PackedFloat64Array())
+		var last := main_result(line)
+		if line.get("withdrawn", false) and line.get("made_pull_off", false):
+			last = "DNF"
+		elif not rounds.is_empty():
+			last = "%.2f m" % rounds[rounds.size() - 1]
+		rows.append(PackedStringArray(["%d." % int(line["place"]), who_text(line), last]))
 	return rows
 
 

@@ -1250,11 +1250,12 @@ func _tow_goes_on() -> bool:
 	return screen in TOW_SCREENS and _towed and not run.is_over()
 
 
-# The event so far, this pull in it (the result's "Standings").
+# The event so far, this pull in it (the result's "Standings"), in short:
+# each puller's last pull.
 func _show_standings() -> void:
 	var standings := event.get_standings()
 	standings_board.set_title("Standings so far")
-	standings_board.set_rows(EventTexts.standing_rows(standings),
+	standings_board.set_rows(EventTexts.short_standing_rows(standings),
 			EventTexts.player_rows(standings), false)
 	# A test pull is in them once it is kept.
 	standings_board.set_status("" if not _player_line(standings).is_empty()

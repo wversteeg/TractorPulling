@@ -144,6 +144,9 @@ for the big features; they are repeated at the end for completeness.
   pickup, but there is no smoke, noise or oil on the track.
 - **The pickup drives a set route.** It has no engine or tires of its own,
   nothing stops it, and the puller's tires do not drag it (`tp::tow`).
+- **Only the player backs off for the pickup.** Near the pile the turn
+  waits without a time limit until the driver has made room (`tp::turn`); a
+  scripted puller that is to drive its own turn there must reverse too.
 - **The rear tires as one linear spring.** The rear axle rides on the
   rear tires as one spring-damper (chassis::Params::rear_tires): their
   stiffness from the working deflection at the set pressure, linear in

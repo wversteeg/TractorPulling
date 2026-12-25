@@ -42,7 +42,7 @@ package "tp::turn" {
     +unhooked_x_m, unhooked_y_m, unhooked_heading_rad : double
     +clear_by_m : double
     +clearing_steps : uint64
-    +cleared : bool
+    +backing_off, cleared : bool
     +tow : tow::State
   }
   class HitchToHook <<struct>> {
@@ -67,6 +67,7 @@ package "tp::turn" {
     +decline_restart(State&)
     +to_be_towed(const State&, const Parking&) : bool
     +clear_to_go_m(const State&) : double
+    +make_room_m(const State&, const pull::Model&,\n      const run::Rules&, const Parking&) : double
     +tow_site(const pull::Model&, const run::Rules&, const Parking&) : tow::Site
     +step(State&, const pull::Model&, const run::Rules&,\n      const Parking&, vehicle::Input, dt_s) : pull::Output
     +hash_append(Fnv1a&, const State&)
@@ -74,7 +75,8 @@ package "tp::turn" {
     kAtRest_m_s 0.05, kHookOffLine_m 0.4, kHookTurned_rad 0.26,
     kTakeUpTension_n 1000, kReadyTautWithin_m 0.1, kReadyStretched_m 0.001,
     kFlagAfter_s 2, kChainEasesBack_m_s 0.05, kReleaseSlack_m 0.3,
-    kClearOfSled_m 10, kClearWithin_s 30,
+    kClearOfSled_m 10, kClearWithin_s 30, kStopsWithin_m 3,
+    kRoomToSpare_m 0.5, kPushedBack_m_s 0.8,
     kPickupCalledBelow 0.7, kParkedWithin_m 2, kRestartPedal 0.95
   }
   State *-- Stage
