@@ -51,7 +51,8 @@ struct Towing {
     double widest_gap_m = 0.0;
     double hardest_jolt_m_s = 0.0;
     double sharpest_fold_rad = 0.0;
-    // The furthest the pickup got out past the return lane's middle.
+    // The furthest a corner of the pickup got out past the chalk line, along
+    // the track.
     double furthest_out_m = 0.0;
 };
 
@@ -71,8 +72,12 @@ Towing tow(const Site& site, const Pose& puller) {
                 std::abs(std::remainder(run.state.pickup.heading_rad - run.puller.pose.heading_rad,
                                         2.0 * kPi)));
             if (run.state.pickup.x_m > 0.0) {
-                run.furthest_out_m =
-                    std::max(run.furthest_out_m, side * run.state.pickup.y_m - site.half_lane_m);
+                const Pose& at = run.state.pickup;
+                const double ahead_m = side * std::sin(at.heading_rad);
+                run.furthest_out_m = std::max(
+                    run.furthest_out_m, side * at.y_m - site.half_lane_m +
+                                            std::max(kLength_m * ahead_m, -kTail_m * ahead_m) +
+                                            kHalfWidth_m * std::abs(std::cos(at.heading_rad)));
             }
         }
     }
@@ -282,15 +287,15 @@ TEST(Tow, BackingOffTurningTheNoseOnlyMakesRoom) {
 // The way home stays off the bales, and the puller stays on the frame
 // without folding against it or a jolt.
 TEST(Tow, TowsSmoothlyAlongTheReturnLane) {
-    // The game's bales, out from the chalk line.
-    constexpr double kBales_m = 11.0;
+    // The game's distance boards, out from the chalk line (venue_view.gd).
+    constexpr double kBoards_m = 11.75;
     for (const Pose& puller : standing_places()) {
         const Towing run = tow(kSite, puller);
         EXPECT_LT(run.widest_gap_m, 1e-6);
         EXPECT_LT(run.sharpest_fold_rad, 1.2);
         EXPECT_LT(run.hardest_jolt_m_s, 0.005);
         if (std::abs(puller.y_m) <= kSite.half_lane_m) {
-            EXPECT_LT(run.furthest_out_m, kBales_m - 1.3) << puller.x_m;
+            EXPECT_LT(run.furthest_out_m, kBoards_m - 0.3) << puller.x_m;
         }
     }
 }

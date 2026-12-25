@@ -6,6 +6,7 @@
 #include "tp/core/terrain/terrain.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <limits>
 #include <numbers>
@@ -315,13 +316,16 @@ void push_back(chassis::State& body, double by_m) noexcept {
     }
 }
 
-// kClearingTheSled, after the step: the pickup comes along, the tractor is stopped once it is clear
-// of the sled, or has backed off the pile far enough for the pickup, which comes once it stands.
+// kClearingTheSled, after the step: the pickup comes along; the tractor is
+// stopped once it is clear of the sled, or has backed off the pile far
+// enough for the pickup, which comes once it stands.
 void clear_the_sled(State& state, const pull::Model& model, const run::Rules& rules,
                     const Parking& parking, double dt_s) noexcept {
     chassis::State& body = state.run.pull.tractor.chassis;
     ++state.clearing_steps;
     const double room_m = pickup_room_m(model, rules, parking, pose_of(body));
+    // Only a tractor to be towed gets here: the pickup is called.
+    assert(pickup_called(state, model, parking));
     bring_the_pickup(state, model, rules, parking, room_m, clear_to_go_m(state), dt_s);
     if (room_m < 0.0) {
         state.backing_off = true;

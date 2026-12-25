@@ -41,7 +41,8 @@ inline constexpr double kTurnRadius_m = 5.0;
 /// The middle of the return lane, out from the chalk line [m].
 inline constexpr double kReturnLane_m = 3.0;
 /// Turning round it may go out so far from the chalk line, and comes back
-/// into the lane from there: the bales stand 11 m out [m].
+/// into the lane from there [m]. Its front corner swings 1.8 m further out;
+/// the game's distance boards start 11.75 m out, its bales 13.2 m.
 inline constexpr double kTurnsOut_m = 9.5;
 /// It waits level with the middle of the pile past the track's end, its own
 /// middle this far out from the pile's foot; without a pile, in the return

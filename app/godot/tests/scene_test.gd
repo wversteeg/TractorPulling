@@ -1254,12 +1254,13 @@ func _mast_gap_m(venue: VenueView, length_m: float) -> float:
 	return gap_m
 
 
-# How many masts stand beyond the parking's far edge, behind the start line.
+# How many masts stand where the parking's do, beyond its far edge (the
+# track's own first one, at the fence, stands nearer).
 func _parking_mast_count(venue: VenueView, dimensions: Dictionary) -> int:
 	var count := 0
 	for mast in venue.floodlight_masts():
 		count += 1 if mast.x < -5.0 and mast.y < -float(dimensions["lane_width_m"]) / 2.0 \
-				- VenueView.PARKING_FROM_LANE_M.y else 0
+				- VenueView.PARKING_FROM_LANE_M.y - VenueView.PARKING_LIGHTS_OUT_M + 0.1 else 0
 	return count
 
 
