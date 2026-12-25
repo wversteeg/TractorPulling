@@ -42,6 +42,8 @@ package "GDScript (app/godot/scripts)" {
     -_save_season()
     -_change_settings(pro, tilt)
     -_show_setup(for_practice)
+    +drives_pro() : bool, not in the guided first event
+    -_show_guide(delta)
     +practice_tracks() : PackedStringArray, but the event's own
     +{static} track_files() : PackedStringArray
     +{static} track_name_of(path) : String
@@ -69,6 +71,23 @@ package "GDScript (app/godot/scripts)" {
     -_show_event(), _show_event_end(), _show_season()
     -_read_controls()
     -_show(delta)
+  }
+  class Guide {
+    +{static} STEPS : Array[Dictionary] : id, screen, when,\n title, text, target, then, hint
+    +on : bool
+    +{static} read(path) : Guide
+    +begin() : from the first step
+    +skip()
+    +step(screen, flags, delta) : Dictionary : to show now
+    +next() : the step showing is done
+    +seen(id) : bool
+  }
+  class GuideCard {
+    +signal next_tapped, skip_tapped
+    +show_step(step, words, target)
+    +shows_card() : bool : the run waits
+    +step_shown() : String
+    +{static} place(card, target, screen) : Vector2
   }
   class TrackView {
     +build(dimensions)
@@ -782,6 +801,7 @@ package "tests (scripts/godot_test.sh)" {
   class "turn_test.gd" as TurnTest
   class "tow_test.gd" as TowTest
   TurnTest <|-- TowTest : its scripted driver
+  class "guide_test.gd" as GuideTest
 }
 
 class "TractorPullRun\n(see godot_classes)" as Run
@@ -892,6 +912,10 @@ Control <|-- MenuPanel
 Pull *-- MenuBackdrop : behind the menus,\nthe 3D world not drawn
 Control <|-- MenuBackdrop
 Control <|-- Hud
+Control <|-- GuideCard
+Pull *-- Guide : the screen and what holds there,\nevery frame
+Pull *-- GuideCard : over any screen
+GuideCard ..> TouchButton
 MenuPanel ..> TouchButton
 Control <|-- DriveControls
 Control <|-- TouchSlider
@@ -928,6 +952,8 @@ Shots ..> Pull : autoplay, a shot list:\nlook, venue, distance, camera;\nrun und
 SceneTree <|-- TouchTest
 TouchTest ..> DriveControls : simulated fingers\n(push_input) and a simulated\nmotion sensor (tilt)
 SceneTree <|-- FlowTest
+TurnTest <|-- GuideTest
+GuideTest ..> Pull : headless, the shipped career: a first launch\nled by the guide through the first event
 SceneTree <|-- TurnTest
 TurnTest ..> Pull : headless, a scripted driver: the whole turn\nfrom the bay to the sled and back
 FlowTest ..> Pull : a practice season (tests/data):\nstart, settings, practice, the event with its rivals,\nthe standings, next event; launched again:\ncontinue, new season

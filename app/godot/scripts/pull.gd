@@ -83,6 +83,8 @@ const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Scr
 @export var logs_dir := LogStore.DIR
 # How the crew chief reads a data log (TractorPullRun.read_log()).
 @export var log_reading_path := "res://data/crew/log_reading.toml"
+# Where the guide keeps what the player has seen (Guide); "" for no guide.
+@export var guide_path := "user://guide.cfg"
 @export var pro := false
 @export var tilt := false
 @export var autoplay := false
@@ -109,6 +111,8 @@ const SELECT_GEAR_S := 0.5
 # a gear goes in only with the clutch pressed.
 const DROP_CLUTCH_S := 1.0
 const NS_PER_S := 1_000_000_000.0
+# The guide stops asking for full gas from this far open [share].
+const GUIDE_GAS_OPEN := 0.95
 # How long the stopped sled stays in view before the result screen.
 const RESULT_DELAY_S := 2.0
 # The event so far, from the result: beside the way back in view.
@@ -226,6 +230,11 @@ var _logs_by_track := {}
 var restart_screen := RestartScreen.new()
 # The exit button's menu over the pull: settings, exit or cancel.
 var exit_screen := ExitScreen.new()
+# The guide for a new player, and the card it shows over any screen.
+var guide := Guide.new()
+var guide_card := GuideCard.new()
+# The gear the crew named on the pit board, 0 none.
+var _crew_gear := 0
 var flagman := Flagman.new()
 var end_flagman := Flagman.new()
 var hook_man := Flagman.new()
@@ -319,7 +328,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
-			log_screen, standings_board, restart_screen, exit_screen, replay_overlay]:
+			log_screen, standings_board, restart_screen, exit_screen, replay_overlay, guide_card]:
 		layer.add_child(node)
 	add_child(layer)
 	add_child(_replay_camera)
@@ -349,6 +358,13 @@ func _ready() -> void:
 	start_screen.practice_requested.connect(func() -> void: _show_setup(true))
 	start_screen.settings_requested.connect(_show_settings)
 	settings_screen.changed.connect(_change_settings)
+	settings_screen.guide_changed.connect(func(on: bool) -> void:
+		if on:
+			guide.begin()
+		else:
+			guide.skip())
+	guide_card.next_tapped.connect(func() -> void: guide.next())
+	guide_card.skip_tapped.connect(func() -> void: guide.skip())
 	settings_screen.sound_changed.connect(func(on: bool) -> void:
 		engine_sound.enabled = on
 		crowd_sound.enabled = on
@@ -501,6 +517,7 @@ func _ready() -> void:
 		engine_sound.enabled = settings.sound
 		crowd_sound.enabled = settings.sound
 		haptics.set_enabled_by_key(settings.haptics)
+		guide = Guide.read(guide_path)
 		var error := event.load_career(career_path)
 		if not error.is_empty():
 			push_error("cannot load the career: " + error)
@@ -508,7 +525,10 @@ func _ready() -> void:
 			_set_screen(Screen.START)
 		elif not _resume_season():
 			# A season over (or none yet): the next one, where the player
-			# picks if more than one class or level is open.
+			# picks if more than one class or level is open. Never played
+			# before: with the guide.
+			if not save_path.is_empty() and not FileAccess.file_exists(save_path):
+				guide.begin()
 			_choose_season(-1, false)
 
 
@@ -545,7 +565,20 @@ func _keep_settings() -> void:
 
 
 func _controls_path() -> String:
-	return pro_controls_path if pro else easy_controls_path
+	return pro_controls_path if drives_pro() else easy_controls_path
+
+
+# The pull's layout: the settings', but easy while the guide takes the
+# player through their first event.
+func drives_pro() -> bool:
+	return pro and not _guides_first_event()
+
+
+# The guide is on, in the career's first event.
+func _guides_first_event() -> bool:
+	return guide.on and int(event.get_career().get("rung", -1)) == 0 \
+			and int(event.get_career().get("seasons", 0)) == 0 \
+			and int(event.get_season().get("scored", 0)) == 0
 
 
 func _seed() -> int:
@@ -561,6 +594,8 @@ func _new_season(new_career: bool = false, rung: int = 0, keep_money: bool = fal
 	var seed := _seed()
 	var money_eur := int(event.get_garage().get("money_eur", 0))
 	var error := event.new_career_at(rung, seed) if new_career else event.new_season(seed)
+	if new_career and error.is_empty():
+		guide.begin()
 	if new_career and keep_money and error.is_empty():
 		event.add_money(money_eur - int(event.get_garage().get("money_eur", 0)))
 	_season_started(error, seed)
@@ -702,10 +737,12 @@ func _show_dealer(paint_shop: bool, message: String = "") -> void:
 # a practice pull (`for_practice`) or the event's pull that is due.
 func _show_setup(for_practice: bool) -> void:
 	practice = for_practice
+	_crew_gear = int(event.get_crew_report().get("gear", 0))
 	var info := event.get_event()
 	var which := "Practice" if practice else EventTexts.pull_name(info.get("pull_kind", ""),
 			info.get("pull_off_round", 0))
-	setup_screen.show_setup("%s  ·  %s" % [which, info.get("name", "")], event.get_tuning(), pro,
+	setup_screen.show_setup("%s  ·  %s" % [which, info.get("name", "")], event.get_tuning(),
+			drives_pro(),
 			tilt and controls.tilt_steering.available(), info.get("track", {}),
 			String(info.get("name", "")), event.get_crew_report())
 	var dimensions := event.get_tractor_dimensions()
@@ -994,6 +1031,7 @@ func _set_screen(next: Screen) -> void:
 	standings_board.visible = screen == Screen.STANDINGS
 	replay_overlay.visible = screen == Screen.REPLAY
 	restart_screen.visible = false
+	guide_card.show_step({}, {}, Rect2())
 	_choosing = false
 	exit_screen.visible = false
 	_paused = false
@@ -1056,6 +1094,7 @@ func _process(delta: float) -> void:
 		if screen == Screen.EVENT:
 			_show_event()
 	_show(delta)
+	_show_guide(delta)
 	if venue_view.life() != null:
 		# The people about stand still with the run (the exit menu, the
 		# restart choice).
@@ -1192,15 +1231,119 @@ func _set_graphics(level: Graphics.Level) -> void:
 	venue_view.set_haze(Graphics.level >= Graphics.Level.MEDIUM)
 
 
-# The run stands still: the restart choice or the exit menu is up.
+# The run stands still: the restart choice, the exit menu or a card of the
+# guide is up.
 func _stands_still() -> bool:
-	return _choosing or _paused
+	return _choosing or _paused or guide_card.shows_card()
+
+
+# The guide's step for where the player is now, on its card.
+func _show_guide(delta: float) -> void:
+	if autoplay or not guide.on:
+		guide_card.show_step({}, {}, Rect2())
+		return
+	var gear := _crew_gear
+	var step := guide.step(_guide_screen(), _guide_flags(), delta)
+	var target := _guide_target(String(step.get("target", "")))
+	guide_card.show_step(step, {"gear": gear,
+			"gear_words": " (your crew says %d)" % gear if gear > 0 else ""}, target)
+
+
+# The screen by its name in Guide.STEPS; "" where the guide has nothing to
+# say.
+func _guide_screen() -> String:
+	if _paused:
+		return ""
+	if _choosing:
+		return "restart"
+	return {Screen.DEALER: "dealer", Screen.START: "start", Screen.EVENT: "event",
+			Screen.SETUP: "setup", Screen.PULLING: "pulling", Screen.RESULT: "result",
+			Screen.EVENT_END: "event_end", Screen.SEASON: "season"}.get(screen, "")
+
+
+# What holds now, by the names Guide.STEPS asks for. On the event's board
+# the flag is whose turn it is, as TractorPullEvent.get_event()'s "turn" has
+# it (rivals, player_pull, player_decision, finished, failed); in the turn
+# the run's stage (Hud.turn_text()'s), with what is named below.
+func _guide_flags() -> Dictionary:
+	var flags := {"first_class": int(event.get_career().get("rung", -1)) == 0}
+	match screen:
+		Screen.DEALER:
+			flags["buying"] = dealer_screen.mode == DealerScreen.Mode.BUY
+		Screen.START:
+			flags["event_ready"] = start_screen.event_button.visible
+		Screen.EVENT:
+			flags[String(event.get_event().get("turn", ""))] = true
+		Screen.SETUP:
+			flags["pressure"] = setup_screen.pressure_slider.visible
+			flags["crew_gear"] = _crew_gear > 0
+		Screen.RESULT:
+			flags["event_pull"] = not practice
+		Screen.PULLING:
+			var s := _snapshot
+			if s.is_empty():
+				return flags
+			var sled_m := float(s["pulled_m"])
+			flags[String(s.get("stage", "pulling"))] = true
+			var speed := float(s["tractor_speed_m_s"])
+			flags["standing"] = absf(speed) < Hud.STOPPED_M_S
+			flags["rolling_on"] = speed >= Hud.STOPPED_M_S and int(s["gear"]) >= 0
+			flags["easy"] = not controls.pro
+			flags["tilt"] = controls.tilt
+			flags["slider"] = not controls.tilt
+			flags["gas_not_open"] = float(s["throttle"]) < GUIDE_GAS_OPEN
+			flags["past_10_m"] = sled_m > 10.0
+			flags["past_40_m"] = sled_m > 40.0
+			flags["ahead_of_the_hook"] = float(s.get("hitch_along_m", 0.0)) > 0.0 \
+					and absf(float(s.get("hitch_across_m", INF))) < HITCH_ON_LINE_M
+	return flags
+
+
+# Where the control a step is about (Guide.STEPS's "target") is on the
+# screen; an empty rect for none.
+func _guide_target(target: String) -> Rect2:
+	var about: Array[Control] = []
+	match target:
+		"dealer_models":
+			about.assign(dealer_screen.model_buttons + dealer_screen.swatches)
+		"dealer_buy":
+			about = [dealer_screen.action_button]
+		"start_event":
+			about = [start_screen.event_button]
+		"board_first":
+			about = [board.first_button]
+			if board.second_button.visible:
+				about.append(board.second_button)
+		"setup_track":
+			about = [setup_screen.track_card]
+		"setup_pressure":
+			about = [setup_screen.pressure_slider.get_parent() as Control]
+		"setup_tip":
+			about = [setup_screen.tip_box]
+		"setup_pull":
+			about = [setup_screen.pull_button]
+		"steering":
+			about = [controls.steering_slider]
+		"gears":
+			about = [controls.gear_up, controls.gear_down, controls.gear_readout]
+		"gas":
+			about = [controls.throttle_slider]
+		"restart_row":
+			about = [restart_screen.restart_button, restart_screen.finish_button]
+		"result_continue":
+			about = [result_screen.continue_button]
+	if about.is_empty():
+		return Rect2()
+	var rect := about[0].get_global_rect()
+	for control in about:
+		rect = rect.merge(control.get_global_rect())
+	return rect
 
 
 func _show_settings() -> void:
 	settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
 			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
-			engine_sound.enabled, hud.debug, Graphics.level, hud.show_fps)
+			engine_sound.enabled, hud.debug, Graphics.level, hud.show_fps, guide.on)
 	_set_screen(Screen.SETTINGS)
 
 

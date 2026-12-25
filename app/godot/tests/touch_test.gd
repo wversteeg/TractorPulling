@@ -53,6 +53,7 @@ func _initialize() -> void:
 	_pull.set("career_path", "res://tests/data/practice_career.toml")
 	# A new season, whatever this machine has saved, and nothing saved.
 	_pull.set("save_path", "")
+	_pull.set("guide_path", "")
 	# A pull from the start line: the whole turn is turn_test.gd's.
 	_pull.set("whole_turn", false)
 	root.add_child(_pull)

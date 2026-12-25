@@ -128,6 +128,8 @@ play --fixed-fps 15 --script res://tests/turn_test.gd
 # The same in a class whose tractors are towed back: the pickup, the result
 # while it tows.
 play --fixed-fps 15 --script res://tests/tow_test.gd
+# The guide for a new player: a first launch through the first event.
+play --fixed-fps 15 --script res://tests/guide_test.gd
 # A pull stopped short of 30 m: the restart choice.
 play --fixed-fps 30 --script res://tests/restart_test.gd
 # Drawn: two of the game's cameras on a pull, by the renderer.

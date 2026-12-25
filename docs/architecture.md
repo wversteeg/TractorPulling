@@ -343,6 +343,11 @@ own paints; `TractorView` builds the tractor again when the look or the
 sizes change, as after a move up.
 `TrackSpace` turns the track's coordinates into Godot's. No physics or rules
 live here.
+`Guide` takes a new player through their first event: its steps each say on
+which screen and under which conditions they belong, and the scene asks it
+every frame, with the screen and what holds there, which one shows now;
+`GuideCard` draws it beside the control it is about, and a card over the
+pull makes the run wait.
 
 ![Pull scene classes](diagrams/svg/godot_scene_classes.svg)
 

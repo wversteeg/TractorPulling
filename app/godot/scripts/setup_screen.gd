@@ -123,6 +123,9 @@ var back_button: TouchButton
 # The tap area over the lane that opens the track screen.
 var lane_button := TouchButton.new()
 var track_screen := TrackScreen.new()
+# The track's card and the crew chief's tip in it.
+var track_card: Panel
+var tip_box: Panel
 var _stage := Control.new()
 var _title: Label
 var _track_name: Label
@@ -226,6 +229,7 @@ func _ready() -> void:
 	back_button.tapped.connect(_go_back)
 
 	var card := make_panel(_stage, Rect2(28, 84, 330, 560), GarageArt.PANEL, 14)
+	track_card = card
 	_track_heading = make_label(card, Rect2(16, 10, 300, 20), 13, GarageArt.DIM)
 	_track_heading.text = "TODAY'S TRACK"
 	_track_name = make_label(card, Rect2(16, 28, 300, 28), 19, GarageArt.TEXT)
@@ -238,7 +242,7 @@ func _ready() -> void:
 		button.visible = false
 	_grip = _scale_row(card, 60, "Grip", _grip_bar, GarageArt.GREEN)
 	_firm = _scale_row(card, 98, "Firmness", _firm_bar, Color(0.79, 0.75, 0.42))
-	var tip_box := make_panel(card, Rect2(16, 140, 298, 86), Color(0.16, 0.13, 0.08), 10)
+	tip_box = make_panel(card, Rect2(16, 140, 298, 86), Color(0.16, 0.13, 0.08), 10)
 	_tip = make_label(tip_box, Rect2(10, 6, 278, 76), 14, Color(0.91, 0.83, 0.67))
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	make_label(card, Rect2(16, 232, 140, 20), 13, GarageArt.DIM).text = "THE LANE"
