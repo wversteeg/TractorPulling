@@ -49,8 +49,9 @@ const LEVEL_HEIGHT := 58.0
 const NOTE_HEIGHT := 100.0
 const LEVEL_GAP := 10.0
 const PROGRESS_HEIGHT := 8.0
-# "NOW" on the player's level: a tag over its row's top right corner [px].
-const NOW_SIZE := Vector2(42.0, 20.0)
+# "NOW" on the player's level: a tag over its row's top right corner,
+# half of it in the gap above, which it just fills [px].
+const NOW_SIZE := Vector2(42.0, 2.0 * LEVEL_GAP)
 const NOW_IN := 8.0
 # A class not open yet, faded.
 const LOCKED_FADE := 0.55

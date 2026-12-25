@@ -730,6 +730,7 @@ package "GDScript (app/godot/scripts)" {
     +is_held() : bool
     +release()
     +draw_card() : Color
+    +content_width() : float
     ..signals..
     tapped
   }

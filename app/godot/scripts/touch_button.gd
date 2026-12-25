@@ -132,10 +132,9 @@ func _draw() -> void:
 			colour = SELECTED_COLOUR
 		draw_rect(Rect2(Vector2.ZERO, size), colour)
 	var font := get_theme_default_font()
-	var line := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var icon_size := font_size * ICON_SHARE if not icon.is_empty() else 0.0
 	var gap := ICON_GAP if not icon.is_empty() and not text.is_empty() else 0.0
-	var left := (size.x - line.x - icon_size - gap) / 2.0
+	var left := (size.x - content_width()) / 2.0
 	if not icon.is_empty():
 		GarageArt.draw_icon(self, icon, Vector2(left + icon_size / 2.0, size.y / 2.0), icon_size,
 				text_colour)
@@ -184,6 +183,15 @@ func draw_key() -> void:
 	_key.set_border_width_all(KEY_BORDER)
 	_key.border_color = KEY_BORDER_COLOUR
 	draw_style_box(_key, Rect2(Vector2.ZERO, size))
+
+
+# How wide the icon and the text are drawn, in the button's middle [px].
+func content_width() -> float:
+	var width := get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			font_size).x
+	if not icon.is_empty():
+		width += font_size * ICON_SHARE + (ICON_GAP if not text.is_empty() else 0.0)
+	return width
 
 
 # An icon's colour: greyed while the button is disabled.
