@@ -119,11 +119,11 @@ TEST(Tow, BacksUpToTheNose) {
 TEST(Tow, ComesBesideTheLaneWhileThePullerStillMoves) {
     constexpr double kStops_m = 70.0;
     constexpr double kCreep_m_s = 1.0;
-    constexpr double kCreeps_s = 12.0;
+    constexpr int kCreepSteps = 12000;
     State state;
-    Towed puller{.pose = {.x_m = kStops_m - kCreep_m_s * kCreeps_s}};
+    Towed puller{.pose = {.x_m = kStops_m - kCreep_m_s * kDt_s * kCreepSteps}};
     const Pose waiting = waiting_place(kSite);
-    for (double t_s = 0.0; t_s < kCreeps_s; t_s += kDt_s) {
+    for (int i = 0; i < kCreepSteps; ++i) {
         puller.pose.x_m += kCreep_m_s * kDt_s;
         come(state, kSite, puller.pose, kNose_m, kDt_s);
         ASSERT_EQ(state.phase, Phase::kComing);
@@ -132,16 +132,16 @@ TEST(Tow, ComesBesideTheLaneWhileThePullerStillMoves) {
         ASSERT_GT(state.pickup.x_m, puller.pose.x_m + kNose_m);
     }
     const auto fetch_s = [&](State from) {
-        double t_s = 0.0;
+        int steps = 0;
         double before_m_s = from.speed_m_s;
         send(from, kSite, puller.pose, kNose_m);
-        for (; from.phase == Phase::kFetching && t_s < 100.0; t_s += kDt_s) {
+        for (; from.phase == Phase::kFetching && steps < 100000; ++steps) {
             step(from, kSite, puller, kNose_m, kDt_s);
             EXPECT_LT(std::abs(from.speed_m_s - before_m_s), 0.005);
             before_m_s = from.speed_m_s;
         }
         EXPECT_NEAR(nose_gap_m(from, puller.pose), 0.0, 1e-4);
-        return t_s;
+        return steps * kDt_s;
     };
     EXPECT_LT(fetch_s(state), fetch_s(State{}) - 8.0);
     // Rolling the other way as it is sent, it brakes first.
