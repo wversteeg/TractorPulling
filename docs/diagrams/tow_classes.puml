@@ -1,0 +1,77 @@
+@startuml tow_classes
+title Pickup (tp::tow): the tractor that tows a puller back to its bay
+hide empty members
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+package "tp::tow" {
+  class Pose <<struct>> {
+    +x_m, y_m : double
+    +heading_rad : double
+  }
+  class Site <<struct>> {
+    +full_pull_x_m : double
+    +half_lane_m : double
+    +bay : Pose
+  }
+  enum Phase {
+    kWaiting
+    kFetching
+    kRaising
+    kTowing
+    kLowering
+    kDone
+  }
+  class Leg <<struct>> {
+    +length_m : double
+    +curvature_per_m : double
+    +backwards : bool
+    +end_speed_m_s : double
+  }
+  class Route <<struct>> {
+    +legs : array<Leg, 12>
+    +count : size_t
+  }
+  class State <<struct>> {
+    +phase : Phase
+    +pickup : Pose
+    +speed_m_s : double
+    +curvature_per_m : double
+    +raised : double, 0 to 1
+    +route : Route
+    +leg : size_t
+    +along_m : double
+  }
+  class Towed <<struct>> {
+    +pose : Pose
+    +speed_m_s : double
+    +yaw_rate_rad_s : double
+  }
+  class "tow functions" as TowFns <<free functions>> {
+    +waiting_place(const Site&) : Pose
+    +route_to_the_nose(const Site&, const Pose& puller, nose_m) : Route
+    +route_home(const Site&, const Pose& from, nose_m) : Route
+    +send(const Site&, const Pose& puller, nose_m) : State
+    +step(State&, const Site&, Towed&, nose_m, dt_s)
+    +hash_append(Fnv1a&, const State&)
+    --
+    kFrameReach_m 2.6, kWheelbase_m 2.6, kLength_m 3.1,
+    kTurnRadius_m 5, kReturnLane_m 3, kWaitsPastLine_m 12,
+    kStraightBack_m 1.5, kStraight_m_s 4.5, kTurn_m_s 2.2,
+    kAcceleration_m_s2 0.9, kRaise_m 0.3, kRaise_s 2.5
+  }
+  Site *-- Pose
+  Route *-- Leg
+  State *-- Phase
+  State *-- Pose
+  State *-- Route
+  Towed *-- Pose
+  TowFns ..> State
+  TowFns ..> Site
+  TowFns ..> Towed
+}
+note bottom of TowFns
+  a planned route at a set pace, no engine or tires of its own;
+  the puller trails on its rear wheels as a trailer does
+end note
+@enduml

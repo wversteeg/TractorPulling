@@ -31,6 +31,7 @@ add_library(tp_core STATIC
     src/soil/soil.cpp
     src/tire/tire.cpp
     src/time/fixed_step_clock.cpp
+    src/tow/tow.cpp
     src/track/track.cpp
     src/turn/turn.cpp
     src/vehicle/chain_solver.cpp

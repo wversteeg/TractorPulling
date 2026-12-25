@@ -1,0 +1,148 @@
+#pragma once
+
+#include "tp/core/hash/fnv1a.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace tp::tow {
+
+/// The pickup tractor that fetches a puller after its pull: it waits past
+/// the full-pull line beside the lane, backs up to the puller's nose with a
+/// frame on its three-point linkage, raises the nose with it and tows the
+/// puller home along the return lane, round into its bay.
+///
+/// Simplified: the pickup follows a planned route of straights and arcs at
+/// a set pace, without an engine or tires of its own, and nothing stops it.
+/// The puller trails from the frame on its rear wheels, which roll without
+/// slipping sideways, as a trailer's do. Positions are in the pull's
+/// coordinates (docs/conventions.md).
+
+/// Where a tractor stands: its rear axle's middle [m] and its heading, 0
+/// down the track, positive turned left, within ±π [rad].
+struct Pose {
+    double x_m = 0.0;
+    double y_m = 0.0;
+    double heading_rad = 0.0;
+};
+
+/// From the pickup's rear axle back to where its frame holds the puller's
+/// nose, and forward to its front axle [m].
+inline constexpr double kFrameReach_m = 2.6;
+inline constexpr double kWheelbase_m = 2.6;
+/// Its front tires' front ahead of its rear axle [m].
+inline constexpr double kLength_m = 3.1;
+/// The turns it takes [m]: about a farm tractor's tightest.
+inline constexpr double kTurnRadius_m = 5.0;
+/// The middle of the return lane, out from the chalk line [m].
+inline constexpr double kReturnLane_m = 3.0;
+/// It waits this far past the full-pull line [m].
+inline constexpr double kWaitsPastLine_m = 12.0;
+/// The last of the way to the nose is straight back [m].
+inline constexpr double kStraightBack_m = 1.5;
+/// How fast it drives on a straight and round a turn [m/s], and how
+/// quickly it speeds up and slows down [m/s²].
+inline constexpr double kStraight_m_s = 4.5;
+inline constexpr double kTurn_m_s = 2.2;
+inline constexpr double kAcceleration_m_s2 = 0.9;
+/// The frame raises the puller's nose this far, in this long [m, s].
+inline constexpr double kRaise_m = 0.3;
+inline constexpr double kRaise_s = 2.5;
+
+/// The ground the pickup works on.
+struct Site {
+    /// The full-pull line, and half the lane's width [m].
+    double full_pull_x_m = 0.0;
+    double half_lane_m = 0.0;
+    /// The puller's bay: which side of the lane it is on, the return lane
+    /// is too.
+    Pose bay = {};
+};
+
+enum class Phase : std::uint8_t {
+    /// Beside the lane, or no pickup at all.
+    kWaiting,
+    /// On its way to the puller's nose.
+    kFetching,
+    /// Raising the nose.
+    kRaising,
+    /// Towing the puller home.
+    kTowing,
+    /// Setting the nose down in the bay.
+    kLowering,
+    kDone,
+};
+
+/// A piece of the route: a straight, or an arc of a fixed curvature
+/// (positive to the left) [1/m], driven forwards or backwards, and the
+/// speed it may still have at its end [m/s].
+struct Leg {
+    double length_m = 0.0;
+    double curvature_per_m = 0.0;
+    bool backwards = false;
+    double end_speed_m_s = 0.0;
+};
+
+inline constexpr std::size_t kMaxLegs = 12;
+
+struct Route {
+    std::array<Leg, kMaxLegs> legs{};
+    std::size_t count = 0;
+};
+
+struct State {
+    Phase phase = Phase::kWaiting;
+    Pose pickup = {};
+    /// Negative backing up [m/s].
+    double speed_m_s = 0.0;
+    /// Of the arc it is on, positive to the left [1/m].
+    double curvature_per_m = 0.0;
+    /// How far the nose is raised, 0 on the ground to 1.
+    double raised = 0.0;
+    Route route = {};
+    std::size_t leg = 0;
+    /// Along the leg [m].
+    double along_m = 0.0;
+};
+
+/// The puller on the frame.
+struct Towed {
+    Pose pose = {};
+    /// Forward [m/s].
+    double speed_m_s = 0.0;
+    /// Positive turning left [rad/s].
+    double yaw_rate_rad_s = 0.0;
+};
+
+/// Where the pickup waits, facing down the track.
+[[nodiscard]] Pose waiting_place(const Site& site) noexcept;
+
+/// The way from the waiting place back to the nose of a puller standing at
+/// `puller`, `nose_m` ahead of its rear axle.
+[[nodiscard]] Route route_to_the_nose(const Site& site, const Pose& puller, double nose_m) noexcept;
+
+/// The way home from `from`, the puller `nose_m` long behind the frame:
+/// round into the return lane, along it, and through the bay until the
+/// puller's rear axle stands on its spot, its tail to the lane. A bay lying
+/// along the track is driven into straight.
+[[nodiscard]] Route route_home(const Site& site, const Pose& from, double nose_m) noexcept;
+
+/// The pickup sets off from its waiting place to a standing puller.
+[[nodiscard]] State send(const Site& site, const Pose& puller, double nose_m) noexcept;
+
+/// One step of the pickup, and of `puller` while it is on the frame.
+void step(State& state, const Site& site, Towed& puller, double nose_m, double dt_s) noexcept;
+
+constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
+    hash.add(static_cast<std::uint64_t>(state.phase));
+    hash.add(state.pickup.x_m);
+    hash.add(state.pickup.y_m);
+    hash.add(state.pickup.heading_rad);
+    hash.add(state.speed_m_s);
+    hash.add(state.raised);
+    hash.add(static_cast<std::uint64_t>(state.leg));
+    hash.add(state.along_m);
+}
+
+}  // namespace tp::tow
