@@ -205,6 +205,10 @@ func _check_career_cards(event: TractorPullEvent) -> void:
 			_expect(room.encloses(Rect2(label.position,
 					label.size.max(label.get_minimum_size()))),
 					"\"%s\" on its card: %s in %s" % [label.text, label.get_rect(), card.size])
+		var names := careers.find_children("*", "Label", true, false).filter(
+				func(l: Label) -> bool: return l.text == "Supersport 4.5 t")
+		_expect(names.size() == 1 and (names[0] as Label).get_theme_font_size("font_size")
+				== CareerScreen.NAME_SIZE, "the longest name in full size")
 		_expect(words > 7 * 4, "the career's class cards: %d words" % words)
 	careers.visible = false
 
