@@ -409,7 +409,8 @@ func _ready() -> void:
 	setup_screen.tuning_changed.connect(func(ballast_position: float, bar: float,
 			hitch_m: float) -> void:
 		event.set_tuning(ballast_position, bar, hitch_m)
-		setup_screen.show_values(event.get_tuning()))
+		setup_screen.show_values(event.get_tuning())
+		setup_screen.show_tuned(event.get_tractor_dimensions()))
 	setup_screen.engine_changed.connect(func(fuel_curve: float, wastegate: float,
 			water: float, map: float, mixture: float) -> void:
 		event.set_engine_tuning(fuel_curve, wastegate, water, map, mixture)
@@ -688,6 +689,8 @@ func _show_setup(for_practice: bool) -> void:
 	setup_screen.show_setup("%s  ·  %s" % [which, info.get("name", "")], event.get_tuning(), pro,
 			tilt and controls.tilt_steering.available(), info.get("track", {}),
 			String(info.get("name", "")), event.get_crew_report())
+	var dimensions := event.get_tractor_dimensions()
+	setup_screen.show_tractor(dimensions, class_look(dimensions))
 	setup_screen.show_engine(float(info.get("engine_wear", 0.0)), info.get("engine_wears", false))
 	if practice:
 		_show_practice_track()

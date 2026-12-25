@@ -86,6 +86,8 @@ package "GDScript (app/godot/scripts)" {
     +{static} flame_strength(fuel, boost, flaming_engine) : float :\n the stack's flame, the most powerful engines
     +hitch_position() : Vector3
     +extent() : AABB
+    +corners() : PackedVector3Array : of its parts' boxes
+    +footprint() : PackedVector3Array : the rear tires' at rest
     +part_point(part) : Vector3 : where a garage part shows
     +cab_camera() : Camera3D
     +set_dirt_room(face, hooked)
@@ -503,12 +505,12 @@ package "GDScript (app/godot/scripts)" {
     maintain_requested(stage), new_engine_requested,
     paint_shop_requested, done
   }
-  class TractorSketch {
-    a pulling tractor from the side, to scale
-    +ballast_share, ballast_kg : float
+  class SetupMarks {
+    on the pit board's tractor: the hitch's
+    holes and the rear tire's footprint
     +hitch_low_m, hitch_top_m, hitch_m : float
-    +footprint : float
-    +to_px(m) : Vector2
+    +shows_footprint : bool
+    +hole_count(), hole_set() : int
   }
   class Showroom {
     a tractor on a floor in its own lit world
@@ -516,7 +518,7 @@ package "GDScript (app/godot/scripts)" {
     +camera : Camera3D
     +turntable : Node3D
     +show_tractor(dimensions, look)
-    +frame_side(ahead_rad, up_rad, fov_deg, aspect, share)
+    +frame_side(ahead_rad, up_rad, fov_deg, aspect, share, points)
     +part_px(part), point_px(point) : Vector2
   }
   class BackButton {
@@ -578,6 +580,8 @@ package "GDScript (app/godot/scripts)" {
     +lane_button : TouchButton, invisible, over the lane
     +track_screen : TrackScreen
     +show_setup(title, tuning, pro, tilt, track, track_name, crew)
+    +show_tractor(dimensions, look)
+    +show_tuned(dimensions)
     +show_track_choice(track, track_name, crew) : a practice's track, ‹ ›
     +open_track()
     +close_track()
@@ -844,7 +848,9 @@ SetupScreen *-- LaneMap : the lane
 SetupScreen *-- TrackScreen : the track, big,\nopened by tapping the lane
 TrackScreen *-- LaneMap : the lane, lengthwise
 TrackScreen *-- TouchSlider : the start
-SetupScreen *-- TractorSketch : the setup shown
+SetupScreen *-- Showroom : the tractor, set up
+SetupScreen *-- SetupMarks
+SetupMarks --> Showroom : where to mark
 Pull *-- BoardScreen : the event, its results,\nthe season's standings
 Pull ..> EventTexts
 ResultScreen ..> EventTexts : the operator's verdict
