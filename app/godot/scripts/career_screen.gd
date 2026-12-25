@@ -33,9 +33,9 @@ const PICKED_SIZE := 17
 const CARDS_TOP := 112.0
 const CARD_HEIGHT := 488.0
 const CARD_WIDEST := 290.0
-const CARD_GAP := 40.0
+const CARD_GAP := 24.0
 const MARGIN := 24.0
-const CARD_PADDING := 18.0
+const CARD_PADDING := 12.0
 # The class's colours across the card's top [px].
 const STRIPE_HEIGHT := 10.0
 # The levels' rows: where the first (the top level) starts in a card, how
@@ -44,9 +44,12 @@ const LEVELS_TOP := 172.0
 const LEVEL_HEIGHT := 58.0
 # The note at a card's foot: its height above the card's bottom edge [px].
 # The levels' rows shrink to fit above it when a class has more than fit.
-const NOTE_HEIGHT := 70.0
+const NOTE_HEIGHT := 100.0
 const LEVEL_GAP := 10.0
 const PROGRESS_HEIGHT := 8.0
+# "NOW" on the player's level: a tag over its row's top right corner [px].
+const NOW_SIZE := Vector2(42.0, 20.0)
+const NOW_IN := 8.0
 # A class not open yet, faded.
 const LOCKED_FADE := 0.55
 const START_RECT := Rect2(996, 618, 256, 78)
@@ -129,10 +132,15 @@ func show_career(career: Dictionary, pick: int = -1, can_go_back: bool = true) -
 	var classes := _by_class()
 	var count := classes.size()
 	var width := minf(CARD_WIDEST, (STAGE.x - 2.0 * MARGIN - CARD_GAP * (count - 1)) / count)
+	# One size for every name, so that the longest fits its card.
+	var name_size := NAME_SIZE
+	for levels in classes:
+		name_size = mini(name_size, _fitting_size(String(levels[0]["class_name"]), NAME_SIZE,
+				width - 2.0 * CARD_PADDING))
 	var left := (STAGE.x - count * width - CARD_GAP * (count - 1)) / 2.0
 	for i in count:
 		var x := left + i * (width + CARD_GAP)
-		_add_card(classes[i], i, Rect2(x, CARDS_TOP, width, CARD_HEIGHT))
+		_add_card(classes[i], i, Rect2(x, CARDS_TOP, width, CARD_HEIGHT), name_size)
 		if i + 1 < count:
 			# The ladder goes on: orange where the next class is open.
 			var chevron := _label(_cards, Rect2(x + width, CARDS_TOP + CARD_HEIGHT / 2.0 - 30.0,
@@ -188,8 +196,19 @@ static func _any_open(levels: Array) -> bool:
 	return levels.any(func(c: Dictionary) -> bool: return c.get("open", false))
 
 
-# One class's card: its colours, its tractor, its levels as a ladder.
-func _add_card(levels: Array, index: int, rect: Rect2) -> void:
+# The font size, `size` or the largest below it, at which `text` is at most
+# `width` wide [px].
+func _fitting_size(text: String, size: int, width: float) -> int:
+	var font := get_theme_default_font()
+	while size > SMALL_SIZE and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			size).x > width:
+		size -= 1
+	return size
+
+
+# One class's card: its colours, its name in `name_size`, its tractor, its
+# levels as a ladder.
+func _add_card(levels: Array, index: int, rect: Rect2, name_size: int) -> void:
 	var first: Dictionary = levels[0]
 	var open := _any_open(levels)
 	var card := _panel(_cards, rect, GarageArt.PANEL, CORNER)
@@ -210,7 +229,7 @@ func _add_card(levels: Array, index: int, rect: Rect2) -> void:
 	var inner := rect.size.x - 2.0 * CARD_PADDING
 	_label(card, Rect2(CARD_PADDING, 22, inner, 18), SMALL_SIZE, GarageArt.DIM).text = \
 			"CLASS %d" % (index + 1)
-	_label(card, Rect2(CARD_PADDING, 40, inner, 34), NAME_SIZE, GarageArt.TEXT).text = \
+	_label(card, Rect2(CARD_PADDING, 40, inner, 34), name_size, GarageArt.TEXT).text = \
 			String(first["class_name"])
 	_add_tractor(card, first, inner)
 	# Top level highest, as a ladder.
@@ -222,8 +241,8 @@ func _add_card(levels: Array, index: int, rect: Rect2) -> void:
 		var choice: Dictionary = levels[k]
 		_add_level(card, choice, Rect2(CARD_PADDING, y, inner, row))
 		y += row + LEVEL_GAP
-	var note := _label(card, Rect2(CARD_PADDING, rect.size.y - NOTE_HEIGHT, inner, 56),
-			SMALL_SIZE, GarageArt.DIM)
+	var note := _label(card, Rect2(CARD_PADDING, rect.size.y - NOTE_HEIGHT, inner,
+			NOTE_HEIGHT - CARD_PADDING), SMALL_SIZE, GarageArt.DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	note.text = _note(levels)
@@ -236,13 +255,15 @@ func _add_tractor(card: Control, choice: Dictionary, inner: float) -> void:
 	_label(card, Rect2(CARD_PADDING, 86, inner, 18), SMALL_SIZE, GarageArt.DIM).text = \
 			"YOUR TRACTOR" if yours else "NEW TRACTOR"
 	if not yours:
-		_label(card, Rect2(CARD_PADDING, 106, inner, 40), LINE_SIZE, GarageArt.DIM).text = \
-				"Bought from the class's dealer"
+		var dealer := _label(card, Rect2(CARD_PADDING, 106, inner, 44), LINE_SIZE, GarageArt.DIM)
+		dealer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dealer.text = "Bought from the class's dealer"
 		return
 	var bought := int(choice.get("stages_bought", 0))
 	var stages := maxi(int(choice.get("stages", 0)), 1)
-	_label(card, Rect2(CARD_PADDING, 104, inner, 28), STAGES_SIZE, GarageArt.TEXT).text = \
-			"%d of %d stages" % [bought, stages]
+	var words := "%d of %d stages" % [bought, stages]
+	_label(card, Rect2(CARD_PADDING, 104, inner, 28), _fitting_size(words, STAGES_SIZE, inner),
+			GarageArt.TEXT).text = words
 	var track := ColorRect.new()
 	track.color = GarageArt.LINE
 	track.position = Vector2(CARD_PADDING, 140)
@@ -270,10 +291,12 @@ func _add_level(card: Control, choice: Dictionary, rect: Rect2) -> void:
 	button.tapped.connect(func() -> void: pick_rung(rung))
 	level_buttons[rung] = button
 	if choice.get("current", false):
-		var now := _label(card, Rect2(rect.position.x, rect.position.y, rect.size.x - 12.0,
-				rect.size.y), SMALL_SIZE, GarageArt.ORANGE_LIGHT)
+		var tag := Rect2(Vector2(rect.end.x - NOW_SIZE.x - NOW_IN, rect.position.y
+				- NOW_SIZE.y / 2.0), NOW_SIZE)
+		_panel(card, tag, GarageArt.ORANGE, int(NOW_SIZE.y / 2.0))
+		var now := _label(card, tag, SMALL_SIZE, BACKGROUND)
 		now.text = "NOW"
-		now.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		now.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		now.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 

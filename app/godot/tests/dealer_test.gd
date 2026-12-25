@@ -140,6 +140,7 @@ func _play() -> void:
 	_expect(int(dealer["model"]) == MODEL and int(dealer["paint"]) == 0,
 			"launched again, the tractor as it was: %s" % dealer)
 	await _check_pit_board_tractor(event)
+	await _check_career_cards(event)
 	print("dealer test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -176,6 +177,36 @@ func _paint_shop(event: TractorPullEvent, dealer_screen: DealerScreen) -> void:
 	_tap(dealer_screen.back_button)
 	await _frames(2)
 	_expect(garage.visible, "back from the paint shop to the garage")
+
+
+# On the career screen every word stays on its class's card, whatever the
+# cards say: all open or all locked, with a tractor there or without.
+func _check_career_cards(event: TractorPullEvent) -> void:
+	var careers: CareerScreen = _pull.get("career_screen")
+	for case in 4:
+		var career := event.get_career().duplicate(true)
+		for choice: Dictionary in career["choices"]:
+			choice["open"] = case & 1 == 0 or int(choice["rung"]) == 0
+			choice["current"] = true
+			choice["tractor"] = "Its tractor" if case & 2 else ""
+			choice["stages_bought"] = 88
+			choice["stages"] = 88
+		careers.show_career(career)
+		careers.visible = true
+		await _frames(2)
+		await _shot("career_cards_%d" % case)
+		var words := 0
+		for label: Label in careers.find_children("*", "Label", true, false):
+			var card := label.get_parent() as Panel
+			if card == null:
+				continue
+			words += 1
+			var room := Rect2(Vector2.ZERO, card.size)
+			_expect(room.encloses(Rect2(label.position,
+					label.size.max(label.get_minimum_size()))),
+					"\"%s\" on its card: %s in %s" % [label.text, label.get_rect(), card.size])
+		_expect(words > 7 * 4, "the career's class cards: %d words" % words)
+	careers.visible = false
 
 
 # The pit board's tractor is the player's, and follows its settings: its
