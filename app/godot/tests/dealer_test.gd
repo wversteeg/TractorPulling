@@ -204,8 +204,6 @@ func _check_pit_board_tractor(event: TractorPullEvent) -> void:
 		setup.pressure_slider.value = setup.pressure_slider.start_value if at_end \
 				else setup.pressure_slider.end_value
 		await _frames(3)
-		for point in tractor.corners():
-			_expect(frame.has_point(showroom.point_px(point)), "the pit board shows it all")
 		middles.append(tractor.extent().position.z)
 		# On the tractor: let down, its tires lower all of it.
 		hitches.append(tractor.part_point("hitch_height_m").y
@@ -214,6 +212,17 @@ func _check_pit_board_tractor(event: TractorPullEvent) -> void:
 		patches.append(patch[0].distance_to(patch[1]))
 		_expect(setup.marks.hole_set() == (setup.marks.hole_count() - 1 if at_end else 0),
 				"the hitch's hole marked: %d" % setup.marks.hole_set())
+	# However the settings are combined.
+	for corner in 8:
+		setup.ballast_slider.value = float(corner & 1)
+		setup.hitch_slider.value = setup.hitch_slider.end_value if corner & 2 \
+				else setup.hitch_slider.start_value
+		setup.pressure_slider.value = setup.pressure_slider.end_value if corner & 4 \
+				else setup.pressure_slider.start_value
+		await _frames(3)
+		for point in tractor.corners():
+			_expect(frame.has_point(showroom.point_px(point)),
+					"in view with the settings combined, %d" % corner)
 	_expect(setup.marks.hole_count() > 1, "the bought drawbar's holes")
 	_expect(middles[1] < middles[0], "weights at the front reach further ahead: %s" % middles)
 	_expect(hitches[1] > hitches[0], "the hitch moves up on the tractor: %s" % hitches)

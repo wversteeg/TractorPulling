@@ -806,7 +806,7 @@ func _stand_at_rest(d: Dictionary) -> void:
 # built again when the hitch moves a hole.
 func _fit_rear_end(d: Dictionary) -> void:
 	if _rear_end != null:
-		_rear_end.free()
+		_rear_end.queue_free()
 	_rear_end = Node3D.new()
 	_body.add_child(_rear_end)
 	_hitch_height_m = d["hitch_height_m"]

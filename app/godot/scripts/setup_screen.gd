@@ -424,16 +424,22 @@ func show_values(tuning: Dictionary) -> void:
 # The player's tractor on the pit board, as it pulls: its `dimensions` as
 # tuned (TractorPullEvent.get_tractor_dimensions()) and its class's `look`
 # in the model and paint bought. Seen from where it fits with its weights
-# at either end, so the view stands still while they move.
+# at either end and its hitch in either end's hole, so the view stands
+# still while they move; the few centimetres its tires' pressure lifts it
+# fit in what TRACTOR_SHARE leaves. After show_values(), for the holes.
 func show_tractor(dimensions: Dictionary, look: TractorLook) -> void:
 	if dimensions.is_empty():
 		return
 	_look = look
 	var room := PackedVector3Array()
-	for ballast_position: float in [0.0, 1.0]:
-		var weighted := dimensions.duplicate()
-		weighted["ballast_position"] = ballast_position
-		showroom.show_tractor(weighted, look)
+	var hitch_m: float = dimensions["hitch_height_m"]
+	for at_end: bool in [false, true]:
+		var set_up := dimensions.duplicate()
+		set_up["ballast_position"] = 1.0 if at_end else 0.0
+		if marks.hitch_low_m > 0.0:
+			hitch_m = marks.hitch_top_m if at_end else marks.hitch_low_m
+		set_up["hitch_height_m"] = hitch_m
+		showroom.show_tractor(set_up, look)
 		room.append_array(showroom.tractor.corners())
 	showroom.frame_side(TRACTOR_AHEAD_RAD, TRACTOR_UP_RAD, TRACTOR_FOV_DEG,
 			TRACTOR_RECT.size.aspect(), TRACTOR_SHARE, room)
