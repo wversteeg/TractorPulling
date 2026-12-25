@@ -1361,6 +1361,17 @@ std::uint64_t pull_hash() {
     return hash.value();
 }
 
+// The pickup lifts the tractor by a hook that sticks out ahead of its front
+// weights, or of its front tires on a tractor with none out there.
+TEST(Vehicle, ThePickupsHookIsAheadOfTheFrontWeights) {
+    Params params = testing::reference_params();
+    params.chassis.ballast.front_ahead_of_rear_axle_m = 3.8;
+    EXPECT_DOUBLE_EQ(pickup_hook_ahead_m(params), 3.8 + kHookPastFrontWeights_m);
+    params.chassis.ballast = {};
+    EXPECT_DOUBLE_EQ(pickup_hook_ahead_m(params),
+                     footprint(params).ahead_m + kHookPastFrontWeights_m);
+}
+
 TEST(Vehicle, PullIsDeterministic) {
     EXPECT_EQ(pull_hash(), pull_hash());
 }

@@ -137,9 +137,9 @@ private:
     Route route_;
 };
 
-// The pickup with its frame at the nose of a puller at `puller`.
+// The pickup with its pole at the nose of a puller at `puller`.
 Pose at_the_nose(const Pose& puller, double nose_m) noexcept {
-    return moved(puller, nose_m + kFrameReach_m, 0.0);
+    return moved(puller, nose_m + kPoleReach_m, 0.0);
 }
 
 // From the nose out to level with the waiting place, beside the lane:
@@ -166,7 +166,7 @@ struct Entry {
 Entry entry_to(const Site& site, double nose_m) noexcept {
     const Pose& bay = site.bay;
     const double side = side_of(site);
-    const double behind_m = nose_m + kFrameReach_m;
+    const double behind_m = nose_m + kPoleReach_m;
     math::SinCos in = math::sin_cos_any(wrapped(bay.heading_rad));
     if (std::abs(in.sin) < kAlongTheTrack) {
         return {.lane_y_m = bay.y_m, .x_m = bay.x_m - behind_m};
@@ -218,18 +218,18 @@ bool drive(State& state, double dt_s) noexcept {
     return false;
 }
 
-// The end of the pickup's frame, where it holds the puller's nose.
-Pose frame_end(const Pose& pickup) noexcept {
-    return moved(pickup, -kFrameReach_m, 0.0);
+// The end of the pickup's pole, where it holds the puller's nose.
+Pose pole_end(const Pose& pickup) noexcept {
+    return moved(pickup, -kPoleReach_m, 0.0);
 }
 
-// The puller after the pickup's step from `before`: its nose at the frame,
-// its rear wheels rolling along its heading only, so what the frame moved
+// The puller after the pickup's step from `before`: its nose at the pole's pin,
+// its rear wheels rolling along its heading only, so what the pole moved
 // across it turns it.
 void trail(const State& state, const Pose& before, Towed& puller, double nose_m,
            double dt_s) noexcept {
-    const Pose from = frame_end(before);
-    const Pose to = frame_end(state.pickup);
+    const Pose from = pole_end(before);
+    const Pose to = pole_end(state.pickup);
     const math::SinCos old = math::sin_cos_any(puller.pose.heading_rad);
     const double turned_rad =
         ((to.y_m - from.y_m) * old.cos - (to.x_m - from.x_m) * old.sin) / nose_m;
@@ -238,11 +238,11 @@ void trail(const State& state, const Pose& before, Towed& puller, double nose_m,
     const math::SinCos own = math::sin_cos_any(puller.pose.heading_rad);
     puller.pose.x_m = to.x_m - nose_m * own.cos;
     puller.pose.y_m = to.y_m - nose_m * own.sin;
-    // The frame's end moves along the pickup and swings with its turn.
+    // The pole's end moves along the pickup and swings with its turn.
     const math::SinCos fold =
         math::sin_cos_any(wrapped(state.pickup.heading_rad - puller.pose.heading_rad));
     puller.speed_m_s =
-        state.speed_m_s * (fold.cos + kFrameReach_m * state.curvature_per_m * fold.sin);
+        state.speed_m_s * (fold.cos + kPoleReach_m * state.curvature_per_m * fold.sin);
 }
 
 }  // namespace

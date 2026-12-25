@@ -962,7 +962,8 @@ TEST(Turn, ATowedClassIsPickedUpClearOfTheSled) {
                                           Stage::kPickedUp, Stage::kTowedBack, Stage::kParked}));
     EXPECT_GE(picked_up_at_m - unhooked_at_m, kClearOfSled_m);
     EXPECT_LT(picked_up_at_m - unhooked_at_m, kClearOfSled_m + 3.0);
-    EXPECT_NEAR(most_pitch_rad * model.tractor().params().chassis.wheelbase_m, tow::kRaise_m, 1e-9);
+    EXPECT_NEAR(most_pitch_rad * vehicle::pickup_hook_ahead_m(model.tractor().params()),
+                tow::kRaise_m, 1e-9);
     const chassis::State& body = pull.tractor.chassis;
     EXPECT_NEAR(body.position_m, model.start_line_m() + parking.x_m, 0.8);
     EXPECT_NEAR(body.lateral_position_m, parking.y_m, 0.8);

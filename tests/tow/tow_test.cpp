@@ -28,8 +28,8 @@ constexpr Site kOnTheLeft{.wait_x_m = 135.0,
                           .bay = {.x_m = -12.0, .y_m = 14.0, .heading_rad = -kPi / 2.0}};
 
 Pose frame_end(const State& state) {
-    return {.x_m = state.pickup.x_m - kFrameReach_m * std::cos(state.pickup.heading_rad),
-            .y_m = state.pickup.y_m - kFrameReach_m * std::sin(state.pickup.heading_rad)};
+    return {.x_m = state.pickup.x_m - kPoleReach_m * std::cos(state.pickup.heading_rad),
+            .y_m = state.pickup.y_m - kPoleReach_m * std::sin(state.pickup.heading_rad)};
 }
 
 double nose_gap_m(const State& state, const Pose& puller) {

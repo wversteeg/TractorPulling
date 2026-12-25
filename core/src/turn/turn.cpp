@@ -162,8 +162,8 @@ double clear_by_m(const pull::Model& model, const chassis::State& body) noexcept
     if (pile.height_m <= 0.0) {
         return kClearOfSled_m;
     }
-    const double nose_m = vehicle::footprint(model.tractor().params()).ahead_m;
-    const double pickup_front_m = body.position_m + nose_m + tow::kFrameReach_m + tow::kLength_m;
+    const double nose_m = vehicle::pickup_hook_ahead_m(model.tractor().params());
+    const double pickup_front_m = body.position_m + nose_m + tow::kPoleReach_m + tow::kLength_m;
     return std::clamp(pile.x_m - pile.half_length_m - pickup_front_m, 0.0, kClearOfSled_m);
 }
 
@@ -174,7 +174,7 @@ void send_the_pickup(State& state, const pull::Model& model, const run::Rules& r
     tow::send(
         state.tow, tow_site(model, rules, parking),
         {.x_m = body.position_m, .y_m = body.lateral_position_m, .heading_rad = body.heading_rad},
-        vehicle::footprint(model.tractor().params()).ahead_m);
+        vehicle::pickup_hook_ahead_m(model.tractor().params()));
     state.stage = Stage::kPickedUp;
 }
 
@@ -214,11 +214,11 @@ void call_the_pickup(State& state, const pull::Model& model, const run::Rules& r
               {.x_m = body.position_m + still_to_drive_m,
                .y_m = body.lateral_position_m,
                .heading_rad = body.heading_rad},
-              vehicle::footprint(model.tractor().params()).ahead_m, dt_s);
+              vehicle::pickup_hook_ahead_m(model.tractor().params()), dt_s);
 }
 
 // kPickedUp and kTowedBack, after the step: the pickup's step, and the
-// tractor where its frame has it. The engine idles on and the tires roll
+// tractor where its pole has it. The engine idles on and the tires roll
 // by their own models; only the body is placed.
 void be_towed(State& state, const pull::Model& model, const run::Rules& rules,
               const Parking& parking, const chassis::State& before, double dt_s) noexcept {
@@ -228,7 +228,7 @@ void be_towed(State& state, const pull::Model& model, const run::Rules& rules,
                               .y_m = before.lateral_position_m,
                               .heading_rad = before.heading_rad}};
     tow::step(state.tow, tow_site(model, rules, parking), towed,
-              vehicle::footprint(tractor).ahead_m, dt_s);
+              vehicle::pickup_hook_ahead_m(tractor), dt_s);
     body.position_m = towed.pose.x_m;
     body.lateral_position_m = towed.pose.y_m;
     body.heading_rad = towed.pose.heading_rad;
@@ -236,8 +236,8 @@ void be_towed(State& state, const pull::Model& model, const run::Rules& rules,
     body.lateral_velocity_m_s = 0.0;
     body.yaw_rate_rad_s = towed.yaw_rate_rad_s;
     if (state.tow.raised > 0.0) {
-        // The small angle that has the front axle so high.
-        body.pitch_rad = state.tow.raised * tow::kRaise_m / tractor.chassis.wheelbase_m;
+        // The small angle that has the hook so high.
+        body.pitch_rad = state.tow.raised * tow::kRaise_m / vehicle::pickup_hook_ahead_m(tractor);
         body.pitch_rate_rad_s = 0.0;
     }
     if (state.tow.phase == tow::Phase::kDone) {
@@ -428,7 +428,7 @@ pull::Output step_the_pull(State& state, const pull::Model& model, const run::Ru
 }
 
 // What drives the tractor off the pull: the driver, until it is parked,
-// stopped clear of the sled or on the pickup's frame.
+// stopped clear of the sled or on the pickup's pole.
 vehicle::Input driven_by(const State& state, const vehicle::Input& driver) noexcept {
     switch (state.stage) {
         case Stage::kParked:
