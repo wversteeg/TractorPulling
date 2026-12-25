@@ -419,6 +419,14 @@ package "GDScript (app/godot/scripts)" {
     ..signals..
     start_requested(rung), back_requested
   }
+  class SwipeRow {
+    a row wider than the screen, swiped
+    sideways by a finger
+    +scrolled_px : float
+    +set_length(row_px, view_px)
+    ..signals..
+    swipe_started
+  }
   class DealerScreen {
     the class's dealer: buying its tractor, or
     the paint shop; a turntable in its own world
@@ -812,6 +820,7 @@ Pull *-- SettingsScreen : from the start screen's gear
 Pull *-- GarageScreen : from the start screen
 Pull *-- DealerScreen : before a class's first season;\nthe garage's paint shop
 DealerScreen *-- Showroom : the turntable
+CareerScreen *-- SwipeRow : the class cards
 Showroom *-- TractorView
 DealerScreen ..> TractorModels
 GarageScreen *-- Showroom : the workshop

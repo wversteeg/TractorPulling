@@ -1,14 +1,15 @@
 # Before a new season, when more than one class or level is open: where to
 # pull it, in the garage's look (GarageScreen). The career's classes
 # (TractorPullEvent.get_career()["choices"]) are cards, a ladder read from
-# left to right, joined by chevrons, over two rows when they are more than
-# fit in one: each card in its class's colours (TractorLook) with what the
-# player's tractor there has (each class its own, kept when the player
-# pulls elsewhere: its stages bought, or a new one from the dealer) and its
-# levels side by side, the top level on the right. A level not yet open has
-# a padlock and the card says what opens it; the player's level now is
-# marked; the one picked is blue (the highest open unless the caller says
-# otherwise). The money, one wallet for every class, sits top right; "Start
+# left to right, joined by chevrons, in one row that a finger swipes
+# (SwipeRow) when they are more than fit: each card in its class's colours
+# (TractorLook) with what the player's tractor there has (each class its
+# own, kept when the player pulls elsewhere: its stages bought, or a new one
+# from the dealer) and its levels stacked, the top level highest. A level
+# not yet open has a padlock and the card says what opens it; the player's
+# level now is marked; the one picked is blue (the highest open unless the
+# caller says otherwise). The money, one wallet for every class, sits top
+# right; "Start
 # season" starts it there (start_requested), "Back"
 # goes back (back_requested).
 class_name CareerScreen
@@ -24,36 +25,36 @@ const CORNER := GarageScreen.CORNER
 const TITLE_SIZE := GarageScreen.TITLE_SIZE
 const MONEY_SIZE := GarageScreen.MONEY_SIZE
 const SMALL_SIZE := 13
-const LINE_SIZE := 16
-const NOTE_SIZE := 15
-const NAME_SIZE := 24
-const LEVEL_FONT_SIZE := 22
+const LINE_SIZE := 18
+const NOTE_SIZE := 16
+const NAME_SIZE := 28
+const LEVEL_FONT_SIZE := 24
 const PICKED_SIZE := 17
-# The cards: where their first row starts, how tall one is, the widest it
-# gets, the gap between two (a chevron in it), the gap between two rows and
-# the margin at each side [px]; the most in one row.
-const CARDS_TOP := 108.0
-const CARD_HEIGHT := 242.0
-const CARD_WIDEST := 290.0
-const CARD_GAP := 24.0
-const ROW_GAP := 14.0
+# The cards: where their row starts and how tall and wide one is, so that
+# the one at the screen's edge shows in part; the gap between two (a chevron
+# in it) and the margin at each side [px].
+const CARDS_TOP := 124.0
+const CARD_SIZE := Vector2(300.0, 420.0)
+const CARD_GAP := 32.0
 const MARGIN := 24.0
-const CARD_PADDING := 14.0
-const ROW_MOST := 4
+const CARD_PADDING := 18.0
+# From above the cards to the bar below them, where a finger swipes [px].
+const SWIPE_RECT := Rect2(0.0, 112.0, 1280.0, 468.0)
 # The class's colours across the card's top [px].
 const STRIPE_HEIGHT := 10.0
 # Down a card: its number, its name, its tractor's stages and their bar,
-# its levels and its note [px].
-const NUMBER_TOP := 18.0
-const NAME_TOP := 34.0
-const TRACTOR_TOP := 72.0
-const PROGRESS_TOP := 100.0
-const LEVELS_TOP := 124.0
-const LEVEL_HEIGHT := 56.0
-const NOTE_TOP := 186.0
-const LEVEL_GAP := 10.0
+# its levels (as tall as LEVEL_HEIGHT, less when a class has more than fit
+# above the note) and its note [px].
+const NUMBER_TOP := 24.0
+const NAME_TOP := 42.0
+const TRACTOR_TOP := 90.0
+const PROGRESS_TOP := 124.0
+const LEVELS_TOP := 156.0
+const LEVEL_HEIGHT := 72.0
+const NOTE_TOP := 336.0
+const LEVEL_GAP := 14.0
 const PROGRESS_HEIGHT := 8.0
-# "NOW" on the player's level: a tag over its button's top right corner,
+# "NOW" on the player's level: a tag over its row's top right corner,
 # half of it above [px].
 const NOW_SIZE := Vector2(42.0, 20.0)
 const NOW_IN := 8.0
@@ -68,6 +69,7 @@ var back_button: TouchButton
 var level_buttons: Array[TouchButton] = []
 var _stage := Control.new()
 var _cards := Control.new()
+var _swipe := SwipeRow.new(_cards)
 var _title: Label
 var _subtitle: Label
 var _money: Label
@@ -108,6 +110,11 @@ func _ready() -> void:
 	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cards.size = STAGE
 	_stage.add_child(_cards)
+	_swipe.position = SWIPE_RECT.position
+	_swipe.size = SWIPE_RECT.size
+	_stage.add_child(_swipe)
+	# A swipe that starts on a level does not pick it.
+	_swipe.swipe_started.connect(_release_levels)
 	_picked_line = _label(_stage, PICKED_RECT, PICKED_SIZE, GarageArt.TEXT)
 	_picked_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_picked_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -138,24 +145,28 @@ func show_career(career: Dictionary, pick: int = -1, can_go_back: bool = true) -
 	level_buttons.resize(_choices.size())
 	var classes := _by_class()
 	var count := classes.size()
-	var columns := count if count <= ROW_MOST else ceili(count / 2.0)
-	var width := minf(CARD_WIDEST, (STAGE.x - 2.0 * MARGIN - CARD_GAP * (columns - 1)) / columns)
-	var left := (STAGE.x - columns * width - CARD_GAP * (columns - 1)) / 2.0
+	# In the middle, or from the left margin on when they do not all fit.
+	var pitch := CARD_SIZE.x + CARD_GAP
+	var row := count * pitch - CARD_GAP
+	var left := maxf((STAGE.x - row) / 2.0, MARGIN)
+	_swipe.set_length(row, STAGE.x - 2.0 * MARGIN)
 	for i in count:
-		var column := i % columns
-		var at := Vector2(left + column * (width + CARD_GAP),
-				CARDS_TOP + floori(i / float(columns)) * (CARD_HEIGHT + ROW_GAP))
-		_add_card(classes[i], i, Rect2(at, Vector2(width, CARD_HEIGHT)))
-		if i + 1 < count and column + 1 < columns:
+		var at := Vector2(left + i * pitch, CARDS_TOP)
+		_add_card(classes[i], i, Rect2(at, CARD_SIZE))
+		if i + 1 < count:
 			# The ladder goes on: orange where the next class is open.
-			var chevron := _label(_cards, Rect2(at.x + width, at.y + CARD_HEIGHT / 2.0 - 30.0,
-					CARD_GAP, 50), 40, GarageArt.ORANGE if _any_open(classes[i + 1])
+			var chevron := _label(_cards, Rect2(at.x + CARD_SIZE.x, at.y + CARD_SIZE.y / 2.0
+					- 30.0, CARD_GAP, 50), 40, GarageArt.ORANGE if _any_open(classes[i + 1])
 					else GarageArt.LINE)
 			chevron.text = "›"
 			chevron.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if pick < 0 or pick >= _choices.size() or not _choices[pick].get("open", false):
 		pick = int(career.get("unlocked", 0))
 	pick_rung(pick)
+	# The class picked in the middle, as far as the row goes.
+	for i in count:
+		if classes[i].any(func(c: Dictionary) -> bool: return int(c["rung"]) == _picked):
+			_swipe.scrolled_px = left + i * pitch + (CARD_SIZE.x - STAGE.x) / 2.0
 
 
 # Picks rung `rung` to start the season on, if it is open.
@@ -180,6 +191,10 @@ func picked_rung() -> int:
 func release_buttons() -> void:
 	for button: TouchButton in [start_button, back_button]:
 		button.release()
+	_release_levels()
+
+
+func _release_levels() -> void:
 	for button in level_buttons:
 		if button != null:
 			button.release()
@@ -201,7 +216,7 @@ static func _any_open(levels: Array) -> bool:
 	return levels.any(func(c: Dictionary) -> bool: return c.get("open", false))
 
 
-# One class's card: its colours, its tractor, its levels side by side.
+# One class's card: its colours, its tractor, its levels as a ladder.
 func _add_card(levels: Array, index: int, rect: Rect2) -> void:
 	var first: Dictionary = levels[0]
 	var open := _any_open(levels)
@@ -223,17 +238,17 @@ func _add_card(levels: Array, index: int, rect: Rect2) -> void:
 	var inner := rect.size.x - 2.0 * CARD_PADDING
 	_label(card, Rect2(CARD_PADDING, NUMBER_TOP, inner, 18), SMALL_SIZE, GarageArt.DIM).text = \
 			"CLASS %d" % (index + 1)
-	_label(card, Rect2(CARD_PADDING, NAME_TOP, inner, 34), NAME_SIZE, GarageArt.TEXT).text = \
+	_label(card, Rect2(CARD_PADDING, NAME_TOP, inner, 40), NAME_SIZE, GarageArt.TEXT).text = \
 			String(first["class_name"])
 	_add_tractor(card, first, inner)
-	# The top level on the right, as the ladder goes on.
+	# Top level highest, as a ladder.
 	var count := levels.size()
-	var button_width := (inner - LEVEL_GAP * (count - 1)) / count
+	var row := minf(LEVEL_HEIGHT, (NOTE_TOP - LEVELS_TOP) / count - LEVEL_GAP)
 	for k in count:
-		_add_level(card, levels[k], Rect2(CARD_PADDING + k * (button_width + LEVEL_GAP),
-				LEVELS_TOP, button_width, LEVEL_HEIGHT))
+		_add_level(card, levels[count - 1 - k], Rect2(CARD_PADDING,
+				LEVELS_TOP + k * (row + LEVEL_GAP), inner, row))
 	var note := _label(card, Rect2(CARD_PADDING, NOTE_TOP, inner,
-			rect.size.y - NOTE_TOP - 6.0), NOTE_SIZE, GarageArt.DIM)
+			rect.size.y - NOTE_TOP - 10.0), NOTE_SIZE, GarageArt.DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_constant_override("line_spacing", 0)
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -243,7 +258,7 @@ func _add_card(levels: Array, index: int, rect: Rect2) -> void:
 # What the player's tractor in this class has: its stages bought, on a bar
 # as in the workshop; or a new one, from the class's dealer.
 func _add_tractor(card: Control, choice: Dictionary, inner: float) -> void:
-	var words := _label(card, Rect2(CARD_PADDING, TRACTOR_TOP, inner, 24), LINE_SIZE,
+	var words := _label(card, Rect2(CARD_PADDING, TRACTOR_TOP, inner, 26), LINE_SIZE,
 			GarageArt.TEXT)
 	if String(choice.get("tractor", "")).is_empty():
 		words.text = "New tractor, from the dealer"
@@ -266,7 +281,7 @@ func _add_tractor(card: Control, choice: Dictionary, inner: float) -> void:
 	card.add_child(fill)
 
 
-# One level's button: tap to pick it; a padlock while it is not open; "NOW"
+# One level's row: tap to pick it; a padlock while it is not open; "NOW"
 # on the player's level.
 func _add_level(card: Control, choice: Dictionary, rect: Rect2) -> void:
 	var open: bool = choice.get("open", false)
@@ -275,9 +290,6 @@ func _add_level(card: Control, choice: Dictionary, rect: Rect2) -> void:
 	button.disabled = not open
 	if not open:
 		button.icon = "lock"
-	# Several levels share the card's width: their names shrink to fit.
-	while button.content_width() > rect.size.x - 8.0 and button.font_size > SMALL_SIZE:
-		button.font_size -= 1
 	var rung: int = choice["rung"]
 	button.tapped.connect(func() -> void: pick_rung(rung))
 	level_buttons[rung] = button

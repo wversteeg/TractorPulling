@@ -26,6 +26,8 @@ const MODEL_STYLE := "farm_low"
 const MODEL_COST_EUR := 1500
 const PAINT := 3
 const PAINT_COLOUR := "#e3741c"
+# How far a finger swipes the career's cards [px].
+const SWIPE_PX := 400.0
 # The career's classes.
 const CLASSES := 7
 # Enough for every part in the first class's garage.
@@ -185,6 +187,8 @@ func _paint_shop(event: TractorPullEvent, dealer_screen: DealerScreen) -> void:
 # cards say: all open or all locked, with a tractor there or without.
 func _check_career_cards(event: TractorPullEvent) -> void:
 	var careers: CareerScreen = _pull.get("career_screen")
+	# In the pit board's place, left open by the check before.
+	(_pull.get("setup_screen") as SetupScreen).visible = false
 	for case in 4:
 		var career := event.get_career().duplicate(true)
 		for choice: Dictionary in career["choices"]:
@@ -217,7 +221,52 @@ func _check_career_cards(event: TractorPullEvent) -> void:
 			_expect(button.content_width() <= button.size.x,
 					"\"%s\" within its button: %s in %s" % [button.text, button.content_width(),
 					button.size.x])
+	await _check_career_swipe(event, careers)
 	careers.visible = false
+
+
+# The career's cards are more than fit: a finger swipes them. A swipe from
+# a level's button moves the row and picks nothing; the first and the last
+# card come all the way into view, and a tap there picks.
+func _check_career_swipe(event: TractorPullEvent, careers: CareerScreen) -> void:
+	var career := event.get_career().duplicate(true)
+	for choice: Dictionary in career["choices"]:
+		choice["open"] = true
+	careers.show_career(career, 0)
+	await _frames(2)
+	var first := careers.level_buttons[0]
+	var last: TouchButton = careers.level_buttons.back()
+	var screen := careers.get_viewport_rect()
+	_expect(screen.encloses(first.get_global_rect()) and not screen.intersects(
+			last.get_global_rect()), "the first class in view, the last not")
+	await _shot("career_first")
+	for i in 4:
+		await _swipe(first.get_global_rect().get_center() if i == 0
+				else screen.get_center(), -SWIPE_PX)
+	_expect(careers.picked_rung() == 0, "a swipe from a level's button picks nothing")
+	_expect(screen.encloses(last.get_global_rect()), "swiped, the last class in view: %s"
+			% last.get_global_rect())
+	await _shot("career_last")
+	_tap(last)
+	_expect(careers.picked_rung() == careers.level_buttons.size() - 1, "a tap picks there")
+	for i in 5:
+		await _swipe(screen.get_center(), SWIPE_PX)
+	_expect(screen.encloses(first.get_global_rect()), "swiped back, the first class in view")
+
+
+# A finger down at `at`, moved `by` sideways over some frames and lifted;
+# then the row's glide.
+func _swipe(at: Vector2, by: float) -> void:
+	_touch(at, true)
+	for i in 10:
+		var drag := InputEventScreenDrag.new()
+		drag.index = TAP_FINGER
+		drag.position = at + Vector2(by * (i + 1) / 10.0, 0.0)
+		drag.relative = Vector2(by / 10.0, 0.0)
+		root.push_input(drag, true)
+		await _frames(1)
+	_touch(at + Vector2(by, 0.0), false)
+	await _frames(30)
 
 
 # The pit board's tractor is the player's, and follows its settings: its
