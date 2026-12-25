@@ -207,6 +207,18 @@ func _check_steps() -> void:
 	_expect(guide.step("restart", {}, 0.1).get("id", "") == "restart", "the restart's card")
 	guide.next()
 	_expect(guide.step("restart", {}, 0.1).is_empty(), "once")
+	# Done without its button: gone for good, but not behind the exit menu.
+	var deciding := {"player_decision": true}
+	guide.step("event", deciding, 0.1)
+	guide.next()
+	_expect(guide.step("event", deciding, 0.1).get("id", "") == "event_test", "the choice's card")
+	guide.step("", {}, 0.1)
+	_expect(guide.step("event", deciding, 0.1).get("id", "") == "event_test",
+			"back from a screen without a guide")
+	guide.step("event", {"finished": true}, 0.1)
+	_expect(guide.seen("event_test") and not guide.seen("event_finished"), "chosen: done")
+	guide.step("start", {}, 0.1)
+	_expect(not guide.seen("event_finished"), "a card asking for a screen waits for it")
 	var pulling := {"pulling": true, "gas_not_open": true}
 	_expect(guide.step("pulling", pulling, 0.1).get("id", "") == "hint_go", "told to open the gas")
 	pulling["gas_not_open"] = false
@@ -234,6 +246,8 @@ func _check_kept_and_skipped() -> void:
 	await _frames(2)
 	var settings: SettingsScreen = _pull.get("settings_screen")
 	_expect(settings.guide_on_button.selected, "the guide on in the settings")
+	_tap(settings.guide_on_button)
+	_expect(guide.on and not guide.seen("welcome"), "On while it is on: from the start")
 	_tap(settings.guide_off_button)
 	_expect(not guide.on and settings.guide_off_button.selected, "off in the settings")
 	if _shots != "":

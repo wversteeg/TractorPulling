@@ -1261,7 +1261,10 @@ func _guide_screen() -> String:
 			Screen.EVENT_END: "event_end", Screen.SEASON: "season"}.get(screen, "")
 
 
-# What holds now, by the names Guide.STEPS asks for.
+# What holds now, by the names Guide.STEPS asks for. On the event's board
+# the flag is whose turn it is, as TractorPullEvent.get_event()'s "turn" has
+# it (rivals, player_pull, player_decision, finished, failed); in the turn
+# the run's stage (Hud.turn_text()'s), with what is named below.
 func _guide_flags() -> Dictionary:
 	var flags := {"first_class": int(event.get_career().get("rung", -1)) == 0}
 	match screen:

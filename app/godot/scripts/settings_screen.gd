@@ -390,9 +390,8 @@ func _pick(pro: bool, tilt: bool, guidance: bool) -> void:
 	changed.emit(pro, tilt, guidance)
 
 
+# On starts the guide again, also while it is on.
 func _pick_guide(on: bool) -> void:
-	if on == _guide:
-		return
 	_guide = on
 	_career_asked = false
 	_start_shown = false

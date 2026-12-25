@@ -16,7 +16,10 @@
 #   title, text   what the card says; {name} is filled in from the context
 #   target   the control it is about, framed (pull.gd's _guide_target())
 #   then     the screen the step asks the player to go to: once there it is
-#            done, also without a tap on its button
+#            done, also without a tap on its button; until then it comes
+#            back. A card without it is done once it no longer fits (the
+#            player did it, or went on), but not while a screen the guide
+#            has nothing to say on ("": the exit menu, the settings) is up
 #   hint     a line without buttons, while the tractor drives: seen after
 #            HINT_S, or as soon as its flags no longer hold
 # A card over the pull (screen "pulling") makes the run wait, so those are
@@ -47,7 +50,7 @@ const STEPS: Array[Dictionary] = [
 		"target": "start_event", "then": "event", "title": "Your first event",
 		"text": "Tap Event to enter it. Practice is a free pull on the same track: it "
 				+ "costs nothing and does not count."},
-	{"id": "event_rivals", "screen": "event", "when": ["rivals"], "title": "The running order",
+	{"id": "event_rivals", "screen": "event", "title": "The running order",
 		"text": "Every puller has a turn, and this board lists how far they got. The "
 				+ "best four go on to the pull-off. Your turn comes by itself."},
 	{"id": "event_pull", "screen": "event", "when": ["player_pull"],
@@ -198,8 +201,10 @@ func step(screen: String, flags: Dictionary, delta: float) -> Dictionary:
 		var done := false
 		if before.get("hint", false):
 			done = _shown_s >= HINT_S or not _fits(before, screen, flags)
+		elif before.has("then"):
+			done = before["then"] == screen
 		else:
-			done = before.get("then", "") == screen
+			done = not screen.is_empty() and not _fits(before, screen, flags)
 		if done:
 			_mark(_current)
 	for candidate in STEPS:
