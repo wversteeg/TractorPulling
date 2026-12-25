@@ -218,8 +218,8 @@ void call_the_pickup(State& state, const pull::Model& model, const run::Rules& r
 }
 
 // kPickedUp and kTowedBack, after the step: the pickup's step, and the
-// tractor where its pole has it. The engine idles on and the tires roll
-// by their own models; only the body is placed.
+// tractor where its pole has it. The engine idles on; the body is placed,
+// and the rear wheels roll along with it.
 void be_towed(State& state, const pull::Model& model, const run::Rules& rules,
               const Parking& parking, const chassis::State& before, double dt_s) noexcept {
     const vehicle::Params& tractor = model.tractor().params();
@@ -235,6 +235,12 @@ void be_towed(State& state, const pull::Model& model, const run::Rules& rules,
     body.velocity_m_s = towed.speed_m_s;
     body.lateral_velocity_m_s = 0.0;
     body.yaw_rate_rad_s = towed.yaw_rate_rad_s;
+    // In neutral nothing holds the wheels: they turn as the ground passes
+    // under them, those on the outside of a bend faster.
+    const double radius_m = tractor.rear_tire.size.radius_m;
+    state.run.pull.tractor.driveline.output_omega_rad_s = towed.speed_m_s / radius_m;
+    state.run.pull.tractor.differential_rad_s =
+        towed.yaw_rate_rad_s * 0.5 * tractor.chassis.rear_track_m / radius_m;
     if (state.tow.raised > 0.0) {
         // The small angle that has the hook so high.
         body.pitch_rad = state.tow.raised * tow::kRaise_m / vehicle::pickup_hook_ahead_m(tractor);
@@ -273,6 +279,7 @@ void release(State& state, const pull::Model& model, const run::Rules& rules,
         const chassis::State& body = pull.tractor.chassis;
         state.unhooked_x_m = body.position_m;
         state.unhooked_y_m = body.lateral_position_m;
+        state.unhooked_heading_rad = body.heading_rad;
         state.clear_by_m = clear_by_m(model, body);
         state.stage = Stage::kClearingTheSled;
     } else {
@@ -294,7 +301,8 @@ double clear_to_go_m(const State& state) noexcept {
     const chassis::State& body = state.run.pull.tractor.chassis;
     const double dx_m = body.position_m - state.unhooked_x_m;
     const double dy_m = body.lateral_position_m - state.unhooked_y_m;
-    return std::max(state.clear_by_m - std::sqrt(dx_m * dx_m + dy_m * dy_m), 0.0);
+    const math::SinCos ahead = math::sin_cos_any(state.unhooked_heading_rad);
+    return std::max(state.clear_by_m - (dx_m * ahead.cos + dy_m * ahead.sin), 0.0);
 }
 
 tow::Site tow_site(const pull::Model& model, const run::Rules& rules,
@@ -493,7 +501,9 @@ pull::Output step(State& state, const pull::Model& model, const run::Rules& rule
             break;
         case Stage::kClearingTheSled:
             call_the_pickup(state, model, rules, parking, dt_s);
-            state.cleared = state.cleared || clear_to_go_m(state) <= 0.0;
+            ++state.clearing_steps;
+            state.cleared = state.cleared || clear_to_go_m(state) <= 0.0 ||
+                            static_cast<double>(state.clearing_steps) * dt_s >= kClearWithin_s;
             if (state.cleared && stands(pull)) {
                 send_the_pickup(state, model, rules, parking);
             }

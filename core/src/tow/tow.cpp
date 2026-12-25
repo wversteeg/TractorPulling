@@ -204,8 +204,11 @@ bool drive(State& state, double dt_s) noexcept {
     const double braking_m_s =
         std::sqrt(leg.end_speed_m_s * leg.end_speed_m_s + 2.0 * kAcceleration_m_s2 * left_m);
     const double way = leg.backwards ? -1.0 : 1.0;
-    const double speed_m_s = std::min(
-        {way * state.speed_m_s + kAcceleration_m_s2 * dt_s, top_speed_m_s(leg), braking_m_s});
+    // Come in faster than the leg allows, it brakes no harder than it can.
+    const double now_m_s = way * state.speed_m_s;
+    const double wanted_m_s =
+        std::min({now_m_s + kAcceleration_m_s2 * dt_s, top_speed_m_s(leg), braking_m_s});
+    const double speed_m_s = std::max(wanted_m_s, now_m_s - kHardestBraking_m_s2 * dt_s);
     const double by_m = std::min(speed_m_s * dt_s, left_m);
     state.pickup = moved(state.pickup, way * by_m, leg.curvature_per_m);
     state.speed_m_s = way * speed_m_s;

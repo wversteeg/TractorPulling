@@ -149,6 +149,45 @@ TEST(Tow, ComesBesideTheLaneWhileThePullerStillMoves) {
     fetch_s(state);
 }
 
+// Sent for a puller that stopped sooner than expected, the pickup rolling
+// up at full speed brakes as hard as it can, no harder.
+TEST(Tow, SentWhileStillRollingItBrakesNoHarderThanItCan) {
+    const Pose far{.x_m = 40.0};
+    const Pose stopped{.x_m = 100.0};
+    State state;
+    while (std::abs(state.speed_m_s) < kStraight_m_s - 0.01) {
+        come(state, kSite, far, kNose_m, kDt_s);
+    }
+    send(state, kSite, stopped, kNose_m);
+    Towed puller{.pose = stopped};
+    for (int i = 0; i < 100000 && state.phase == Phase::kFetching; ++i) {
+        const double before_m_s = state.speed_m_s;
+        step(state, kSite, puller, kNose_m, kDt_s);
+        ASSERT_LE(std::abs(state.speed_m_s - before_m_s), kHardestBraking_m_s2 * kDt_s + 5e-3);
+    }
+    EXPECT_EQ(state.phase, Phase::kRaising);
+    EXPECT_NEAR(nose_gap_m(state, stopped), 0.0, 1e-3);
+}
+
+// Everything the next step depends on is in the hash.
+TEST(Tow, TheHashCoversTheRouteAndTheArc) {
+    const auto hash_of = [](const State& state) {
+        hash::Fnv1a hash;
+        hash_append(hash, state);
+        return hash.value();
+    };
+    const State state = sent(kSite, {.x_m = 60.0});
+    State bent = state;
+    bent.curvature_per_m += 0.01;
+    EXPECT_NE(hash_of(bent), hash_of(state));
+    State longer = state;
+    longer.route.legs.front().length_m += 0.01;
+    EXPECT_NE(hash_of(longer), hash_of(state));
+    State shorter = state;
+    --shorter.route.count;
+    EXPECT_NE(hash_of(shorter), hash_of(state));
+}
+
 TEST(Tow, SetsThePullerDownInItsBay) {
     for (const Site& site : {kSite, kSlanting, kOnTheLeft}) {
         for (const Pose& puller : standing_places()) {

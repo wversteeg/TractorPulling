@@ -60,7 +60,8 @@ package "tp::tow" {
     kPoleReach_m 2.6, kWheelbase_m 2.6, kLength_m 3.1,
     kTurnRadius_m 5, kReturnLane_m 3, kBesidePile_m 2, kWaitsPastLine_m 12,
     kStraightBack_m 1.5, kStraight_m_s 4.5, kTurn_m_s 2.2,
-    kAcceleration_m_s2 0.9, kRaise_m 0.3, kRaise_s 2.5
+    kAcceleration_m_s2 0.9, kHardestBraking_m_s2 1.125,
+    kRaise_m 0.3, kRaise_s 2.5
   }
   Site *-- Pose
   Route *-- Leg

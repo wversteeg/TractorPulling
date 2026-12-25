@@ -116,6 +116,9 @@ inline constexpr double kReleaseSlack_m = 0.3;
 /// off [m], or as far as leaves the pickup its length before the pile past
 /// the track's end.
 inline constexpr double kClearOfSled_m = 10.0;
+/// A driver who has not driven clear by then stays where they are: the
+/// tractor is stopped and the pickup comes for it there [s].
+inline constexpr double kClearWithin_s = 30.0;
 /// The pickup is called in the pull already, once the sled is past
 /// kRestartBefore_m and slower than this share of its top speed; otherwise
 /// once the pull is over and counts.
@@ -144,12 +147,16 @@ struct State {
     std::uint8_t restarts = 0;
     /// The driver chose not to restart a pull that may be (decline_restart()).
     bool restart_declined = false;
-    /// Where the tractor stood when the chain came off, to be towed back, and
-    /// how far from there it drives (kClearOfSled_m) [m].
+    /// Where the tractor stood when the chain came off, to be towed back [m],
+    /// which way it faced [rad] and how far ahead from there it drives
+    /// (kClearOfSled_m) [m].
     double unhooked_x_m = 0.0;
     double unhooked_y_m = 0.0;
+    double unhooked_heading_rad = 0.0;
     double clear_by_m = 0.0;
-    /// It has driven that far: it is being stopped.
+    /// Steps since then (kClearWithin_s).
+    std::uint64_t clearing_steps = 0;
+    /// It has driven that far, or taken too long: it is being stopped.
     bool cleared = false;
     /// The pickup, once it has been called.
     tow::State tow = {};
@@ -226,8 +233,9 @@ inline constexpr std::uint8_t kMaxRestarts = 1;
 /// its engine broke.
 [[nodiscard]] bool to_be_towed(const State& state, const Parking& parking) noexcept;
 
-/// How far the tractor still has to drive to be clear of the sled
-/// (Stage::kClearingTheSled) [m]; 0 in any other stage.
+/// How far ahead the tractor still has to drive to be clear of the sled
+/// (Stage::kClearingTheSled) [m], more once it has backed up; 0 in any
+/// other stage.
 [[nodiscard]] double clear_to_go_m(const State& state) noexcept;
 
 /// Where the pickup works, in the pull's coordinates.
@@ -258,7 +266,9 @@ constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     if (state.clear_by_m > 0.0 || state.tow.phase != tow::Phase::kWaiting) {
         hash.add(state.unhooked_x_m);
         hash.add(state.unhooked_y_m);
+        hash.add(state.unhooked_heading_rad);
         hash.add(state.clear_by_m);
+        hash.add(state.clearing_steps);
         hash.add(state.cleared);
         tow::hash_append(hash, state.tow);
     }

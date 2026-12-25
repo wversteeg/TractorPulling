@@ -51,6 +51,9 @@ inline constexpr double kStraightBack_m = 1.5;
 inline constexpr double kStraight_m_s = 4.5;
 inline constexpr double kTurn_m_s = 2.2;
 inline constexpr double kAcceleration_m_s2 = 0.9;
+/// The hardest it brakes [m/s²]: a little harder than it plans to, so that it
+/// keeps to its plan step by step.
+inline constexpr double kHardestBraking_m_s2 = 1.25 * kAcceleration_m_s2;
 /// The pole raises the puller's nose this far, in this long [m, s].
 inline constexpr double kRaise_m = 0.3;
 inline constexpr double kRaise_s = 2.5;
@@ -152,13 +155,25 @@ void send(State& state, const Site& site, const Pose& puller, double nose_m) noe
 /// One step of the pickup, and of `puller` while it is on the pole.
 void step(State& state, const Site& site, Towed& puller, double nose_m, double dt_s) noexcept;
 
+constexpr void hash_append(hash::Fnv1a& hash, const Leg& leg) noexcept {
+    hash.add(leg.length_m);
+    hash.add(leg.curvature_per_m);
+    hash.add(leg.backwards);
+    hash.add(leg.end_speed_m_s);
+}
+
 constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(static_cast<std::uint64_t>(state.phase));
     hash.add(state.pickup.x_m);
     hash.add(state.pickup.y_m);
     hash.add(state.pickup.heading_rad);
     hash.add(state.speed_m_s);
+    hash.add(state.curvature_per_m);
     hash.add(state.raised);
+    hash.add(static_cast<std::uint64_t>(state.route.count));
+    for (const Leg& leg : state.route.legs) {
+        hash_append(hash, leg);
+    }
     hash.add(static_cast<std::uint64_t>(state.leg));
     hash.add(state.along_m);
 }
