@@ -119,6 +119,7 @@ inline constexpr double kClearOfSled_m = 10.0;
 /// A driver who has not driven clear by then stays where they are: the
 /// tractor is stopped and the pickup comes for it there [s].
 inline constexpr double kClearWithin_s = 30.0;
+/// Its way to a stop once it is stopped, left free before the pile [m].
 inline constexpr double kStopsWithin_m = 3.0;
 /// Too close to the pile the tractor backs off until the pickup has this
 /// much room to spare [m]; the officials push one with a broken engine back,

@@ -75,11 +75,13 @@ double top_speed_m_s(const Leg& leg) noexcept {
     return leg.curvature_per_m == 0.0 ? kStraight_m_s : kTurn_m_s;
 }
 
-// How far down the track the pickup's body gets, standing at `at`.
+// How far down the track the pickup gets, standing at `at`: its body's
+// corners or the end of its pole.
 double front_x_m(const Pose& at) noexcept {
     const math::SinCos heading = math::sin_cos_any(at.heading_rad);
-    return at.x_m + std::max(kLength_m * heading.cos, -kTail_m * heading.cos) +
-           kHalfWidth_m * std::abs(heading.sin);
+    const double body_m = std::max(kLength_m * heading.cos, -kTail_m * heading.cos) +
+                          kHalfWidth_m * std::abs(heading.sin);
+    return at.x_m + std::max(body_m, -kPoleReach_m * heading.cos);
 }
 
 // Lays a route leg by leg and keeps where it has got to.
@@ -132,7 +134,9 @@ public:
         // Square to the lane, straight out, and round.
         const double squared_m = kTurnRadius_m * (from_rad >= -kQuarter_rad ? cos : -cos);
         const double straight_m = out_m - squared_m - kTurnRadius_m;
-        if (straight_m >= 0.0) {
+        // round_into picks a lane it just fits in: rounding must not tip
+        // that into a swing.
+        if (straight_m > -kShortest_m) {
             turn_to(from_rad, -kQuarter_rad);
             straight(straight_m);
             turn_to(-kQuarter_rad, -kPi);
@@ -332,6 +336,9 @@ Route route_to_the_nose(const Site& site, double from_x_m, const Pose& puller,
 }
 
 double room_m(const Site& site, const Pose& puller, double nose_m) noexcept {
+    if (std::isinf(site.pile_from_x_m)) {
+        return site.pile_from_x_m;
+    }
     const Pose nose = at_the_nose(puller, nose_m);
     Layer out{nose};
     out.round_into(side_of(site) * (site.half_lane_m + kReturnLane_m), side_of(site),

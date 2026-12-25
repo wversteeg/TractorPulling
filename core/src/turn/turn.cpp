@@ -70,6 +70,10 @@ HitchToHook hitch_to_hook(const pull::Model& model, const pull::State& state) no
 
 namespace {
 
+// Pushed along its own line while that runs up the track by at least this
+// share (a heading's cosine).
+constexpr double kPushedAlong = 0.5;
+
 bool stands(const pull::State& state) noexcept {
     return std::abs(state.tractor.chassis.velocity_m_s) <= kAtRest_m_s;
 }
@@ -167,11 +171,10 @@ double pickup_room_m(const pull::Model& model, const run::Rules& rules, const Pa
                        vehicle::pickup_hook_ahead_m(model.tractor().params()));
 }
 
-// How far a tractor that is to be towed back drives clear of the sled:
-// kClearOfSled_m, or less where the pickup needs the room [m].
-double clear_by_m(const pull::Model& model, const run::Rules& rules, const Parking& parking,
-                  const chassis::State& body) noexcept {
-    const double room_m = pickup_room_m(model, rules, parking, pose_of(body));
+// How far a tractor that is to be towed back drives clear of the sled, the
+// pickup having `room_m` where it stands now: kClearOfSled_m, or less where
+// the pickup needs the room [m].
+double clear_by_m(double room_m) noexcept {
     return std::clamp(room_m - kStopsWithin_m, 0.0, kClearOfSled_m);
 }
 
@@ -201,30 +204,33 @@ bool pickup_called(const State& state, const pull::Model& model, const Parking& 
     return state.run.result.has_value() && !may_restart(state);
 }
 
-// In the pull's end, the release and the drive clear of the sled, after the
-// step: the pickup comes along beside the lane to where the tractor will
-// stand.
+// The pickup comes along beside the lane to where the tractor, `room_m`
+// before the pickup would get onto the pile and driving on
+// `still_to_drive_m`, will stand.
+void bring_the_pickup(State& state, const pull::Model& model, const run::Rules& rules,
+                      const Parking& parking, double room_m, double still_to_drive_m,
+                      double dt_s) noexcept {
+    // It does not set off before the tractor is where it can get at it.
+    if (state.tow.phase == tow::Phase::kWaiting && room_m < still_to_drive_m) {
+        return;
+    }
+    tow::Pose stands_at = pose_of(state.run.pull.tractor.chassis);
+    stands_at.x_m += still_to_drive_m;
+    tow::come(state.tow, tow_site(model, rules, parking), stands_at,
+              vehicle::pickup_hook_ahead_m(model.tractor().params()), dt_s);
+}
+
+// In the pull's end and the release, after the step: the pickup comes once
+// it is called.
 void call_the_pickup(State& state, const pull::Model& model, const run::Rules& rules,
                      const Parking& parking, double dt_s) noexcept {
     if (!pickup_called(state, model, parking)) {
         return;
     }
-    const chassis::State& body = state.run.pull.tractor.chassis;
-    double still_to_drive_m = clear_by_m(model, rules, parking, body);
-    if (state.run.broke != engine::Breakage::kNone) {
-        still_to_drive_m = 0.0;
-    } else if (state.stage == Stage::kClearingTheSled) {
-        still_to_drive_m = clear_to_go_m(state);
-    }
-    tow::Pose stands_at = pose_of(body);
-    stands_at.x_m += still_to_drive_m;
-    // Nor does it set off before the tractor is where it can get at it.
-    if (state.tow.phase == tow::Phase::kWaiting &&
-        pickup_room_m(model, rules, parking, stands_at) < 0.0) {
-        return;
-    }
-    tow::come(state.tow, tow_site(model, rules, parking), stands_at,
-              vehicle::pickup_hook_ahead_m(model.tractor().params()), dt_s);
+    const double room_m =
+        pickup_room_m(model, rules, parking, pose_of(state.run.pull.tractor.chassis));
+    const bool broke = state.run.broke != engine::Breakage::kNone;
+    bring_the_pickup(state, model, rules, parking, room_m, broke ? 0.0 : clear_by_m(room_m), dt_s);
 }
 
 // kPickedUp and kTowedBack, after the step: the pickup's step, and the
@@ -284,32 +290,44 @@ void release(State& state, const pull::Model& model, const run::Rules& rules,
     pull.hooked = false;
     pull.sled_mode = pull::SledMode::kDrivingBack;
     const chassis::State& body = pull.tractor.chassis;
-    if (broke && pickup_room_m(model, rules, parking, pose_of(body)) >= 0.0) {
+    const double room_m = pickup_room_m(model, rules, parking, pose_of(body));
+    if (broke && room_m >= 0.0) {
         send_the_pickup(state, model, rules, parking);
     } else if (broke || parking.towed_back) {
         state.unhooked_x_m = body.position_m;
         state.unhooked_y_m = body.lateral_position_m;
         state.unhooked_heading_rad = body.heading_rad;
-        state.clear_by_m = clear_by_m(model, rules, parking, body);
+        state.clear_by_m = clear_by_m(room_m);
         state.stage = Stage::kClearingTheSled;
     } else {
         state.stage = Stage::kToTheParking;
     }
 }
 
-// kClearingTheSled, after the step: stopped once it is clear of the sled, or
-// has backed off the pile far enough for the pickup, which comes once it
-// stands.
+// The officials push the tractor back off the pile along its own line, or
+// drag it up the track where it stands across it.
+void push_back(chassis::State& body, double by_m) noexcept {
+    const math::SinCos heading = math::sin_cos_any(body.heading_rad);
+    if (std::abs(heading.cos) >= kPushedAlong) {
+        ease_back(body, std::copysign(by_m, heading.cos));
+    } else {
+        body.position_m -= by_m;
+    }
+}
+
+// kClearingTheSled, after the step: the pickup comes along, the tractor is stopped once it is clear
+// of the sled, or has backed off the pile far enough for the pickup, which comes once it stands.
 void clear_the_sled(State& state, const pull::Model& model, const run::Rules& rules,
                     const Parking& parking, double dt_s) noexcept {
     chassis::State& body = state.run.pull.tractor.chassis;
     ++state.clearing_steps;
     const double room_m = pickup_room_m(model, rules, parking, pose_of(body));
+    bring_the_pickup(state, model, rules, parking, room_m, clear_to_go_m(state), dt_s);
     if (room_m < 0.0) {
         state.backing_off = true;
         state.cleared = false;
         if (state.run.broke != engine::Breakage::kNone) {
-            body.position_m -= kPushedBack_m_s * dt_s;
+            push_back(body, kPushedBack_m_s * dt_s);
         }
     } else if (state.backing_off) {
         state.cleared =
@@ -550,7 +568,6 @@ pull::Output step(State& state, const pull::Model& model, const run::Rules& rule
             }
             break;
         case Stage::kClearingTheSled:
-            call_the_pickup(state, model, rules, parking, dt_s);
             clear_the_sled(state, model, rules, parking, dt_s);
             break;
         case Stage::kPickedUp:

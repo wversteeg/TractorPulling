@@ -235,11 +235,11 @@ TEST(Tow, KeepsOffThePile) {
                     // Up along the pile to begin with, clear of its foot.
                     beside = beside && at.y_m == -site.wait_out_m;
                     if (!beside) {
-                        furthest_m = std::max(
-                            furthest_m, at.x_m +
-                                            std::max(kLength_m * std::cos(at.heading_rad),
-                                                     -kTail_m * std::cos(at.heading_rad)) +
-                                            kHalfWidth_m * std::abs(std::sin(at.heading_rad)));
+                        const double along = std::cos(at.heading_rad);
+                        const double body_m = std::max(kLength_m * along, -kTail_m * along) +
+                                              kHalfWidth_m * std::abs(std::sin(at.heading_rad));
+                        furthest_m =
+                            std::max({furthest_m, at.x_m + body_m, at.x_m - kPoleReach_m * along});
                     }
                 }
                 EXPECT_EQ(run.state.phase, Phase::kDone);
@@ -255,6 +255,28 @@ TEST(Tow, KeepsOffThePile) {
     EXPECT_LT(room(0.0), 0.0);
     EXPECT_GT(room(-0.8), room(0.0) + 3.0);
     EXPECT_GT(room_m(kSite, {.x_m = 118.0}, kNose_m), 1e6) << "no pile";
+}
+
+// Backing off with the nose turning to the return lane, wherever across the
+// middle of the lane it starts, the room only grows.
+TEST(Tow, BackingOffTurningTheNoseOnlyMakesRoom) {
+    constexpr double kBacksRound_m = 6.0;
+    constexpr double kStep_m = 0.1;
+    Site site = kSite;
+    site.pile_from_x_m = 130.0;
+    for (const double y_m : {-3.0, -1.0, 0.0, 2.0}) {
+        Pose puller{.x_m = 122.0, .y_m = y_m};
+        double before_m = room_m(site, puller, kNose_m);
+        while (puller.heading_rad > -0.8) {
+            puller.x_m -= kStep_m * std::cos(puller.heading_rad);
+            puller.y_m -= kStep_m * std::sin(puller.heading_rad);
+            puller.heading_rad -= kStep_m / kBacksRound_m;
+            const double now_m = room_m(site, puller, kNose_m);
+            EXPECT_GT(now_m, before_m - 0.05) << y_m << ' ' << puller.heading_rad;
+            before_m = now_m;
+        }
+        EXPECT_GT(before_m, 0.0) << y_m;
+    }
 }
 
 // The way home stays off the bales, and the puller stays on the frame

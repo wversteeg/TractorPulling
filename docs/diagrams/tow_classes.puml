@@ -60,7 +60,7 @@ package "tp::tow" {
     +hash_append(Fnv1a&, const State&)
     --
     kPoleReach_m 2.6, kWheelbase_m 2.6, kLength_m 3.1,
-    kTurnRadius_m 5, kReturnLane_m 3, kTurnsOut_m 8,
+    kTurnRadius_m 5, kReturnLane_m 3, kTurnsOut_m 9.5,
     kBesidePile_m 2, kWaitsPastLine_m 12,
     kStraightBack_m 1, kTail_m 0.8, kHalfWidth_m 1.1,
     kStraight_m_s 4.5, kTurn_m_s 2.2,

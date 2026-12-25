@@ -16,6 +16,7 @@
 #include <numbers>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "../controls/reference_controls.hpp"
@@ -1166,6 +1167,36 @@ TEST(Turn, ABrokenTractorIsPushedBackFromThePile) {
     }
     EXPECT_EQ(state.stage, Stage::kPickedUp);
     EXPECT_LT(state.run.pull.tractor.chassis.position_m, at_m - 1.0);
+}
+
+// Pushed along its own line, not slid sideways; one across the track is
+// dragged up it.
+TEST(Turn, TheOfficialsPushATurnedTractorAlongItsLine) {
+    const pull::Model model = model_with_a_pile();
+    const auto moved = [&](double heading_rad) {
+        State state = after_the_pull(model, 122.0);
+        state.run.broke = engine::Breakage::kRod;
+        state.run.pull.tractor.engine.running = false;
+        chassis::State& body = state.run.pull.tractor.chassis;
+        for (int i = 0; i < 2000 && state.stage != Stage::kClearingTheSled; ++i) {
+            step(state, model, kRules, kParking, {}, kDt_s);
+        }
+        EXPECT_EQ(state.stage, Stage::kClearingTheSled);
+        body.heading_rad = heading_rad;
+        // Clear of the sled first, which it now stands against.
+        body.position_m += 1.0;
+        step(state, model, kRules, kParking, {}, kDt_s);
+        const double x_m = body.position_m;
+        const double y_m = body.lateral_position_m;
+        for (int i = 0; i < 1000; ++i) {
+            step(state, model, kRules, kParking, {}, kDt_s);
+        }
+        return std::pair{body.position_m - x_m, body.lateral_position_m - y_m};
+    };
+    const auto [along_x_m, along_y_m] = moved(-0.6);
+    EXPECT_LT(along_x_m, -0.5);
+    EXPECT_NEAR(along_y_m / along_x_m, std::tan(-0.6), 0.1);
+    EXPECT_LT(moved(1.5).first, -0.5) << "across the track";
 }
 
 }  // namespace
