@@ -988,3 +988,11 @@ once the sled moves (stick-slip).
   there were three). Medium (shadows to 40 m, 2x anti-aliasing, squashed
   tires) may suit a mid-range phone; measure its frame time on one before
   making it a phone's default.
+
+## The guide (U-55)
+
+- Its cards on driving (gears, gas, backing up, the slack, the flag) are for
+  the easy layout, which the first event is driven in; the pro layout's
+  clutch and brakes have none.
+- Still to come: the garage and the first motor upgrade, tilt steering and
+  the second event, and a lesson for every part bought.

@@ -24,6 +24,10 @@ alt a season saved after an event (user://season.toml)
 else none
   Pull -> Event : new_season(new seed)
 end
+opt a first launch or a new career
+  Pull -> Pull : Guide.begin()
+  note right of Pull : from here on every frame: Guide.step(screen, flags)\nto the GuideCard; over the pull the run waits for a card
+end
 Pull -> Pull : save: get_save()
 opt get_dealer()["needs_tractor"]: a new career, or a class not pulled in yet
   Pull -> Screens : the dealer: get_dealer(), get_tractor_dimensions();\nthe models on a turntable, no way past

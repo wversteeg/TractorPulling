@@ -60,6 +60,7 @@ func _initialize() -> void:
 	_pull.set("settings_path", SETTINGS_PATH)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	_pull.set("save_path", SAVE_PATH)
+	_pull.set("guide_path", "")
 	_pull.set("logs_dir", LOGS_DIR)
 	# Pulls from the start line: the whole turn is turn_test.gd's.
 	_pull.set("whole_turn", false)
@@ -1544,6 +1545,7 @@ func _launch(career: String = CAREER) -> Node:
 	_pull.set("season_seed", SEED + 1)
 	_pull.set("settings_path", SETTINGS_PATH)
 	_pull.set("save_path", SAVE_PATH)
+	_pull.set("guide_path", "")
 	_pull.set("whole_turn", false)
 	root.add_child(_pull)
 	await _frames(2)

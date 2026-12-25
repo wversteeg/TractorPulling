@@ -2,7 +2,8 @@
 # (easy, with the clutch assist, or pro, every pedal on its own) and the
 # steering (the on-screen slider, or tilting the phone) and the guidance
 # (the HUD's line on what to do next in a turn, on or off) and the sound
-# (the engine heard, or not) and the graphics (Graphics: low for a slower
+# (the engine heard, or not) and, beside the title, the guide (Guide: on
+# starts it again from its first card) and the graphics (Graphics: low for a slower
 # phone, medium, high with the paint's clear coat and the steel's grain);
 # "haptics" opens the Haptics menu
 # (HapticsScreen); "debug" (for testing) shows a line on the HUD with the
@@ -25,6 +26,7 @@ signal sound_changed(on: bool)
 signal debug_changed(on: bool)
 signal fps_changed(on: bool)
 signal graphics_changed(level: Graphics.Level)
+signal guide_changed(on: bool)
 signal haptics_requested
 signal done
 signal new_career_requested(rung: int, keep_money: bool)
@@ -44,6 +46,8 @@ const SETTING_FONT_SIZE := 24
 # Where the title starts, clear of the way back.
 const TITLE_X := 132.0
 const DRIVING_RECT := Rect2(0.0, 88.0, 640.0, 344.0)
+# The guide's note and its pair of buttons, beside the title.
+const GUIDE_NOTE_RECT := Rect2(560.0, 6.0, 270.0, 60.0)
 const FEEL_RECT := Rect2(660.0, 88.0, 448.0, 344.0)
 const HINT_RECT := Rect2(0.0, 440.0, 1108.0, 52.0)
 const CAREER_RECT := Rect2(0.0, 502.0, 1108.0, 112.0)
@@ -64,6 +68,8 @@ var slider_button: TouchButton
 var tilt_button: TouchButton
 var guidance_on_button: TouchButton
 var guidance_off_button: TouchButton
+var guide_on_button: TouchButton
+var guide_off_button: TouchButton
 var sound_on_button: TouchButton
 var sound_off_button: TouchButton
 var haptics_button: TouchButton
@@ -85,6 +91,7 @@ var _hint: Label
 var _pro := false
 var _tilt := false
 var _guidance := true
+var _guide := false
 var _sound := true
 var _debug := false
 var _fps := false
@@ -119,6 +126,15 @@ func _ready() -> void:
 	_text(layout, "GAME", Rect2(TITLE_X, 0.0, 600.0, 22.0), MenuPanel.EYEBROW_SIZE, GarageArt.ORANGE)
 	_text(layout, "Settings", Rect2(TITLE_X, 20.0, 600.0, 48.0), TITLE_SIZE, GarageArt.TEXT)
 	back_button = add_back_button()
+	_text(layout, "Guide", Rect2(GUIDE_NOTE_RECT.position, Vector2(GUIDE_NOTE_RECT.size.x, 32.0)),
+			NAME_SIZE, GarageArt.TEXT)
+	_text(layout, "Step by step; On starts it again", Rect2(GUIDE_NOTE_RECT.position
+			+ Vector2(0.0, 32.0), Vector2(GUIDE_NOTE_RECT.size.x, 28.0)), NOTE_SIZE, GarageArt.DIM)
+	var guide_x := FEEL_RECT.end.x - CARD_PADDING - 2.0 * PAIR_BUTTON.x - PAIR_GAP
+	guide_on_button = _button(layout, "On", Rect2(Vector2(guide_x, GUIDE_NOTE_RECT.position.y),
+			PAIR_BUTTON))
+	guide_off_button = _button(layout, "Off", Rect2(Vector2(guide_x + PAIR_BUTTON.x + PAIR_GAP,
+			GUIDE_NOTE_RECT.position.y), PAIR_BUTTON))
 	var driving := _card(layout, DRIVING_RECT, "Driving")
 	var pair := _row(driving, 0, "Controls", "Easy works the clutch for you",
 			"Easy", "Pro")
@@ -175,6 +191,8 @@ func _ready() -> void:
 	tilt_button.tapped.connect(func() -> void: _pick(_pro, true, _guidance))
 	guidance_on_button.tapped.connect(func() -> void: _pick(_pro, _tilt, true))
 	guidance_off_button.tapped.connect(func() -> void: _pick(_pro, _tilt, false))
+	guide_on_button.tapped.connect(func() -> void: _pick_guide(true))
+	guide_off_button.tapped.connect(func() -> void: _pick_guide(false))
 	sound_on_button.tapped.connect(func() -> void: _pick_sound(true))
 	sound_off_button.tapped.connect(func() -> void: _pick_sound(false))
 	haptics_button.tapped.connect(func() -> void: haptics_requested.emit())
@@ -207,7 +225,8 @@ func _ready() -> void:
 # The buttons are laid out by hand, not in the panel's rows.
 func release_buttons() -> void:
 	for button: TouchButton in [easy_button, pro_button, slider_button, tilt_button,
-			guidance_on_button, guidance_off_button, sound_on_button, sound_off_button,
+			guidance_on_button, guidance_off_button, guide_on_button, guide_off_button,
+			sound_on_button, sound_off_button,
 			haptics_button, debug_on_button, debug_off_button, fps_on_button, fps_off_button,
 			graphics_low_button,
 			graphics_medium_button, graphics_high_button, new_career_button, start_button,
@@ -302,7 +321,8 @@ func _button(parent: Control, text: String, rect: Rect2, icon: String = "") -> T
 # steer by tilting; `rungs` the career's rungs, lowest first.
 func show_settings(pro: bool, tilt: bool, tilt_available: bool, guidance: bool = true,
 		rungs := PackedStringArray(), sound: bool = true, debug: bool = false,
-		graphics := Graphics.Level.HIGH, fps: bool = false) -> void:
+		graphics := Graphics.Level.HIGH, fps: bool = false, guide: bool = false) -> void:
+	_guide = guide
 	_sound = sound
 	_fps = fps
 	_graphics = graphics
@@ -370,6 +390,18 @@ func _pick(pro: bool, tilt: bool, guidance: bool) -> void:
 	changed.emit(pro, tilt, guidance)
 
 
+func _pick_guide(on: bool) -> void:
+	if on == _guide:
+		return
+	_guide = on
+	_career_asked = false
+	_start_shown = false
+	_money_shown_eur = -1
+	_keep_shown = false
+	_show()
+	guide_changed.emit(on)
+
+
 func _pick_sound(on: bool) -> void:
 	_sound = on
 	_career_asked = false
@@ -417,6 +449,8 @@ func _show() -> void:
 	tilt_button.selected = _tilt
 	guidance_on_button.selected = _guidance
 	guidance_off_button.selected = not _guidance
+	guide_on_button.selected = _guide
+	guide_off_button.selected = not _guide
 	sound_on_button.selected = _sound
 	sound_off_button.selected = not _sound
 	debug_on_button.selected = _debug

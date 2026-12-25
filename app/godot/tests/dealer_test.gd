@@ -55,6 +55,7 @@ func _launch() -> void:
 	_pull.set("season_seed", SEED)
 	_pull.set("settings_path", SETTINGS_PATH)
 	_pull.set("save_path", SAVE_PATH)
+	_pull.set("guide_path", "")
 	_pull.set("whole_turn", false)
 	root.add_child(_pull)
 

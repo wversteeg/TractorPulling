@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_pull.set("settings_path", SETTINGS_PATH)
 	_pull.set("career_path", "res://tests/data/practice_career.toml")
 	_pull.set("save_path", "")
+	_pull.set("guide_path", "")
 	_pull.set("whole_turn", false)
 	root.add_child(_pull)
 	_play.call_deferred()
