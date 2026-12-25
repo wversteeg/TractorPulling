@@ -14,13 +14,16 @@ constexpr double kDt_s = 0.001;
 constexpr double kPi = std::numbers::pi;
 constexpr double kNose_m = 3.4;
 // The game's bays: beside the lane on its right, square to it or slanting.
-constexpr Site kSite{.full_pull_x_m = 100.0,
+constexpr Site kSite{.wait_x_m = 135.0,
+                     .wait_out_m = 11.5,
                      .half_lane_m = 6.0,
                      .bay = {.x_m = -12.0, .y_m = -14.0, .heading_rad = kPi / 2.0}};
-constexpr Site kSlanting{.full_pull_x_m = 100.0,
+constexpr Site kSlanting{.wait_x_m = 135.0,
+                         .wait_out_m = 11.5,
                          .half_lane_m = 6.0,
                          .bay = {.x_m = -13.0, .y_m = -13.5, .heading_rad = kPi / 3.0}};
-constexpr Site kOnTheLeft{.full_pull_x_m = 100.0,
+constexpr Site kOnTheLeft{.wait_x_m = 135.0,
+                          .wait_out_m = 11.5,
                           .half_lane_m = 6.0,
                           .bay = {.x_m = -12.0, .y_m = 14.0, .heading_rad = -kPi / 2.0}};
 
@@ -82,9 +85,9 @@ const std::vector<Pose>& standing_places() {
     return kPlaces;
 }
 
-TEST(Tow, WaitsBesideTheLanePastTheLine) {
+TEST(Tow, WaitsOnTheBaysSide) {
     const Pose right = waiting_place(kSite);
-    EXPECT_GT(right.x_m, kSite.full_pull_x_m);
+    EXPECT_EQ(right.x_m, kSite.wait_x_m);
     EXPECT_LT(right.y_m, -kSite.half_lane_m);
     EXPECT_GT(waiting_place(kOnTheLeft).y_m, kOnTheLeft.half_lane_m);
 }
@@ -157,8 +160,10 @@ TEST(Tow, ThePullerTrailsOnItsRearWheels) {
 // A bay along the track is driven into straight; one further down the
 // track than the puller got is reached too.
 TEST(Tow, ReachesABayAlongOrFurtherDownTheTrack) {
-    const Site along{
-        .full_pull_x_m = 100.0, .half_lane_m = 6.0, .bay = {.x_m = -15.0, .y_m = -10.0}};
+    const Site along{.wait_x_m = 135.0,
+                     .wait_out_m = 11.5,
+                     .half_lane_m = 6.0,
+                     .bay = {.x_m = -15.0, .y_m = -10.0}};
     Site further = kSite;
     further.bay.x_m = 118.0;
     for (const Site& site : {along, further}) {

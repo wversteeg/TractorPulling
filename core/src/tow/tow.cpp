@@ -248,9 +248,7 @@ void trail(const State& state, const Pose& before, Towed& puller, double nose_m,
 }  // namespace
 
 Pose waiting_place(const Site& site) noexcept {
-    return {.x_m = site.full_pull_x_m + kWaitsPastLine_m,
-            .y_m = side_of(site) * (site.half_lane_m + kReturnLane_m),
-            .heading_rad = 0.0};
+    return {.x_m = site.wait_x_m, .y_m = side_of(site) * site.wait_out_m, .heading_rad = 0.0};
 }
 
 Route route_to_the_nose(const Site& site, const Pose& puller, double nose_m) noexcept {

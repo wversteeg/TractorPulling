@@ -997,6 +997,32 @@ TEST(Turn, ABrokenTractorIsFetchedWhereItStands) {
     EXPECT_FALSE(state.run.pull.hooked);
 }
 
+// The pickup waits at the end of the track, beside the pile and clear of
+// its foot, wherever the full-pull line in force is.
+TEST(Turn, ThePickupWaitsBesideThePile) {
+    constexpr terrain::Mound kPile{.x_m = 135.0,
+                                   .height_m = 2.6,
+                                   .half_length_m = 5.0,
+                                   .half_width_m = 5.5,
+                                   .end_length_m = 4.0};
+    const auto model = pull::Model::create({.tractor = vehicle::testing::reference_params(),
+                                            .sled = sled::testing::reference_params(),
+                                            .track = track::testing::reference_params(),
+                                            .pile = kPile});
+    if (!model) {
+        FAIL() << "invalid model";
+    }
+    run::Rules further = kRules;
+    further.full_pull_line_m = 120.0;
+    for (const run::Rules& rules : {kRules, further}) {
+        const tow::Pose waiting = tow::waiting_place(tow_site(*model, rules, kParking));
+        EXPECT_DOUBLE_EQ(waiting.x_m - model->start_line_m(), kPile.x_m);
+        EXPECT_LT(waiting.y_m, -(kPile.half_width_m + kPile.end_length_m + 1.3))
+            << "its near wheels off the foot, on the parking's side";
+        EXPECT_EQ(terrain::spot(model->pile(), waiting.x_m, waiting.y_m).height_m, 0.0);
+    }
+}
+
 // The pickup keeps off the pile past the track's end while it hooks on: a
 // tractor that got nearly there drives less far, or not at all.
 TEST(Turn, ATractorNearThePileDrivesLessFar) {

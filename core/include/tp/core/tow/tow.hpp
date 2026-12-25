@@ -8,8 +8,8 @@
 
 namespace tp::tow {
 
-/// The pickup tractor that fetches a puller after its pull: it waits past
-/// the full-pull line beside the lane, backs up to the puller's nose with a
+/// The pickup tractor that fetches a puller after its pull: it waits at
+/// the end of the track beside the pile of dirt there, backs up to the puller's nose with a
 /// frame on its three-point linkage, raises the nose with it and tows the
 /// puller home along the return lane, round into its bay.
 ///
@@ -37,7 +37,10 @@ inline constexpr double kLength_m = 3.1;
 inline constexpr double kTurnRadius_m = 5.0;
 /// The middle of the return lane, out from the chalk line [m].
 inline constexpr double kReturnLane_m = 3.0;
-/// It waits this far past the full-pull line [m].
+/// It waits level with the middle of the pile past the track's end, its own
+/// middle this far out from the pile's foot; without a pile, in the return
+/// lane this far past the full-pull line [m].
+inline constexpr double kBesidePile_m = 2.0;
 inline constexpr double kWaitsPastLine_m = 12.0;
 /// The last of the way to the nose is straight back [m].
 inline constexpr double kStraightBack_m = 1.5;
@@ -52,8 +55,10 @@ inline constexpr double kRaise_s = 2.5;
 
 /// The ground the pickup works on.
 struct Site {
-    /// The full-pull line, and half the lane's width [m].
-    double full_pull_x_m = 0.0;
+    /// Where the pickup waits: down the track, and out from the lane's
+    /// middle on the bay's side; and half the lane's width [m].
+    double wait_x_m = 0.0;
+    double wait_out_m = 0.0;
     double half_lane_m = 0.0;
     /// The puller's bay: which side of the lane it is on, the return lane
     /// is too.

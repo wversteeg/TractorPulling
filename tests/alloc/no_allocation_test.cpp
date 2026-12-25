@@ -238,7 +238,8 @@ TEST(NoAllocation, ATurnFromTheParkingInFrames) {
 // The pickup fetching a tractor and towing it home, its routes planned on
 // the way.
 TEST(NoAllocation, APickupTowingATractorHome) {
-    constexpr tow::Site kSite{.full_pull_x_m = 100.0,
+    constexpr tow::Site kSite{.wait_x_m = 135.0,
+                              .wait_out_m = 11.5,
                               .half_lane_m = 6.0,
                               .bay = {.x_m = -12.0, .y_m = -14.0, .heading_rad = 1.5}};
     constexpr double kNose_m = 3.0;

@@ -260,8 +260,16 @@ double clear_to_go_m(const State& state) noexcept {
 
 tow::Site tow_site(const pull::Model& model, const run::Rules& rules,
                    const Parking& parking) noexcept {
-    return {.full_pull_x_m = model.start_line_m() + rules.full_pull_line_m,
-            .half_lane_m = 0.5 * rules.lane_width_m,
+    const double half_lane_m = 0.5 * rules.lane_width_m;
+    const terrain::Mound& pile = model.pile();
+    const bool has_pile = pile.height_m > 0.0;
+    const double return_lane_m = half_lane_m + tow::kReturnLane_m;
+    const double beside_pile_m = pile.half_width_m + pile.end_length_m + tow::kBesidePile_m;
+    return {.wait_x_m = has_pile
+                            ? pile.x_m
+                            : model.start_line_m() + rules.full_pull_line_m + tow::kWaitsPastLine_m,
+            .wait_out_m = has_pile ? std::max(return_lane_m, beside_pile_m) : return_lane_m,
+            .half_lane_m = half_lane_m,
             .bay = {.x_m = model.start_line_m() + parking.x_m,
                     .y_m = parking.y_m,
                     .heading_rad = parking.heading_rad}};

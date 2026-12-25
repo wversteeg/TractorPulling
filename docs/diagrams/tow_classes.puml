@@ -10,7 +10,7 @@ package "tp::tow" {
     +heading_rad : double
   }
   class Site <<struct>> {
-    +full_pull_x_m : double
+    +wait_x_m, wait_out_m : double
     +half_lane_m : double
     +bay : Pose
   }
@@ -56,7 +56,7 @@ package "tp::tow" {
     +hash_append(Fnv1a&, const State&)
     --
     kFrameReach_m 2.6, kWheelbase_m 2.6, kLength_m 3.1,
-    kTurnRadius_m 5, kReturnLane_m 3, kWaitsPastLine_m 12,
+    kTurnRadius_m 5, kReturnLane_m 3, kBesidePile_m 2, kWaitsPastLine_m 12,
     kStraightBack_m 1.5, kStraight_m_s 4.5, kTurn_m_s 2.2,
     kAcceleration_m_s2 0.9, kRaise_m 0.3, kRaise_s 2.5
   }
