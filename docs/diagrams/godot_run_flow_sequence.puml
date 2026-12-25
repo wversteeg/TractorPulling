@@ -81,6 +81,11 @@ loop until get_event().turn is "finished"
     Pull -> Event : record_pull(run)
     Event --> Pull : the log entry: the operator's verdict
     Pull -> Screens : result screen; Continue
+    opt towed back: the result as the pickup fetches the tractor
+      loop every frame until in its bay, or Continue
+        Pull -> Run : advance(frame time), behind the\nresult, its log and the standings
+      end
+    end
   else turn "player_decision"
     Player -> Screens : Keep or Pull again
     Pull -> Event : decide(keep)

@@ -36,6 +36,12 @@ const PULLER_DARK := Color(0.08, 0.08, 0.09)
 # The pulling tractor's front frame: past the bonnet's nose to the bumper,
 # at this height above the front axle, and the bumper's depth [m].
 const FRAME_PAST_HOOD_M := 0.15
+# The hook on its nose that the pickup tractor lifts it by
+# (tools/models/pickup_hitch.py): red, out of the weight box's front, its eye
+# this high at rest [m].
+const PICKUP_HOOK := "res://assets/models/pickup_hook.glb"
+const PICKUP_HOOK_UP_M := 0.5
+const PICKUP_HOOK_RED := Color(0.75, 0.06, 0.05)
 const FRAME_ABOVE_FRONT_AXLE_M := 0.3
 const BUMPER_DEPTH_M := 0.14
 # A pulling tractor's bonnet, frame and stack are drawn for one of this
@@ -738,6 +744,8 @@ var rev_red_ticks := 0
 var _rear_left_angle := 0.0
 var _rear_right_angle := 0.0
 var _front_angle := 0.0
+# The hook on the nose (pickup_hook()); part of the body.
+var _pickup_hook: Node3D = null
 
 
 # The parts join the tree in build(), for the first pull; the game can quit
@@ -822,7 +830,8 @@ func _shape_of(d: Dictionary) -> String:
 			"front_track_m", "rear_tire_radius_m", "rear_tire_width_m", "rear_tire_tread",
 			"front_tire_radius_m",
 			"front_tire_width_m", "hitch_behind_rear_axle_m",
-			"wheelie_bar_behind_rear_axle_m", "wheelie_bar_tip_height_m"]:
+			"wheelie_bar_behind_rear_axle_m", "wheelie_bar_tip_height_m",
+			"pickup_hook_ahead_m"]:
 		sizes.append(d.get(key))
 	sizes.append_array([_rated_rad_s, _high_idle_rad_s])
 	return var_to_str(sizes)
@@ -832,6 +841,7 @@ func _shape_of(d: Dictionary) -> String:
 func _take_down() -> void:
 	_free_loose_parts()
 	_rear_end = null
+	_pickup_hook = null
 	_hitch_height_m = NAN
 	remove_child(_body)
 	_body.queue_free()
@@ -961,6 +971,8 @@ func _build_body(d: Dictionary) -> void:
 				0.0, _front_radius_m - axle_height_m + (FARM_WEIGHTS_UP_M if _farm else 0.35))
 	_body.add_child(_front_weights)
 	_body.add_child(_rear_weights)
+	if d.has("pickup_hook_ahead_m"):
+		_add_pickup_hook(float(d["pickup_hook_ahead_m"]), axle_height_m)
 	_add_smoke(wheelbase_m)
 	for side: float in [-1.0, 1.0]:
 		_add_dirt(side * rear_track_m / 2.0, axle_height_m)
@@ -1620,6 +1632,21 @@ func fender_underside_m(x_m: float) -> float:
 
 
 # The drawbar out to the hitch, and the wheelie bar behind the tractor.
+func _add_pickup_hook(ahead_m: float, axle_height_m: float) -> void:
+	_pickup_hook = (load(PICKUP_HOOK) as PackedScene).instantiate() as Node3D
+	_pickup_hook.name = "PickupHook"
+	_pickup_hook.rotation.y = PI / 2.0
+	_pickup_hook.position = TrackSpace.point(ahead_m, 0.0, PICKUP_HOOK_UP_M - axle_height_m)
+	Art.surface_model(_pickup_hook, func(_slot: String) -> Material:
+		return Art.paint(PICKUP_HOOK_RED))
+	_body.add_child(_pickup_hook)
+
+
+# The middle of the hole in its nose's hook, null on a tractor without one.
+func pickup_hook() -> Node3D:
+	return _pickup_hook
+
+
 func _add_hitch_and_bar(d: Dictionary, axle_height_m: float, rear_track_m: float) -> void:
 	var behind_m: float = d["hitch_behind_rear_axle_m"]
 	var hitch_z_m := float(d["hitch_height_m"]) - axle_height_m
@@ -1633,6 +1660,8 @@ func _add_hitch_and_bar(d: Dictionary, axle_height_m: float, rear_track_m: float
 	var clevis := Art.box(Vector3(0.16, 0.14, 0.1), FRAME, 0.4, 0.5)
 	clevis.position = TrackSpace.point(-behind_m, 0.0, hitch_z_m)
 	_rear_end.add_child(clevis)
+	if not d.get("wheelie_bar", true):
+		return
 	var bar_m: float = d["wheelie_bar_behind_rear_axle_m"]
 	var tip_z_m := float(d["wheelie_bar_tip_height_m"]) - axle_height_m
 	var start := Vector3(-0.3, 0.0, -0.25)

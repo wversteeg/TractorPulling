@@ -34,7 +34,7 @@ package "GDScript (app/godot/scripts)" {
     +parked : Array[TractorView]
     +hitch_marker : MeshInstance3D
     +driver : Callable, a scripted driver for tests
-    +screen : Screen {START, SETTINGS, GARAGE, EVENT,\n  SETUP, PULLING, RESULT, EVENT_END, SEASON}
+    +screen : Screen {START, SETTINGS, GARAGE, EVENT,\n  SETUP, PULLING, RESULT, LOG, STANDINGS, REPLAY,\n  EVENT_END, SEASON, ...}
     +show_start(error)
     -_new_season(new_career)
     -_move_up()
@@ -52,6 +52,8 @@ package "GDScript (app/godot/scripts)" {
     +class_look(dimensions) : TractorLook
     -_build_turn(dimensions)
     -_camera_target(delta) : Vector3
+    -_tow_goes_on() : bool : behind the result
+    -_show_standings()
     -_show_officials(snapshot, delta)
     +{static} signal_for(snapshot, turn) : String
     +{static} hold_time(snapshot) : bool : HOLD offered,\n  taking up the slack to 0.5 m pulled
@@ -85,6 +87,7 @@ package "GDScript (app/godot/scripts)" {
     +show_cockpit(snapshot) : wheel and gauges
     +{static} flame_strength(fuel, boost, flaming_engine) : float :\n the stack's flame, the most powerful engines
     +hitch_position() : Vector3
+    +pickup_hook() : Node3D : on the nose
     +extent() : AABB
     +corners() : PackedVector3Array : of its parts' boxes
     +footprint() : PackedVector3Array : the rear tires' at rest
@@ -113,6 +116,14 @@ package "GDScript (app/godot/scripts)" {
     heights, the stack, fenders and extras
     +{static} STYLES : Dictionary, by id
     +{static} style(id, protection) : Dictionary
+  }
+  class PickupView {
+    +tractor : TractorView
+    +pole : Node3D, on its linkage
+    +build()
+    +show_pickup(pickup, delta)
+    +{static} pin_up_m(raised) : float
+    +pin_position() : Vector3
   }
   class SledView {
     fitted from the Blender models
@@ -399,6 +410,7 @@ package "GDScript (app/godot/scripts)" {
   class MenuPanel {
     +panel_size : Vector2
     +eyebrow_label : Label
+    +place(size, at_left)
     +add_line(font_size, colour) : Label
     +add_title(title, font_size, eyebrow) : Label
     +add_heading(text) : Label
@@ -632,15 +644,16 @@ package "GDScript (app/godot/scripts)" {
   class ResultScreen {
     +again_button, menu_button : TouchButton
     +continue_button, replay_button, log_button : TouchButton
+    +standings_button : TouchButton, at an event
     +save_button : TouchButton, a floppy disk, without a logger
     +engine_row : HBoxContainer, the engine before\n  and after, or what broke
-    +show_result(title, result, entry, can_replay, can_log)
+    +show_result(title, result, entry, can_replay, can_log, towed)
     +show_saved(where)
     +{static} engine_text(entry) : String
     ..signals..
     again_requested, menu_requested,
     continue_requested, replay_requested, log_requested,
-    save_requested
+    standings_requested, save_requested
   }
   class LogScreen {
     +chart : LogChart
@@ -749,6 +762,7 @@ package "GDScript (app/godot/scripts)" {
     +cab : Camera3D
     +current_camera() : Camera3D
     +follow(target, delta, smooth, heading_rad)
+    +show_tow(wanted), follow_tow(target, delta)
   }
   class TrackSpace <<static>> {
     +{static} point(x_m, y_m, z_m) : Vector3
@@ -765,6 +779,8 @@ package "tests (scripts/godot_test.sh)" {
   class "touch_test.gd" as TouchTest
   class "flow_test.gd" as FlowTest
   class "turn_test.gd" as TurnTest
+  class "tow_test.gd" as TowTest
+  TurnTest <|-- TowTest : its scripted driver
 }
 
 class "TractorPullRun\n(see godot_classes)" as Run
@@ -794,6 +810,10 @@ Pull *-- TractorView
 Pull *-- "3" TractorView : the rivals in their bays\n(a whole turn)
 Pull *-- "4" Flagman : at the start and down the track:\ngreen while the pull is good, red to stop;\na light wand in the evening; the hook-man\nand the official who unhooks the chain
 Pull *-- SledView
+Pull *-- PickupView : fetches a towed class's tractor,\nor one with a broken engine
+Node3D <|-- PickupView
+PickupView *-- TractorView : a farm tractor
+Pull *-- BoardScreen : the standings so far, from the result
 Pull *-- ChainView
 Pull *-- CameraRig
 Pull *-- DriveControls : the easy or pro layout's controls

@@ -110,6 +110,7 @@ package "tp::godot_binding" {
     ..C++ only..
     +player_setup() : optional<session::Setup>
     +practice_setup() : optional<session::Setup>
+    +towed_back() : bool
     +pull_key() : PullKey
   }
   class PullKey <<struct>> {

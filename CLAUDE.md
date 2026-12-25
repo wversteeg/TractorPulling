@@ -279,6 +279,7 @@ python3.13 -m venv .venv-models && .venv-models/bin/pip install -r tools/models/
 .venv-models/bin/python tools/models/sled_front.py
 .venv-models/bin/python tools/models/sled_body.py
 .venv-models/bin/python tools/models/sled_cab.py
+.venv-models/bin/python tools/models/pickup_hitch.py
 # The Super Stock's, the Supersports', the Pro Stock's and the crowd's sound (tools/sounds): loops cut from
 # recordings (supplied by the owner, not in the repository; see the sounds'
 # README; a pull as a 48 kHz .wav, and one folder of held speeds per class),

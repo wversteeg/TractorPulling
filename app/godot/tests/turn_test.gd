@@ -41,10 +41,15 @@ func _initialize() -> void:
 	var scene: PackedScene = load("res://scenes/pull.tscn")
 	_pull = scene.instantiate()
 	_pull.set("settings_path", SETTINGS_PATH)
-	_pull.set("career_path", "res://tests/data/practice_career.toml")
+	_pull.set("career_path", _career_path())
 	_pull.set("save_path", "")
 	root.add_child(_pull)
 	_play.call_deferred()
+
+
+# The career pulled in: another for a test on this driver (tow_test.gd).
+func _career_path() -> String:
+	return "res://tests/data/practice_career.toml"
 
 
 func _expect(ok: bool, what: String) -> void:
@@ -375,6 +380,12 @@ func _drive(s: Dictionary) -> Array:
 				return _stop(REVERSE)
 			_follow_path([Vector2(at.x - 10.0, at.y)])
 			return _follow(s, REVERSE, true, 0.6)
+		"clearing_the_sled":
+			# On down the lane until stopped clear of the sled.
+			if gear != 3 and absf(speed) > 0.01:
+				return _stop(0)
+			_follow_path([Vector2(at.x + 15.0, at.y)])
+			return _follow(s, 3, false, 0.6)
 		"to_the_parking":
 			if _home.is_empty():
 				# Round to the right at the end of the pull, back along the

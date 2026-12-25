@@ -179,7 +179,7 @@ godot::String TractorPullRun::setup_event_pull(const godot::Ref<TractorPullEvent
     if (!setup) {
         return "no pull of the player's is due";
     }
-    godot::String error = start(*setup, controls_path, read_godot_file);
+    godot::String error = start(*setup, controls_path, read_godot_file, event->towed_back());
     if (error.is_empty()) {
         event_pull_ = event->pull_key();
     }
@@ -205,7 +205,7 @@ godot::String TractorPullRun::setup_practice(const godot::Ref<TractorPullEvent>&
     if (!setup) {
         return "no event to practise at";
     }
-    return start(*setup, controls_path, read_godot_file);
+    return start(*setup, controls_path, read_godot_file, event->towed_back());
 }
 
 void TractorPullRun::reset() {
@@ -217,13 +217,14 @@ void TractorPullRun::reset() {
 }
 
 godot::String TractorPullRun::start(session::Setup setup, const godot::String& controls_path,
-                                    const data::ReadFile& read) {
+                                    const data::ReadFile& read, bool towed_back) {
     if (parking_) {
         // Right of the lane: y is negative, past the right-hand chalk line.
         setup.parking =
             turn::Parking{.x_m = parking_->x_m,
                           .y_m = -(0.5 * setup.rules.lane_width_m + parking_->right_of_lane_m),
-                          .heading_rad = parking_->heading_rad};
+                          .heading_rad = parking_->heading_rad,
+                          .towed_back = towed_back};
     }
     if (!controls_path.is_empty()) {
         const auto controls = data::load_control_layout(to_std(controls_path), read);
@@ -396,6 +397,19 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["chain_slack_m"] = s.chain_slack_m;
     out["flag_progress"] = s.flag_progress;
     out["sled_back"] = s.sled_back;
+    // The pickup tractor (session::Pickup); empty where there is none.
+    godot::Dictionary pickup;
+    if (s.pickup.present) {
+        pickup["x_m"] = s.pickup.x_m;
+        pickup["y_m"] = s.pickup.y_m;
+        pickup["heading_rad"] = s.pickup.heading_rad;
+        pickup["speed_m_s"] = s.pickup.speed_m_s;
+        pickup["curvature_per_m"] = s.pickup.curvature_per_m;
+        pickup["raised"] = s.pickup.raised;
+        pickup["rear_ground_m"] = s.pickup.rear_ground_m;
+        pickup["front_ground_m"] = s.pickup.front_ground_m;
+    }
+    out["pickup"] = pickup;
     return out;
 }
 
@@ -430,6 +444,7 @@ godot::Dictionary TractorPullRun::tractor_dimensions(const vehicle::Params& as_g
         chassis.rear_axle_height_m - chassis::rear_tires_rest_deflection_m(chassis);
     out["rear_track_m"] = chassis.rear_track_m;
     out["front_track_m"] = chassis.front_track_m;
+    out["pickup_hook_ahead_m"] = vehicle::pickup_hook_ahead_m(tractor);
     out["rear_tire_radius_m"] = tractor.rear_tire.size.radius_m;
     out["rear_tire_width_m"] = tractor.rear_tire.size.section_width_m;
     out["rear_tire_tread"] = tread_name(tractor.rear_tire.tread);
@@ -979,6 +994,7 @@ godot::Dictionary TractorPullRun::get_run_setup() const {
     out["layout"] = s.layout == session::Layout::kEasy ? "easy" : "pro";
     out["start_y_m"] = s.start_y_m;
     out["from_the_parking"] = s.parking.has_value();
+    out["towed_back"] = s.parking && s.parking->towed_back;
     // A counting pull's breakdown, exactly: the text round-trips the
     // doubles (tp_pull run --wear W --break-draw D replays it).
     if (s.breakdown) {
