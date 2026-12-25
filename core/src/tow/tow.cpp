@@ -142,15 +142,13 @@ Pose at_the_nose(const Pose& puller, double nose_m) noexcept {
     return moved(puller, nose_m + kFrameReach_m, 0.0);
 }
 
-// From the pickup's waiting place, so laid from the nose: driven backwards
-// it is the way to it.
+// From the nose out to level with the waiting place, beside the lane:
+// driven backwards it is the way in to the nose.
 Layer laid_from_the_nose(const Site& site, const Pose& puller, double nose_m) noexcept {
-    const Pose waiting = waiting_place(site);
     Layer layer{at_the_nose(puller, nose_m)};
     layer.straight(kStraightBack_m);
     layer.turn(-layer.at().heading_rad);
-    layer.aside(waiting.y_m - layer.at().y_m);
-    layer.straight(waiting.x_m - layer.at().x_m);
+    layer.aside(waiting_place(site).y_m - layer.at().y_m);
     return layer;
 }
 
@@ -193,6 +191,8 @@ Entry entry_to(const Site& site, double nose_m) noexcept {
 }
 
 // The pickup one step on along its route; true once it stands at its end.
+// Still rolling the other way as it sets off, it brakes first, the leg that
+// much longer.
 bool drive(State& state, double dt_s) noexcept {
     if (state.leg >= state.route.count) {
         state.speed_m_s = 0.0;
@@ -203,10 +203,10 @@ bool drive(State& state, double dt_s) noexcept {
     const double left_m = leg.length_m - state.along_m;
     const double braking_m_s =
         std::sqrt(leg.end_speed_m_s * leg.end_speed_m_s + 2.0 * kAcceleration_m_s2 * left_m);
-    const double speed_m_s = std::min(
-        {std::abs(state.speed_m_s) + kAcceleration_m_s2 * dt_s, top_speed_m_s(leg), braking_m_s});
-    const double by_m = std::min(speed_m_s * dt_s, left_m);
     const double way = leg.backwards ? -1.0 : 1.0;
+    const double speed_m_s = std::min(
+        {way * state.speed_m_s + kAcceleration_m_s2 * dt_s, top_speed_m_s(leg), braking_m_s});
+    const double by_m = std::min(speed_m_s * dt_s, left_m);
     state.pickup = moved(state.pickup, way * by_m, leg.curvature_per_m);
     state.speed_m_s = way * speed_m_s;
     state.curvature_per_m = leg.curvature_per_m;
@@ -251,8 +251,11 @@ Pose waiting_place(const Site& site) noexcept {
     return {.x_m = site.wait_x_m, .y_m = side_of(site) * site.wait_out_m, .heading_rad = 0.0};
 }
 
-Route route_to_the_nose(const Site& site, const Pose& puller, double nose_m) noexcept {
-    return laid_from_the_nose(site, puller, nose_m).finish_backwards();
+Route route_to_the_nose(const Site& site, double from_x_m, const Pose& puller,
+                        double nose_m) noexcept {
+    Layer layer = laid_from_the_nose(site, puller, nose_m);
+    layer.straight(from_x_m - layer.at().x_m);
+    return layer.finish_backwards();
 }
 
 Route route_home(const Site& site, const Pose& from, double nose_m) noexcept {
@@ -276,16 +279,37 @@ Route route_home(const Site& site, const Pose& from, double nose_m) noexcept {
     return layer.finish();
 }
 
-State send(const Site& site, const Pose& puller, double nose_m) noexcept {
-    return {.phase = Phase::kFetching,
-            .pickup = waiting_place(site),
-            .route = route_to_the_nose(site, puller, nose_m)};
+void come(State& state, const Site& site, const Pose& puller, double nose_m, double dt_s) noexcept {
+    if (state.phase == Phase::kWaiting) {
+        state.pickup = waiting_place(site);
+        state.phase = Phase::kComing;
+    }
+    const double turn_in_x_m = laid_from_the_nose(site, puller, nose_m).at().x_m;
+    const double to_go_m = std::min(turn_in_x_m, site.wait_x_m) - state.pickup.x_m;
+    // As fast as it can still stop there.
+    const double wanted_m_s = std::copysign(
+        std::min(kStraight_m_s, std::sqrt(2.0 * kAcceleration_m_s2 * std::abs(to_go_m))), to_go_m);
+    const double change_m_s = kAcceleration_m_s2 * dt_s;
+    state.speed_m_s =
+        std::clamp(wanted_m_s, state.speed_m_s - change_m_s, state.speed_m_s + change_m_s);
+    state.pickup.x_m += state.speed_m_s * dt_s;
+}
+
+void send(State& state, const Site& site, const Pose& puller, double nose_m) noexcept {
+    if (state.phase == Phase::kWaiting) {
+        state.pickup = waiting_place(site);
+    }
+    state.phase = Phase::kFetching;
+    state.route = route_to_the_nose(site, state.pickup.x_m, puller, nose_m);
+    state.leg = 0;
+    state.along_m = 0.0;
 }
 
 void step(State& state, const Site& site, Towed& puller, double nose_m, double dt_s) noexcept {
     const Pose before = state.pickup;
     switch (state.phase) {
         case Phase::kWaiting:
+        case Phase::kComing:
         case Phase::kDone:
             break;
         case Phase::kFetching:

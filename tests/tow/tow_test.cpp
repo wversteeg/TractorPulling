@@ -38,6 +38,12 @@ double nose_gap_m(const State& state, const Pose& puller) {
                       puller.y_m + kNose_m * std::sin(puller.heading_rad) - frame.y_m);
 }
 
+State sent(const Site& site, const Pose& puller) {
+    State state;
+    send(state, site, puller, kNose_m);
+    return state;
+}
+
 struct Towing {
     State state;
     Towed puller;
@@ -50,7 +56,7 @@ struct Towing {
 };
 
 Towing tow(const Site& site, const Pose& puller) {
-    Towing run{.state = send(site, puller, kNose_m), .puller = {.pose = puller}};
+    Towing run{.state = sent(site, puller), .puller = {.pose = puller}};
     const double side = site.bay.y_m < 0.0 ? -1.0 : 1.0;
     for (int i = 0; i < 300000 && run.state.phase != Phase::kDone; ++i) {
         const double before_m_s = run.state.speed_m_s;
@@ -94,7 +100,7 @@ TEST(Tow, WaitsOnTheBaysSide) {
 
 TEST(Tow, BacksUpToTheNose) {
     for (const Pose& puller : standing_places()) {
-        State state = send(kSite, puller, kNose_m);
+        State state = sent(kSite, puller);
         Towed towed{.pose = puller};
         for (int i = 0; i < 100000 && state.phase == Phase::kFetching; ++i) {
             step(state, kSite, towed, kNose_m, kDt_s);
@@ -105,6 +111,42 @@ TEST(Tow, BacksUpToTheNose) {
                     1e-9);
         EXPECT_EQ(towed.pose.x_m, puller.x_m) << "the puller stands";
     }
+}
+
+// Called while the puller still creeps to its stop, the pickup is beside
+// the lane by then, never in it, and sooner at the nose than from its
+// waiting place; it turns in on the move without a jolt.
+TEST(Tow, ComesBesideTheLaneWhileThePullerStillMoves) {
+    constexpr double kStops_m = 70.0;
+    constexpr double kCreep_m_s = 1.0;
+    constexpr double kCreeps_s = 12.0;
+    State state;
+    Towed puller{.pose = {.x_m = kStops_m - kCreep_m_s * kCreeps_s}};
+    const Pose waiting = waiting_place(kSite);
+    for (double t_s = 0.0; t_s < kCreeps_s; t_s += kDt_s) {
+        puller.pose.x_m += kCreep_m_s * kDt_s;
+        come(state, kSite, puller.pose, kNose_m, kDt_s);
+        ASSERT_EQ(state.phase, Phase::kComing);
+        ASSERT_EQ(state.pickup.y_m, waiting.y_m);
+        ASSERT_LE(state.pickup.x_m, waiting.x_m);
+        ASSERT_GT(state.pickup.x_m, puller.pose.x_m + kNose_m);
+    }
+    const auto fetch_s = [&](State from) {
+        double t_s = 0.0;
+        double before_m_s = from.speed_m_s;
+        send(from, kSite, puller.pose, kNose_m);
+        for (; from.phase == Phase::kFetching && t_s < 100.0; t_s += kDt_s) {
+            step(from, kSite, puller, kNose_m, kDt_s);
+            EXPECT_LT(std::abs(from.speed_m_s - before_m_s), 0.005);
+            before_m_s = from.speed_m_s;
+        }
+        EXPECT_NEAR(nose_gap_m(from, puller.pose), 0.0, 1e-4);
+        return t_s;
+    };
+    EXPECT_LT(fetch_s(state), fetch_s(State{}) - 8.0);
+    // Rolling the other way as it is sent, it brakes first.
+    state.speed_m_s = 2.0;
+    fetch_s(state);
 }
 
 TEST(Tow, SetsThePullerDownInItsBay) {
@@ -143,7 +185,7 @@ TEST(Tow, TowsSmoothlyAlongTheReturnLane) {
 // The puller's rear wheels roll where it points, not sideways.
 TEST(Tow, ThePullerTrailsOnItsRearWheels) {
     const Pose from{.x_m = 70.0};
-    State state = send(kSite, from, kNose_m);
+    State state = sent(kSite, from);
     Towed puller{.pose = from};
     while (state.phase != Phase::kTowing) {
         step(state, kSite, puller, kNose_m, kDt_s);

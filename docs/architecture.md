@@ -176,7 +176,7 @@ tractor with a broken engine is fetched where it stands, in any class.
 ### Pickup (`tp::tow`)
 
 The tractor that fetches a puller: it waits at the end of the track beside
-the pile of dirt, backs its frame up to the puller's nose, raises it and tows the
+the pile of dirt, comes along beside the lane as the pull slows down, backs its frame up to the puller's nose, raises it and tows the
 puller round into the return lane, along it and through its bay. It follows
 a route of straights and arcs planned when it sets off, at a set pace; the
 puller trails on its rear wheels as a trailer does.

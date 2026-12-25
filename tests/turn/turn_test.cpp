@@ -997,6 +997,34 @@ TEST(Turn, ABrokenTractorIsFetchedWhereItStands) {
     EXPECT_FALSE(state.run.pull.hooked);
 }
 
+// The pickup sets off while the pull still slows down, once no restart can
+// follow; not where the tractors drive back.
+TEST(Turn, ThePickupIsCalledAsThePullSlowsDown) {
+    const pull::Model model = reference_model();
+    Parking parking = kParking;
+    parking.towed_back = true;
+    const auto phase_after = [&](double pulled_m, double share_of_top, const Parking& at) {
+        State state = from_the_parking(model, at);
+        state.stage = Stage::kPulling;
+        state.run.top_speed_m_s = 5.0;
+        pull::State& pull = state.run.pull;
+        pull.hooked = true;
+        pull.sled_mode = pull::SledMode::kOnTheChain;
+        pull.sled.position_m += pulled_m;
+        pull.sled.velocity_m_s = share_of_top * state.run.top_speed_m_s;
+        pull.tractor.chassis.heading_rad = 0.0;
+        pull.tractor.chassis.velocity_m_s = pull.sled.velocity_m_s;
+        place_span(model, pull, model.sled().chain.length_m);
+        step(state, model, kRules, at, {.throttle = 1.0, .clutch_pedal = 1.0}, kDt_s);
+        EXPECT_EQ(state.stage, Stage::kPulling);
+        return state.tow.phase;
+    };
+    EXPECT_EQ(phase_after(60.0, 0.9, parking), tow::Phase::kWaiting) << "still going well";
+    EXPECT_EQ(phase_after(60.0, 0.5, parking), tow::Phase::kComing);
+    EXPECT_EQ(phase_after(20.0, 0.5, parking), tow::Phase::kWaiting) << "may be restarted";
+    EXPECT_EQ(phase_after(60.0, 0.5, kParking), tow::Phase::kWaiting) << "drives back itself";
+}
+
 // The pickup waits at the end of the track, beside the pile and clear of
 // its foot, wherever the full-pull line in force is.
 TEST(Turn, ThePickupWaitsBesideThePile) {

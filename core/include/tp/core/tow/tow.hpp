@@ -68,6 +68,9 @@ struct Site {
 enum class Phase : std::uint8_t {
     /// Beside the lane, or no pickup at all.
     kWaiting,
+    /// Called while the puller still moves: backing up beside the lane to
+    /// where it will turn in, and keeping level with it from there.
+    kComing,
     /// On its way to the puller's nose.
     kFetching,
     /// Raising the nose.
@@ -123,9 +126,11 @@ struct Towed {
 /// Where the pickup waits, facing down the track.
 [[nodiscard]] Pose waiting_place(const Site& site) noexcept;
 
-/// The way from the waiting place back to the nose of a puller standing at
-/// `puller`, `nose_m` ahead of its rear axle.
-[[nodiscard]] Route route_to_the_nose(const Site& site, const Pose& puller, double nose_m) noexcept;
+/// The way from `from_x_m` down the track, level with the waiting place,
+/// back to the nose of a puller standing at `puller`, `nose_m` ahead of its
+/// rear axle.
+[[nodiscard]] Route route_to_the_nose(const Site& site, double from_x_m, const Pose& puller,
+                                      double nose_m) noexcept;
 
 /// The way home from `from`, the puller `nose_m` long behind the frame:
 /// round into the return lane, along it, and through the bay until the
@@ -133,8 +138,14 @@ struct Towed {
 /// along the track is driven into straight.
 [[nodiscard]] Route route_home(const Site& site, const Pose& from, double nose_m) noexcept;
 
-/// The pickup sets off from its waiting place to a standing puller.
-[[nodiscard]] State send(const Site& site, const Pose& puller, double nose_m) noexcept;
+/// One step of the pickup towards a puller that still moves, expected to
+/// stop at `puller`: along beside the lane only, no further down the track
+/// than its waiting place.
+void come(State& state, const Site& site, const Pose& puller, double nose_m, double dt_s) noexcept;
+
+/// The pickup turns in to a standing puller, from its waiting place or on
+/// from where it has come.
+void send(State& state, const Site& site, const Pose& puller, double nose_m) noexcept;
 
 /// One step of the pickup, and of `puller` while it is on the frame.
 void step(State& state, const Site& site, Towed& puller, double nose_m, double dt_s) noexcept;

@@ -247,7 +247,8 @@ TEST(NoAllocation, APickupTowingATractorHome) {
     tow::Towed puller{.pose = {.x_m = 70.0}};
     tow::State pickup;
     const std::size_t counted = allocations_in([&] {
-        pickup = tow::send(kSite, puller.pose, kNose_m);
+        tow::come(pickup, kSite, puller.pose, kNose_m, kDt_s);
+        tow::send(pickup, kSite, puller.pose, kNose_m);
         for (int i = 0; i < kMaxSteps && pickup.phase != tow::Phase::kDone; ++i) {
             tow::step(pickup, kSite, puller, kNose_m, kDt_s);
         }

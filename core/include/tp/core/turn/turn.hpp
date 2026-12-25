@@ -116,6 +116,10 @@ inline constexpr double kReleaseSlack_m = 0.3;
 /// off [m], or as far as leaves the pickup its length before the pile past
 /// the track's end.
 inline constexpr double kClearOfSled_m = 10.0;
+/// The pickup is called in the pull already, once the sled is past
+/// kRestartBefore_m and slower than this share of its top speed; otherwise
+/// once the pull is over and counts.
+inline constexpr double kPickupCalledBelow = 0.7;
 /// Parked: standing with the rear axle this close to the parking's spot
 /// [m].
 inline constexpr double kParkedWithin_m = 2.0;
@@ -147,7 +151,7 @@ struct State {
     double clear_by_m = 0.0;
     /// It has driven that far: it is being stopped.
     bool cleared = false;
-    /// The pickup, once it has been sent.
+    /// The pickup, once it has been called.
     tow::State tow = {};
 };
 
