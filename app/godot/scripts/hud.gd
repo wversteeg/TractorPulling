@@ -80,6 +80,9 @@ const FULL_PULL_COLOUR := Color(0.4, 1.0, 0.45)
 # Backing up: off the sled's line by more than this share of how far off
 # the chain still goes on (turn::kHookOffLine_m), it says which way to steer.
 const STEER_HINT_SHARE := 0.6
+# Backing off from the pile, the nose turned this far to the bays' side is
+# far enough [rad].
+const NOSE_TURNED_RAD := 0.8
 # Farther from the hook than this many chain lengths, plus a margin for
 # the turn into the lane, the tractor is still on its way past the sled.
 const PAST_THE_SLED_CHAINS := 3.0
@@ -390,6 +393,23 @@ func ending_shown() -> String:
 	return _ending.text
 
 
+# Too close to the pile past the track's end for the pickup: back off,
+# steering so that the nose turns to the bays' side, which makes the room
+# needed less; or back to the track, past the pile and turned round.
+func _make_room_text(s: Dictionary, room_m: float) -> String:
+	if not s.get("engine_running", true):
+		return "The officials push you back"
+	var heading := float(s["tractor_heading_rad"])
+	if absf(heading) > PI / 2.0:
+		return "Back to the track for the pickup: %.0f m" % ceilf(room_m)
+	var bays_side := 1.0 if _parking != Vector2.INF and _parking.y > 0.0 else -1.0
+	var steer := ""
+	if heading * bays_side < NOSE_TURNED_RAD:
+		# Backing up, the nose goes the other way than the wheel.
+		steer = " · steer %s" % ("left" if bays_side < 0.0 else "right")
+	return "Back off for the pickup: %.0f m%s" % [ceilf(room_m), steer]
+
+
 # What to do next in a whole turn, from the snapshot; "" during the pull.
 func turn_text(s: Dictionary) -> String:
 	match s.get("stage", "pulling"):
@@ -433,6 +453,9 @@ func turn_text(s: Dictionary) -> String:
 			var gap := Vector2(float(s["tractor_x_m"]), float(s["tractor_y_m"])) - _parking
 			return "Back to your bay: %.0f m" % gap.length()
 		"clearing_the_sled":
+			var room_m := float(s.get("make_room_m", 0.0))
+			if room_m > 0.0:
+				return _make_room_text(s, room_m)
 			var clear_m := float(s.get("clear_to_go_m", 0.0))
 			return "Drive on, clear of the sled: %.0f m" % ceilf(clear_m) if clear_m > 0.0 \
 					else "Stop: the pickup is coming"

@@ -720,6 +720,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} standing_row(line) : PackedStringArray
     +{static} leading_rows(log, places) : PackedInt32Array
     +{static} standing_rows(standings), season_rows(standings) : Array
+    +{static} short_standing_rows(standings) : Array, the last pull
     +{static} player_rows(standings) : PackedInt32Array
     +{static} season_row(line) : PackedStringArray
   }

@@ -176,10 +176,13 @@ tractor with a broken engine is fetched where it stands, in any class.
 ### Pickup (`tp::tow`)
 
 The tractor that fetches a puller: it waits at the end of the track beside
-the pile of dirt, comes along beside the lane as the pull slows down, backs
-the pole on its three-point linkage up to the hook on the puller's nose
+the pile of dirt, facing up the track, comes along beside the lane as the
+pull slows down, backs round in front of the puller, the pole on its
+three-point linkage to the hook on the puller's nose
 (`vehicle::pickup_hook_ahead_m()`), raises it and tows the puller round into
-the return lane, along it and through its bay. It follows
+the return lane, along it and through its bay. It keeps off the pile:
+`room_m()` says whether it can turn in and out before it, and `tp::turn` has
+the driver back off until it can. It follows
 a route of straights and arcs planned when it sets off, at a set pace; the
 puller trails on its rear wheels as a trailer does.
 

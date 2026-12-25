@@ -108,6 +108,8 @@ func _play() -> void:
 	var idling := true
 	var furthest := Vector2.ZERO
 	var lifted_rad := 0.0
+	var front_wheel: Node3D = tractor.get("_front_left")
+	var turned := PackedFloat64Array()
 	for frame in MAX_FRAMES:
 		await process_frame
 		var s := run.get_snapshot()
@@ -117,11 +119,14 @@ func _play() -> void:
 		idling = idling and bool(s["engine_running"])
 		if stage == "towed_back" and float(s["pickup"]["raised"]) == 1.0:
 			lifted_rad = maxf(lifted_rad, float(s["tractor_pitch_rad"]))
+			turned.append(front_wheel.rotation.x)
 			var off := pickup.pin_position() - tractor.pickup_hook().global_position
 			furthest = Vector2(maxf(furthest.x, Vector2(off.x, off.z).length()),
 					maxf(furthest.y, absf(off.y)))
 		if run.is_over():
 			break
+	_expect(not turned.is_empty() and turned.count(turned[0]) == turned.size(),
+			"the raised front wheels do not turn")
 	_expect(stages.slice(-2) == ["towed_back", "parked"], "towed to its bay: %s" % [stages])
 	_expect(idling, "the engine idles on to cool down")
 	_expect(lifted_rad > 0.05, "its nose raised: %.3f rad" % lifted_rad)

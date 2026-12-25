@@ -42,6 +42,8 @@ const FRAME_PAST_HOOD_M := 0.15
 const PICKUP_HOOK := "res://assets/models/pickup_hook.glb"
 const PICKUP_HOOK_UP_M := 0.5
 const PICKUP_HOOK_RED := Color(0.75, 0.06, 0.05)
+# How fast the front wheels, off the ground, come to a stand [rad/s²].
+const FRONT_SPINS_DOWN_RAD_S2 := 15.0
 const FRAME_ABOVE_FRONT_AXLE_M := 0.3
 const BUMPER_DEPTH_M := 0.14
 # A pulling tractor's bonnet, frame and stack are drawn for one of this
@@ -744,6 +746,7 @@ var rev_red_ticks := 0
 var _rear_left_angle := 0.0
 var _rear_right_angle := 0.0
 var _front_angle := 0.0
+var _front_rad_s := 0.0
 # The hook on the nose (pickup_hook()); part of the body.
 var _pickup_hook: Node3D = null
 
@@ -2545,10 +2548,15 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	_steer_axle(steering)
 	show_cockpit(s)
 	# Rolling forward turns a wheel about -x (TrackSpace): the angle grows
-	# with the wheel's speed, and the front wheels roll with the ground.
+	# with the wheel's speed, and the front wheels roll with the ground; off
+	# it nothing turns them, and they come to a stand.
 	_rear_left_angle -= float(s["rear_left_omega_rad_s"]) * delta
 	_rear_right_angle -= float(s["rear_right_omega_rad_s"]) * delta
-	_front_angle -= float(s["tractor_speed_m_s"]) / _front_radius_m * delta
+	var rolling_rad_s := float(s["tractor_speed_m_s"]) / _front_radius_m
+	if float(s.get("front_axle_load_n", INF)) <= 0.0:
+		rolling_rad_s = move_toward(_front_rad_s, 0.0, FRONT_SPINS_DOWN_RAD_S2 * delta)
+	_front_rad_s = rolling_rad_s
+	_front_angle -= _front_rad_s * delta
 	_rear_left.rotation.x = wrapf(_rear_left_angle, -PI, PI)
 	_rear_right.rotation.x = wrapf(_rear_right_angle, -PI, PI)
 	_front_left.rotation.x = wrapf(_front_angle, -PI, PI)

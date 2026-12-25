@@ -257,6 +257,16 @@ func _check_towed_texts(hud: Hud) -> void:
 			== "Drive on, clear of the sled: 8 m", "told how far to drive clear")
 	_expect(hud.turn_text({"stage": "clearing_the_sled", "clear_to_go_m": 0.0})
 			.begins_with("Stop"), "then to stop")
+	var too_close := {"stage": "clearing_the_sled", "make_room_m": 7.2,
+			"tractor_heading_rad": 0.0, "engine_running": true}
+	_expect(hud.turn_text(too_close) == "Back off for the pickup: 8 m · steer left",
+			"too close to the pile: %s" % hud.turn_text(too_close))
+	too_close["tractor_heading_rad"] = -1.0
+	_expect(hud.turn_text(too_close) == "Back off for the pickup: 8 m", "the nose turned enough")
+	too_close["tractor_heading_rad"] = 3.0
+	_expect(hud.turn_text(too_close).begins_with("Back to the track"), "past the pile")
+	too_close["engine_running"] = false
+	_expect(hud.turn_text(too_close).contains("officials"), "pushed back with a broken engine")
 	_expect(not hud.turn_text({"stage": "picked_up"}).is_empty()
 			and not hud.turn_text({"stage": "towed_back"}).is_empty(), "told it is towed back")
 
