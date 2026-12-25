@@ -4,9 +4,9 @@
 # LaneMap: the hard and weak spots they found, rougher the fewer pulls
 # they have seen) with where the sled starts across the lane, from full
 # left to full right (the crew's own choice marked); on the right the
-# tractor (TractorSketch) with
-# the weights drawn where they sit, the hitch's hole and the rear tires'
-# footprint, and under it the three settings:
+# player's tractor (Showroom) with the weights where they hang, the hitch's
+# hole and the rear tires' footprint (SetupMarks), and under it the three
+# settings:
 #
 # - the weights move from the carrier behind the rear wheels to the front
 #   bracket a weight at a time (BALLAST_STEP_KG), shown in kg rear then
@@ -77,6 +77,14 @@ const HITCH_COLOUR := Color(0.35, 0.55, 0.85, 0.9)
 const ENGINE_COLOUR := Color(0.88, 0.5, 0.2, 0.9)
 # The engine block (GarageArt.draw_icon()), on the button to its card.
 const ENGINE_ICON := "engine_torque"
+# The tractor on the pit board, its right side to the player, turned to
+# show its hitch and the weights behind it; the share of its view it fills,
+# the floor showing round it [rad, deg].
+const TRACTOR_RECT := Rect2(2, 30, 868, 308)
+const TRACTOR_SHARE := 0.88
+const TRACTOR_AHEAD_RAD := -0.5
+const TRACTOR_UP_RAD := 0.16
+const TRACTOR_FOV_DEG := 16.0
 const ENGINE_BUTTON_AT := Vector2(1052, 366)
 # The engine screen's dyno from this far below the torque peak [rpm].
 const DYNO_BELOW_PEAK_RPM := 400.0
@@ -143,7 +151,11 @@ var _grip_bar := ColorRect.new()
 var _firm: Label
 var _firm_bar := ColorRect.new()
 var _tip: Label
-var _sketch := TractorSketch.new()
+# The player's tractor, set up, and its hitch's holes and tires' footprint
+# marked on it.
+var showroom := Showroom.new(true)
+var marks := SetupMarks.new(showroom)
+var _look := TractorLook.new()
 var _shares: Label
 var _weights: Label
 var _pressure: Label
@@ -256,9 +268,12 @@ func _ready() -> void:
 
 	var view := make_panel(_stage, Rect2(380, 84, 872, 340), GarageArt.PANEL, 14)
 	_view = view
-	_sketch.position = Vector2(30, 34)
-	_sketch.size = Vector2(812, 296)
-	view.add_child(_sketch)
+	showroom.position = TRACTOR_RECT.position
+	showroom.size = TRACTOR_RECT.size
+	view.add_child(showroom)
+	marks.position = TRACTOR_RECT.position
+	marks.size = TRACTOR_RECT.size
+	view.add_child(marks)
 	_shares = make_label(view, Rect2(18, 10, 836, 22), 15, GarageArt.DIM)
 	_controls = make_label(view, Rect2(18, 10, 836, 22), 15, GarageArt.DIM)
 	_controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -398,20 +413,44 @@ func show_values(tuning: Dictionary) -> void:
 	_show_dyno(tuning.get("engine_dyno", {}))
 	_shares.text = "At rest: %d %% on the rear axle, %d %% on the front" % [roundi(share * 100.0),
 			roundi((1.0 - share) * 100.0)] if share > 0.0 else ""
-	_sketch.ballast_share = float(tuning.get("ballast_position", 0.0)) if ballast else -1.0
-	_sketch.ballast_kg = float(tuning.get("ballast_kg", 0.0))
-	_sketch.hitch_low_m = float(tuning.get("min_hitch_m", 0.0)) if tuning.get("hitch", false) \
+	marks.hitch_low_m = float(tuning.get("min_hitch_m", 0.0)) if tuning.get("hitch", false) \
 			else 0.0
-	_sketch.hitch_top_m = float(tuning.get("max_hitch_m", 0.5))
-	_sketch.hitch_m = float(tuning.get("hitch_m", 0.5))
-	if tuning.get("pressure", false):
-		var low := float(tuning.get("min_bar", 0.5))
-		var high := float(tuning.get("max_bar", 1.6))
-		_sketch.footprint = clampf(inverse_lerp(high, low, float(tuning.get("pressure_bar", 1.0))),
-				0.0, 1.0)
-	else:
-		_sketch.footprint = -1.0
-	_sketch.queue_redraw()
+	marks.hitch_top_m = float(tuning.get("max_hitch_m", 0.5))
+	marks.hitch_m = float(tuning.get("hitch_m", 0.5))
+	marks.shows_footprint = tuning.get("pressure", false)
+	marks.queue_redraw()
+
+
+# The player's tractor on the pit board, as it pulls: its `dimensions` as
+# tuned (TractorPullEvent.get_tractor_dimensions()) and its class's `look`
+# in the model and paint bought. Seen from where it fits with its weights
+# at either end and its hitch in either end's hole, so the view stands
+# still while they move; the few centimetres its tires' pressure lifts it
+# fit in what TRACTOR_SHARE leaves. After show_values(), for the holes.
+func show_tractor(dimensions: Dictionary, look: TractorLook) -> void:
+	if dimensions.is_empty():
+		return
+	_look = look
+	var room := PackedVector3Array()
+	var hitch_m: float = dimensions["hitch_height_m"]
+	for at_end: bool in [false, true]:
+		var set_up := dimensions.duplicate()
+		set_up["ballast_position"] = 1.0 if at_end else 0.0
+		if marks.hitch_low_m > 0.0:
+			hitch_m = marks.hitch_top_m if at_end else marks.hitch_low_m
+		set_up["hitch_height_m"] = hitch_m
+		showroom.show_tractor(set_up, look)
+		room.append_array(showroom.tractor.corners())
+	showroom.frame_side(TRACTOR_AHEAD_RAD, TRACTOR_UP_RAD, TRACTOR_FOV_DEG,
+			TRACTOR_RECT.size.aspect(), TRACTOR_SHARE, room)
+	show_tuned(dimensions)
+
+
+# The same tractor with a setting moved: its weights, its hitch and how its
+# tires stand.
+func show_tuned(dimensions: Dictionary) -> void:
+	showroom.show_tractor(dimensions, _look)
+	marks.queue_redraw()
 
 
 # A practice pull's sled (TractorPullEvent.get_practice_sled()): the strip

@@ -81,25 +81,31 @@ func show_tractor(dimensions: Dictionary, look: TractorLook) -> void:
 
 
 # Points the camera at the tractor's right side, its nose to the right,
-# from `ahead_rad` towards its front and `up_rad` above, just far enough
-# away that all of it is in the middle `share` of a view `fov_deg` high and
-# `aspect` times as wide.
+# from `ahead_rad` towards its front (its back when negative) and `up_rad`
+# above, just far enough away that all of it is in the middle `share` of a
+# view `fov_deg` high and `aspect` times as wide. `points` are what to show
+# (TractorView.corners(), the tractor's as it stands without any).
 func frame_side(ahead_rad: float, up_rad: float, fov_deg: float, aspect: float,
-		share: float = 1.0) -> void:
-	var box := (turntable.transform * tractor.transform) \
-			* tractor.extent().grow(FRAME_MARGIN_M)
+		share: float = 1.0, points := PackedVector3Array()) -> void:
 	# From the tractor to the camera: its right is +x, ahead is -z.
 	var away := Vector3(cos(up_rad) * cos(ahead_rad), sin(up_rad), -cos(up_rad) * sin(ahead_rad))
-	var middle := box.get_center()
 	var facing := Basis.looking_at(-away, Vector3.UP)
+	# As the camera sees them: right, up and towards it.
+	var to_view := Transform3D(facing.inverse(), Vector3.ZERO) * turntable.transform \
+			* tractor.transform
+	var seen: PackedVector3Array = to_view * (tractor.corners() if points.is_empty() else points)
+	var room := AABB(seen[0], Vector3.ZERO)
+	for point in seen:
+		room = room.expand(point)
+	var middle := room.get_center()
 	var tall := tan(deg_to_rad(fov_deg) / 2.0) * share
 	var distance_m := 0.0
-	for i in 8:
-		var seen := (box.get_endpoint(i) - middle) * facing
-		distance_m = maxf(distance_m, seen.z + maxf(absf(seen.x) / (tall * aspect),
-				absf(seen.y) / tall))
+	for point in seen:
+		var off := (point - middle).abs() + Vector3.ONE * FRAME_MARGIN_M
+		distance_m = maxf(distance_m, point.z - middle.z + maxf(off.x / (tall * aspect),
+				off.y / tall))
 	camera.fov = fov_deg
-	camera.transform = Transform3D(facing, middle + away * distance_m)
+	camera.transform = Transform3D(facing, facing * middle + away * distance_m)
 
 
 # Where part `part` (TractorView.part_point()) is in the control [px].

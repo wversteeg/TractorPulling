@@ -595,6 +595,9 @@ var look := TractorLook.new()
 var _body := Node3D.new()        # pivots about the rear axle
 var _cab_camera: Camera3D = null
 var _hitch := Marker3D.new()
+# The hitch and the wheelie bar, fitted for a hitch this high [m].
+var _rear_end: Node3D = null
+var _hitch_height_m := NAN
 var _rear_left := Node3D.new()
 var _rear_right := Node3D.new()
 var _front_left_steer := Node3D.new()
@@ -767,6 +770,9 @@ func build(d: Dictionary) -> void:
 			_take_down()
 		_built_for = built_for
 		_build_body(d)
+	if _hitch_height_m != float(d["hitch_height_m"]):
+		_fit_rear_end(d)
+	_stand_at_rest(d)
 	_show_weights(d)
 	# The track's soil colours the dirt and sets how dusty it is.
 	_soil_moisture = float(d.get("moisture", VenueView.DEFAULT_MOISTURE))
@@ -782,14 +788,40 @@ func build(d: Dictionary) -> void:
 	_turbo = float(d.get("full_boost_bar", 1.0)) > 0.0
 
 
-# The look and the sizes the tractor is drawn from; the weights are not.
+# How it stands at rest on its tires, as the weights and their pressure
+# have them squashed.
+func _stand_at_rest(d: Dictionary) -> void:
+	_rear_rest_deflection_m = float(d.get("rear_tire_rest_deflection_m", 0.0))
+	_front_rest_deflection_m = float(d.get("front_tire_rest_deflection_m", 0.0))
+	_rest_axle_height_m = float(d.get("rear_axle_rest_height_m", _axle_height_m))
+	_rear_deflection_m = _rear_rest_deflection_m
+	_front_deflection_m = _front_rest_deflection_m
+	# On round tires (the low graphics level) the rear axle stands its rest
+	# deflection higher; a snapshot sets it again (_show_squash).
+	_body.position = TrackSpace.point(0.0, 0.0, _rest_axle_height_m + _rear_rest_deflection_m
+			- _drawn_deflection_m(_rear_rest_deflection_m))
+
+
+# The hitch at its height with the wheelie bar beside it: only these are
+# built again when the hitch moves a hole.
+func _fit_rear_end(d: Dictionary) -> void:
+	if _rear_end != null:
+		_rear_end.queue_free()
+	_rear_end = Node3D.new()
+	_body.add_child(_rear_end)
+	_hitch_height_m = d["hitch_height_m"]
+	_add_hitch_and_bar(d, d["rear_axle_height_m"], d["rear_track_m"])
+
+
+# The look and the sizes the tractor is drawn from; the weights and the
+# hitch's height are not.
 func _shape_of(d: Dictionary) -> String:
 	var sizes: Array = [look.name, look.paint, look.paint_dark, look.trim, look.rim, look.number,
 			look.driver_shirt, look.style_id]
 	for key: String in ["protection", "wheelbase_m", "rear_axle_height_m", "rear_track_m",
 			"front_track_m", "rear_tire_radius_m", "rear_tire_width_m", "rear_tire_tread",
 			"front_tire_radius_m",
-			"front_tire_width_m", "hitch_behind_rear_axle_m", "hitch_height_m",
+			"front_tire_width_m", "hitch_behind_rear_axle_m",
 			"wheelie_bar_behind_rear_axle_m", "wheelie_bar_tip_height_m"]:
 		sizes.append(d.get(key))
 	sizes.append_array([_rated_rad_s, _high_idle_rad_s])
@@ -799,6 +831,8 @@ func _shape_of(d: Dictionary) -> String:
 # Everything built goes, for a new build: fresh parts in its place.
 func _take_down() -> void:
 	_free_loose_parts()
+	_rear_end = null
+	_hitch_height_m = NAN
 	remove_child(_body)
 	_body.queue_free()
 	_body = Node3D.new()
@@ -848,14 +882,9 @@ func _build_body(d: Dictionary) -> void:
 	var front_track_m: float = d["front_track_m"]
 	_rear_radius_m = d["rear_tire_radius_m"]
 	_front_radius_m = d["front_tire_radius_m"]
-	_rear_rest_deflection_m = float(d.get("rear_tire_rest_deflection_m", 0.0))
-	_front_rest_deflection_m = float(d.get("front_tire_rest_deflection_m", 0.0))
 	_axle_height_m = axle_height_m
-	_rest_axle_height_m = float(d.get("rear_axle_rest_height_m", axle_height_m))
 	_wheelbase_m = wheelbase_m
 	_squashed.clear()
-	_rear_deflection_m = _rear_rest_deflection_m
-	_front_deflection_m = _front_rest_deflection_m
 	var rear_width_m: float = d["rear_tire_width_m"]
 	_half_width_m = (rear_track_m + rear_width_m) / 2.0
 	_tread = String(d.get("rear_tire_tread", "cut"))
@@ -885,10 +914,6 @@ func _build_body(d: Dictionary) -> void:
 				- CELL_CLEAR_OF_FENDER_M)
 	_hood_reach_m = float(_style.get("hood_reach", HOOD_PAST_FRONT_AXLE_M))
 	_cab_roof_m = CAB_FLOOR_M + (CAB_ROOF_M - CAB_FLOOR_M) * float(_style["cab_height"])
-	# On round tires (the low graphics level) the rear axle stands its rest
-	# deflection higher; a snapshot sets it again (_show_squash).
-	_body.position = TrackSpace.point(0.0, 0.0, _rest_axle_height_m + _rear_rest_deflection_m
-			- _drawn_deflection_m(_rear_rest_deflection_m))
 	add_child(_body)
 	_cockpit = _body
 	if _style.get("seat", "") == "low":
@@ -907,7 +932,7 @@ func _build_body(d: Dictionary) -> void:
 		_add_sport_frame(wheelbase_m)
 	_add_cab(rear_track_m)
 	_add_fenders(rear_track_m, rear_width_m)
-	_add_hitch_and_bar(d, axle_height_m, rear_track_m)
+	_body.add_child(_hitch)
 
 	_add_rear_wheel(_rear_left, rear_track_m / 2.0, rear_width_m)
 	_add_rear_wheel(_rear_right, -rear_track_m / 2.0, rear_width_m)
@@ -1599,16 +1624,15 @@ func _add_hitch_and_bar(d: Dictionary, axle_height_m: float, rear_track_m: float
 	var behind_m: float = d["hitch_behind_rear_axle_m"]
 	var hitch_z_m := float(d["hitch_height_m"]) - axle_height_m
 	_hitch.position = TrackSpace.point(-behind_m, 0.0, hitch_z_m)
-	_body.add_child(_hitch)
 	if _style.get("rear_end", "") == "model":
 		_add_model_rear_end(d, behind_m, hitch_z_m, axle_height_m)
 		return
 	var drawbar := Art.box(Vector3(0.12, 0.06, behind_m + 0.2), IRON, 0.4, 0.5)
 	drawbar.position = TrackSpace.point(-(behind_m - 0.2) / 2.0, 0.0, hitch_z_m)
-	_body.add_child(drawbar)
+	_rear_end.add_child(drawbar)
 	var clevis := Art.box(Vector3(0.16, 0.14, 0.1), FRAME, 0.4, 0.5)
 	clevis.position = TrackSpace.point(-behind_m, 0.0, hitch_z_m)
-	_body.add_child(clevis)
+	_rear_end.add_child(clevis)
 	var bar_m: float = d["wheelie_bar_behind_rear_axle_m"]
 	var tip_z_m := float(d["wheelie_bar_tip_height_m"]) - axle_height_m
 	var start := Vector3(-0.3, 0.0, -0.25)
@@ -1621,14 +1645,14 @@ func _add_hitch_and_bar(d: Dictionary, axle_height_m: float, rear_track_m: float
 				0.4)
 		rail.position = (from + to) / 2.0
 		rail.basis = Basis.looking_at(to - from, Vector3.UP)
-		_body.add_child(rail)
+		_rear_end.add_child(rail)
 		var skid := Art.axle_cylinder(0.12, 0.08, FRAME, 12)
 		skid.position = TrackSpace.point(-bar_m, y_m, tip_z_m + 0.12)
-		_body.add_child(skid)
+		_rear_end.add_child(skid)
 	var cross := Art.box(Vector3(2.0 * minf(0.35, rear_track_m / 4.0), 0.06, 0.06),
 			Color(0.9, 0.75, 0.1))
 	cross.position = TrackSpace.point(-bar_m, 0.0, tip_z_m + 0.12)
-	_body.add_child(cross)
+	_rear_end.add_child(cross)
 
 
 # A Pro Stock's hitch tower and wheelie bar, the models, each fitted from
@@ -1643,7 +1667,7 @@ func _add_model_rear_end(d: Dictionary, behind_m: float, hitch_z_m: float,
 	bar.name = "WheelieBar"
 	bar.position = TrackSpace.point((REAR_END_FRONT_M + back_m) / 2.0, 0.0,
 			(REAR_END_TOP_M + bottom_m) / 2.0)
-	_body.add_child(bar)
+	_rear_end.add_child(bar)
 	var hook_back_m := -behind_m - HITCH_HOOK_PAST_M
 	var foot_m := hitch_z_m - HITCH_BELOW_M
 	var hitch := _fitted_model(MODEL_HITCH, HITCH_FRONT_M - hook_back_m, HITCH_WIDTH_M,
@@ -1651,7 +1675,7 @@ func _add_model_rear_end(d: Dictionary, behind_m: float, hitch_z_m: float,
 	hitch.name = "HitchTower"
 	hitch.position = TrackSpace.point((HITCH_FRONT_M + hook_back_m) / 2.0, 0.0,
 			(REAR_END_TOP_M + foot_m) / 2.0)
-	_body.add_child(hitch)
+	_rear_end.add_child(hitch)
 
 
 func _add_rear_wheel(spin: Node3D, side_m: float, width_m: float) -> void:
@@ -2328,12 +2352,32 @@ func pulling_look() -> bool:
 # standing on the ground at the origin (Godot's axes) [m]; not its smoke,
 # its flame or the dirt.
 func extent() -> AABB:
+	var points := corners()
+	var all := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		all = all.expand(point)
+	return all
+
+
+# The corners of the boxes round each of its parts, as extent(): closer
+# round its shape than the one box.
+func corners() -> PackedVector3Array:
 	var boxes: Array[AABB] = []
 	_collect_boxes(_body, _body.transform, boxes)
-	var all := boxes[0]
+	var points := PackedVector3Array()
 	for box in boxes:
-		all = all.merge(box)
-	return all
+		for i in 8:
+			points.append(box.get_endpoint(i))
+	return points
+
+
+# The rear tires' contact patch at rest, as long as their deflection makes
+# it, along the outside of the right one: from its back to its front, on
+# the ground, standing at the origin (Godot's axes) [m].
+func footprint() -> PackedVector3Array:
+	var half_m := sqrt(2.0 * _rear_radius_m * maxf(_rear_rest_deflection_m, 0.0))
+	return PackedVector3Array([TrackSpace.point(-half_m, -_half_width_m, 0.0),
+			TrackSpace.point(half_m, -_half_width_m, 0.0)])
 
 
 # The boxes of the meshes shown under `node`, which is at `at`.

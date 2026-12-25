@@ -26,6 +26,8 @@ const MODEL_STYLE := "farm_low"
 const MODEL_COST_EUR := 1500
 const PAINT := 3
 const PAINT_COLOUR := "#e3741c"
+# Enough for every part in the first class's garage.
+const PARTS_MONEY_EUR := 1000000
 const PAINT_COST_EUR := 300
 
 var _pull: Node
@@ -137,6 +139,7 @@ func _play() -> void:
 			"launched again, no dealer")
 	_expect(int(dealer["model"]) == MODEL and int(dealer["paint"]) == 0,
 			"launched again, the tractor as it was: %s" % dealer)
+	await _check_pit_board_tractor(event)
 	print("dealer test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -173,6 +176,58 @@ func _paint_shop(event: TractorPullEvent, dealer_screen: DealerScreen) -> void:
 	_tap(dealer_screen.back_button)
 	await _frames(2)
 	_expect(garage.visible, "back from the paint shop to the garage")
+
+
+# The pit board's tractor is the player's, and follows its settings: its
+# weights, the hitch's hole and the rear tires' footprint, all of it in
+# view and the view still.
+func _check_pit_board_tractor(event: TractorPullEvent) -> void:
+	event.add_money(PARTS_MONEY_EUR)
+	for i in (event.get_garage()["upgrades"] as Array).size():
+		while event.buy_upgrade(i):
+			pass
+	_pull.call("_show_setup", true)
+	await _frames(2)
+	var setup: SetupScreen = _pull.get("setup_screen")
+	var showroom := setup.showroom
+	var tractor := showroom.tractor
+	_expect(tractor.look.style_id == MODEL_STYLE, "the pit board's tractor as bought")
+	var camera_at := showroom.camera.transform
+	var frame := Rect2(Vector2.ZERO, showroom.size)
+	var middles := PackedFloat64Array()
+	var hitches := PackedFloat64Array()
+	var patches := PackedFloat64Array()
+	for at_end: bool in [false, true]:
+		setup.ballast_slider.value = 1.0 if at_end else 0.0
+		setup.hitch_slider.value = setup.hitch_slider.end_value if at_end \
+				else setup.hitch_slider.start_value
+		setup.pressure_slider.value = setup.pressure_slider.start_value if at_end \
+				else setup.pressure_slider.end_value
+		await _frames(3)
+		middles.append(tractor.extent().position.z)
+		# On the tractor: let down, its tires lower all of it.
+		hitches.append(tractor.part_point("hitch_height_m").y
+				- tractor.part_point("rear_tire").y)
+		var patch := tractor.footprint()
+		patches.append(patch[0].distance_to(patch[1]))
+		_expect(setup.marks.hole_set() == (setup.marks.hole_count() - 1 if at_end else 0),
+				"the hitch's hole marked: %d" % setup.marks.hole_set())
+	# However the settings are combined.
+	for corner in 8:
+		setup.ballast_slider.value = float(corner & 1)
+		setup.hitch_slider.value = setup.hitch_slider.end_value if corner & 2 \
+				else setup.hitch_slider.start_value
+		setup.pressure_slider.value = setup.pressure_slider.end_value if corner & 4 \
+				else setup.pressure_slider.start_value
+		await _frames(3)
+		for point in tractor.corners():
+			_expect(frame.has_point(showroom.point_px(point)),
+					"in view with the settings combined, %d" % corner)
+	_expect(setup.marks.hole_count() > 1, "the bought drawbar's holes")
+	_expect(middles[1] < middles[0], "weights at the front reach further ahead: %s" % middles)
+	_expect(hitches[1] > hitches[0], "the hitch moves up on the tractor: %s" % hitches)
+	_expect(patches[1] > patches[0], "let down, a longer footprint: %s" % patches)
+	_expect(showroom.camera.transform == camera_at, "the view stands still")
 
 
 # The workshop's tractor is the player's, the model and colour bought, all
