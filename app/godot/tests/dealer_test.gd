@@ -185,6 +185,9 @@ func _check_workshop_tractor(garage: GarageScreen) -> void:
 			"the workshop's tractor as bought: %s, %s" % [drawn.style_id, drawn.paint])
 	var frame := Rect2(Vector2.ZERO, showroom.size)
 	var box := showroom.tractor.extent()
+	for i in 8:
+		var corner := showroom.point_px(box.get_endpoint(i))
+		_expect(frame.has_point(corner), "all of the tractor in view: %s" % corner)
 	for pin: PartPin in garage.upgrade_pins + garage.choice_pins:
 		var at := showroom.part_px(pin.part)
 		_expect(frame.has_point(at), "%s on the tractor: %s" % [pin.part, at])

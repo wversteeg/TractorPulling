@@ -517,7 +517,7 @@ package "GDScript (app/godot/scripts)" {
     +turntable : Node3D
     +show_tractor(dimensions, look)
     +frame_side(ahead_rad, up_rad, fov_deg, aspect, share)
-    +part_px(part) : Vector2
+    +part_px(part), point_px(point) : Vector2
   }
   class BackButton {
     "‹ Back", top left on every screen

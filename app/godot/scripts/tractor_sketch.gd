@@ -1,7 +1,9 @@
-# A pulling tractor from the side, in colour, for the pit board: a Sport class farm tractor stripped for pulling, under a
-# roll bar, on puller tires, with its wheelie bar, drawbar and weights.
-# Drawn to scale in metres, x forward from the rear axle and y up from it,
-# fitted into the control. It shows the setup: where the weights sit, the hitch's hole and the tires' footprint.
+# A pulling tractor from the side, in colour, for the pit board: a Sport
+# class farm tractor stripped for pulling, under a roll bar, on puller
+# tires, with its wheelie bar, drawbar and weights. Drawn to scale in
+# metres, x forward from the rear axle and y up from it, fitted into the
+# control. It shows the setup: where the weights sit, the hitch's hole and
+# the tires' footprint.
 class_name TractorSketch
 extends Control
 

@@ -86,8 +86,8 @@ func show_tractor(dimensions: Dictionary, look: TractorLook) -> void:
 # `aspect` times as wide.
 func frame_side(ahead_rad: float, up_rad: float, fov_deg: float, aspect: float,
 		share: float = 1.0) -> void:
-	var box := tractor.extent().grow(FRAME_MARGIN_M)
-	box.position += tractor.position
+	var box := (turntable.transform * tractor.transform) \
+			* tractor.extent().grow(FRAME_MARGIN_M)
 	# From the tractor to the camera: its right is +x, ahead is -z.
 	var away := Vector3(cos(up_rad) * cos(ahead_rad), sin(up_rad), -cos(up_rad) * sin(ahead_rad))
 	var middle := box.get_center()
@@ -104,7 +104,12 @@ func frame_side(ahead_rad: float, up_rad: float, fov_deg: float, aspect: float,
 
 # Where part `part` (TractorView.part_point()) is in the control [px].
 func part_px(part: String) -> Vector2:
-	var at := (turntable.transform * tractor.transform) * tractor.part_point(part)
+	return point_px(tractor.part_point(part))
+
+
+# Where `point` on the tractor (its own axes) [m] is in the control [px].
+func point_px(point: Vector3) -> Vector2:
+	var at := (turntable.transform * tractor.transform) * point
 	var seen := camera.transform.affine_inverse() * at
 	var tall := tan(deg_to_rad(camera.fov) / 2.0)
 	return size / 2.0 + Vector2(seen.x, -seen.y) / (-seen.z * tall) * size.y / 2.0

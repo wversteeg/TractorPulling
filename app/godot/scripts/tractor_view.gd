@@ -54,8 +54,6 @@ const FAT_STACK_RADIUS := 1.5
 const FAT_STACK_LENGTH := 1.15
 # The front weights hang this far ahead of the pulling tractor's bumper [m].
 const WEIGHTS_AHEAD_OF_BUMPER_M := 0.03
-# The front weights reach at most about this far ahead of their middle [m].
-const FRONT_WEIGHTS_REACH_M := 0.3
 # The pulling seat's back: this tall over the seat [m].
 const RACING_SEAT_BACK_M := 0.7
 
@@ -611,9 +609,8 @@ var _axle_height_m := 0.0
 # with the weights further back or the tires softer.
 var _rest_axle_height_m := 0.0
 var _wheelbase_m := 0.0
-# Over the rear tires, from the middle; and the wheelie bar's reach [m].
+# From the middle to over the rear tires' outsides [m].
 var _half_width_m := 1.0
-var _bar_behind_m := 0.0
 # The tires' deflection now [m].
 var _rear_deflection_m := 0.0
 var _front_deflection_m := 0.0
@@ -861,7 +858,6 @@ func _build_body(d: Dictionary) -> void:
 	_front_deflection_m = _front_rest_deflection_m
 	var rear_width_m: float = d["rear_tire_width_m"]
 	_half_width_m = (rear_track_m + rear_width_m) / 2.0
-	_bar_behind_m = float(d["wheelie_bar_behind_rear_axle_m"])
 	_tread = String(d.get("rear_tire_tread", "cut"))
 	if not _tread in TREADS:
 		_tread = "cut"
@@ -2328,16 +2324,28 @@ func pulling_look() -> bool:
 	return _pulling_look
 
 
-# The tractor's box, standing on the ground at the origin: from behind its
-# hitch and wheelie bar to its front weights, over its tires, up to its
-# stack's top (Godot's axes) [m].
+# The box round all that is drawn of the tractor, its weights as they hang,
+# standing on the ground at the origin (Godot's axes) [m]; not its smoke,
+# its flame or the dirt.
 func extent() -> AABB:
-	var axle := _body.position
-	var back_m := maxf(maxf(_hitch.position.z, _bar_behind_m), _rear_radius_m)
-	var front_m := absf(_front_weights.position.z) + FRONT_WEIGHTS_REACH_M
-	var top_m := axle.y + maxf(_flame.position.y, _cab_roof_m)
-	return AABB(Vector3(-_half_width_m, 0.0, -front_m),
-			Vector3(2.0 * _half_width_m, top_m, front_m + back_m))
+	var boxes: Array[AABB] = []
+	_collect_boxes(_body, _body.transform, boxes)
+	var all := boxes[0]
+	for box in boxes:
+		all = all.merge(box)
+	return all
+
+
+# The boxes of the meshes shown under `node`, which is at `at`.
+func _collect_boxes(node: Node3D, at: Transform3D, boxes: Array[AABB]) -> void:
+	if node.is_queued_for_deletion() or not node.visible \
+			or node in [_shimmer, _pillar_foot, _pillar, _flame]:
+		return
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		boxes.append(at * (node as MeshInstance3D).get_aabb())
+	for child in node.get_children():
+		if child is Node3D:
+			_collect_boxes(child as Node3D, at * (child as Node3D).transform, boxes)
 
 
 # Where garage part `part` shows on the tractor's right side, standing on
