@@ -61,6 +61,17 @@ std::optional<double> Reader::optional_number(std::string_view path) {
     return error_ ? std::nullopt : std::optional<double>{value};
 }
 
+std::optional<bool> Reader::optional_flag(std::string_view path) {
+    if (!has(path)) {
+        return std::nullopt;
+    }
+    const std::optional<bool> value = root_->at_path(path).value_exact<bool>();
+    if (!value) {
+        fail(path, "must be true or false");
+    }
+    return value;
+}
+
 bool Reader::has(std::string_view path) const {
     return static_cast<bool>(root_->at_path(path));
 }

@@ -107,6 +107,28 @@ struct Controls {
     double brake_right = 0.0;
 };
 
+/// The pickup tractor that fetches the tractor after its pull (tp::tow), in
+/// the same coordinates. Not there (`present` false) where the tractors
+/// drive back themselves, or no pickup has a parking to tow to.
+struct Pickup {
+    bool present = false;
+    /// Its rear axle's middle, and its heading (positive turned left).
+    double x_m = 0.0;
+    double y_m = 0.0;
+    double heading_rad = 0.0;
+    /// Negative backing up.
+    double speed_m_s = 0.0;
+    /// Of the turn it is in, positive to the left [1/m]: for its front
+    /// wheels' angle.
+    double curvature_per_m = 0.0;
+    /// How far its frame has raised the tractor's nose, 0 to 1.
+    double raised = 0.0;
+    /// The ground under its rear and front wheels above the flat (the pile
+    /// past the track's end) [m].
+    double rear_ground_m = 0.0;
+    double front_ground_m = 0.0;
+};
+
 /// What a front end draws and shows after a step: plain data in SI units.
 /// Positions are on the track: x down the track from the start line, y to
 /// the left of the lane's centre line, the ground at z = 0 (see
@@ -217,6 +239,10 @@ struct Snapshot {
     /// after it until the sled stops. The brake pedals are each side's and
     /// the gearbox goes down only by its powershift; off, they are latched.
     bool pull_rules = true;
+    /// To be towed back: how far the tractor still has to drive clear of
+    /// the sled (turn::clear_to_go_m) [m].
+    double clear_to_go_m = 0.0;
+    Pickup pickup = {};
 };
 
 /// The snapshot `alpha` of the way from `from` to `to` (0 to 1), for drawing
@@ -305,6 +331,7 @@ private:
     /// The output and both snapshots as the state stands, before any step.
     void show_at_rest() noexcept;
     [[nodiscard]] Snapshot snapshot() const noexcept;
+    [[nodiscard]] Pickup pickup() const noexcept;
     /// After a step of the pull, or of the sled rolling on past its result:
     /// a log sample every log_every_steps_ of the log's clock, and one where
     /// the sled stopped (or the pull ended, where it rolls no further).

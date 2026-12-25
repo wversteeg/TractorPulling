@@ -5,6 +5,7 @@ participant "Session" as Session
 participant "turn::step" as Turn
 participant "pull::step" as Pull
 participant "run::step" as Run
+participant "tow::step" as Tow
 
 Session -> Turn : step(turn, model, rules, parking, input, dt)
 alt stage kPulling
@@ -30,9 +31,16 @@ else any other stage
     Turn -> Turn : the chain 0.3 m slack: back to kTakingUpSlack
     Turn -> Turn : the chain eased back to its length; standing, the chain tight\n(0.1 m short to 1 mm over), the drive out\n(clutch pressed off its bite, or neutral), for 2 s without a break: the green flag, the sled on the chain,\nthe pull's clock at 0, kPulling
   else kReleasing
-    Turn -> Turn : standing, the chain 0.3 m slack: unhooked,\nthe sled driving back, kToTheParking
+    Turn -> Tow : come(tow, where the tractor will stand): to be towed, the pickup\ncomes beside the lane (from the pull's end, slowing down past 30 m,\nuntil the tractor stands clear of the sled)
+    Turn -> Turn : standing, the chain 0.3 m slack: unhooked, the sled\ndriving back: kToTheParking, or kClearingTheSled where the class\nis towed back; with a broken engine unhooked as it stands, kPickedUp
   else kToTheParking
     Turn -> Turn : standing within 2 m of the parking: kParked
+  else kClearingTheSled
+    Turn -> Turn : 10 m on (less near the pile) the tractor is braked;\nstanding, the pickup is sent (tow::send): kPickedUp
+  else kPickedUp, kTowedBack
+    Turn -> Tow : step(tow, site, the puller's pose)
+    Tow --> Turn : the pickup, the nose raised; towed, the puller on its frame
+    Turn -> Turn : the body placed there, the engine idling;\nset down in the bay: kParked
   end
 end
 Turn --> Session : pull::Output

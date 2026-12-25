@@ -5,6 +5,7 @@
 #include "tp/core/hash/fnv1a.hpp"
 #include "tp/core/math/random.hpp"
 #include "tp/core/session/inspect.hpp"
+#include "tp/core/tow/tow.hpp"
 #include "tp/core/units/constants.hpp"
 
 #include <gtest/gtest.h>
@@ -15,6 +16,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
+#include <numbers>
 #include <optional>
 
 #include "../controls/reference_controls.hpp"
@@ -611,6 +613,41 @@ TEST(Blend, GoesFromOneSnapshotToTheNext) {
 
 // At its ends the blend is the snapshot itself, exactly, for any values,
 // and in between it never leaves the span between them.
+// Towed back up the track the tractor turns past ±π: drawn between two
+// steps it turns the short way.
+TEST(Blend, TurnsTheShortWayPastHalfATurn) {
+    Snapshot from;
+    Snapshot to;
+    from.tractor_heading_rad = 3.13;
+    to.tractor_heading_rad = -3.13;
+    from.pickup = {.present = true, .x_m = 1.0, .heading_rad = -3.14};
+    to.pickup = {.present = true, .x_m = 2.0, .heading_rad = 3.12};
+    const Snapshot half = blend(from, to, 0.5);
+    EXPECT_NEAR(std::abs(half.tractor_heading_rad), std::numbers::pi, 1e-9);
+    EXPECT_GT(std::abs(half.pickup.heading_rad), 3.12);
+    EXPECT_DOUBLE_EQ(half.pickup.x_m, 1.5);
+}
+
+// Where the class is towed back the pickup waits past the line from the
+// start of the turn; nowhere else is there one.
+TEST(Session, ShowsThePickupWaitingWhereTheClassIsTowedBack) {
+    session::Setup setup = reference_setup(Layout::kPro);
+    const auto pickup_at_the_start = [&setup] {
+        const std::optional<Session> session = Session::create(setup);
+        EXPECT_TRUE(session.has_value());
+        return session ? session->current().pickup : Pickup{};
+    };
+    EXPECT_FALSE(pickup_at_the_start().present);
+    setup.parking = turn::Parking{.x_m = -15.0, .y_m = -10.0};
+    EXPECT_FALSE(pickup_at_the_start().present);
+    setup.parking = turn::Parking{.x_m = -15.0, .y_m = -10.0, .towed_back = true};
+    const Pickup pickup = pickup_at_the_start();
+    EXPECT_TRUE(pickup.present);
+    EXPECT_DOUBLE_EQ(pickup.x_m, setup.rules.full_pull_line_m + tow::kWaitsPastLine_m);
+    EXPECT_LT(pickup.y_m, -0.5 * setup.rules.lane_width_m);
+    EXPECT_EQ(pickup.raised, 0.0);
+}
+
 TEST(Blend, LandsExactlyOnBothEnds) {
     constexpr int kPairs = 1000;
     constexpr double kFar_m = 50.0;

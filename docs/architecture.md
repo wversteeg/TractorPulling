@@ -166,7 +166,22 @@ sled drives itself back. The chalk lines count only in the pull, and the
 pull's clock runs from the flag. At the start line the turn is the pull
 alone, as the tools and the rivals pull.
 
+Where the class is towed back (`towed_back` in its class file: from the
+Supersport 3.6 t up) the tractor, its chain off, drives about 10 m clear of
+the sled and stands idling; the pickup takes it to its bay from there. A
+tractor with a broken engine is fetched where it stands, in any class.
+
 ![Turn classes](diagrams/svg/turn_classes.svg)
+
+### Pickup (`tp::tow`)
+
+The tractor that fetches a puller: it waits at the end of the track beside
+the pile of dirt, comes along beside the lane as the pull slows down, backs its frame up to the puller's nose, raises it and tows the
+puller round into the return lane, along it and through its bay. It follows
+a route of straights and arcs planned when it sets off, at a set pace; the
+puller trails on its rear wheels as a trailer does.
+
+![Pickup classes](diagrams/svg/tow_classes.svg)
 
 ### Driver and field (`tp::driver`, `tp::field`)
 

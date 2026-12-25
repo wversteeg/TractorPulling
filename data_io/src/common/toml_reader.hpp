@@ -36,6 +36,8 @@ public:
     /// The string at `path`; "" if there is none, an error if there is
     /// something else there.
     std::string optional_text(std::string_view path);
+    // Absent is fine (nothing); present but not true or false is an error.
+    std::optional<bool> optional_flag(std::string_view path);
     std::vector<double> numbers(std::string_view path);
     std::vector<std::string> texts(std::string_view path);
 

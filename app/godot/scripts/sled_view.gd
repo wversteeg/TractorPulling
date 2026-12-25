@@ -34,6 +34,11 @@
 class_name SledView
 extends Node3D
 
+# The turn's stages from the chain coming off on, driving back or fetched
+# by the pickup: the sled drives itself back to the start line.
+const CHAIN_OFF_STAGES := ["to_the_parking", "clearing_the_sled", "picked_up", "towed_back",
+		"parked"]
+
 const PAINT := Color(0.97, 0.45, 0.07)
 const PAINT_DARK := Color(0.66, 0.29, 0.05)
 const STEEL := Color(0.27, 0.25, 0.23)
@@ -392,7 +397,7 @@ func _show_transport() -> void:
 # operator lifts them before the next pull. A pull from the line ends
 # parked with the chain still on and the sled where it stopped: up.
 static func transport_wanted(s: Dictionary) -> float:
-	var going_back: bool = s.get("stage", "pulling") in ["to_the_parking", "parked"] \
+	var going_back: bool = s.get("stage", "pulling") in CHAIN_OFF_STAGES \
 			and not bool(s.get("chain_hooked", true))
 	return 1.0 if going_back else 0.0
 
@@ -829,7 +834,7 @@ static func lamp_colour(s: Dictionary, tension_n: float) -> Color:
 				return LAMP_GREEN
 		"waiting_for_the_flag", "pulling":
 			return LAMP_GREEN
-		"releasing", "to_the_parking", "parked":
+		"releasing", "to_the_parking", "clearing_the_sled", "picked_up", "towed_back", "parked":
 			if float(s.get("sled_speed_m_s", 0.0)) >= 0.0 and not bool(s.get("sled_back", false)):
 				return LAMP_RED
 	return LAMP_DARK

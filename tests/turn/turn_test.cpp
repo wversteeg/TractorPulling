@@ -838,6 +838,9 @@ Played play_a_whole_turn(std::optional<double> lift_off_s = std::nullopt) {
                 }
                 break;
             }
+            case Stage::kClearingTheSled:
+            case Stage::kPickedUp:
+            case Stage::kTowedBack:
             case Stage::kParked:
                 controls = driver.stop(driveline::kNeutral);
                 break;
@@ -903,6 +906,176 @@ TEST(Turn, ADeclinedRestartEndsTheTurnInTheParking) {
 
 TEST(Turn, AWholeTurnIsDeterministic) {
     EXPECT_EQ(play_a_whole_turn().hash, play_a_whole_turn().hash);
+}
+
+// The pull over, the sled held, the tractor standing with the chain slack.
+State after_the_pull(const pull::Model& model, double pulled_m) {
+    State state = from_the_parking(model, kParking);
+    state.stage = Stage::kReleasing;
+    state.run.result =
+        run::Result{.ending = run::Ending::kStopped, .distance_m = pulled_m, .breakage = {}};
+    state.run.pull.hooked = true;
+    state.run.pull.sled.position_m += pulled_m;
+    state.run.pull.tractor.chassis.heading_rad = 0.0;
+    place_span(model, state.run.pull, model.sled().chain.length_m - 2.0 * kReleaseSlack_m);
+    return state;
+}
+
+// Drives on in first gear until the pickup has the tractor.
+vehicle::Input drive_clear(const State& state) {
+    if (state.stage != Stage::kClearingTheSled) {
+        return {.clutch_pedal = 1.0};
+    }
+    const bool in_gear = state.run.pull.tractor.driveline.gear == 1;
+    return {.throttle = 0.6, .clutch_pedal = in_gear ? 0.0 : 1.0, .gear = 1};
+}
+
+// Where a class is towed back: the chain off, the tractor drives about ten
+// metres clear of the sled, is stopped, raised and towed into its bay with
+// its engine idling, while the sled drives itself back.
+TEST(Turn, ATowedClassIsPickedUpClearOfTheSled) {
+    const pull::Model model = reference_model();
+    Parking parking = kParking;
+    parking.y_m = -14.0;
+    parking.heading_rad = std::numbers::pi / 2.0;
+    parking.towed_back = true;
+    State state = after_the_pull(model, 60.0);
+    const pull::State& pull = state.run.pull;
+    const double unhooked_at_m = pull.tractor.chassis.position_m;
+    std::vector<Stage> stages{state.stage};
+    double picked_up_at_m = 0.0;
+    double most_pitch_rad = 0.0;
+    for (int i = 0; i < 200000 && state.stage != Stage::kParked; ++i) {
+        step(state, model, kRules, parking, drive_clear(state), kDt_s);
+        if (stages.back() != state.stage) {
+            stages.push_back(state.stage);
+            if (state.stage == Stage::kPickedUp) {
+                picked_up_at_m = pull.tractor.chassis.position_m;
+            }
+        }
+        if (state.stage == Stage::kTowedBack) {
+            most_pitch_rad = std::max(most_pitch_rad, pull.tractor.chassis.pitch_rad);
+        }
+        ASSERT_TRUE(pull.tractor.engine.running) << "it idles on, cooling down";
+    }
+    EXPECT_EQ(stages, (std::vector<Stage>{Stage::kReleasing, Stage::kClearingTheSled,
+                                          Stage::kPickedUp, Stage::kTowedBack, Stage::kParked}));
+    EXPECT_GE(picked_up_at_m - unhooked_at_m, kClearOfSled_m);
+    EXPECT_LT(picked_up_at_m - unhooked_at_m, kClearOfSled_m + 3.0);
+    EXPECT_NEAR(most_pitch_rad * model.tractor().params().chassis.wheelbase_m, tow::kRaise_m, 1e-9);
+    const chassis::State& body = pull.tractor.chassis;
+    EXPECT_NEAR(body.position_m, model.start_line_m() + parking.x_m, 0.8);
+    EXPECT_NEAR(body.lateral_position_m, parking.y_m, 0.8);
+    EXPECT_NEAR(body.heading_rad, -parking.heading_rad, 0.25) << "nose away from the lane";
+    EXPECT_NEAR(body.pitch_rad, 0.0, 0.01);
+    EXPECT_FALSE(to_be_towed(state, kParking));
+}
+
+// A broken engine does not drive off: its tractor is fetched where it
+// stands in any class, the chain taken off though it cannot back away.
+TEST(Turn, ABrokenTractorIsFetchedWhereItStands) {
+    const pull::Model model = reference_model();
+    State state = after_the_pull(model, 40.0);
+    place_span(model, state.run.pull, model.sled().chain.length_m);
+    state.run.result = run::Result{.ending = run::Ending::kEngineBroke,
+                                   .distance_m = 40.0,
+                                   .breakage = engine::Breakage::kRod};
+    state.run.broke = engine::Breakage::kRod;
+    state.run.pull.tractor.engine.running = false;
+    state.run.pull.tractor.engine.omega_rad_s = 0.0;
+    const double at_m = state.run.pull.tractor.chassis.position_m;
+    EXPECT_TRUE(to_be_towed(state, kParking));
+    for (int i = 0; i < 200000 && state.stage != Stage::kTowedBack; ++i) {
+        step(state, model, kRules, kParking, {.clutch_pedal = 1.0}, kDt_s);
+        ASSERT_NE(state.stage, Stage::kClearingTheSled);
+        ASSERT_FALSE(state.run.pull.tractor.engine.running);
+        if (state.stage == Stage::kPickedUp) {
+            ASSERT_NEAR(state.run.pull.tractor.chassis.position_m, at_m, 0.1);
+        }
+    }
+    EXPECT_EQ(state.stage, Stage::kTowedBack);
+    EXPECT_FALSE(state.run.pull.hooked);
+}
+
+// The pickup sets off while the pull still slows down, once no restart can
+// follow; not where the tractors drive back.
+TEST(Turn, ThePickupIsCalledAsThePullSlowsDown) {
+    const pull::Model model = reference_model();
+    Parking parking = kParking;
+    parking.towed_back = true;
+    const auto phase_after = [&](double pulled_m, double share_of_top, const Parking& at) {
+        State state = from_the_parking(model, at);
+        state.stage = Stage::kPulling;
+        state.run.top_speed_m_s = 5.0;
+        pull::State& pull = state.run.pull;
+        pull.hooked = true;
+        pull.sled_mode = pull::SledMode::kOnTheChain;
+        pull.sled.position_m += pulled_m;
+        pull.sled.velocity_m_s = share_of_top * state.run.top_speed_m_s;
+        pull.tractor.chassis.heading_rad = 0.0;
+        pull.tractor.chassis.velocity_m_s = pull.sled.velocity_m_s;
+        place_span(model, pull, model.sled().chain.length_m);
+        step(state, model, kRules, at, {.throttle = 1.0, .clutch_pedal = 1.0}, kDt_s);
+        EXPECT_EQ(state.stage, Stage::kPulling);
+        return state.tow.phase;
+    };
+    EXPECT_EQ(phase_after(60.0, 0.9, parking), tow::Phase::kWaiting) << "still going well";
+    EXPECT_EQ(phase_after(60.0, 0.5, parking), tow::Phase::kComing);
+    EXPECT_EQ(phase_after(20.0, 0.5, parking), tow::Phase::kWaiting) << "may be restarted";
+    EXPECT_EQ(phase_after(60.0, 0.5, kParking), tow::Phase::kWaiting) << "drives back itself";
+}
+
+// The pickup waits at the end of the track, beside the pile and clear of
+// its foot, wherever the full-pull line in force is.
+TEST(Turn, ThePickupWaitsBesideThePile) {
+    constexpr terrain::Mound kPile{.x_m = 135.0,
+                                   .height_m = 2.6,
+                                   .half_length_m = 5.0,
+                                   .half_width_m = 5.5,
+                                   .end_length_m = 4.0};
+    const auto model = pull::Model::create({.tractor = vehicle::testing::reference_params(),
+                                            .sled = sled::testing::reference_params(),
+                                            .track = track::testing::reference_params(),
+                                            .pile = kPile});
+    if (!model) {
+        FAIL() << "invalid model";
+    }
+    run::Rules further = kRules;
+    further.full_pull_line_m = 120.0;
+    for (const run::Rules& rules : {kRules, further}) {
+        const tow::Pose waiting = tow::waiting_place(tow_site(*model, rules, kParking));
+        EXPECT_DOUBLE_EQ(waiting.x_m - model->start_line_m(), kPile.x_m);
+        EXPECT_LT(waiting.y_m, -(kPile.half_width_m + kPile.end_length_m + 1.3))
+            << "its near wheels off the foot, on the parking's side";
+        EXPECT_EQ(terrain::spot(model->pile(), waiting.x_m, waiting.y_m).height_m, 0.0);
+    }
+}
+
+// The pickup keeps off the pile past the track's end while it hooks on: a
+// tractor that got nearly there drives less far, or not at all.
+TEST(Turn, ATractorNearThePileDrivesLessFar) {
+    const auto model = pull::Model::create({.tractor = vehicle::testing::reference_params(),
+                                            .sled = sled::testing::reference_params(),
+                                            .track = track::testing::reference_params(),
+                                            .pile = {.x_m = 135.0,
+                                                     .height_m = 1.5,
+                                                     .half_length_m = 5.0,
+                                                     .half_width_m = 6.0,
+                                                     .end_length_m = 3.0}});
+    ASSERT_TRUE(model.has_value());
+    Parking parking = kParking;
+    parking.towed_back = true;
+    const auto clear_by_m = [&](double pulled_m) {
+        State state = after_the_pull(*model, pulled_m);
+        step(state, *model, kRules, parking, {.clutch_pedal = 1.0}, kDt_s);
+        EXPECT_EQ(state.stage, Stage::kClearingTheSled);
+        return state.clear_by_m;
+    };
+    EXPECT_EQ(clear_by_m(60.0), kClearOfSled_m);
+    const double near_m = clear_by_m(112.0);
+    EXPECT_GT(near_m, 0.0);
+    EXPECT_LT(near_m, kClearOfSled_m);
+    EXPECT_EQ(clear_by_m(125.0), 0.0);
 }
 
 }  // namespace

@@ -3,6 +3,7 @@
 #include "tp/core/hash/fnv1a.hpp"
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
+#include "tp/core/tow/tow.hpp"
 #include "tp/core/vehicle/vehicle.hpp"
 
 #include <cstdint>
@@ -14,7 +15,9 @@ namespace tp::turn {
 /// beside the track to the sled, the chain hooked on and the slack taken
 /// up while the sled is held, the tractor standing ready in its pulling
 /// gear, the green flag and the pull, the chain released, and back to the
-/// parking while the sled drives itself back to the start line.
+/// parking while the sled drives itself back to the start line. Where the
+/// class does not let the tractors drive back (Parking::towed_back), and
+/// after a breakage in any class, a pickup tractor (tp::tow) takes it there.
 enum class Stage : std::uint8_t {
     /// Driving from the parking and backing up to the sled, the chain off.
     kToTheSled,
@@ -39,6 +42,15 @@ enum class Stage : std::uint8_t {
     kToTheParking,
     /// The tractor stands in the parking: the turn is over.
     kParked,
+    /// To be towed back: the chain off, the tractor drives a little further
+    /// down the track, clear of the sled (kClearOfSled_m); there it is
+    /// stopped, out of the driver's hands from then on.
+    kClearingTheSled,
+    /// The tractor stands idling while the pickup backs up to its nose and
+    /// raises it.
+    kPickedUp,
+    /// The pickup tows it to its bay and sets it down there: kParked.
+    kTowedBack,
 };
 
 /// Where the tractor waits for its turn and comes back to: its rear axle's
@@ -50,6 +62,9 @@ struct Parking {
     double x_m = 0.0;
     double y_m = 0.0;
     double heading_rad = 0.0;
+    /// The class's tractors do not drive back: they are towed (see
+    /// tow::route_home).
+    bool towed_back = false;
 };
 
 enum class ParamError : std::uint8_t {
@@ -97,6 +112,14 @@ inline constexpr double kChainEasesBack_m_s = 0.05;
 /// The chain comes off once it is this much shorter than its length
 /// between the hitch and the hook, with the tractor standing [m].
 inline constexpr double kReleaseSlack_m = 0.3;
+/// To be towed back, the tractor drives this far from where the chain came
+/// off [m], or as far as leaves the pickup its length before the pile past
+/// the track's end.
+inline constexpr double kClearOfSled_m = 10.0;
+/// The pickup is called in the pull already, once the sled is past
+/// kRestartBefore_m and slower than this share of its top speed; otherwise
+/// once the pull is over and counts.
+inline constexpr double kPickupCalledBelow = 0.7;
 /// Parked: standing with the rear axle this close to the parking's spot
 /// [m].
 inline constexpr double kParkedWithin_m = 2.0;
@@ -121,6 +144,15 @@ struct State {
     std::uint8_t restarts = 0;
     /// The driver chose not to restart a pull that may be (decline_restart()).
     bool restart_declined = false;
+    /// Where the tractor stood when the chain came off, to be towed back, and
+    /// how far from there it drives (kClearOfSled_m) [m].
+    double unhooked_x_m = 0.0;
+    double unhooked_y_m = 0.0;
+    double clear_by_m = 0.0;
+    /// It has driven that far: it is being stopped.
+    bool cleared = false;
+    /// The pickup, once it has been called.
+    tow::State tow = {};
 };
 
 /// The pull alone: hooked at the start line, the green flag already waved.
@@ -190,6 +222,18 @@ inline constexpr std::uint8_t kMaxRestarts = 1;
 /// first, may slacken the chain at once, and the choice must not go with it.
 [[nodiscard]] bool may_restart(const State& state) noexcept;
 
+/// A pickup comes for the tractor in this turn: its class is towed back, or
+/// its engine broke.
+[[nodiscard]] bool to_be_towed(const State& state, const Parking& parking) noexcept;
+
+/// How far the tractor still has to drive to be clear of the sled
+/// (Stage::kClearingTheSled) [m]; 0 in any other stage.
+[[nodiscard]] double clear_to_go_m(const State& state) noexcept;
+
+/// Where the pickup works, in the pull's coordinates.
+[[nodiscard]] tow::Site tow_site(const pull::Model& model, const run::Rules& rules,
+                                 const Parking& parking) noexcept;
+
 /// The driver lets the pull count as it is: no restart, and from the
 /// parking the chain comes off once slack, as after any pull. Only when
 /// may_restart(): otherwise nothing, so an early call cannot take a later
@@ -210,6 +254,14 @@ constexpr void hash_append(hash::Fnv1a& hash, const State& state) noexcept {
     hash.add(state.sled_back);
     hash.add(static_cast<std::uint64_t>(state.restarts));
     hash.add(state.restart_declined);
+    // Only a turn that is towed back has these: the others hash as before.
+    if (state.clear_by_m > 0.0 || state.tow.phase != tow::Phase::kWaiting) {
+        hash.add(state.unhooked_x_m);
+        hash.add(state.unhooked_y_m);
+        hash.add(state.clear_by_m);
+        hash.add(state.cleared);
+        tow::hash_append(hash, state.tow);
+    }
 }
 
 }  // namespace tp::turn

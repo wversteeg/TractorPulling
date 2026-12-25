@@ -40,6 +40,7 @@ add_executable(tp_core_tests
     season/season_test.cpp
     session/pull_log_test.cpp
     session/session_test.cpp
+    tow/tow_test.cpp
     turn/turn_test.cpp
     sled/sled_test.cpp
     soil/soil_test.cpp

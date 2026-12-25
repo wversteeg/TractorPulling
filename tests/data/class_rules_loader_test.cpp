@@ -73,7 +73,26 @@ TEST(ClassRulesLoader, ThePtoPowerLimitIsOptional) {
     EXPECT_FALSE(result.value().max_pto_power_w.has_value());
 }
 
+// From the Supersport 3.6 t up a pickup tractor takes the tractors back.
+TEST(ClassRulesLoader, SaysWhichClassesAreTowedBack) {
+    const auto towed = [](const std::string& name) {
+        const auto rules =
+            load_class_rules(std::string{TP_DATA_DIR} + "/classes/ntto_" + name + ".toml");
+        EXPECT_TRUE(rules.ok()) << name;
+        return rules.ok() && rules.value().towed_back;
+    };
+    for (const char* name : {"supersport_3600", "supersport_4500", "pro_stock", "super_stock"}) {
+        EXPECT_TRUE(towed(name)) << name;
+    }
+    for (const char* name : {"standard_3500", "sport_2500", "sport_4500"}) {
+        EXPECT_FALSE(towed(name)) << name;
+    }
+}
+
 TEST(ClassRulesLoader, RejectsNonsense) {
+    EXPECT_NE(error_of(std::string{kValidClass} + "towed_back = 1\n")
+                  .find("class.toml: class.towed_back: must be true or false"),
+              std::string::npos);
     EXPECT_NE(error_of(with("max_mass_kg = 4500.0", "max_mass_kg = 0.0"))
                   .find("class.toml: class: all limits must be > 0"),
               std::string::npos);

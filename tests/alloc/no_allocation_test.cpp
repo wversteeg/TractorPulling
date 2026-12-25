@@ -8,6 +8,7 @@
 #include "tp/core/pull/pull.hpp"
 #include "tp/core/run/run.hpp"
 #include "tp/core/session/session.hpp"
+#include "tp/core/tow/tow.hpp"
 
 #include <gtest/gtest.h>
 
@@ -232,6 +233,28 @@ TEST(NoAllocation, ATurnFromTheParkingInFrames) {
     EXPECT_EQ(counted, 0U);
     EXPECT_EQ(game->current().stage, turn::Stage::kToTheSled);
     EXPECT_NE(drawn_x_m, -15.0);
+}
+
+// The pickup fetching a tractor and towing it home, its routes planned on
+// the way.
+TEST(NoAllocation, APickupTowingATractorHome) {
+    constexpr tow::Site kSite{.wait_x_m = 135.0,
+                              .wait_out_m = 11.5,
+                              .half_lane_m = 6.0,
+                              .bay = {.x_m = -12.0, .y_m = -14.0, .heading_rad = 1.5}};
+    constexpr double kNose_m = 3.0;
+    constexpr int kMaxSteps = 200000;
+    tow::Towed puller{.pose = {.x_m = 70.0}};
+    tow::State pickup;
+    const std::size_t counted = allocations_in([&] {
+        tow::come(pickup, kSite, puller.pose, kNose_m, kDt_s);
+        tow::send(pickup, kSite, puller.pose, kNose_m);
+        for (int i = 0; i < kMaxSteps && pickup.phase != tow::Phase::kDone; ++i) {
+            tow::step(pickup, kSite, puller, kNose_m, kDt_s);
+        }
+    });
+    EXPECT_EQ(counted, 0U);
+    EXPECT_EQ(pickup.phase, tow::Phase::kDone);
 }
 
 // A game's event, frame by frame: the rivals choosing gears and pulling in

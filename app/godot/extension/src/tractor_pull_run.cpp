@@ -136,6 +136,12 @@ const char* stage_name(turn::Stage stage) {
             return "to_the_parking";
         case turn::Stage::kParked:
             return "parked";
+        case turn::Stage::kClearingTheSled:
+            return "clearing_the_sled";
+        case turn::Stage::kPickedUp:
+            return "picked_up";
+        case turn::Stage::kTowedBack:
+            return "towed_back";
     }
     return "unknown";
 }
@@ -380,6 +386,8 @@ godot::Dictionary TractorPullRun::get_snapshot() const {
     out["berm_heading_rad"] = std::atan2(s.berm_heading_sin, s.berm_heading_cos);
     out["chain_tension_n"] = s.chain_tension_n;
     out["stage"] = stage_name(s.stage);
+    // To be towed back: how far still to drive clear of the sled.
+    out["clear_to_go_m"] = s.clear_to_go_m;
     out["chain_hooked"] = s.chain_hooked;
     out["pull_rules"] = s.pull_rules;
     out["hitch_to_hook_m"] = s.hitch_to_hook_m;
