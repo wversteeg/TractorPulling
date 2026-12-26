@@ -994,4 +994,5 @@ once the sled moves (stick-slip).
 - Its cards on driving (gears, gas, backing up, the slack, the flag) are for
   the easy layout, which the first event is driven in; the pro layout's
   clutch and brakes have none.
-- Still to come: a lesson for every part bought.
+- A part's lesson comes once in a career, at its first stage: a bigger
+  stage, or the same part in another class, has none of its own.

@@ -1,7 +1,8 @@
 # The guide for a new player: which card comes next, and which have been
 # seen, kept on the device (`path`). A new career starts it (begin());
 # "Skip guide" on a card or the settings stop it, and the settings start it
-# again.
+# again. A career under way when the guide came gets only the lessons for
+# parts bought from then on (begin_lessons()).
 #
 # It is no script to be followed in order: each step says where it belongs
 # (its screen, and the flags that must hold: _guide_flags() in pull.gd), and
@@ -32,6 +33,15 @@ extends RefCounted
 const SECTION := "guide"
 # How long a hint shows [s].
 const HINT_S := 6.0
+# A lesson's flag is this and the part bought, as the garage files name it
+# (or the choice's slot); its step is LESSON and the part.
+const NEW := "new_"
+const LESSON := "lesson_"
+# The card that leads to the engine's page, and the parts set there: it
+# shows again for each one bought.
+const ENGINE_PAGE := "lesson_engine_page"
+const ENGINE_SETTINGS: Array[String] = ["fuel_curve_tilt", "wastegate_range", "water_max_kg_s",
+	"leanest_fuel_per_air", "map_torque_gain"]
 
 const STEPS: Array[Dictionary] = [
 	# The dealer.
@@ -93,6 +103,11 @@ const STEPS: Array[Dictionary] = [
 		"title": "What to buy first?",
 		"text": "See how your pulls end. The wheels spin out: tires or weight. The engine "
 				+ "stalls: the pump. Prize money comes in after every event."},
+	{"id": "engine_wear", "screen": "garage", "when": ["engine_wears"],
+		"target": "garage_maintenance", "title": "Engine health",
+		"text": "In this class every pull wears the engine, and a worn one may break. Between "
+				+ "events you can have it maintained, once: the dearer stages take off more of "
+				+ "the wear."},
 	# The start screen and the event's board.
 	{"id": "start_event", "screen": "start", "when": ["event_ready"],
 		"target": "start_event", "then": "event", "title": "Your first event",
@@ -130,6 +145,82 @@ const STEPS: Array[Dictionary] = [
 	{"id": "setup_pull", "screen": "setup", "when": ["first_class"], "target": "setup_pull",
 		"then": "pulling", "title": "Ready?",
 		"text": "Tap Pull to climb on."},
+	# A lesson for each part bought ("new_" and the part), before the next pull:
+	# at its own slider where it has one, those of the engine on their page.
+	{"id": "lesson_engine_torque", "screen": "setup", "when": ["new_engine_torque"],
+		"target": "setup_tip", "title": "A stronger engine",
+		"text": "More power all the way: the engine keeps its speed up longer as the sled gets "
+				+ "heavy. It may pull a gear higher now, so look at your crew's gear again."},
+	{"id": "lesson_rated_rpm", "screen": "setup", "when": ["new_rated_rpm"],
+		"target": "setup_tip", "title": "A higher rev limit",
+		"text": "The engine now holds full fuel to higher revs, so the same gear pulls faster. "
+				+ "Speed carries you further when the sled gets heavy."},
+	{"id": "lesson_rear_tire_grade", "screen": "setup", "when": ["new_rear_tire_grade"],
+		"target": "setup_tip", "title": "Better rear tires",
+		"text": "More grip: the wheels spin less for the same gas. With more of your power on "
+				+ "the ground a taller gear may work, so look at your crew's gear again."},
+	{"id": "lesson_boost_bar", "screen": "setup", "when": ["new_boost_bar"],
+		"title": "A bigger turbo",
+		"text": "More boost, so more power at the top, but it comes later. Watch the boost "
+				+ "gauge at the top left: keep the revs up, or it falls away."},
+	{"id": "lesson_turbo_stages", "screen": "setup", "when": ["new_turbo_stages"],
+		"title": "Another turbo stage",
+		"text": "Each stage feeds the next: far more boost, but it builds up step by step. Keep "
+				+ "the revs up at the start and let it come."},
+	{"id": "lesson_coolant_c", "screen": "setup", "when": ["new_coolant_c"],
+		"title": "A better intercooler",
+		"text": "Colder air makes more power, and it stays cold to the end of the pull. You "
+				+ "need not set anything for it."},
+	{"id": "lesson_load_downshift_gears", "screen": "setup", "when": ["new_load_downshift_gears"],
+		"title": "Your powershift",
+		"text": "You can now shift a gear down in the middle of the pull, without losing the "
+				+ "drive. Wait until the engine drops off, then tap − once."},
+	{"id": "lesson_driveline", "screen": "setup", "when": ["new_driveline"],
+		"target": "setup_tip", "title": "Another final drive",
+		"text": "It changes how fast every gear is, so your old gear is not the same any more. "
+				+ "Take the one your crew found."},
+	{"id": "lesson_engine", "screen": "setup", "when": ["new_engine"],
+		"target": "setup_tip", "title": "Another engine",
+		"text": "It makes its power at other revs than the one before, and has its own upgrades "
+				+ "in the garage. Take the gear your crew found."},
+	{"id": "lesson_rear_tire", "screen": "setup", "when": ["new_rear_tire"],
+		"target": "setup_tip", "title": "Other rear tires",
+		"text": "They grip in their own way, and suit another final drive: the garage says "
+				+ "which. Take the gear your crew found."},
+	{"id": "lesson_ballast_kg", "screen": "setup", "when": ["new_ballast_kg"],
+		"target": "setup_ballast", "title": "Your free weight",
+		"text": "Slide it back for more grip: more weight on the rear tires. But the nose comes "
+				+ "up sooner, and with the front in the air it is hard to steer. Slide it forward "
+				+ "to keep the nose down."},
+	{"id": "lesson_hitch_height_m", "screen": "setup", "when": ["new_hitch_height_m"],
+		"target": "setup_hitch", "title": "Your drawbar",
+		"text": "Higher, the sled presses your rear tires harder into the track, but it lifts "
+				+ "the nose sooner. Lower is calmer. It works together with the weights: change "
+				+ "one at a time."},
+	{"id": "lesson_engine_page", "screen": "setup", "when": ["engine_lesson"],
+		"target": "setup_engine", "then": "setup_engine", "title": "A new engine setting",
+		"text": "What you bought is set per pull. Tap Engine."},
+	{"id": "lesson_fuel_curve_tilt", "screen": "setup_engine", "when": ["new_fuel_curve_tilt"],
+		"target": "setup_fuel_curve", "title": "Fuel curve",
+		"text": "To the low end the engine pulls on at low revs, for a heavy track. To the top "
+				+ "end it runs harder at high revs, for a fast one. The chart shows what you gain "
+				+ "and lose."},
+	{"id": "lesson_wastegate_range", "screen": "setup_engine", "when": ["new_wastegate_range"],
+		"target": "setup_wastegate", "title": "Wastegate",
+		"text": "It caps the boost. Less power, but far less wear: use it when the engine is "
+				+ "tired, or when you do not need everything."},
+	{"id": "lesson_water_max_kg_s", "screen": "setup_engine", "when": ["new_water_max_kg_s"],
+		"target": "setup_water", "title": "Water",
+		"text": "Water cools the hot air from the turbo, and that gives power. Too much drowns "
+				+ "the engine: look for the top on the chart."},
+	{"id": "lesson_leanest_fuel_per_air", "screen": "setup_engine",
+		"when": ["new_leanest_fuel_per_air"], "target": "setup_water", "title": "Methanol mixture",
+		"text": "Rich keeps the engine cool. Leaner burns better, until the air gets so hot "
+				+ "that it costs more than it gains. Look for the top on the chart."},
+	{"id": "lesson_map_torque_gain", "screen": "setup_engine", "when": ["new_map_torque_gain"],
+		"target": "setup_map", "title": "Engine map",
+		"text": "Sharper gives more power, but the engine wears much faster and may break in "
+				+ "the pull. The line under the slider shows the risk."},
 	# The turn: cards while the tractor stands, hints while it drives.
 	{"id": "run_steer", "screen": "pulling", "when": ["to_the_sled", "standing", "slider"],
 		"target": "steering", "title": "Steering",
@@ -172,6 +263,43 @@ const STEPS: Array[Dictionary] = [
 		"text": "Small steering moves: stay between the chalk lines"},
 	{"id": "hint_weight", "screen": "pulling", "when": ["pulling", "past_40_m"], "hint": true,
 		"text": "The sled gets heavier now: keep the gas open"},
+	# What the parts bought change in the pull.
+	{"id": "hint_load_downshift_gears", "screen": "pulling",
+		"when": ["new_load_downshift_gears", "pulling", "past_10_m", "bogging"],
+		"hint": true, "text": "The engine drops off: tap − for a gear down"},
+	{"id": "hint_ballast_kg", "screen": "pulling",
+		"when": ["new_ballast_kg", "pulling", "nose_light"],
+		"hint": true, "text": "The nose comes up: next time some weight forward"},
+	{"id": "hint_hitch_height_m", "screen": "pulling",
+		"when": ["new_hitch_height_m", "pulling", "nose_light"],
+		"hint": true, "text": "The nose comes up: a lower drawbar keeps it down"},
+	{"id": "hint_boost_bar", "screen": "pulling",
+		"when": ["new_boost_bar", "pulling"],
+		"hint": true, "text": "The turbo needs a moment: keep the gas open"},
+	{"id": "hint_turbo_stages", "screen": "pulling",
+		"when": ["new_turbo_stages", "pulling"],
+		"hint": true, "text": "The boost builds up in steps: keep the gas open"},
+	{"id": "hint_engine_torque", "screen": "pulling",
+		"when": ["new_engine_torque", "pulling", "past_10_m"],
+		"hint": true, "text": "More power now: get your speed up early"},
+	{"id": "hint_rated_rpm", "screen": "pulling",
+		"when": ["new_rated_rpm", "pulling", "past_10_m"],
+		"hint": true, "text": "Let it rev: the power goes on higher up now"},
+	{"id": "hint_rear_tire_grade", "screen": "pulling",
+		"when": ["new_rear_tire_grade", "pulling", "past_40_m"],
+		"hint": true, "text": "Your new tires hold on longer: keep the gas open"},
+	{"id": "hint_coolant_c", "screen": "pulling",
+		"when": ["new_coolant_c", "pulling", "past_40_m"],
+		"hint": true, "text": "Cold air keeps the power up to the end"},
+	{"id": "hint_driveline", "screen": "pulling",
+		"when": ["new_driveline", "pulling", "past_10_m"],
+		"hint": true, "text": "Another final drive: feel how fast this gear is"},
+	{"id": "hint_engine", "screen": "pulling",
+		"when": ["new_engine", "pulling", "past_10_m"],
+		"hint": true, "text": "Another engine: listen where it pulls best"},
+	{"id": "hint_rear_tire", "screen": "pulling",
+		"when": ["new_rear_tire", "pulling", "past_10_m"],
+		"hint": true, "text": "Other tires: feel how they take the gas"},
 	{"id": "hint_stop", "screen": "pulling", "when": ["releasing", "rolling_on"], "hint": true,
 		"text": "Red flag: the pull is over, close the gas"},
 	{"id": "run_release", "screen": "pulling", "when": ["releasing", "standing", "easy"],
@@ -182,6 +310,10 @@ const STEPS: Array[Dictionary] = [
 		"title": "Back to your bay",
 		"text": "Drive back along the lane beside the track to the bay you came from, and "
 				+ "stop there. The line at the top counts the metres."},
+	{"id": "run_tow", "screen": "pulling", "when": ["clearing_the_sled", "standing"],
+		"title": "You are fetched",
+		"text": "In this class you do not drive back. Drive on a little, clear of the sled, and "
+				+ "stop: a pickup tractor tows you to your bay while the engine cools down."},
 	{"id": "restart", "screen": "restart", "target": "restart_row", "title": "Stopped short",
 		"text": "Before 30 m you may start again. Restart does so right now; later gives you "
 				+ "time, on a track others have pulled on; Finish lets this distance count."},
@@ -190,6 +322,10 @@ const STEPS: Array[Dictionary] = [
 		"then": "event", "title": "Your pull",
 		"text": "How far you got, and why the pull ended. Replay shows it again from beside "
 				+ "the track. Continue goes on with the event."},
+	{"id": "result_log", "screen": "result", "when": ["can_log"], "target": "result_log",
+		"title": "The data log",
+		"text": "Your tractor has a data logger. Log shows the whole pull: speed, slip, boost and "
+				+ "more, and where you lost it."},
 	{"id": "event_finished", "screen": "event", "when": ["finished"], "target": "board_first",
 		"then": "event_end", "title": "The event is over", "text": "See where you ended up."},
 	{"id": "event_end", "screen": "event_end", "target": "board_first", "then": "season",
@@ -208,7 +344,13 @@ const STEPS: Array[Dictionary] = [
 # Shows its steps, or skipped (the settings' "Guide").
 var on := false
 var path := ""
+# Whether it began with the career: not with only the lessons.
+var from_the_start := true
+# Whether there is no file of it yet: never begun, nor skipped.
+var unknown := false
 var _seen := {}
+# The parts bought with the guide on (bought()).
+var _bought := {}
 # The step showing, by its id; and for how long, a hint [s].
 var _current := ""
 var _shown_s := 0.0
@@ -224,6 +366,11 @@ static func read(file_path: String) -> Guide:
 		guide.on = bool(file.get_value(SECTION, "on", false))
 		for id: String in file.get_value(SECTION, "seen", PackedStringArray()):
 			guide._seen[id] = true
+		for part: String in file.get_value(SECTION, "bought", PackedStringArray()):
+			guide._bought[part] = true
+		guide.from_the_start = bool(file.get_value(SECTION, "from_the_start", true))
+	else:
+		guide.unknown = true
 	return guide
 
 
@@ -232,9 +379,43 @@ func begin() -> void:
 	if path.is_empty():
 		return
 	on = true
+	from_the_start = true
 	_seen.clear()
+	_bought.clear()
 	_current = ""
 	_write()
+
+
+# For a career under way: only the lessons for what is bought from now on.
+func begin_lessons() -> void:
+	if path.is_empty():
+		return
+	begin()
+	from_the_start = false
+	for candidate in STEPS:
+		if not _is_lesson(candidate):
+			_seen[candidate["id"]] = true
+	_write()
+
+
+# A part bought in the garage, by its name in the garage files (or the
+# choice's slot): its lesson comes before the next pull.
+func bought(part: String) -> void:
+	if not on or part.is_empty() or _bought.has(part):
+		return
+	_bought[part] = true
+	if part in ENGINE_SETTINGS:
+		_seen.erase(ENGINE_PAGE)
+	_write()
+
+
+# The flags the lessons go by: what has been bought, and whether an engine
+# setting's lesson is still to come.
+func add_lesson_flags(flags: Dictionary) -> void:
+	for part: String in _bought:
+		flags[NEW + part] = true
+		if part in ENGINE_SETTINGS and not _seen.has(LESSON + part):
+			flags["engine_lesson"] = true
 
 
 # No more of it ("Skip guide", or off in the settings).
@@ -287,6 +468,12 @@ func seen(id: String) -> bool:
 	return _seen.has(id)
 
 
+# A step that waits for a part bought.
+static func _is_lesson(candidate: Dictionary) -> bool:
+	return candidate["id"] == ENGINE_PAGE or (candidate.get("when", []) as Array).any(
+			func(flag: String) -> bool: return flag.begins_with(NEW))
+
+
 static func _fits(candidate: Dictionary, screen: String, flags: Dictionary) -> bool:
 	if candidate["screen"] != screen:
 		return false
@@ -314,7 +501,9 @@ func _write() -> void:
 		return
 	var file := ConfigFile.new()
 	file.set_value(SECTION, "on", on)
+	file.set_value(SECTION, "from_the_start", from_the_start)
 	file.set_value(SECTION, "seen", PackedStringArray(_seen.keys()))
+	file.set_value(SECTION, "bought", PackedStringArray(_bought.keys()))
 	var error := file.save(path)
 	if error != OK:
 		push_warning("cannot keep the guide: %s" % error_string(error))

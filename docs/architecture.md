@@ -349,7 +349,9 @@ every frame, with the screen and what holds there, which one shows now;
 `GuideCard` draws it beside the control it is about, and a card over the
 pull makes the run wait. After the first event it goes on in the garage
 (a part's screen is a screen of its own to it), offers tilt steering in the
-second, and shows the workshop's parts after that.
+second, and shows the workshop's parts after that. The scene tells it of
+every part bought (`bought()`), and the part's lesson comes before the next
+pull; a career from before the guide gets only those.
 
 ![Pull scene classes](diagrams/svg/godot_scene_classes.svg)
 
