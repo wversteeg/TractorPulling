@@ -32,6 +32,9 @@ const HINT_TOP := 262.0
 const HINT_SIZE := 22
 const HINT_PADDING := Vector2(18.0, 8.0)
 
+# A hint ends left of this, clear of the gear readout (which the pro layout
+# has nearer the middle) [px].
+var hint_end_x := INF
 var next_button := TouchButton.new()
 var skip_button := TouchButton.new()
 var _card := Panel.new()
@@ -95,7 +98,7 @@ func show_step(step: Dictionary, words: Dictionary, target: Rect2) -> void:
 	visible = not step.is_empty()
 	if step.is_empty():
 		return
-	var text := String(step["text"]).format(words)
+	var text := Texts.t(String(step["text"])).format(words)
 	var hint: bool = step.get("hint", false)
 	_card.visible = not hint
 	_hint.visible = hint
@@ -107,7 +110,8 @@ func show_step(step: Dictionary, words: Dictionary, target: Rect2) -> void:
 	if hint:
 		_hint.text = text
 		_hint.size = _hint.get_minimum_size()
-		_hint.position = Vector2((size.x - _hint.size.x) / 2.0, HINT_TOP)
+		_hint.position = Vector2(minf((size.x - _hint.size.x) / 2.0,
+				hint_end_x - TARGET_GAP - _hint.size.x), HINT_TOP)
 		return
 	next_button.text = String(step.get("yes", "Got it"))
 	skip_button.text = String(step.get("no", "Skip guide"))

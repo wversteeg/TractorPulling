@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Checks that every text the player reads is translated.
 
-The texts are the string literals of the scripts named in CHECKED that read
-as words (a capital or a space in them), joined where the script joins them
-with +, and the names, labels and descriptions the data files give the game
-(DATA). Each must be a msgid of every app/godot/translations/*.po, with a
+The texts are the string literals of the game's scripts that read as words
+(a capital or a space in them), joined where the script joins them with +,
+and the names, labels and descriptions the data files give the game (DATA). Each must be a msgid of every app/godot/translations/*.po, with a
 translation holding the same placeholders. A msgid nobody asks for any more
 fails as well, so the files stay clean. What only a developer reads (print,
 push_error, assert) is left out by itself; a literal that is no text for the
@@ -23,30 +22,27 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "app/godot/scripts"
 TRANSLATIONS = ROOT / "app/godot/translations"
 
-# The scripts whose texts are translated so far.
-CHECKED = [
-    "back_button", "career_screen", "dealer_screen", "event_texts", "exit_screen",
-    "dyno_chart", "dyno_gain_chart", "garage_screen", "haptics", "haptics_screen", "lane_map",
-    "level_line", "menu_panel", "part_pin", "pull", "restart_screen", "result_screen",
-    "run_save", "settings_screen", "setup_marks", "setup_screen", "start_screen", "texts", "touch_button",
-    "touch_slider", "wear_bar",
-]
 # The extension's answers and the breakages' names: what it returns as words.
 ANSWERS = ROOT / "app/godot/extension/src/tractor_pull_event.cpp"
 # Single lower-case words, which read as names in the code: the kinds of pull
 # (EventTexts.KINDS), the breakages of one word (ANSWERS), and the ends of
-# the pit board's sliders and its track's words (setup_screen.gd).
+# the pit board's sliders and its track's words (setup_screen.gd), the lane's sides
+# (track_screen.gd) and the restart button (drive_controls.gd).
 ASKED = [
     "pull", "re-pull", "pull-off", "bearings", "piston",
     "rear", "front", "soft", "hard", "low", "top", "start", "sled", "rich", "lean", "most",
-    "open", "capped", "sharpest", "fair", "high", "firm",
+    "open", "capped", "sharpest", "fair", "high", "firm", "left", "right", "again",
 ]
+# The scripts that build the 3D world: their literals are the models' and
+# nodes' names. What is written on its boards and flags stays as it is.
+WORLD = {"art", "people", "pickup_view", "sled_view", "track_marks", "tractor_view",
+         "venue_view"}
 # Names that stay as they are: the languages' own, and a unit.
 OWN_NAMES = {"English", "Nederlands", "Tractor Pulling", "kW"}
 DEVELOPERS = re.compile(r"\b(print|printerr|push_error|push_warning|assert)\(")
 NOT_A_TEXT = "# not a text"
 LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
-PLACEHOLDER = re.compile(r"%[-+ 0]*\d*(?:\.\d+)?[a-z]|\{\w+\}")
+PLACEHOLDER = re.compile(r"%[-+0]*\d*(?:\.\d+)?[a-z]|\{\w+\}")
 
 
 def placeholders(text):
@@ -149,7 +145,7 @@ def data_texts():
     # A track's tip, and its name as Pull.track_name_of() reads its file's.
     for path in sorted((ROOT / "data/tracks").glob("*.toml")):
         track = tomllib.loads(path.read_text(encoding="utf-8"))["track"]
-        found.setdefault(path.stem.replace("_", " ").title(), path.name)
+        found.setdefault(" ".join(w[:1].upper() + w[1:] for w in path.stem.split("_")), path.name)
         found.setdefault(track["setup_tip"], path.name)
     return found
 
@@ -187,8 +183,10 @@ def main():
     asked = {text: "ASKED" for text in ASKED}
     asked.update({text: ANSWERS.name for text in answers()})
     asked.update(data_texts())
-    for name in CHECKED:
-        asked.update(script_texts(SCRIPTS / f"{name}.gd"))
+    for path in sorted(SCRIPTS.glob("*.gd")):
+        if path.stem in WORLD:
+            continue
+        asked.update(script_texts(path))
     failures = []
     for path in sorted(TRANSLATIONS.glob("*.po")):
         entries = {key: value for key, value in po_entries(path).items() if key[1]}

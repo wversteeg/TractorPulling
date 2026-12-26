@@ -1045,7 +1045,7 @@ msgid "Four-valve head, ported"
 msgstr "Vierkleppenkop, grotere poorten"
 
 msgid "Fully built on 3 bar: the 7 l tops out below the 6.06 l"
-msgstr "Volledig op 3 bar: minder dan de 6,06 l"
+msgstr "Volledig op 3 bar: de 7 l blijft onder de 6,06 l"
 
 msgid "Six-litre build"
 msgstr "Opbouw zesliter"
@@ -1063,7 +1063,7 @@ msgid "Stock 9 l"
 msgstr "Standaard 9 l"
 
 msgid "Fully built on 3 bar: the 9 l tops out below the 8.36 l"
-msgstr "Volledig op 3 bar: minder dan de 8,36 l"
+msgstr "Volledig op 3 bar: de 9 l blijft onder de 8,36 l"
 
 msgid "Eight-litre build"
 msgstr "Opbouw achtliter"
@@ -1865,20 +1865,17 @@ msgstr "hoog"
 msgid "PRACTICE SLED"
 msgstr "SLEEPWAGEN"
 
-msgid "Controls: %s, %s steering"
-msgstr "Bediening: %s, sturen met %s"
+msgid "Controls: easy, tilt steering"
+msgstr "Bediening: makkelijk, sturen door kantelen"
 
-msgid "easy"
-msgstr "makkelijk"
+msgid "Controls: easy, slider steering"
+msgstr "Bediening: makkelijk, sturen met schuif"
 
-msgid "pro"
-msgstr "pro"
+msgid "Controls: pro, tilt steering"
+msgstr "Bediening: pro, sturen door kantelen"
 
-msgid "tilt"
-msgstr "kantelen"
-
-msgid "slider"
-msgstr "schuif"
+msgid "Controls: pro, slider steering"
+msgstr "Bediening: pro, sturen met schuif"
 
 msgid "No weights to move"
 msgstr "Niets te verplaatsen"
@@ -1905,8 +1902,8 @@ msgid_plural "%d knives"
 msgstr[0] "%d mes"
 msgstr[1] "%d messen"
 
-msgid " %.0f cm deep"
-msgstr " %.0f cm"
+msgid "%.0f cm deep"
+msgstr "%.0f cm"
 
 msgid "push-down %d m"
 msgstr "druk %d m"
@@ -2072,7 +2069,7 @@ msgid "Firm Loam"
 msgstr "Stevige leem"
 
 msgid "Ideal Clay Sand"
-msgstr "Ideale kleizand"
+msgstr "Ideaal kleizand"
 
 msgid "Sandy Clay"
 msgstr "Zandige klei"
@@ -2097,3 +2094,790 @@ msgstr "Los zand: de grip raakt het eerst op, dus de gewichten naar achteren (Pr
 
 msgid "Wet at the start only: weights about halfway, and ease the clutch in."
 msgstr "Alleen de start is nat: gewichten halverwege, koppeling rustig op."
+
+# The pull: the numbers, what to do next, the controls (hud.gd,
+# drive_controls.gd, replay_overlay.gd, build_info.gd).
+msgid "%s   %4.0f rpm   %s km/h   %s m"
+msgstr "%s   %4.0f tpm   %s km/u   %s m"
+
+msgid "PUSH-DOWN %3.0f %%"
+msgstr "DRUK %3.0f %%"
+
+msgid "PUSH-DOWN SET"
+msgstr "VOLLE DRUK"
+
+msgid "clutch %3.0f %%"
+msgstr "koppeling %3.0f %%"
+
+msgid "wheels %s km/h (L %s  R %s)   ground %s km/h   slip %3.0f %%"
+msgstr "wielen %s km/u (L %s  R %s)   grond %s km/u   slip %3.0f %%"
+
+msgid "GO"
+msgstr "START"
+
+msgid "STOP"
+msgstr "STOP"
+
+msgid "front %3.0f %%"
+msgstr "voor %3.0f %%"
+
+msgid "nose up %2.0f° · %3.0f %%"
+msgstr "neus %2.0f° · %3.0f %%"
+
+msgid "ON THE BAR %2.0f°"
+msgstr "OP DE BAR %2.0f°"
+
+msgid "The officials push you back"
+msgstr "De officials duwen je terug"
+
+msgid "Back to the track for the pickup: %.0f m"
+msgstr "Terug naar de baan: %.0f m"
+
+msgid "Back off for the pickup: %.0f m"
+msgstr "Rij achteruit: %.0f m"
+
+msgid "%s · steer left"
+msgstr "%s · stuur links"
+
+msgid "%s · steer right"
+msgstr "%s · stuur rechts"
+
+msgid "Drive past the sled, back up in R"
+msgstr "Rij langs de sleepwagen, dan R"
+
+msgid "Stop: chain goes on"
+msgstr "Stop: ketting eraan"
+
+msgid "Back up: %s m"
+msgstr "Achteruit: %s m"
+
+msgid "Creep forward: %s"
+msgstr "Kruip vooruit: %s"
+
+msgid "Hold still..."
+msgstr "Sta stil..."
+
+msgid "Chain tight: clutch in, gear in, hold"
+msgstr "Strak: koppeling in, schakel, wacht"
+
+msgid "Chain tight: off the gas, gear in, hold"
+msgstr "Strak: gas los, schakel, wacht"
+
+msgid "Back off in R"
+msgstr "Rij achteruit in R"
+
+msgid "Red flag: stop!"
+msgstr "Rode vlag: stop!"
+
+msgid "Red flag: off the gas!"
+msgstr "Rode vlag: gas los!"
+
+msgid "Shift to R, back off"
+msgstr "Zet hem in R, rij achteruit"
+
+msgid "Back to your bay: %.0f m"
+msgstr "Terug naar je plek: %.0f m"
+
+msgid "Drive on, clear of the sled: %.0f m"
+msgstr "Rij door, los van de wagen: %.0f m"
+
+msgid "Stop: the pickup is coming"
+msgstr "Stop: je wordt opgehaald"
+
+msgid "The pickup lifts your nose"
+msgstr "De ophaler tilt je neus op"
+
+msgid "Towed back to your bay"
+msgstr "Je wordt teruggesleept"
+
+msgid "Parked"
+msgstr "Geparkeerd"
+
+msgid "STEER"
+msgstr "STUUR"
+
+msgid "GAS"
+msgstr "GAS"
+
+msgid "CLUTCH"
+msgstr "KOPPELING"
+
+msgid "BRAKE L"
+msgstr "REM L"
+
+msgid "BRAKE R"
+msgstr "REM R"
+
+msgid "again"
+msgstr "reset"
+
+msgid "REPLAY"
+msgstr "HERHALING"
+
+msgid "Development build"
+msgstr "Ontwikkelversie"
+
+
+# The track's own screen and the big screen past its end (track_screen.gd,
+# track_end.gd).
+msgid "The track  ·  %s"
+msgstr "De baan  ·  %s"
+
+msgid "THE LANE  ·  START ›  FULL PULL"
+msgstr "DE BAAN  ·  START ›  FULL PULL"
+
+msgid "left"
+msgstr "links"
+
+msgid "right"
+msgstr "rechts"
+
+msgid "%d m long  ·  %d m between the chalk lines  ·  %d hard, %d weak spots"
+msgstr "%d m lang  ·  %d m tussen de krijtlijnen  ·  %d harde, %d zwakke plekken"
+
+msgid "THE GROUND ALONG THE TRACK"
+msgstr "DE GROND LANGS DE BAAN"
+
+msgid "— grip"
+msgstr "— grip"
+
+msgid "— firmness"
+msgstr "— stevigheid"
+
+msgid "— water"
+msgstr "— water"
+
+msgid "WHAT THE CREW FOUND"
+msgstr "WAT JE TEAM VOND"
+
+msgid "%d %% clay, %d %% sand, %d %% water at the start."
+msgstr "Bij de start %d %% klei, %d %% zand, %d %% water."
+
+msgid "from about %d m on: %s"
+msgstr "vanaf ongeveer %d m: %s"
+
+msgid "a patch from about %d to %d m: %s"
+msgstr "een stuk van ongeveer %d tot %d m: %s"
+
+msgid "The same all the way down."
+msgstr "Over de hele lengte hetzelfde."
+
+msgid "%s; and more further on"
+msgstr "%s; en verderop nog meer"
+
+msgid "firmer"
+msgstr "steviger"
+
+msgid "softer"
+msgstr "zachter"
+
+msgid "more grip"
+msgstr "meer grip"
+
+msgid "less grip"
+msgstr "minder grip"
+
+msgid "%s and %s"
+msgstr "%s en %s"
+
+msgid "The crew has not walked the lane."
+msgstr "Je team heeft de baan niet gelopen."
+
+msgid "Seen %d pull."
+msgid_plural "Seen %d pulls."
+msgstr[0] "%d trekpoging gezien."
+msgstr[1] "%d trekpogingen gezien."
+
+msgid "The pull-off: the crew has seen every pull."
+msgstr "De pull-off: je team heeft elke trekpoging gezien."
+
+msgid "No pulls seen yet: a rough guess."
+msgstr "Nog geen trekpoging gezien: ruw geschat."
+
+msgid "%s Each spot may be up to %s m off along the lane and %s m across."
+msgstr "%s Een plek kan in de lengte %s m en in de breedte %s m anders liggen."
+
+msgid "No spots found: an even lane."
+msgstr "Geen plekken gevonden: een gelijke baan."
+
+msgid "Hard spot  at %d m, %s  ·  %s"
+msgstr "Harde plek  op %d m, %s  ·  %s"
+
+msgid "Weak spot  at %d m, %s  ·  %s"
+msgstr "Zwakke plek  op %d m, %s  ·  %s"
+
+msgid "and %d milder one"
+msgid_plural "and %d milder ones"
+msgstr[0] "en %d lichtere"
+msgstr[1] "en %d lichtere"
+
+msgid "strong"
+msgstr "sterk"
+
+msgid "mild"
+msgstr "licht"
+
+msgid "medium"
+msgstr "matig"
+
+msgid "hard spot: the sled drags"
+msgstr "hard: de wagen remt"
+
+msgid "weak spot: less grip"
+msgstr "zwak: minder grip"
+
+msgid "haze: where it may be"
+msgstr "waas: mogelijk daar"
+
+msgid "your rear tires"
+msgstr "je achterbanden"
+
+msgid "the crew's start"
+msgstr "de start van je team"
+
+msgid "the sled's pan"
+msgstr "de plaat van de wagen"
+
+msgid "TODAY'S STANDINGS"
+msgstr "STAND VAN VANDAAG"
+
+msgid "No pulls yet."
+msgstr "Nog geen trekpogingen."
+
+
+# The data log (log_screen.gd, log_chart.gd).
+msgid "Data log"
+msgstr "Datalog"
+
+msgid "Previous"
+msgstr "Vorige"
+
+msgid "By time"
+msgstr "Per tijd"
+
+msgid "By metre"
+msgstr "Per meter"
+
+msgid "Crew chief: nothing in the log to change."
+msgstr "Teamchef: niets in het log om te veranderen."
+
+msgid "Crew chief: %s"
+msgstr "Teamchef: %s"
+
+msgid "The revs sag from %d m: the engine bogs."
+msgstr "Vanaf %d m zakken de toeren: de motor zakt in."
+
+msgid "White smoke from %d m: the water drowns the burn."
+msgstr "Vanaf %d m witte rook: het water dooft de verbranding."
+
+msgid "Too rich from %d m: more methanol than burns well."
+msgstr "Vanaf %d m te rijk: meer methanol dan goed verbrandt."
+
+msgid "Too lean from %d m: the engine runs hot."
+msgstr "Vanaf %d m te arm: de motor wordt heet."
+
+msgid "At the governor from %d m: revs to spare."
+msgstr "Vanaf %d m tegen de regulateur: toeren over."
+
+msgid "Try the fuel curve towards the low end."
+msgstr "Probeer de brandstofcurve meer naar laag."
+
+msgid "Try the fuel curve towards the top end."
+msgstr "Probeer de brandstofcurve meer naar hoog."
+
+msgid "Try less water."
+msgstr "Probeer minder water."
+
+msgid "Try a leaner mixture."
+msgstr "Probeer een armer mengsel."
+
+msgid "Try a richer mixture."
+msgstr "Probeer een rijker mengsel."
+
+msgid "Try a lower gear."
+msgstr "Probeer een lagere versnelling."
+
+msgid "Wheels"
+msgstr "Wielen"
+
+msgid "Ground"
+msgstr "Grond"
+
+msgid "Slip"
+msgstr "Slip"
+
+msgid "To the sled"
+msgstr "Naar de sleepwagen"
+
+msgid "Engine speed"
+msgstr "Toerental"
+
+msgid "Front"
+msgstr "Voor"
+
+msgid "Rear"
+msgstr "Achter"
+
+msgid "Wheelie bar"
+msgstr "Wheeliebar"
+
+msgid "Nose"
+msgstr "Neus"
+
+msgid "Throttle"
+msgstr "Gas"
+
+msgid "Clutch in"
+msgstr "Koppeling op"
+
+msgid "Boost"
+msgstr "Turbodruk"
+
+msgid "After stage 1"
+msgstr "Na trap 1"
+
+msgid "Stage 2"
+msgstr "Trap 2"
+
+msgid "Burn lost"
+msgstr "Niet verbrand"
+
+msgid "Charge air"
+msgstr "Inlaatlucht"
+
+msgid "Drowned"
+msgstr "Gedoofd"
+
+msgid "Gear"
+msgstr "Versnelling"
+
+msgid "Engine wear"
+msgstr "Motorslijtage"
+
+msgid "% of life"
+msgstr "% van levensduur"
+
+msgid "Speed"
+msgstr "Snelheid"
+
+msgid "Power"
+msgstr "Vermogen"
+
+msgid "Weight"
+msgstr "Gewicht"
+
+msgid "Driver"
+msgstr "Bestuurder"
+
+msgid "Wear"
+msgstr "Slijtage"
+
+msgid "Water"
+msgstr "Water"
+
+msgid "Mixture"
+msgstr "Mengsel"
+
+msgid "Bogging"
+msgstr "Zakt in"
+
+msgid "White smoke"
+msgstr "Witte rook"
+
+msgid "Too rich"
+msgstr "Te rijk"
+
+msgid "Too lean"
+msgstr "Te arm"
+
+msgid "At the governor"
+msgstr "Tegen de regulateur"
+
+msgid "%s · dashed: the pull before"
+msgstr "%s · gestreept: vorige poging"
+
+
+# The guide and its lessons (guide_card.gd, guide.gd).
+msgid "Got it"
+msgstr "Begrepen"
+
+msgid "Skip guide"
+msgstr "Stop uitleg"
+
+msgid "Welcome to tractor pulling"
+msgstr "Welkom bij tractor pulling"
+
+msgid "Pull the sled as far as you can: a full pull is 100 m. The sled's weight moves forward as it goes, so it gets heavier all the way. This guide takes you through your first event."
+msgstr "Trek de sleepwagen zo ver als je kunt: een full pull is 100 m. Het gewicht op de sleepwagen schuift onderweg naar voren, dus hij wordt steeds zwaarder. Deze uitleg helpt je door je eerste wedstrijd."
+
+msgid "Pick your tractor"
+msgstr "Kies je trekker"
+
+msgid "Tap a model to see it turn, and a colour below. They all pull the same: take the one you like."
+msgstr "Tik op een model om het te zien draaien, en op een kleur eronder. Ze trekken allemaal even goed: neem de trekker die je mooi vindt."
+
+msgid "Buy it"
+msgstr "Koop hem"
+
+msgid "What you have left is for parts later on."
+msgstr "Wat je overhoudt is voor onderdelen, later."
+
+msgid "Your first upgrade"
+msgstr "Je eerste verbetering"
+
+msgid "You have {money}: enough for a stronger engine. Tap Garage."
+msgstr "Je hebt {money}: genoeg voor een sterkere motor. Tik op Garage."
+
+msgid "The workshop"
+msgstr "De werkplaats"
+
+msgid "Every part you can improve has a pin on your tractor. A € means you can afford its next level. Tap the injection pump."
+msgstr "Elk onderdeel dat je kunt verbeteren heeft een pin op je trekker. Een € betekent dat je de volgende stap kunt betalen. Tik op de injectiepomp."
+
+msgid "On the dyno"
+msgstr "Op de vermogensbank"
+
+msgid "The engine's power at each engine speed: the white line is yours now, the dashed one with the next level. Higher all along means more power through the whole pull."
+msgstr "Het vermogen van de motor bij elk toerental: de witte lijn is nu, de gestreepte met de volgende stap. Overal hoger betekent meer vermogen tijdens de hele trekpoging."
+
+msgid "Better injectors and timing: the engine holds on longer as the sled gets heavy."
+msgstr "Betere verstuivers en afstelling: de motor houdt het langer vol als de sleepwagen zwaar wordt."
+
+msgid "Your engine makes {power} hp now. Go back, and on to the next event."
+msgstr "Je motor levert nu {power} pk. Ga terug, en op naar de volgende wedstrijd."
+
+msgid "A look round the garage"
+msgstr "Rondkijken in de garage"
+
+msgid "Two events done. Tap Garage to see what else you can improve."
+msgstr "Je hebt twee wedstrijden gehad. Tik op Garage om te zien wat je nog meer kunt verbeteren."
+
+msgid "Grip. Better tires spin less, so more of the engine's power pulls the sled. They help on every track."
+msgstr "Grip. Betere banden slippen minder, dus er gaat meer vermogen naar de sleepwagen. Ze helpen op elke baan."
+
+msgid "More weight you may move yourself before each pull: back for grip, forward to keep the nose down. The first step is cheap."
+msgstr "Meer gewicht dat je voor elke trekpoging zelf mag verplaatsen: naar achteren voor grip, naar voren om de neus laag te houden. De eerste stap is goedkoop."
+
+msgid "A higher hitch lets the sled press your rear tires harder into the track. It also lifts the front sooner."
+msgstr "Met een hogere trekhaak drukt de sleepwagen je achterbanden harder in de baan. De neus komt dan ook eerder omhoog."
+
+msgid "Shift a gear down under load, without the clutch. It saves a pull when the engine is about to stall."
+msgstr "Schakel onder last een versnelling terug, zonder koppeling. Dat redt een trekpoging als de motor bijna afslaat."
+
+msgid "What to buy first?"
+msgstr "Wat koop je eerst?"
+
+msgid "See how your pulls end. The wheels spin out: tires or weight. The engine stalls: the pump. Prize money comes in after every event."
+msgstr "Kijk hoe je trekpogingen eindigen. Slippen de wielen? Banden of gewicht. Slaat de motor af? De pomp. Na elke wedstrijd krijg je prijzengeld."
+
+msgid "Engine health"
+msgstr "Staat van de motor"
+
+msgid "In this class every pull wears the engine, and a worn one may break. Between events you can have it maintained, once: the dearer stages take off more of the wear."
+msgstr "In deze klasse slijt de motor bij elke trekpoging, en een versleten motor kan stukgaan. Tussen twee wedstrijden kun je hem één keer laten onderhouden: hoe duurder de beurt, hoe meer slijtage eraf gaat."
+
+msgid "Your first event"
+msgstr "Je eerste wedstrijd"
+
+msgid "Tap Event to enter it. Practice is a free pull on the same track: it costs nothing and does not count."
+msgstr "Tik op Wedstrijd om mee te doen. Oefenen is een vrije trekpoging op dezelfde baan: het kost niets en telt niet mee."
+
+msgid "Try tilting"
+msgstr "Probeer kantelen"
+
+msgid "Keep slider"
+msgstr "Houd de schuif"
+
+msgid "Steer by tilting?"
+msgstr "Sturen door te kantelen?"
+
+msgid "You can also steer by tilting the phone like a steering wheel. Change it whenever you like in the settings."
+msgstr "Je kunt ook sturen door de telefoon te kantelen als een stuur. In de instellingen kun je dat altijd weer veranderen."
+
+msgid "The running order"
+msgstr "De startvolgorde"
+
+msgid "Every puller has a turn, and this board lists how far they got. The best four go on to the pull-off. Your turn comes by itself."
+msgstr "Iedereen is om de beurt, en op dit bord zie je hoe ver ze kwamen. De beste vier gaan door naar de pull-off. Jouw beurt komt vanzelf."
+
+msgid "Your turn"
+msgstr "Jouw beurt"
+
+msgid "Tap Pull to set up your tractor."
+msgstr "Tik op Trekken om je trekker af te stellen."
+
+msgid "Keep it, or pull again?"
+msgstr "Houden, of opnieuw?"
+
+msgid "That was a test pull, to set the sled right. Keep its distance, or pull again later on the sled as it is now. The line above the buttons says what most would do."
+msgstr "Dat was een proeftrek, om de sleepwagen goed in te stellen. Houd deze afstand, of trek later opnieuw met de sleepwagen zoals hij nu staat. Boven de knoppen staat wat de meesten zouden doen."
+
+msgid "Today's track"
+msgstr "De baan van vandaag"
+
+msgid "Every track is different. Grip says how well the tires hold, Firmness how hard the ground is. The crew chief's tip is worth reading."
+msgstr "Elke baan is anders. Grip zegt hoe goed de banden houden, Stevigheid hoe hard de grond is. Lees ook de tip van je teamchef."
+
+msgid "Tire pressure"
+msgstr "Bandenspanning"
+
+msgid "Soft tires lie flatter: a bigger footprint, for a soft track. Hard tires press their lugs into a firm one. Slide it and watch the footprint under the rear tires."
+msgstr "Zachte banden staan platter: een groter draagvlak, voor een zachte baan. Harde banden drukken hun nokken in een stevige baan. Schuif en kijk naar het draagvlak onder de achterbanden."
+
+msgid "Your pulling gear"
+msgstr "Je trekversnelling"
+
+msgid "Your crew's trials went best in gear {gear}. Remember it: you select it yourself, just before the pull."
+msgstr "In de proeven van je team ging versnelling {gear} het best. Onthoud hem: je kiest hem zelf, vlak voor de trekpoging."
+
+msgid "Ready?"
+msgstr "Klaar?"
+
+msgid "Tap Pull to climb on."
+msgstr "Tik op Trekken om in te stappen."
+
+msgid "A stronger engine"
+msgstr "Een sterkere motor"
+
+msgid "More power all the way: the engine keeps its speed up longer as the sled gets heavy. It may pull a gear higher now, so look at your crew's gear again."
+msgstr "Overal meer vermogen: de motor houdt zijn toeren langer vast als de sleepwagen zwaar wordt. Misschien trekt hij nu een versnelling hoger, dus kijk weer naar de versnelling van je team."
+
+msgid "A higher rev limit"
+msgstr "Een hogere toerenlimiet"
+
+msgid "The engine now holds full fuel to higher revs, so the same gear pulls faster. Speed carries you further when the sled gets heavy."
+msgstr "De motor houdt nu vol gas tot een hoger toerental, dus dezelfde versnelling gaat sneller. Met snelheid kom je verder als de sleepwagen zwaar wordt."
+
+msgid "Better rear tires"
+msgstr "Betere achterbanden"
+
+msgid "More grip: the wheels spin less for the same gas. With more of your power on the ground a taller gear may work, so look at your crew's gear again."
+msgstr "Meer grip: de wielen slippen minder bij hetzelfde gas. Met meer vermogen op de grond kan een hogere versnelling misschien ook, dus kijk weer naar de versnelling van je team."
+
+msgid "A bigger turbo"
+msgstr "Een grotere turbo"
+
+msgid "More boost, so more power at the top, but it comes later. Watch the boost gauge at the top left: keep the revs up, or it falls away."
+msgstr "Meer turbodruk, dus meer vermogen bovenin, maar het komt later. Let op de drukmeter linksboven: houd de toeren hoog, anders zakt de druk weg."
+
+msgid "Another turbo stage"
+msgstr "Nog een turbotrap"
+
+msgid "Each stage feeds the next: far more boost, but it builds up step by step. Keep the revs up at the start and let it come."
+msgstr "Elke trap voedt de volgende: veel meer turbodruk, maar die bouwt zich stap voor stap op. Houd de toeren bij de start hoog en laat hem komen."
+
+msgid "A better intercooler"
+msgstr "Een betere intercooler"
+
+msgid "Colder air makes more power, and it stays cold to the end of the pull. You need not set anything for it."
+msgstr "Koudere lucht geeft meer vermogen, en hij blijft koud tot het eind van de trekpoging. Je hoeft er niets voor in te stellen."
+
+msgid "Your powershift"
+msgstr "Je powershift"
+
+msgid "You can now shift a gear down in the middle of the pull, without losing the drive. Wait until the engine drops off, then tap − once."
+msgstr "Je kunt nu midden in de trekpoging een versnelling terugschakelen zonder trekkracht te verliezen. Wacht tot de motor inzakt en tik dan één keer op −."
+
+msgid "Another final drive"
+msgstr "Een andere eindaandrijving"
+
+msgid "It changes how fast every gear is, so your old gear is not the same any more. Take the one your crew found."
+msgstr "Elke versnelling gaat nu anders snel, dus je oude versnelling is niet meer dezelfde. Neem de versnelling die je team vond."
+
+msgid "Another engine"
+msgstr "Een andere motor"
+
+msgid "It makes its power at other revs than the one before, and has its own upgrades in the garage. Take the gear your crew found."
+msgstr "Hij levert zijn vermogen bij andere toeren dan de vorige, en heeft zijn eigen verbeteringen in de garage. Neem de versnelling die je team vond."
+
+msgid "Other rear tires"
+msgstr "Andere achterbanden"
+
+msgid "They grip in their own way, and suit another final drive: the garage says which. Take the gear your crew found."
+msgstr "Ze grijpen op hun eigen manier en passen bij een andere eindaandrijving: in de garage staat welke. Neem de versnelling die je team vond."
+
+msgid "Your free weight"
+msgstr "Je verplaatsbare gewicht"
+
+msgid "Slide it back for more grip: more weight on the rear tires. But the nose comes up sooner, and with the front in the air it is hard to steer. Slide it forward to keep the nose down."
+msgstr "Schuif het naar achteren voor meer grip: meer gewicht op de achterbanden. Maar de neus komt eerder omhoog, en met de voorkant in de lucht stuur je moeilijk. Schuif het naar voren om de neus laag te houden."
+
+msgid "Your drawbar"
+msgstr "Je trekhaak"
+
+msgid "Higher, the sled presses your rear tires harder into the track, but it lifts the nose sooner. Lower is calmer. It works together with the weights: change one at a time."
+msgstr "Hoger drukt de sleepwagen je achterbanden harder in de baan, maar komt de neus eerder omhoog. Lager is rustiger. Hij werkt samen met de gewichten: verander één ding tegelijk."
+
+msgid "A new engine setting"
+msgstr "Een nieuwe motorinstelling"
+
+msgid "What you bought is set per pull. Tap Engine."
+msgstr "Wat je kocht stel je per trekpoging in. Tik op Motor."
+
+msgid "Fuel curve"
+msgstr "Brandstofcurve"
+
+msgid "To the low end the engine pulls on at low revs, for a heavy track. To the top end it runs harder at high revs, for a fast one. The chart shows what you gain and lose."
+msgstr "Naar laag trekt de motor door bij weinig toeren, voor een zware baan. Naar hoog loopt hij harder bij veel toeren, voor een snelle baan. In de grafiek zie je wat je wint en verliest."
+
+msgid "It caps the boost. Less power, but far less wear: use it when the engine is tired, or when you do not need everything."
+msgstr "Hij begrenst de turbodruk. Minder vermogen, maar veel minder slijtage: gebruik hem als de motor moe is, of als je niet alles nodig hebt."
+
+msgid "Water cools the hot air from the turbo, and that gives power. Too much drowns the engine: look for the top on the chart."
+msgstr "Water koelt de hete lucht van de turbo, en dat geeft vermogen. Te veel verzuipt de motor: zoek de top in de grafiek."
+
+msgid "Methanol mixture"
+msgstr "Methanolmengsel"
+
+msgid "Rich keeps the engine cool. Leaner burns better, until the air gets so hot that it costs more than it gains. Look for the top on the chart."
+msgstr "Rijk houdt de motor koel. Armer brandt beter, tot de lucht zo heet wordt dat het meer kost dan het oplevert. Zoek de top in de grafiek."
+
+msgid "Sharper gives more power, but the engine wears much faster and may break in the pull. The line under the slider shows the risk."
+msgstr "Scherper geeft meer vermogen, maar de motor slijt veel sneller en kan tijdens de trekpoging stukgaan. De regel onder de schuif toont het risico."
+
+msgid "Slide it left or right. Let go and the wheels go straight again. At the very ends of the slider the inside brake helps you turn."
+msgstr "Schuif naar links of rechts. Laat je los, dan gaan de wielen weer recht. Helemaal aan het eind van de schuif helpt de binnenste rem je draaien."
+
+msgid "Tilt the phone like a steering wheel. The way you held it as the pull began is straight ahead."
+msgstr "Kantel de telefoon als een stuur. Zoals je hem bij het begin vasthield is rechtuit."
+
+msgid "Gears"
+msgstr "Versnellingen"
+
+msgid "+ shifts up, − shifts down: past N is R, reverse. The clutch works by itself. Take a low gear to drive to the sled."
+msgstr "+ schakelt op, − schakelt terug: voorbij N komt R, achteruit. De koppeling werkt vanzelf. Neem een lage versnelling om naar de sleepwagen te rijden."
+
+msgid "Gas"
+msgstr "Gas"
+
+msgid "Slide the lever up for gas. It stays where you leave it. All the way down, the tractor brakes and stands still."
+msgstr "Schuif de hendel omhoog voor gas. Hij blijft staan waar je hem loslaat. Helemaal omlaag remt de trekker en blijft hij staan."
+
+msgid "Drive to the sled"
+msgstr "Rij naar de sleepwagen"
+
+msgid "The sled waits on the track with its front to the finish. Drive past it, turn into the lane in front of it and stop there, your back to the sled. The yellow line at the top always says what to do next."
+msgstr "De sleepwagen staat op de baan met de voorkant naar de finish. Rij erlangs, draai ervoor de baan op en stop daar, met je achterkant naar de sleepwagen. De gele regel bovenin zegt steeds wat je moet doen."
+
+msgid "Back up to the sled"
+msgstr "Achteruit naar de sleepwagen"
+
+msgid "Gas down, then − until you are in R. Back up gently to the white mark in front of the sled, and stop there: the hook-man puts the chain on. The line at the top counts the metres and says which way to steer."
+msgstr "Gas omlaag, dan − tot je in R staat. Rij rustig achteruit naar het witte merk voor de sleepwagen en stop daar: de aanhaker doet de ketting eraan. De regel bovenin telt de meters af en zegt waarheen je moet sturen."
+
+msgid "The chain is on"
+msgstr "De ketting zit eraan"
+
+msgid "Now take up the slack: gear 1, a little gas, and creep forward until the mark on the gauge at the top is in the green. Then close the gas."
+msgstr "Trek nu de ketting strak: versnelling 1, een beetje gas, en kruip vooruit tot het streepje op de meter bovenin in het groen staat. Laat dan het gas los."
+
+msgid "Ready for the flag"
+msgstr "Klaar voor de vlag"
+
+msgid "The chain is tight. Keep the gas closed, select your pulling gear{gear_words} and hold still. When the flag goes green, slide the gas all the way open and keep it there."
+msgstr "De ketting is strak. Houd het gas dicht, kies je trekversnelling{gear_words} en sta stil. Gaat de vlag op groen, schuif het gas dan helemaal open en houd het open."
+
+msgid "Green flag: gas all the way open!"
+msgstr "Groene vlag: gas helemaal open!"
+
+msgid "Small steering moves: stay between the chalk lines"
+msgstr "Stuur rustig: blijf tussen de krijtlijnen"
+
+msgid "The sled gets heavier now: keep the gas open"
+msgstr "De wagen wordt nu zwaarder: houd het gas open"
+
+msgid "The engine drops off: tap − for a gear down"
+msgstr "De motor zakt in: tik op − om terug te schakelen"
+
+msgid "On the wheelie bar: next time some weight forward"
+msgstr "Op de wheeliebar: volgende keer gewicht naar voren"
+
+msgid "On the wheelie bar: a lower drawbar keeps the nose down"
+msgstr "Op de wheeliebar: een lagere trekhaak helpt"
+
+msgid "The turbo needs a moment: keep the gas open"
+msgstr "De turbo moet even komen: houd het gas open"
+
+msgid "The boost builds up in steps: keep the gas open"
+msgstr "De turbodruk komt in stappen: houd het gas open"
+
+msgid "More power now: get your speed up early"
+msgstr "Nu meer vermogen: maak vroeg snelheid"
+
+msgid "Let it rev: the power goes on higher up now"
+msgstr "Laat hem toeren: het vermogen gaat nu hoger door"
+
+msgid "Your new tires hold on longer: keep the gas open"
+msgstr "Je nieuwe banden houden langer: houd het gas open"
+
+msgid "Cold air keeps the power up to the end"
+msgstr "Koude lucht houdt het vermogen tot het eind hoog"
+
+msgid "Another final drive: feel how fast this gear is"
+msgstr "Andere eindaandrijving: voel hoe snel hij nu gaat"
+
+msgid "Another engine: listen where it pulls best"
+msgstr "Andere motor: luister waar hij het best trekt"
+
+msgid "Other tires: feel how they take the gas"
+msgstr "Andere banden: voel hoe ze het gas aankunnen"
+
+msgid "Red flag: the pull is over, close the gas"
+msgstr "Rode vlag: de trekpoging is voorbij, laat het gas los"
+
+msgid "Well pulled!"
+msgstr "Goed getrokken!"
+
+msgid "Gas down, then − to R, and back off a little: the chain goes slack and comes off."
+msgstr "Gas omlaag, dan − naar R, en rij een stukje achteruit: de ketting komt los en gaat eraf."
+
+msgid "Back to your bay"
+msgstr "Terug naar je plek"
+
+msgid "Drive back along the lane beside the track to the bay you came from, and stop there. The line at the top counts the metres."
+msgstr "Rij over de strook naast de baan terug naar de plek waar je vandaan kwam, en stop daar. De regel bovenin telt de meters af."
+
+msgid "You are fetched"
+msgstr "Je wordt opgehaald"
+
+msgid "In this class you do not drive back. Drive on a little, clear of the sled, and stop: a pickup tractor tows you to your bay while the engine cools down."
+msgstr "In deze klasse rij je niet zelf terug. Rij een stukje door, los van de sleepwagen, en stop: een ophaaltrekker sleept je naar je plek terwijl de motor afkoelt."
+
+msgid "Stopped short"
+msgstr "Te vroeg gestopt"
+
+msgid "Before 30 m you may start again. Restart does so right now; later gives you time, on a track others have pulled on; Finish lets this distance count."
+msgstr "Voor de 30 m mag je opnieuw beginnen. Opnieuw doet dat meteen; later geeft je tijd, op een baan waar anderen op getrokken hebben; Laten tellen houdt deze afstand."
+
+msgid "Your pull"
+msgstr "Jouw trekpoging"
+
+msgid "How far you got, and why the pull ended. Replay shows it again from beside the track. Continue goes on with the event."
+msgstr "Hoe ver je kwam, en waarom de trekpoging eindigde. Herhaling laat hem nog eens zien vanaf de kant. Met Verder gaat de wedstrijd door."
+
+msgid "The data log"
+msgstr "De datalog"
+
+msgid "Your tractor has a data logger. Log shows the whole pull: speed, slip, boost and more, and where you lost it."
+msgstr "Je trekker heeft een datalogger. Log toont de hele trekpoging: snelheid, slip, turbodruk en meer, en waar je het verloor."
+
+msgid "The event is over"
+msgstr "De wedstrijd is voorbij"
+
+msgid "See where you ended up."
+msgstr "Kijk hoe je geëindigd bent."
+
+msgid "Your place gives you points for the season and prize money for your garage. Every place pays, so finishing at the back still gets you on."
+msgstr "Je plaats geeft punten voor het seizoen en prijzengeld voor je garage. Elke plaats krijgt iets, dus ook achteraan kom je verder."
+
+msgid "A sponsor!"
+msgstr "Een sponsor!"
+
+msgid "Someone liked your first pull: a sponsor puts in {sponsor}, once. With your prize that buys a first upgrade."
+msgstr "Iemand vond je eerste trekpoging mooi: een sponsor geeft eenmalig {sponsor}. Met je prijzengeld koop je daar een eerste verbetering van."
+
+msgid "The season"
+msgstr "Het seizoen"
+
+msgid "Points add up over the season's events. The first two of the championship move up."
+msgstr "De punten tellen op over de wedstrijden van het seizoen. De eerste twee van het kampioenschap gaan een klasse omhoog."

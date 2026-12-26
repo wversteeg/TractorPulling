@@ -133,7 +133,6 @@ func _ready() -> void:
 	_text(layout, "Settings", Rect2(TITLE_X, 20.0, 600.0, 48.0), TITLE_SIZE, GarageArt.TEXT)
 	back_button = add_back_button()
 	language_button = _button(layout, "", LANGUAGE_RECT)
-	language_button.visible = Texts.OFFERED
 	language_button.tapped.connect(_next_language)
 	_text(layout, "Guide", Rect2(GUIDE_NOTE_RECT.position, Vector2(GUIDE_NOTE_RECT.size.x, 32.0)),
 			NAME_SIZE, GarageArt.TEXT)

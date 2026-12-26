@@ -194,7 +194,7 @@ func _add_pile(from_m: float, strip_m: float, shades: Array[Color]) -> void:
 	dirt.normal_texture = Art.ground_normal(0.1, 18, 6.0)
 	dirt.roughness = 1.0
 	var heap := Art.instance(_heap_mesh(), dirt)
-	heap.name = "Pile"
+	heap.name = "Pile"  # not a text
 	heap.position = TrackSpace.point(from_m + PILE_LENGTH_M / 2.0, 0.0, 0.0)
 	add_child(VenueView.quiet(heap))
 	# Lumps along its foot, so it reads as a heap and not a wedge.
@@ -380,7 +380,7 @@ func _add_caption() -> void:
 # The caption for the live picture: who pulls (none in practice) and how
 # far the sled is down the track.
 static func caption(name: String, pulled_m: float) -> String:
-	var distance := "%.2f m" % maxf(pulled_m, 0.0)
+	var distance := EventTexts.metres(maxf(pulled_m, 0.0))
 	return distance if name.is_empty() else "%s   %s" % [name, distance]
 
 

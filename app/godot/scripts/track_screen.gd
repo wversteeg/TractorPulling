@@ -134,7 +134,7 @@ func _ready() -> void:
 # pit board's start slider, whose ends and place this one takes.
 func show_track(track: Dictionary, track_name: String, crew: Dictionary,
 		start: TouchSlider) -> void:
-	_title.text = "The track  ·  %s" % track_name
+	_title.text = Texts.t("The track  ·  %s") % Texts.t(track_name)
 	_full_pull_m = maxf(float(crew.get("full_pull_m", 100.0)), 1.0)
 	_profile = track.get("profile", [])
 	_profile_art.queue_redraw()
@@ -157,7 +157,8 @@ func show_track(track: Dictionary, track_name: String, crew: Dictionary,
 		if spot.get("kind", "") == "hard":
 			hard += 1
 	var spots: int = crew.get("spots", []).size()
-	_lane_note.text = "%d m long  ·  %d m between the chalk lines  ·  %d hard, %d weak spots" % [
+	_lane_note.text = Texts.t(
+			"%d m long  ·  %d m between the chalk lines  ·  %d hard, %d weak spots") % [
 			roundi(_full_pull_m), roundi(float(crew.get("lane_width_m", 12.0))), hard,
 			spots - hard]
 
@@ -176,7 +177,7 @@ func release_sliders() -> void:
 
 # What the track is made of and how it was prepared, in words.
 static func _facts_words(track: Dictionary) -> String:
-	var words := "%d %% clay, %d %% sand, %d %% water at the start." % [
+	var words := Texts.t("%d %% clay, %d %% sand, %d %% water at the start.") % [
 			roundi(float(track.get("clay_fraction", 0.0)) * 100.0),
 			roundi((1.0 - float(track.get("clay_fraction", 0.0))) * 100.0),
 			roundi(float(track.get("moisture", 0.0)) * 100.0)]
@@ -209,15 +210,15 @@ static func _along_words(profile: Array) -> String:
 		var how := _change_words(first, profile[most])
 		var from_m := roundi(float(profile[from].get("at_m", 0.0)))
 		if i >= profile.size():
-			stretches.append("from about %d m on: %s" % [from_m, how])
+			stretches.append(Texts.t("from about %d m on: %s") % [from_m, how])
 		else:
-			stretches.append("a patch from about %d to %d m: %s" % [from_m,
+			stretches.append(Texts.t("a patch from about %d to %d m: %s") % [from_m,
 					roundi(float(profile[i - 1].get("at_m", 0.0))), how])
 	if stretches.is_empty():
-		return "The same all the way down."
+		return Texts.t("The same all the way down.")
 	var words := "; ".join(stretches)
 	if count > ALONG_STRETCHES:
-		words += "; and more further on"
+		words = Texts.t("%s; and more further on") % words
 	return words.left(1).to_upper() + words.substr(1) + "."
 
 
@@ -240,52 +241,58 @@ static func _change_words(from: Dictionary, to: Dictionary) -> String:
 	var firm := float(to.get("cone_index_kpa", 1.0)) / maxf(float(from.get("cone_index_kpa", 1.0)),
 			1.0)
 	if absf(firm - 1.0) > SAME_FIRMNESS:
-		words.append("firmer" if firm > 1.0 else "softer")
+		words.append(Texts.t("firmer") if firm > 1.0 else Texts.t("softer"))
 	var grip := float(to.get("grip", 1.0)) / maxf(float(from.get("grip", 1.0)), 0.01)
 	if absf(grip - 1.0) > SAME_GRIP:
-		words.append("more grip" if grip > 1.0 else "less grip")
-	return " and ".join(words)
+		words.append(Texts.t("more grip" if grip > 1.0 else "less grip"))
+	return Texts.t("%s and %s") % words if words.size() == 2 else "".join(words)
 
 
 # How sure the crew is of where the spots lie.
 static func _crew_words(crew: Dictionary) -> String:
 	if crew.is_empty():
-		return "The crew has not walked the lane."
+		return Texts.t("The crew has not walked the lane.")
 	var seen := int(crew.get("pulls_seen", 0))
-	var pulls := "The pull-off: the crew has seen every pull." if crew.get("pull_off", false) \
-			else ("No pulls seen yet: a rough guess." if seen == 0 else ("Seen %d pull%s." % [seen,
-			"" if seen == 1 else "s"]))
-	return "%s Each spot may be up to %.1f m off along the lane and %.1f m across." % [pulls,
-			float(crew.get("along_error_m", 0.0)), float(crew.get("across_error_m", 0.0))]
+	var pulls := Texts.n("Seen %d pull.", "Seen %d pulls.", seen)
+	if crew.get("pull_off", false):
+		pulls = Texts.t("The pull-off: the crew has seen every pull.")
+	elif seen == 0:
+		pulls = Texts.t("No pulls seen yet: a rough guess.")
+	return Texts.t("%s Each spot may be up to %s m off along the lane and %s m across.") % [pulls,
+			Texts.number(float(crew.get("along_error_m", 0.0)), 1),
+			Texts.number(float(crew.get("across_error_m", 0.0)), 1)]
 
 
 # The strongest spots, one a line: what, where along and across, how
 # strong.
 static func _spot_lines(spots: Array) -> String:
 	if spots.is_empty():
-		return "No spots found: an even lane."
+		return Texts.t("No spots found: an even lane.")
 	var sorted := spots.duplicate()
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a.get("strength", 0.0)) > float(b.get("strength", 0.0)))
 	var lines: Array[String] = []
 	for spot: Dictionary in sorted.slice(0, LISTED_SPOTS):
-		lines.append("%s  at %d m, %s  ·  %s" % [
-				"Hard spot" if spot.get("kind", "") == "hard" else "Weak spot",
+		lines.append(Texts.t("Hard spot  at %d m, %s  ·  %s" if spot.get("kind", "") == "hard"
+				else "Weak spot  at %d m, %s  ·  %s") % [
 				roundi(float(spot.get("at_m", 0.0))), _across_words(float(spot.get("y_m", 0.0))),
 				_strength_words(float(spot.get("strength", 0.0)))])
 	if sorted.size() > LISTED_SPOTS:
-		lines.append("and %d milder ones" % (sorted.size() - LISTED_SPOTS))
+		lines.append(Texts.n("and %d milder one", "and %d milder ones",
+				sorted.size() - LISTED_SPOTS))
 	return "\n".join(lines)
 
 
 static func _across_words(y_m: float) -> String:
 	if absf(y_m) < MIDDLE_M:
-		return "in the middle"
-	return "%.1f m %s" % [absf(y_m), "left" if y_m > 0.0 else "right"]
+		return Texts.t("in the middle")
+	return Texts.t("%s m left" if y_m > 0.0 else "%s m right") % Texts.number(absf(y_m), 1)
 
 
 static func _strength_words(strength: float) -> String:
-	return "strong" if strength >= STRONG else ("mild" if strength < MILD else "medium")
+	if strength >= STRONG:
+		return Texts.t("strong")
+	return Texts.t("mild") if strength < MILD else Texts.t("medium")
 
 
 # The grip and the firmness from the start line to the full-pull line,
@@ -321,9 +328,9 @@ func _draw_profile() -> void:
 	art.draw_polyline(water, WATER_COLOUR, PROFILE_WIDTH - 1.0, true)
 	art.draw_polyline(firm, FIRM_COLOUR, PROFILE_WIDTH, true)
 	art.draw_polyline(grip, GRIP_COLOUR, PROFILE_WIDTH, true)
-	art.draw_string(font, Vector2(4.0, 14.0), "high", HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+	art.draw_string(font, Vector2(4.0, 14.0), Texts.t("high"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
 			GarageArt.DIM)
-	art.draw_string(font, Vector2(4.0, bottom - 4.0), "low", HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+	art.draw_string(font, Vector2(4.0, bottom - 4.0), Texts.t("low"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
 			GarageArt.DIM)
 
 
@@ -341,5 +348,5 @@ func _draw_legend(legend: Control) -> void:
 	for i in keys.size():
 		var at := Vector2(float(i % 3) * 192.0, floorf(i / 3.0) * 24.0)
 		legend.draw_rect(Rect2(at + Vector2(0.0, 4.0), Vector2(14.0, 14.0)), keys[i][0])
-		legend.draw_string(font, at + Vector2(20.0, 16.0), keys[i][1], HORIZONTAL_ALIGNMENT_LEFT,
-				-1, 13, GarageArt.DIM)
+		legend.draw_string(font, at + Vector2(20.0, 16.0), Texts.t(String(keys[i][1])),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, GarageArt.DIM)

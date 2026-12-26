@@ -24,7 +24,7 @@ static func describe(path: String = PATH) -> String:
 	var pr := int(file.get_value(SECTION, "pr", 0))
 	if number <= 0:
 		return "Development build"
-	var text := "Build %d" % number
+	var text := "Build %d" % number  # not a text
 	if pr > 0:
-		text += " + PR %d" % pr
+		text += " + PR %d" % pr  # not a text
 	return text if commit.is_empty() else "%s · %s" % [text, commit]

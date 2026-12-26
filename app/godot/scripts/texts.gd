@@ -5,7 +5,7 @@
 # stays English and follows a change of language. Only a text put together
 # from parts goes through here: the whole sentence as one key, its numbers
 # written as the language writes them. Saves, logs and what the core and
-# the extension are asked for stay English.
+# the extension are asked for stay English (but for a saved pull's title).
 class_name Texts
 extends RefCounted
 
@@ -15,15 +15,11 @@ const ENGLISH := "en"
 # The languages, each by its own name: nobody has to read another to find
 # theirs. A new one: its .po file, its line in project.godot, and here.
 const LANGUAGES := {ENGLISH: "English", "nl": "Nederlands"}
-# Whether the player may pick one yet: not before every text is translated.
-const OFFERED := false
 
 
-# The game in `choice`: AUTO, or one of LANGUAGES. AUTO is English while no
-# language is offered; the choice kept stays AUTO, so a player from before
-# gets the device's language once it is.
+# The game in `choice`: AUTO, or one of LANGUAGES.
 static func apply(choice: String) -> void:
-	TranslationServer.set_locale(resolve(choice, OS.get_locale_language() if OFFERED else ENGLISH))
+	TranslationServer.set_locale(resolve(choice, OS.get_locale_language()))
 
 
 # The language `choice` comes to on a device in the language `device`.

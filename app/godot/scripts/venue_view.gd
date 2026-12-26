@@ -730,7 +730,7 @@ func fields() -> Array[Vector3]:
 # crowd gets louder as it nears the line.
 func show_distance(sled_m: float) -> void:
 	if _scoreboard != null:
-		_scoreboard.text = "%6.2f m" % maxf(sled_m, 0.0)
+		_scoreboard.text = EventTexts.metres(maxf(sled_m, 0.0)).lpad(8)
 	if _crowd_material != null and _full_pull_m > 0.0:
 		var near := clampf((sled_m / _full_pull_m - CHEER_FROM) / (1.0 - CHEER_FROM), 0.0, 1.0)
 		_crowd_material.set_shader_parameter("excitement", lerpf(CALM, 1.0, near))

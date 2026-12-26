@@ -54,6 +54,8 @@ var _gear := PULLING_GEAR
 
 
 func _initialize() -> void:
+	# The phone's screen, also headless: its window is square there.
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	var settings := GameSettings.new()
 	settings.pro = true
 	settings.graphics = Graphics.Level.LOW
