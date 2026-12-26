@@ -82,6 +82,10 @@ const STEPS: Array[Dictionary] = [
 	{"id": "tour_go", "screen": "start", "when": ["event_ready", "after_second_event"],
 		"target": "start_garage", "then": "garage", "title": "A look round the garage",
 		"text": "Two events done. Tap Garage to see what else you can improve."},
+	{"id": "third_event", "screen": "start", "when": ["event_ready", "before_third_event"],
+		"target": "start_event", "then": "event", "title": "On to your third event",
+		"text": "Spend your prize money first if you like. Then tap Event: this time you can "
+				+ "learn to work the clutch yourself."},
 	{"id": "tour_tires", "screen": "garage", "when": ["after_second_event", "has_rear_tire_grade"],
 		"target": "pin_rear_tire_grade", "title": "Rear tires",
 		"text": "Grip. Better tires spin less, so more of the engine's power pulls the sled. "
@@ -117,6 +121,10 @@ const STEPS: Array[Dictionary] = [
 		"offer": "tilt", "yes": "Try tilting", "no": "Keep slider", "title": "Steer by tilting?",
 		"text": "You can also steer by tilting the phone like a steering wheel. Change it "
 				+ "whenever you like in the settings."},
+	{"id": "pro_offer", "screen": "event", "when": ["after_second_event", "easy_set"],
+		"offer": "pro", "yes": "Try pro", "no": "Stay on easy", "title": "Ready for pro?",
+		"text": "In the pro layout you work the clutch yourself, for a better launch, and each "
+				+ "rear wheel has its own brake. Change back whenever you like in the settings."},
 	{"id": "event_rivals", "screen": "event", "title": "The running order",
 		"text": "Every puller has a turn, and this board lists how far they got. The "
 				+ "best four go on to the pull-off. Your turn comes by itself."},
@@ -239,6 +247,22 @@ const STEPS: Array[Dictionary] = [
 		"target": "gas", "title": "Gas",
 		"text": "Slide the lever up for gas. It stays where you leave it. All the way down, "
 				+ "the tractor brakes and stands still."},
+	# The pro layout, whenever it is first driven.
+	{"id": "pro_clutch", "screen": "pulling", "when": ["to_the_sled", "standing", "pro"],
+		"target": "clutch", "title": "The clutch",
+		"text": "At the top the clutch is pressed: the engine runs free. Slide it down to let it "
+				+ "go: in the marked band it slips and starts to pull, below that it holds. Go "
+				+ "slowly through the band. It stays where you leave it."},
+	{"id": "pro_gears", "screen": "pulling", "when": ["to_the_sled", "standing", "pro"],
+		"target": "gears", "title": "Shift with the clutch",
+		"text": "A gear only goes in with the clutch pressed. Take a low gear, give a little gas "
+				+ "and let the clutch go slowly. Press it again before you stop. Stalled? Press "
+				+ "the clutch and the engine starts again."},
+	{"id": "pro_brakes", "screen": "pulling", "when": ["to_the_sled", "standing", "pro"],
+		"target": "brake_left", "title": "Two brakes",
+		"text": "Brake L is the left rear wheel's, brake R the right one's. Both together stop "
+				+ "the tractor; one alone turns it sharply to that side. They come off when you "
+				+ "let go."},
 	{"id": "run_past", "screen": "pulling", "when": ["to_the_sled", "standing"],
 		"title": "Drive to the sled",
 		"text": "The sled waits on the track with its front to the finish. Drive past it, turn "
@@ -258,6 +282,18 @@ const STEPS: Array[Dictionary] = [
 		"text": "The chain is tight. Keep the gas closed, select your pulling gear{gear_words} "
 				+ "and hold still. When the flag goes green, slide the gas all the way "
 				+ "open and keep it there."},
+	{"id": "pro_slack", "screen": "pulling", "when": ["taking_up_slack", "standing", "pro"],
+		"target": "clutch", "title": "Creep on the clutch",
+		"text": "Gear 1, a little gas, and let the clutch just into the band: the tractor creeps "
+				+ "forward. Press it again as soon as the mark on the gauge at the top is in the "
+				+ "green."},
+	{"id": "pro_flag", "screen": "pulling", "when": ["waiting_for_the_flag", "standing", "pro"],
+		"target": "clutch", "title": "Your launch",
+		"text": "Keep the clutch pressed, select your pulling gear{gear_words} and hold still. At "
+				+ "the green flag: gas all the way open, then let the clutch go smoothly. Too fast "
+				+ "and the engine bogs or the wheels spin; too slow and it only slips."},
+	{"id": "hint_pro_go", "screen": "pulling", "when": ["pulling", "pro", "clutch_pressed"],
+		"hint": true, "text": "Green flag: gas open, then slide the clutch down"},
 	{"id": "hint_go", "screen": "pulling", "when": ["pulling", "gas_not_open"], "hint": true,
 		"text": "Green flag: gas all the way open!"},
 	{"id": "hint_steer", "screen": "pulling", "when": ["pulling", "past_10_m"], "hint": true,
@@ -308,6 +344,10 @@ const STEPS: Array[Dictionary] = [
 		"title": "Well pulled!",
 		"text": "Gas down, then − to R, and back off a little: the chain goes slack and "
 				+ "comes off."},
+	{"id": "pro_release", "screen": "pulling", "when": ["releasing", "standing", "pro"],
+		"target": "clutch", "title": "Let the chain off",
+		"text": "Press the clutch, − to R, and let it go gently to back off a little: the chain "
+				+ "goes slack and comes off."},
 	{"id": "run_home", "screen": "pulling", "when": ["to_the_parking", "standing"],
 		"title": "Back to your bay",
 		"text": "Drive back along the lane beside the track to the bay you came from, and "
@@ -394,9 +434,6 @@ func begin_lessons() -> void:
 		return
 	begin()
 	from_the_start = false
-	for candidate in STEPS:
-		if not _is_lesson(candidate):
-			_seen[candidate["id"]] = true
 	_write()
 
 
@@ -446,6 +483,8 @@ func step(screen: String, flags: Dictionary, delta: float) -> Dictionary:
 		if done:
 			_mark(_current)
 	for candidate in STEPS:
+		if not from_the_start and not _is_lesson(candidate):
+			continue
 		if not _seen.has(candidate["id"]) and _fits(candidate, screen, flags):
 			if _current != candidate["id"]:
 				_current = candidate["id"]

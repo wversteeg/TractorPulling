@@ -3,13 +3,14 @@
 # tractor, the event's board, the pit board, a whole turn (turn_test.gd's
 # scripted driver, in the easy layout), the results and the season, to the
 # garage and the pump's first stage, the second event, steering by tilting
-# (a phone's gravity made up), and round the garage's parts. Then the
+# (a phone's gravity made up), round the garage's parts, and the third event
+# in the pro layout, its clutch explained. Then the
 # lessons: in the classes with the most parts everything is bought, and
 # each part's card must come on the pit board, and the hints that wait for
 # their moment in a pull. Checks that each card shows once, in the order the
 # player gets there, on the screen, clear of the control it is about; that the run
-# waits for a card; that the first event is driven in the easy layout with
-# pro set; and that what was seen is kept, "Skip guide" ends it and the
+# waits for a card; that the first event is driven in the easy layout even
+# with pro set; and that what was seen is kept, "Skip guide" ends it and the
 # settings start it again. With a directory after `--` it also saves a
 # screenshot of each card there (that needs a display, or Xvfb).
 # Run: godot --headless --fixed-fps 15 --path app/godot --script res://tests/guide_test.gd
@@ -31,12 +32,14 @@ const EXPECTED: Array[String] = ["welcome", "dealer_pick", "dealer_buy", "start_
 	"hint_go", "hint_steer", "hint_weight", "hint_stop", "run_release", "run_home", "result",
 	"event_finished", "event_end", "sponsor", "season", "garage_go", "garage_pump", "pump_dyno",
 	"pump_buy", "pump_fitted", "tilt_offer", "lesson_engine_torque", "run_tilt", "tour_go",
-	"tour_tires", "tour_weight", "tour_drawbar", "tour_powershift", "tour_end"]
+	"tour_tires", "tour_weight", "tour_drawbar", "tour_powershift", "tour_end",
+	"third_event", "pro_offer", "pro_clutch", "pro_gears", "pro_brakes", "pro_slack", "pro_flag",
+	"hint_pro_go", "pro_release"]
 # The events the guide leads through.
-const EVENTS := 2
+const EVENTS := 3
 # These may or may not show: they depend on how the pull and the driving go.
 const SOMETIMES: Array[String] = ["hint_go", "hint_steer", "hint_weight", "hint_stop", "run_home",
-	"run_release", "event_test", "restart", "hint_engine_torque"]
+	"run_release", "event_test", "restart", "hint_engine_torque", "hint_pro_go"]
 const GARAGES := "res://data/garages"
 # The career's rungs whose garages the lessons are walked through on: the
 # Standard 3.5 t's, the Sport 2.5 t's, the Supersport 4.5 t's, Pro Stock's
@@ -57,7 +60,6 @@ func _initialize() -> void:
 	# The phone's screen, also headless: its window is square there.
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	var settings := GameSettings.new()
-	settings.pro = true
 	settings.graphics = Graphics.Level.LOW
 	settings.write(SETTINGS_PATH)
 	for path: String in [SAVE_PATH, GUIDE_PATH]:
@@ -116,6 +118,9 @@ func _play() -> void:
 	var run: TractorPullRun = _pull.get("run")
 	var guide: Guide = _pull.get("guide")
 	_expect(guide.on, "a first launch starts the guide")
+	_pull.set("pro", true)
+	_expect(not _pull.call("drives_pro"), "the first event in the easy layout, with pro set")
+	_pull.set("pro", false)
 	var shown: Array[String] = []
 	var frames := 0
 	var set_up := false
@@ -130,9 +135,10 @@ func _play() -> void:
 			_bay = Vector2(bay.x, -(float(dimensions["lane_width_m"]) / 2.0 + bay.y))
 			_path = []
 			_home = []
-			var first := int(event.get_season().get("scored", 0)) == 0
-			_expect(run.get_layout() == ("easy" if first else "pro"),
-					"the first event in the easy layout, then pro as set: %s" % run.get_layout())
+			var scored := int(event.get_season().get("scored", 0))
+			var first := scored == 0
+			_expect(run.get_layout() == ("pro" if scored == 2 else "easy"),
+					"easy until pro was offered: %s in event %d" % [run.get_layout(), scored + 1])
 			_expect((_pull.get("controls") as DriveControls).tilt != first,
 					"tilting only once it was offered")
 		elif _pull.get("screen") != _pull.Screen.PULLING:
@@ -147,14 +153,15 @@ func _play() -> void:
 			await _check_card(id, run)
 			if _card.step_shown() == id and _card.shows_card():
 				_answer(id)
-	_expect(frames < 4 * EVENTS * MAX_FRAMES, "through both events: at %s" % shown.back())
+	_expect(frames < 4 * EVENTS * MAX_FRAMES, "through the events: at %s" % shown.back())
 	var must := EXPECTED.filter(func(id: String) -> bool: return id not in SOMETIMES)
 	var got := shown.filter(func(id: String) -> bool: return id not in SOMETIMES)
 	_expect(got == must, "every card in order: %s" % [shown])
 	print("the guide's cards: ", ", ".join(shown))
 	var pump := GarageScreen.upgrade_line(event.get_garage(), "engine_torque")
 	_expect(int(pump["level"]) == 1, "the pump's first stage bought")
-	_expect(GameSettings.read(SETTINGS_PATH).tilt, "tilt steering kept in the settings")
+	_expect(GameSettings.read(SETTINGS_PATH).tilt and GameSettings.read(SETTINGS_PATH).pro,
+			"tilt steering and the pro layout kept in the settings")
 	await _check_kept_and_skipped()
 	await _check_a_career_under_way()
 	for rung in LESSON_RUNGS:
@@ -194,7 +201,7 @@ func _answer(id: String) -> void:
 	match id:
 		"dealer_buy":
 			_tap((_pull.get("dealer_screen") as DealerScreen).action_button)
-		"start_event":
+		"start_event", "third_event":
 			_tap((_pull.get("start_screen") as StartScreen).event_button)
 		"event_pull", "event_finished", "event_end", "season":
 			_tap((_pull.get("board") as BoardScreen).first_button)
@@ -270,6 +277,17 @@ func _check_steps() -> void:
 	_expect(guide.seen("event_test") and not guide.seen("event_finished"), "chosen: done")
 	guide.step("start", {}, 0.1)
 	_expect(not guide.seen("event_finished"), "a card asking for a screen waits for it")
+	# Pro is offered to who drives easy; its lessons come to who drives pro.
+	var third := {"after_second_event": true, "easy_set": true}
+	_expect(guide.step("event", third, 0.1).get("id", "") == "pro_offer" and guide.offer() == "pro",
+			"pro offered")
+	third["easy_set"] = false
+	_expect(guide.step("event", third, 0.1).get("id", "") != "pro_offer", "not to a pro driver")
+	var driving := {"to_the_sled": true, "standing": true, "pro": true}
+	_expect(guide.step("pulling", driving, 0.1).get("id", "") == "pro_clutch", "the clutch")
+	guide.from_the_start = false
+	_expect(guide.step("pulling", driving, 0.1).is_empty(), "not in a career under way")
+	guide.from_the_start = true
 	var pulling := {"pulling": true, "gas_not_open": true}
 	_expect(guide.step("pulling", pulling, 0.1).get("id", "") == "hint_go", "told to open the gas")
 	pulling["gas_not_open"] = false
