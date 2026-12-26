@@ -215,6 +215,7 @@ bool LiveSeason::score_event(std::span<const std::int64_t> prize_by_place,
             garage::season_prize_eur(season_prize_by_place, player_championship_place());
     }
     garage::after_event(career, catalogue, wear_.at(static_cast<std::size_t>(kPlayer)), breakages);
+    sponsor_paid_eur_ = garage::sponsor(career, catalogue);
     // The rivals' teams maintain their engines before the next event; the
     // player's is the player's to maintain.
     for (int i = 0; i < field_.count; ++i) {

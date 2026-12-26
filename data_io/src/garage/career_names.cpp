@@ -52,6 +52,7 @@ void name_career(const garage::Career& career, const GarageDefinition& garage, S
                                : "",
                   .paint = paint < garage.paint_texts.size() ? garage.paint_texts[paint].name : ""};
     out.maintained = career.maintained;
+    out.sponsored = career.sponsored;
     out.engine_wear.clear();
     const std::vector<std::string> engines = engine_names(garage);
     for (std::size_t e = 0; e < engines.size() && e < garage::kMaxAlternatives; ++e) {
@@ -118,7 +119,8 @@ garage::Career career_from_names(const SavedCareer& saved, const GarageDefinitio
                           .paint = 0,
                           .engine_wear = {},
                           .engine_lasting = {},
-                          .maintained = saved.maintained};
+                          .maintained = saved.maintained,
+                          .sponsored = saved.sponsored};
     read_look(saved.look, garage, career);
     // An engine the garage does not have is left behind; one not saved is
     // fresh.
@@ -186,8 +188,10 @@ ClassTractors switch_class(const garage::Career& career, const GarageDefinition&
         }
     }
     out.career.money_eur = career.money_eur;
-    // One wallet and one break between events, whatever the class.
+    // One wallet, one break between events and one sponsor, whatever the
+    // class.
     out.career.maintained = career.maintained;
+    out.career.sponsored = career.sponsored;
     std::erase_if(parked, [&](const SavedTractor& t) { return t.class_name == to_class; });
     parked.push_back({.class_name = from_class,
                       .upgrades = left.upgrades,

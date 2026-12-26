@@ -233,6 +233,8 @@ TEST(Garage, RefusesNonsense) {
     EXPECT_EQ(error_with([](Catalogue& c) { c.count = kMaxUpgrades + 1; }), ParamError::kTooMany);
     EXPECT_EQ(error_with([](Catalogue& c) { c.start_money_eur = -1; }),
               ParamError::kStartMoneyNegative);
+    EXPECT_EQ(error_with([](Catalogue& c) { c.sponsor_up_to_eur = -1; }),
+              ParamError::kSponsorNegative);
     EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].level_count = 0; }),
               ParamError::kNoLevels);
     EXPECT_EQ(error_with([](Catalogue& c) { c.upgrades[1].levels[2].value = std::nan(""); }),
@@ -438,6 +440,27 @@ TEST(Garage, CustomMapTuningSetsTheMapsRange) {
     EXPECT_EQ(mapped.value_or(kTractor).engine.settings.map_torque_gain, 0.10);
     catalogue.upgrades[6].levels[1].value = 1.0;
     EXPECT_FALSE(equipped(kTractor, catalogue, career).has_value()) << "a gain of 1 or more";
+}
+
+// The sponsor comes once, after a career's first event, and only tops up.
+TEST(Garage, ASponsorTopsUpANewCareerOnce) {
+    Catalogue catalogue = reference_catalogue();
+    catalogue.sponsor_up_to_eur = 2400;
+    Career poor{.money_eur = 1560, .levels = {}};
+    EXPECT_EQ(sponsor(poor, catalogue), 840);
+    EXPECT_EQ(poor.money_eur, 2400);
+    poor.money_eur = 0;
+    EXPECT_EQ(sponsor(poor, catalogue), 0) << "once";
+    EXPECT_EQ(poor.money_eur, 0);
+    Career rich{.money_eur = 3000, .levels = {}};
+    EXPECT_EQ(sponsor(rich, catalogue), 0) << "nothing to top up";
+    EXPECT_EQ(rich.money_eur, 3000);
+    EXPECT_TRUE(rich.sponsored) << "its first event is past all the same";
+    catalogue.sponsor_up_to_eur = 0;
+    Career without{.money_eur = 10, .levels = {}};
+    EXPECT_EQ(sponsor(without, catalogue), 0) << "a garage without a sponsor";
+    EXPECT_EQ(without.money_eur, 10);
+    EXPECT_FALSE(new_career(catalogue).sponsored);
 }
 
 TEST(Garage, PaysByPlace) {

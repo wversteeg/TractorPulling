@@ -69,7 +69,9 @@ driver on a pulling frame, Sport or Supersport, wears a helmet. The rear
 tires are drawn as fitted: the modified farm tires' tall lugs or the
 puller tires' many low bars. The prices are a part of the money a
 class's player has: the Standard 3.5 t's models cost € 1,500, with €
-2,500 to start, so they leave the € 1,000 the garage was balanced for;
+2,500 to start, so they leave the € 1,000 the garage was balanced for
+(after the first event a sponsor tops the money up to € 2,400, once, so
+that every new player can buy the pump's first stage);
 the Sport 2.5 t's € 40,000, the Sport 4.5 t's € 60,000, the Supersport
 3.6 t's € 120,000, the Supersport 4.5 t's € 250,000 (the same rebuilt
 farm tractors as the 3.6 t's, the class's biggest), Pro Stock's €

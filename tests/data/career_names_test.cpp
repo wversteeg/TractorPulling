@@ -228,7 +228,8 @@ name = "Pump"
 levels = [{ value = 0.5, cost_eur = 0, label = "a" }, { value = 0.6, cost_eur = 1, label = "b" }]
 )",
                                          kThreeTurbos);
-    const garage::Career in_a{.money_eur = 50, .levels = {1, 1}, .fitted = {1}, .owned = {0b10}};
+    garage::Career in_a{.money_eur = 50, .levels = {1, 1}, .fitted = {1}, .owned = {0b10}};
+    in_a.sponsored = true;
     ClassTractors to_b = switch_class(in_a, a, "A", {}, b, "B");
     EXPECT_EQ(to_b.career.money_eur, 50);
     EXPECT_EQ(to_b.career.levels, garage::new_career(b.catalogue).levels)
@@ -242,6 +243,8 @@ levels = [{ value = 0.5, cost_eur = 0, label = "a" }, { value = 0.6, cost_eur = 
     in_b.money_eur = 80;
     const ClassTractors back = switch_class(in_b, b, "B", to_b.parked, a, "A");
     EXPECT_EQ(back.career.money_eur, 80) << "one wallet";
+    EXPECT_TRUE(to_b.career.sponsored && back.career.sponsored) << "one sponsor";
+    EXPECT_TRUE(carry_career(back.career, a, b).sponsored);
     EXPECT_EQ(back.career.levels, in_a.levels) << "A's tractor as it was left";
     EXPECT_EQ(back.career.fitted, in_a.fitted);
     EXPECT_EQ(back.career.owned, in_a.owned);

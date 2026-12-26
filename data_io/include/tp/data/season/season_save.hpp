@@ -22,8 +22,9 @@ namespace tp::data {
 /// model in its first paint (SavedLook), version 7 with every engine fresh,
 /// version 8 with the engines as they come (vehicle::Tuning) and version 9
 /// with no lasting wear (all of it maintenance may take off) and the
-/// player free to maintain. Any other is refused.
-inline constexpr std::int64_t kSeasonSaveVersion = 10;
+/// player free to maintain, and version 10 as a career past its sponsor.
+/// Any other is refused.
+inline constexpr std::int64_t kSeasonSaveVersion = 11;
 
 /// An upgrade's level, by the garage's name for it (data::UpgradeText), so
 /// that a save outlives a garage file whose order changes.
@@ -104,6 +105,9 @@ struct SavedCareer {
     /// Whether the player has maintained since the last event (garage::
     /// Career::maintained); false before version 10.
     bool maintained = false;
+    /// Whether the career is past its first event's sponsor (garage::
+    /// Career::sponsored); true before version 11: a career under way.
+    bool sponsored = false;
 };
 
 /// A season saved between events, to pick up on the next launch: which

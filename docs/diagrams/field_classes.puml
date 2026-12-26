@@ -9,7 +9,7 @@ package "other components" {
   class "rules::ClassRules\n+ check(), pto_power_w()" as Rules
   class "math::SplitMix64" as Random
   class "pull + run" as Run
-  class "garage::Career\n+ prize_eur()\n+ season_prize_eur()" as Garage
+  class "garage::Career\n+ prize_eur()\n+ season_prize_eur()\n+ sponsor()" as Garage
   class "crew::report()\n+ best_line_m()" as Crew
 }
 
@@ -211,7 +211,8 @@ package "tp::field" {
     +start_event(const Venue&, player_tractor, player_wear = 0) : bool\n(the operator's trials see the player's own tractor)
     +event() : LiveEvent*
     +score_event() : bool
-    +score_event(span<const int64> prize_by_place, const garage::Catalogue&, garage::Career&, span<const int64> season_prize_by_place = {}) : bool\n(the prize, the engine's wear and its rebuilds; the season prize after the last event)
+    +score_event(span<const int64> prize_by_place, const garage::Catalogue&, garage::Career&, span<const int64> season_prize_by_place = {}) : bool\n(the prize, the engine's wear and its rebuilds; the season prize after the last event;\nthe sponsor after a career's first)
+    +sponsor_paid_eur() : int64
     +player_championship_place() : int
     +player_breakages() : int
     +player_standing() : optional<event::Standing>

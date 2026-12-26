@@ -51,7 +51,8 @@ SeasonSave example() {
         .look = SavedLook{.model = "Sprint Low", .paint = "Night black"},
         .engine_wear = {{.engine = R"(8.36 l "six")", .wear = 0.1 + 0.2, .lasting = 0.1},
                         {.engine = "", .wear = 0.5}},
-        .maintained = true};
+        .maintained = true,
+        .sponsored = true};
     save.wear = {0.3, 0.0, 0.1 + 0.2};
     save.lasting = {0.0, 0.0, 0.1 + 0.1};
     save.events = {
@@ -344,6 +345,31 @@ TEST(SeasonSave, ReadsASaveFromBeforeTheLastingWear) {
     EXPECT_EQ(career.engine_wear[0].wear, 0.1 + 0.2);
 }
 
+// Version 11 adds the sponsor of a career's first event: a career from
+// before it is under way, and gets none.
+TEST(SeasonSave, KeepsWhetherTheSponsorHasPaid) {
+    SeasonSave save = example();
+    SavedCareer unpaid = save.career.value_or(SavedCareer{});
+    EXPECT_TRUE(unpaid.sponsored);
+    unpaid.sponsored = false;
+    save.career = unpaid;
+    const std::string text = write_season_save(save);
+    const Result<SeasonSave> read = parse_season_save(text, "season.toml");
+    ASSERT_TRUE(read) << read.error().message;
+    ASSERT_TRUE(read.value().career.has_value());
+    EXPECT_FALSE(read.value().career.value_or(SavedCareer{}).sponsored);
+
+    const std::string line = "sponsored = false\n";
+    std::string without = text;
+    without.erase(without.find(line), line.size());
+    EXPECT_NE(error_of(without).find("career.sponsored"), std::string::npos);
+    const std::string head = "version = " + std::to_string(kSeasonSaveVersion);
+    without.replace(without.find(head), head.size(), "version = 10");
+    const Result<SeasonSave> older = parse_season_save(without, "season.toml");
+    ASSERT_TRUE(older) << older.error().message;
+    EXPECT_TRUE(older.value().career.value_or(SavedCareer{}).sponsored);
+}
+
 // Version 9 adds the engine's settings, each within its range; an older
 // save has the engine as it comes.
 TEST(SeasonSave, KeepsTheEngineSettings) {
@@ -388,8 +414,8 @@ TEST(SeasonSave, KeepsTheEngineSettings) {
 TEST(SeasonSave, RefusesNonsense) {
     EXPECT_EQ(error_of(kHead), "");
     std::string other_version = kHead;
-    other_version.replace(0, 11, "version = 11");
-    EXPECT_NE(error_of(other_version).find("season.toml: version: must be from 1 to 10"),
+    other_version.replace(0, 11, "version = 12");
+    EXPECT_NE(error_of(other_version).find("season.toml: version: must be from 1 to 11"),
               std::string::npos)
         << error_of(other_version);
     std::string version_2 = kHead;

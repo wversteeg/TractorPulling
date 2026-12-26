@@ -232,6 +232,9 @@ struct Catalogue {
     std::array<Upgrade, kMaxUpgrades> upgrades{};
     std::size_t count = 0;
     std::int64_t start_money_eur = 0;
+    /// What a sponsor tops a new career's money up to after its first event
+    /// [EUR] (sponsor()); 0 for no sponsor.
+    std::int64_t sponsor_up_to_eur = 0;
     std::array<Choice, kMaxChoices> choices{};
     std::size_t choice_count = 0;
     Dealer dealer;
@@ -271,6 +274,9 @@ struct Career {
     /// Whether the player has maintained an engine since the last event:
     /// once between events (after_event() clears it).
     bool maintained = false;
+    /// Whether the career's first event is behind it, and with it the
+    /// sponsor (sponsor()).
+    bool sponsored = false;
 };
 
 enum class ParamError : std::uint8_t {
@@ -281,6 +287,7 @@ enum class ParamError : std::uint8_t {
     kCostNegative,
     kFirstLevelNotFree,
     kStartMoneyNegative,
+    kSponsorNegative,
     /// Two upgrades of one part that could count at once: the same part
     /// is allowed twice only for different alternatives of one choice.
     kPartTwice,
@@ -494,6 +501,12 @@ std::optional<BuyError> new_engine(Career& career, const Catalogue& catalogue) n
 /// the player may maintain again. Returns what was paid [EUR].
 std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear_after,
                          int breakages) noexcept;
+
+/// After the career's first event, once: a sponsor tops its money up to the
+/// catalogue's sponsor_up_to_eur, so that any result pays for a first part;
+/// one with as much already gets nothing, and neither does any later event.
+/// Returns what was given [EUR].
+std::int64_t sponsor(Career& career, const Catalogue& catalogue) noexcept;
 
 /// What an event pays for `standing`: `by_place[place - 1]` [EUR], nothing
 /// past the list, when disqualified or for a did-not-start.

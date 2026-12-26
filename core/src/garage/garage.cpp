@@ -421,6 +421,9 @@ std::optional<ParamError> validate(const Catalogue& catalogue, const vehicle::Pa
     if (catalogue.start_money_eur < 0) {
         return ParamError::kStartMoneyNegative;
     }
+    if (catalogue.sponsor_up_to_eur < 0) {
+        return ParamError::kSponsorNegative;
+    }
     if (dealer_error(catalogue.dealer)) {
         return ParamError::kDealer;
     }
@@ -860,6 +863,17 @@ std::int64_t after_event(Career& career, const Catalogue& catalogue, double wear
         paid_eur += cost_eur;
     }
     return paid_eur;
+}
+
+std::int64_t sponsor(Career& career, const Catalogue& catalogue) noexcept {
+    if (career.sponsored) {
+        return 0;
+    }
+    career.sponsored = true;
+    const std::int64_t given_eur =
+        std::max<std::int64_t>(catalogue.sponsor_up_to_eur - career.money_eur, 0);
+    career.money_eur += given_eur;
+    return given_eur;
 }
 
 std::int64_t prize_eur(std::span<const std::int64_t> by_place,

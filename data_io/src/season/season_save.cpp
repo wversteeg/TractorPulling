@@ -107,6 +107,7 @@ constexpr std::int64_t kBeforeTheChoices = 4;
 constexpr std::int64_t kBeforeTheTractors = 5;
 constexpr std::int64_t kBeforeTheDealers = 6;
 constexpr std::int64_t kBeforeTheEngineSettings = 8;
+constexpr std::int64_t kBeforeTheSponsor = 10;
 
 // An engine's wear: 0 to below 1 (a worn-out engine is rebuilt).
 bool wear_valid(double wear) {
@@ -332,6 +333,15 @@ std::optional<LoadError> read_career(const toml::table& root, std::string_view s
             return detail::make_error(source, "career.maintained", "must be true or false");
         }
         career.maintained = maintained.value_or(false);
+        if (version > kBeforeTheSponsor) {
+            const std::optional<bool> sponsored = table->at_path("sponsored").value<bool>();
+            if (!sponsored) {
+                return detail::make_error(source, "career.sponsored", "must be true or false");
+            }
+            career.sponsored = *sponsored;
+        } else {
+            career.sponsored = true;
+        }
     }
     return read_upgrades(root, source, "career.upgrades", career.upgrades);
 }
@@ -569,6 +579,7 @@ std::string write_season_save(const SeasonSave& save) {
     out += "seasons_on_level = " + std::to_string(career.seasons_on_level) + "\n";
     out += std::string{"title_on_level = "} + (career.title_on_level ? "true" : "false") + "\n";
     out += std::string{"maintained = "} + (career.maintained ? "true" : "false") + "\n";
+    out += std::string{"sponsored = "} + (career.sponsored ? "true" : "false") + "\n";
     out += parts(career.look, career.upgrades, career.choices, career.engine_wear);
     for (const SavedTractor& tractor : career.other_tractors) {
         out += "\n[[career.tractors]]\n";

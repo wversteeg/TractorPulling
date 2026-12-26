@@ -110,10 +110,13 @@ public:
     /// their engines, or fit new ones, for the next event (garage::
     /// rival_upkeep). The season's last event also pays the player's place
     /// in the championship (garage::season_prize_eur by
-    /// `season_prize_by_place`), once.
+    /// `season_prize_by_place`), once. After a career's first event the
+    /// sponsor comes on top (garage::sponsor): sponsor_paid_eur().
     bool score_event(std::span<const std::int64_t> prize_by_place,
                      const garage::Catalogue& catalogue, garage::Career& career,
                      std::span<const std::int64_t> season_prize_by_place = {}) noexcept;
+    /// What the sponsor gave as the last event was scored [EUR].
+    [[nodiscard]] std::int64_t sponsor_paid_eur() const noexcept { return sponsor_paid_eur_; }
     /// The player's place in the championship so far (1 the champion); 0
     /// before the first event is scored.
     [[nodiscard]] int player_championship_place() noexcept;
@@ -223,6 +226,7 @@ private:
     std::optional<LiveEvent> event_;
     Wear wear_{};
     Wear lasting_{};
+    std::int64_t sponsor_paid_eur_ = 0;
 };
 
 }  // namespace tp::field

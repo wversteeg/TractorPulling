@@ -178,6 +178,33 @@ TEST(LiveSeason, PaysTheSeasonPrizeOnceTheLastEventIsScored) {
     EXPECT_EQ(career.money_eur, events_paid_eur + season_paid_eur) << "paid once";
 }
 
+// A new career's first event brings the sponsor on top of the prize, the
+// next one its prize only.
+TEST(LiveSeason, TheSponsorComesAfterTheCareersFirstEvent) {
+    data::SeasonDefinition d = club_season();
+    constexpr std::int64_t kUpTo_eur = 50'000;
+    d.garage.catalogue.sponsor_up_to_eur = kUpTo_eur;
+    const std::unique_ptr<LiveSeason> season = start(d);
+    garage::Career career{.money_eur = 100, .levels = {}};
+    for (int i = 0; i < kEvents; ++i) {
+        ASSERT_TRUE(season->start_event(
+            data::venue(d.event.sled, d.rounds.at(static_cast<std::size_t>(i)).track)));
+        ASSERT_NE(season->event(), nullptr);
+        play_out(*season->event());
+        const std::int64_t prize_eur = garage::prize_eur(
+            d.prize_money_eur, season->player_standing().value_or(event::Standing{}));
+        const std::int64_t before_eur = career.money_eur;
+        ASSERT_TRUE(season->score_event(d.prize_money_eur, d.garage.catalogue, career));
+        if (i == 0) {
+            EXPECT_EQ(career.money_eur, kUpTo_eur);
+            EXPECT_EQ(season->sponsor_paid_eur(), kUpTo_eur - before_eur - prize_eur);
+        } else {
+            EXPECT_EQ(career.money_eur, before_eur + prize_eur);
+            EXPECT_EQ(season->sponsor_paid_eur(), 0);
+        }
+    }
+}
+
 // The prize for the player's place is paid as the event is scored, once;
 // the garage is open until the player's first pull of an event, and again
 // once it is over.

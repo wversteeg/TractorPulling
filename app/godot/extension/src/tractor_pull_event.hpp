@@ -212,6 +212,9 @@ public:
     /// once its last event is scored [EUR] (garage::season_prize_eur); 0
     /// before the season is over.
     [[nodiscard]] std::int64_t get_season_prize() const;
+    /// What the sponsor gave as the last event was scored [EUR] (garage::
+    /// sponsor): after a career's first event, else 0.
+    [[nodiscard]] std::int64_t get_sponsor_money() const;
 
     /// The garage: {money_eur, can_buy, fully_upgraded, data_logger,
     /// power_hp, upgrades, choices} (`data_logger`: the class's tractors

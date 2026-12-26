@@ -17,6 +17,10 @@
 
 [garage]
 start_money_eur = 2500
+# After a career's first event a sponsor tops its money up to this, once:
+# the first stage of the pump, whatever the event paid (the guide's first
+# upgrade).
+sponsor_up_to_eur = 2400
 
 [[garage.upgrades]]
 part = "engine_torque"
