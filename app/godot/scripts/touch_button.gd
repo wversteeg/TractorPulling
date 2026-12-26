@@ -140,7 +140,7 @@ func _draw() -> void:
 	var drawn_size := fitted_font_size()
 	var icon_size := drawn_size * ICON_SHARE if not icon.is_empty() else 0.0
 	var gap := ICON_GAP if not icon.is_empty() and not text.is_empty() else 0.0
-	var left := (size.x - content_width()) / 2.0
+	var left := (size.x - _width_at(drawn_size)) / 2.0
 	if not icon.is_empty():
 		GarageArt.draw_icon(self, icon, Vector2(left + icon_size / 2.0, size.y / 2.0), icon_size,
 				text_colour)

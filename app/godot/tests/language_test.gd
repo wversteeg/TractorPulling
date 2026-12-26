@@ -86,8 +86,11 @@ func _check_words() -> void:
 func _check_setting() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
 	await _launch()
-	_expect(TranslationServer.get_locale() == Texts.resolve(GameSettings.new().language,
-			OS.get_locale_language()), "the default: %s" % TranslationServer.get_locale())
+	_expect(TranslationServer.get_locale() == (Texts.resolve(Texts.AUTO,
+			OS.get_locale_language()) if Texts.OFFERED else Texts.ENGLISH), "the default: %s" % TranslationServer.get_locale())
+	# Other settings kept before a language is offered pin none.
+	_pull.call("_keep_settings")
+	_expect(GameSettings.read(SETTINGS_PATH).language == Texts.AUTO, "kept as automatic")
 	var settings: SettingsScreen = _pull.get("settings_screen")
 	_pull.call("_show_settings")
 	for i in Texts.LANGUAGES.size() + 1:

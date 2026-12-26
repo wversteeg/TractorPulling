@@ -19,9 +19,11 @@ const LANGUAGES := {ENGLISH: "English", "nl": "Nederlands"}
 const OFFERED := false
 
 
-# The game in `choice`: AUTO, or one of LANGUAGES.
+# The game in `choice`: AUTO, or one of LANGUAGES. AUTO is English while no
+# language is offered; the choice kept stays AUTO, so a player from before
+# gets the device's language once it is.
 static func apply(choice: String) -> void:
-	TranslationServer.set_locale(resolve(choice, OS.get_locale_language()))
+	TranslationServer.set_locale(resolve(choice, OS.get_locale_language() if OFFERED else ENGLISH))
 
 
 # The language `choice` comes to on a device in the language `device`.

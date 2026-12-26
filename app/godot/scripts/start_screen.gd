@@ -101,8 +101,8 @@ func release_buttons() -> void:
 # what went wrong setting it up, if anything; `career`
 # TractorPullEvent.get_career(), {} without one.
 func show_event(event: Dictionary, error: String, career: Dictionary = {}) -> void:
-	eyebrow_label.text = ("%s  ·  %s" % [Texts.t(career["class_name"]),
-			Texts.t(career["level_name"])]).to_upper() \
+	eyebrow_label.text = "%s  ·  %s" % [Texts.t(career["class_name"]),
+			Texts.t(career["level_name"])] \
 			if career.has("class_name") else ""
 	eyebrow_label.visible = not eyebrow_label.text.is_empty()
 	if event.is_empty():

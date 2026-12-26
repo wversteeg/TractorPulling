@@ -99,7 +99,8 @@ func set_rows(rows: Array[PackedStringArray], highlights: PackedInt32Array = [],
 		var text_room := room - COLUMN_GAP * (_table.columns - 1)
 		var text_wide := wide - COLUMN_GAP * (_table.columns - 1)
 		for cell: Label in _table.get_children():
-			cell.add_theme_font_size_override("font_size", int(ROW_SIZE * text_room / text_wide))
+			cell.add_theme_font_size_override("font_size",
+					maxi(int(ROW_SIZE * text_room / text_wide), 1))
 
 
 # The list shows its last row, for tests.

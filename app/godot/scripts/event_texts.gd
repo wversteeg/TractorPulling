@@ -60,7 +60,7 @@ static func verdict(entry: Dictionary) -> String:
 static func log_row(entry: Dictionary) -> PackedStringArray:
 	if entry.has("deciding"):
 		var keeps: bool = entry["keep"]
-		return PackedStringArray([Texts.t(entry["name"]), Texts.t("decides"),
+		return PackedStringArray([_name_of(entry), Texts.t("decides"),
 				Texts.t("keeps the test pull") if keeps else Texts.t("pulls again"), ""])
 	var who := who_text(entry)
 	var kind: String = entry["kind"]
@@ -76,8 +76,13 @@ static func log_row(entry: Dictionary) -> PackedStringArray:
 # event only, not in the competition. The player ("You") is in the game's
 # language, a puller's own name as it is.
 static func who_text(line: Dictionary) -> String:
-	var name := Texts.t(line["name"])
+	var name := _name_of(line)
 	return Texts.t("%s (guest)") % name if line.get("guest", false) else name
+
+
+static func _name_of(line: Dictionary) -> String:
+	var name: String = line["name"]
+	return Texts.t("You") if name == "You" else name
 
 
 # The main round's result of a line of the standings.

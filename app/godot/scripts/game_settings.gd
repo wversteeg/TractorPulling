@@ -25,7 +25,7 @@ var sound := true
 var debug := false
 var fps := false
 # Texts.AUTO or one of Texts.LANGUAGES.
-var language := Texts.AUTO if Texts.OFFERED else Texts.ENGLISH
+var language := Texts.AUTO
 # The graphics level (Graphics.Level): by default high on a computer, low
 # on a phone, where the frame time is tight.
 var graphics := Graphics.default_level()
