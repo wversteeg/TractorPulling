@@ -512,13 +512,16 @@ const SMOKE_HEAVIEST_GROW := -0.1
 # A light smoker's puffs spread and drift and are gone soon; a heavy one's
 # leave the stack fast in a narrow column that the air slows (damping) so
 # the puffs pile up, opaque, and hang longer; between them as the square of
-# the class's smoke [s, deg, m/s²].
+# the class's smoke [s, deg, m/s²]. The damping is the air's braking
+# (a deceleration): it grows with the square of the exit speed
+# (SMOKE_EXIT_*), so a puff blown out faster stops at the same height,
+# only sooner, and the smoke still piles up there as thick.
 const SMOKE_LIFETIME_S := 2.2
 const SMOKE_COLUMN_LIFETIME_S := 3.2
 const SMOKE_SPREAD_DEG := 12.0
 const SMOKE_COLUMN_SPREAD_DEG := 4.0
-const SMOKE_DAMPING := 0.6
-const SMOKE_COLUMN_DAMPING := 6.0
+const SMOKE_DAMPING := 4.5
+const SMOKE_COLUMN_DAMPING := 45.0
 # A heavy smoker's puffs leave the top of its pillar (SMOKE_PILLAR_*) this
 # many times as hard as a light smoker's leave its stack [share].
 const SMOKE_COLUMN_PUSH := 1.0
@@ -568,6 +571,13 @@ const SHIMMER_IDLE := 0.25
 # the stack this much faster per unit of the smoke's size (as a power of
 # it), a pulling engine's column standing high over the track.
 const SMOKE_PRESSURE_POWER := 0.6
+# How fast the exhaust leaves the stack for the reference engine: at idle,
+# and on full fuel, when the turbo pushes it out hard, so it flows out in
+# a stream rather than drifting up; a bigger engine's and a heavy
+# smoker's column times _smoke_push (the size's SMOKE_PRESSURE_POWER and
+# SMOKE_COLUMN_PUSH), about twice it for the biggest [m/s].
+const SMOKE_EXIT_IDLE_M_S := 4.0
+const SMOKE_EXIT_FULL_FUEL_M_S := 11.0
 # The smoke's colour from clean (light grey, little fuel) to sooty (jet
 # black, as a pulling engine on full fuel blows); and below this fuel the
 # stack shows nothing. Each puff thins out (to clear) as it rises, its
@@ -2092,8 +2102,8 @@ func _add_puffs() -> void:
 	_smoke.local_coords = false
 	_smoke.direction = Vector3.UP
 	_smoke.spread = SMOKE_SPREAD_DEG
-	_smoke.initial_velocity_min = 1.5
-	_smoke.initial_velocity_max = 2.5
+	_smoke.initial_velocity_min = SMOKE_EXIT_IDLE_M_S
+	_smoke.initial_velocity_max = SMOKE_EXIT_FULL_FUEL_M_S
 	_smoke.gravity = SMOKE_WIND + Vector3(0.0, SMOKE_RISE, 0.0)
 	_smoke.scale_amount_min = 0.7
 	_smoke.scale_amount_max = 1.1
@@ -2170,7 +2180,7 @@ func _size_smoke(size: float) -> void:
 	_smoke.scale_amount_min = 0.7 * grow
 	_smoke.scale_amount_max = 1.1 * grow
 	_smoke_push = pow(size, SMOKE_PRESSURE_POWER) * lerpf(1.0, SMOKE_COLUMN_PUSH, dense)
-	_smoke.initial_velocity_min = 1.5 * _smoke_push
+	_smoke.initial_velocity_min = SMOKE_EXIT_IDLE_M_S * _smoke_push
 	# A heavy smoker's column: straight up out of the stack, the air slowing
 	# its puffs so they pile up into one opaque column that hangs longer.
 	_smoke.lifetime = lerpf(SMOKE_LIFETIME_S, SMOKE_COLUMN_LIFETIME_S, dense)
@@ -2688,7 +2698,8 @@ func _show_smoke(s: Dictionary) -> void:
 			and _shimmer_material != null
 	if _shimmer.visible:
 		_shimmer_material.set_shader_parameter("strength", lerpf(SHIMMER_IDLE, 1.0, fuel))
-	_smoke.initial_velocity_max = (1.5 + 2.5 * fuel) * _smoke_push
+	_smoke.initial_velocity_max = lerpf(SMOKE_EXIT_IDLE_M_S, SMOKE_EXIT_FULL_FUEL_M_S, fuel) \
+			* _smoke_push
 	_show_pillar(fuel, float(s.get("tractor_speed_m_s", 0.0)), _smoke.color)
 	_show_flame(fuel, float(s.get("boost", 0.0)), running)
 
