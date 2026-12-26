@@ -3,8 +3,9 @@
 
 The texts are the string literals of the game's scripts that read as words
 (a capital or a space in them), joined where the script joins them with +,
-and the names, labels and descriptions the data files give the game (DATA). Each must be a msgid of every app/godot/translations/*.po, with a
-translation holding the same placeholders. A msgid nobody asks for any more
+and the names, labels and descriptions the data files give the game
+(data_texts()). Each must be a msgid of every app/godot/translations/*.po,
+with a translation holding the same placeholders. A msgid nobody asks for any more
 fails as well, so the files stay clean. What only a developer reads (print,
 push_error, assert) is left out by itself; a literal that is no text for the
 player is marked with "# not a text" at the end of its line.
@@ -34,7 +35,8 @@ ASKED = [
     "open", "capped", "sharpest", "fair", "high", "firm", "left", "right", "again",
 ]
 # The scripts that build the 3D world: their literals are the models' and
-# nodes' names. What is written on its boards and flags stays as it is.
+# nodes' names. The words on its boards and flags stay as they are; the
+# scoreboard's number is written as the language writes it.
 WORLD = {"art", "people", "pickup_view", "sled_view", "track_marks", "tractor_view",
          "venue_view"}
 # Names that stay as they are: the languages' own, and a unit.
