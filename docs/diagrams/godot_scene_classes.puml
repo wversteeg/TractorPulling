@@ -44,6 +44,7 @@ package "GDScript (app/godot/scripts)" {
     -_show_setup(for_practice)
     +drives_pro() : bool, not in the guided first event
     -_show_guide(delta)
+    -_answer_guide(yes)
     +practice_tracks() : PackedStringArray, but the event's own
     +{static} track_files() : PackedStringArray
     +{static} track_name_of(path) : String
@@ -73,13 +74,14 @@ package "GDScript (app/godot/scripts)" {
     -_show(delta)
   }
   class Guide {
-    +{static} STEPS : Array[Dictionary] : id, screen, when,\n title, text, target, then, hint
+    +{static} STEPS : Array[Dictionary] : id, screen, when,\n title, text, target, then, offer, hint
     +on : bool
     +{static} read(path) : Guide
     +begin() : from the first step
     +skip()
     +step(screen, flags, delta) : Dictionary : to show now
     +next() : the step showing is done
+    +offer() : String : the choice it offers
     +seen(id) : bool
   }
   class GuideCard {
@@ -533,6 +535,9 @@ package "GDScript (app/godot/scripts)" {
     +show_garage(garage, message)
     +show_workshop()
     +open_upgrade(index)
+    +part_shown() : String
+    +pin_for(part) : PartPin
+    +{static} upgrade_line(garage, part) : Dictionary
     +open_choice(index)
     +open_engine()
     +pick_stage(stage)
@@ -953,7 +958,7 @@ SceneTree <|-- TouchTest
 TouchTest ..> DriveControls : simulated fingers\n(push_input) and a simulated\nmotion sensor (tilt)
 SceneTree <|-- FlowTest
 TurnTest <|-- GuideTest
-GuideTest ..> Pull : headless, the shipped career: a first launch\nled by the guide through the first event
+GuideTest ..> Pull : headless, the shipped career: a first launch\nled by the guide through two events and the garage
 SceneTree <|-- TurnTest
 TurnTest ..> Pull : headless, a scripted driver: the whole turn\nfrom the bay to the sled and back
 FlowTest ..> Pull : a practice season (tests/data):\nstart, settings, practice, the event with its rivals,\nthe standings, next event; launched again:\ncontinue, new season

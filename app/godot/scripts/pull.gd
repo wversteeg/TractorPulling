@@ -233,6 +233,9 @@ var exit_screen := ExitScreen.new()
 # The guide for a new player, and the card it shows over any screen.
 var guide := Guide.new()
 var guide_card := GuideCard.new()
+# The garage as the start screen or the garage last showed it, for the
+# guide (TractorPullEvent.get_garage()).
+var _garage := {}
 # The gear the crew named on the pit board, 0 none.
 var _crew_gear := 0
 var flagman := Flagman.new()
@@ -363,8 +366,8 @@ func _ready() -> void:
 			guide.begin()
 		else:
 			guide.skip())
-	guide_card.next_tapped.connect(func() -> void: guide.next())
-	guide_card.skip_tapped.connect(func() -> void: guide.skip())
+	guide_card.next_tapped.connect(func() -> void: _answer_guide(true))
+	guide_card.skip_tapped.connect(func() -> void: _answer_guide(false))
 	settings_screen.sound_changed.connect(func(on: bool) -> void:
 		engine_sound.enabled = on
 		crowd_sound.enabled = on
@@ -705,6 +708,7 @@ func show_start(error: String = "") -> void:
 		_event_ready = error.is_empty()
 	if not error.is_empty():
 		push_error("cannot start the event: " + error)
+	_garage = event.get_garage()
 	start_screen.show_event(event.get_event(), error, event.get_career())
 	_set_screen(Screen.START)
 
@@ -720,7 +724,8 @@ func _show_garage(message: String = "") -> void:
 # The garage as it is now, and the tractor in it with the parts fitted.
 func _refresh_garage(message: String = "") -> void:
 	var dimensions := event.get_tractor_dimensions()
-	garage_screen.show_garage(event.get_garage(), message)
+	_garage = event.get_garage()
+	garage_screen.show_garage(_garage, message)
 	garage_screen.show_tractor(dimensions, class_look(dimensions))
 
 
@@ -1237,6 +1242,18 @@ func _stands_still() -> bool:
 	return _choosing or _paused or guide_card.shows_card()
 
 
+# A tap on the guide's card, on its first button (`yes`) or its second:
+# the answer to what the card offers, else "Got it" or "Skip guide".
+func _answer_guide(yes: bool) -> void:
+	var offer := guide.offer()
+	if offer.is_empty() and not yes:
+		guide.skip()
+		return
+	if offer == "tilt" and yes:
+		_change_settings(pro, true, hud.guidance)
+	guide.next()
+
+
 # The guide's step for where the player is now, on its card.
 func _show_guide(delta: float) -> void:
 	if autoplay or not guide.on:
@@ -1246,16 +1263,24 @@ func _show_guide(delta: float) -> void:
 	var step := guide.step(_guide_screen(), _guide_flags(), delta)
 	var target := _guide_target(String(step.get("target", "")))
 	guide_card.show_step(step, {"gear": gear,
-			"gear_words": " (your crew says %d)" % gear if gear > 0 else ""}, target)
+			"gear_words": " (your crew says %d)" % gear if gear > 0 else "",
+			"money": GarageScreen.euros(int(_garage.get("money_eur", 0))),
+			"power": roundi(float(_garage.get("power_hp", 0.0))),
+			"sponsor": GarageScreen.euros(event.get_sponsor_money())}, target)
 
 
 # The screen by its name in Guide.STEPS; "" where the guide has nothing to
-# say.
+# say. A part's screen in the garage is "part_" and the part's name.
 func _guide_screen() -> String:
 	if _paused:
 		return ""
 	if _choosing:
 		return "restart"
+	if screen == Screen.GARAGE:
+		var part := garage_screen.part_shown()
+		if not part.is_empty():
+			return "part_" + part
+		return "garage" if garage_screen.view == GarageScreen.View.WORKSHOP else ""
 	return {Screen.DEALER: "dealer", Screen.START: "start", Screen.EVENT: "event",
 			Screen.SETUP: "setup", Screen.PULLING: "pulling", Screen.RESULT: "result",
 			Screen.EVENT_END: "event_end", Screen.SEASON: "season"}.get(screen, "")
@@ -1266,14 +1291,26 @@ func _guide_screen() -> String:
 # it (rivals, player_pull, player_decision, finished, failed); in the turn
 # the run's stage (Hud.turn_text()'s), with what is named below.
 func _guide_flags() -> Dictionary:
-	var flags := {"first_class": int(event.get_career().get("rung", -1)) == 0}
+	var career := event.get_career()
+	var first_class := int(career.get("rung", -1)) == 0
+	var events := int(event.get_season().get("scored", 0))
+	var later := int(career.get("seasons", 0)) > 0
+	var flags := {"first_class": first_class,
+			"after_first_event": first_class and (later or events >= 1),
+			"after_second_event": first_class and (later or events >= 2)}
 	match screen:
 		Screen.DEALER:
 			flags["buying"] = dealer_screen.mode == DealerScreen.Mode.BUY
 		Screen.START:
 			flags["event_ready"] = start_screen.event_button.visible
+			_add_garage_flags(flags)
+		Screen.GARAGE:
+			_add_garage_flags(flags)
+		Screen.SEASON:
+			flags["sponsored"] = event.get_sponsor_money() > 0
 		Screen.EVENT:
 			flags[String(event.get_event().get("turn", ""))] = true
+			flags["can_tilt"] = not tilt and controls.tilt_steering.available()
 		Screen.SETUP:
 			flags["pressure"] = setup_screen.pressure_slider.visible
 			flags["crew_gear"] = _crew_gear > 0
@@ -1299,11 +1336,35 @@ func _guide_flags() -> Dictionary:
 	return flags
 
 
+# The garage's flags: which parts it has ("has_" and the part's name), and
+# whether the pump's first stage is there to buy, or bought.
+func _add_garage_flags(flags: Dictionary) -> void:
+	for line: Dictionary in _garage.get("upgrades", []):
+		flags["has_" + String(line.get("part", ""))] = true
+	var pump := GarageScreen.upgrade_line(_garage, "engine_torque")
+	if pump.is_empty():
+		return
+	flags["pump_built"] = int(pump["level"]) > 0
+	flags["pump_waits"] = int(pump["level"]) == 0 and _garage.get("can_buy", false) \
+			and int(pump["next_cost_eur"]) <= int(_garage.get("money_eur", 0))
+
+
 # Where the control a step is about (Guide.STEPS's "target") is on the
 # screen; an empty rect for none.
 func _guide_target(target: String) -> Rect2:
 	var about: Array[Control] = []
+	if target.begins_with("pin_"):
+		var pin := garage_screen.pin_for(target.trim_prefix("pin_"))
+		return pin.get_global_rect() if pin != null else Rect2()
 	match target:
+		"start_garage":
+			about = [start_screen.garage_button]
+		"garage_dyno":
+			about = [garage_screen.chart_panel]
+		"garage_buy":
+			about = [garage_screen.buy_button]
+		"garage_back":
+			about = [garage_screen.back_button]
 		"dealer_models":
 			about.assign(dealer_screen.model_buttons + dealer_screen.swatches)
 		"dealer_buy":
@@ -1501,12 +1562,14 @@ func _show_season() -> void:
 			else " after event %d of %d" % [season.get("scored", 0), season.get("events", 0)]))
 	var standings := event.get_season_standings()
 	board.set_rows(EventTexts.season_rows(standings), EventTexts.player_rows(standings), false)
-	var status := ""
+	var sponsor := event.get_sponsor_money()
+	var status := "" if sponsor <= 0 else "A sponsor gives you %s for your garage." \
+			% GarageScreen.euros(sponsor)
 	var career := event.get_career()
 	if over and not standings.is_empty():
 		var champion: Dictionary = standings[0]
-		status = "You are the champion!" if int(champion["puller"]) == 0 \
-				else "%s is the champion." % champion["name"]
+		status += " You are the champion!" if int(champion["puller"]) == 0 \
+				else " %s is the champion." % champion["name"]
 		# The places that move up (the career's promotion_place) are more
 		# than the champion's: say the player made one.
 		var place := _player_place(standings)

@@ -95,6 +95,7 @@ package "tp::garage" {
     +upgrades : array<Upgrade, 16>
     +count : size_t
     +start_money_eur : int64
+    +sponsor_up_to_eur : int64 (0: no sponsor)
     +choices : array<Choice, 4>
     +choice_count : size_t
     +dealer : Dealer
@@ -112,6 +113,7 @@ package "tp::garage" {
     +engine_wear : array<double, 4> (by engine)
     +engine_lasting : array<double, 4> (by engine)
     +maintained : bool (once between events)
+    +sponsored : bool (past its first event)
   }
   class "garage functions" as GarageFns <<free functions>> {
     +validate(const Catalogue&, const vehicle::Params&, const rules::ClassRules&) : optional<ParamError>
@@ -142,6 +144,7 @@ package "tp::garage" {
     +new_engine(Career&, const Catalogue&) : optional<BuyError>
     +rival_upkeep(const Maintenance&, EngineWear) : EngineWear
     +after_event(Career&, const Catalogue&, wear_after, breakages) : int64 (rebuilds paid)
+    +sponsor(Career&, const Catalogue&) : int64 (what it gave, once)
   }
   Catalogue *-- Upgrade
   Catalogue *-- Choice

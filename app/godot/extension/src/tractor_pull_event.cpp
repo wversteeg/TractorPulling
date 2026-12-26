@@ -329,7 +329,8 @@ godot::Dictionary TractorPullEvent::get_career() const {
                                                   .other_tractors = {},
                                                   .look = kept.look,
                                                   .engine_wear = kept.engine_wear,
-                                                  .maintained = false};
+                                                  .maintained = false,
+                                                  .sponsored = false};
                     tractor = data::career_from_names(named, *garage);
                 }
             }
@@ -551,7 +552,8 @@ godot::String TractorPullEvent::get_save() const {
                                  .other_tractors = {},
                                  .look = {},
                                  .engine_wear = {},
-                                 .maintained = false};
+                                 .maintained = false,
+                                 .sponsored = false};
         if (career_definition_) {
             const std::vector<data::CareerRung>& rungs = career_definition_->rungs;
             const data::CareerRung& here = rungs.at(static_cast<std::size_t>(progress_.rung));
@@ -1291,6 +1293,10 @@ std::int64_t TractorPullEvent::get_season_prize() const {
                                     season_->player_championship_place());
 }
 
+std::int64_t TractorPullEvent::get_sponsor_money() const {
+    return season_ ? season_->sponsor_paid_eur() : 0;
+}
+
 vehicle::Params TractorPullEvent::player_tractor() const {
     const vehicle::Params& reference = season_->player().tractor;
     if (!career_ || !definition_) {
@@ -1791,6 +1797,7 @@ void TractorPullEvent::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_season_standings"), &TractorPullEvent::get_season_standings);
     ClassDB::bind_method(D_METHOD("get_event_prize"), &TractorPullEvent::get_event_prize);
     ClassDB::bind_method(D_METHOD("get_season_prize"), &TractorPullEvent::get_season_prize);
+    ClassDB::bind_method(D_METHOD("get_sponsor_money"), &TractorPullEvent::get_sponsor_money);
     ClassDB::bind_method(D_METHOD("get_garage"), &TractorPullEvent::get_garage);
     ClassDB::bind_method(D_METHOD("buy_upgrade", "index"), &TractorPullEvent::buy_upgrade);
     ClassDB::bind_method(D_METHOD("maintain", "stage"), &TractorPullEvent::maintain);

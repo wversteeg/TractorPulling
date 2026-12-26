@@ -2,7 +2,8 @@
 # it at the dealer, and its cards lead by simulated taps through buying the
 # tractor, the event's board, the pit board, a whole turn (turn_test.gd's
 # scripted driver, in the easy layout), the results and the season, to the
-# next event. Checks that each card shows once, in the order the player gets
+# garage and the pump's first stage, the second event, steering by tilting
+# (a phone's gravity made up), and round the garage's parts. Checks that each card shows once, in the order the player gets
 # there, on the screen, clear of the control it is about; that the run
 # waits for a card; that the first event is driven in the easy layout with
 # pro set; and that what was seen is kept, "Skip guide" ends it and the
@@ -24,7 +25,11 @@ const EXPECTED: Array[String] = ["welcome", "dealer_pick", "dealer_buy", "start_
 	"event_rivals", "event_pull", "setup_track", "setup_pressure", "setup_gear", "setup_pull",
 	"run_steer", "run_gears", "run_gas", "run_past", "run_reverse", "run_slack", "run_flag",
 	"hint_go", "hint_steer", "hint_weight", "hint_stop", "run_release", "run_home", "result",
-	"event_finished", "event_end", "season"]
+	"event_finished", "event_end", "sponsor", "season", "garage_go", "garage_pump", "pump_dyno",
+	"pump_buy", "pump_fitted", "tilt_offer", "run_tilt", "tour_go", "tour_tires", "tour_weight",
+	"tour_drawbar", "tour_powershift", "tour_end"]
+# The events the guide leads through.
+const EVENTS := 2
 # These may or may not show: they depend on how the pull and the driving go.
 const SOMETIMES: Array[String] = ["hint_go", "hint_steer", "hint_weight", "hint_stop", "run_home",
 	"run_release", "event_test", "restart"]
@@ -57,6 +62,9 @@ func _launch() -> void:
 	_pull.set("driver", _drive_easy)
 	root.add_child(_pull)
 	_card = _pull.get("guide_card")
+	# A phone held upright, with the sensor to steer by tilting.
+	(_pull.get("controls") as DriveControls).tilt_steering.gravity = func() -> Vector3:
+		return Vector3(0.0, -9.81, 0.0)
 
 
 # turn_test.gd's driver on the easy layout, in a farm tractor's gear.
@@ -93,8 +101,7 @@ func _play() -> void:
 	var shown: Array[String] = []
 	var frames := 0
 	var set_up := false
-	while frames < 4 * MAX_FRAMES and (int(event.get_season().get("scored", 0)) == 0
-			or _pull.get("screen") != _pull.Screen.START):
+	while frames < 4 * EVENTS * MAX_FRAMES and not guide.seen(EXPECTED.back()):
 		await process_frame
 		frames += 1
 		if _pull.get("screen") == _pull.Screen.PULLING and not set_up:
@@ -105,7 +112,11 @@ func _play() -> void:
 			_bay = Vector2(bay.x, -(float(dimensions["lane_width_m"]) / 2.0 + bay.y))
 			_path = []
 			_home = []
-			_expect(run.get_layout() == "easy", "the first event in the easy layout, pro set")
+			var first := int(event.get_season().get("scored", 0)) == 0
+			_expect(run.get_layout() == ("easy" if first else "pro"),
+					"the first event in the easy layout, then pro as set: %s" % run.get_layout())
+			_expect((_pull.get("controls") as DriveControls).tilt != first,
+					"tilting only once it was offered")
 		elif _pull.get("screen") != _pull.Screen.PULLING:
 			set_up = false
 		var id := _card.step_shown()
@@ -118,11 +129,14 @@ func _play() -> void:
 			await _check_card(id, run)
 			if _card.step_shown() == id and _card.shows_card():
 				_answer(id)
-	_expect(frames < 4 * MAX_FRAMES, "through the first event: at %s" % shown.back())
+	_expect(frames < 4 * EVENTS * MAX_FRAMES, "through both events: at %s" % shown.back())
 	var must := EXPECTED.filter(func(id: String) -> bool: return id not in SOMETIMES)
 	var got := shown.filter(func(id: String) -> bool: return id not in SOMETIMES)
 	_expect(got == must, "every card in order: %s" % [shown])
 	print("the guide's cards: ", ", ".join(shown))
+	var pump := GarageScreen.upgrade_line(event.get_garage(), "engine_torque")
+	_expect(int(pump["level"]) == 1, "the pump's first stage bought")
+	_expect(GameSettings.read(SETTINGS_PATH).tilt, "tilt steering kept in the settings")
 	await _check_kept_and_skipped()
 	print("guide test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -165,6 +179,14 @@ func _answer(id: String) -> void:
 			_tap((_pull.get("setup_screen") as SetupScreen).pull_button)
 		"result":
 			_tap((_pull.get("result_screen") as ResultScreen).continue_button)
+		"garage_go", "tour_go":
+			_tap((_pull.get("start_screen") as StartScreen).garage_button)
+		"garage_pump":
+			_tap((_pull.get("garage_screen") as GarageScreen).pin_for("engine_torque"))
+		"pump_buy":
+			_tap((_pull.get("garage_screen") as GarageScreen).buy_button)
+		"pump_fitted":
+			_tap((_pull.get("garage_screen") as GarageScreen).back_button)
 		_:
 			_tap(_card.next_button)
 
@@ -173,8 +195,14 @@ func _answer(id: String) -> void:
 func _go_on() -> void:
 	var event: TractorPullEvent = _pull.get("event")
 	match _pull.get("screen"):
+		_pull.Screen.START:
+			_tap((_pull.get("start_screen") as StartScreen).event_button)
+		_pull.Screen.GARAGE:
+			_tap((_pull.get("garage_screen") as GarageScreen).back_button)
+		_pull.Screen.EVENT_END, _pull.Screen.SEASON:
+			_tap((_pull.get("board") as BoardScreen).first_button)
 		_pull.Screen.EVENT:
-			if event.get_event().get("turn", "") in ["player_pull", "player_decision"]:
+			if event.get_event().get("turn", "") in ["player_pull", "player_decision", "finished"]:
 				_tap((_pull.get("board") as BoardScreen).first_button)
 		_pull.Screen.SETUP:
 			_tap((_pull.get("setup_screen") as SetupScreen).pull_button)
@@ -257,7 +285,7 @@ func _check_kept_and_skipped() -> void:
 	_expect(guide.on and not guide.seen("welcome"), "on again, from the start")
 	_pull.call("show_start")
 	await _frames(2)
-	_expect(_card.step_shown() == "start_event", "its first card here: %s" % _card.step_shown())
+	_expect(_card.step_shown() == "tour_go", "its first card here: %s" % _card.step_shown())
 	# A touch on the card stays there; on its button it ends the guide.
 	var under := _card.card_rect().position + Vector2(8.0, 8.0)
 	_touch(under, true)

@@ -108,6 +108,8 @@ var has_paint_shop := false
 # One step back: from a part to the workshop, from there to the menu.
 var back_button: TouchButton
 var buy_button: TouchButton
+# The part's screen's panel with its dyno chart, or what the part does.
+var chart_panel: Panel
 # The workshop's pins, in the garage's order.
 var upgrade_pins: Array[PartPin] = []
 var choice_pins: Array[PartPin] = []
@@ -208,6 +210,30 @@ func show_tractor(dimensions: Dictionary, look: TractorLook) -> void:
 	showroom.frame_side(TRACTOR_AHEAD_RAD, TRACTOR_UP_RAD, TRACTOR_FOV_DEG,
 			TRACTOR_RECT.size.aspect(), TRACTOR_SHARE)
 	_leaders.queue_redraw()
+
+
+# The part the part's screen shows, as the garage files name it; "" in
+# another view.
+func part_shown() -> String:
+	var upgrades: Array = _garage.get("upgrades", [])
+	return String(upgrades[view_index].get("part", "")) \
+			if view == View.UPGRADE and view_index < upgrades.size() else ""
+
+
+# The workshop's pin on `part`, null without one.
+func pin_for(part: String) -> PartPin:
+	for pin: PartPin in upgrade_pins + choice_pins:
+		if pin.part == part:
+			return pin
+	return null
+
+
+# The garage's line for `part` that counts, {} for none (get_garage()'s).
+static func upgrade_line(garage: Dictionary, part: String) -> Dictionary:
+	for line: Dictionary in garage.get("upgrades", []):
+		if line.get("part", "") == part and line.get("counts", true):
+			return line
+	return {}
 
 
 func _go_back() -> void:
@@ -353,7 +379,8 @@ func _build_workshop() -> void:
 
 
 func _build_part() -> void:
-	var left := _panel(_part, Rect2(28, 84, 610, 300), GarageArt.PANEL, CORNER)
+	chart_panel = _panel(_part, Rect2(28, 84, 610, 300), GarageArt.PANEL, CORNER)
+	var left := chart_panel
 	_dyno_legend = _label(left, Rect2(16, 10, 580, 22), 14, GarageArt.DIM)
 	_dyno.position = Vector2(14, 38)
 	_dyno.size = Vector2(582, 250)

@@ -67,6 +67,26 @@ TEST(GarageLoader, ReadsTheCatalogueAndItsNames) {
     EXPECT_EQ(g.texts[0].level_labels[1], "Pulling hitch");
 }
 
+// A garage may have a sponsor for a new career; without the line there is
+// none, and anything but a whole number of 0 or more is refused.
+TEST(GarageLoader, ReadsTheSponsor) {
+    const auto without = parse_garage(kGarage, "garage.toml");
+    ASSERT_TRUE(without.ok()) << without.error().message;
+    EXPECT_EQ(without.value().catalogue.sponsor_up_to_eur, 0);
+    const auto sponsored = parse_garage(
+        with("start_money_eur = 500", "start_money_eur = 500\nsponsor_up_to_eur = 900"),
+        "garage.toml");
+    ASSERT_TRUE(sponsored.ok()) << sponsored.error().message;
+    EXPECT_EQ(sponsored.value().catalogue.sponsor_up_to_eur, 900);
+    for (const char* wrong : {"-1", "true", "9.5"}) {
+        EXPECT_NE(error_of(with("start_money_eur = 500",
+                                std::string{"start_money_eur = 500\nsponsor_up_to_eur = "} + wrong))
+                      .find("garage.toml: garage.sponsor_up_to_eur"),
+                  std::string::npos)
+            << wrong;
+    }
+}
+
 // A garage whose tractors come with a data logger says so; without the
 // line there is none; anything but true or false is refused.
 TEST(GarageLoader, ReadsWhetherTheTractorsHaveADataLogger) {
@@ -649,6 +669,12 @@ TEST(GarageLoader, ShippedDealersSellTheirModels) {
     ASSERT_TRUE(standard.ok()) << standard.error().message;
     const garage::Catalogue& first = standard.value().catalogue;
     EXPECT_EQ(first.start_money_eur - first.dealer.model_cost_eur[0], kGarageMoney_eur);
+    // The sponsor pays for the pump's first stage, the guide's first
+    // upgrade, whatever the first event paid.
+    const auto pump =
+        std::ranges::find(first.offer(), garage::Part::kEngineTorque, &garage::Upgrade::part);
+    ASSERT_NE(pump, first.offer().end());
+    EXPECT_EQ(first.sponsor_up_to_eur, pump->levels[1].cost_eur);
 }
 
 }  // namespace
