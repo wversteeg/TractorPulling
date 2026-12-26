@@ -26,23 +26,32 @@ TRANSLATIONS = ROOT / "app/godot/translations"
 # The scripts whose texts are translated so far.
 CHECKED = [
     "back_button", "career_screen", "dealer_screen", "event_texts", "exit_screen",
-    "haptics", "haptics_screen", "menu_panel", "pull", "restart_screen", "result_screen",
-    "run_save", "settings_screen", "start_screen", "texts", "touch_button", "wear_bar",
+    "dyno_chart", "dyno_gain_chart", "garage_screen", "haptics", "haptics_screen", "lane_map",
+    "level_line", "menu_panel", "part_pin", "pull", "restart_screen", "result_screen",
+    "run_save", "settings_screen", "setup_marks", "setup_screen", "start_screen", "texts", "touch_button",
+    "touch_slider", "wear_bar",
 ]
-# What no literal in the scripts shows by itself: what the extension's
-# answers say (tractor_pull_event.cpp), where a player can get them, and the
-# single lower-case words the scripts look up (EventTexts.KINDS).
+# The extension's answers and the breakages' names: what it returns as words.
+ANSWERS = ROOT / "app/godot/extension/src/tractor_pull_event.cpp"
+# Single lower-case words, which read as names in the code: the kinds of pull
+# (EventTexts.KINDS), the breakages of one word (ANSWERS), and the ends of
+# the pit board's sliders and its track's words (setup_screen.gd).
 ASKED = [
-    "pull", "re-pull", "pull-off",
-    "You", "not enough money", "not during an event", "painted so already", "not bought yet",
-    "bearings", "connecting rod", "head gasket", "piston",
+    "pull", "re-pull", "pull-off", "bearings", "piston",
+    "rear", "front", "soft", "hard", "low", "top", "start", "sled", "rich", "lean", "most",
+    "open", "capped", "sharpest", "fair", "high", "firm",
 ]
-# Names that stay as they are: the languages' own.
-OWN_NAMES = {"English", "Nederlands", "Tractor Pulling"}
+# Names that stay as they are: the languages' own, and a unit.
+OWN_NAMES = {"English", "Nederlands", "Tractor Pulling", "kW"}
 DEVELOPERS = re.compile(r"\b(print|printerr|push_error|push_warning|assert)\(")
 NOT_A_TEXT = "# not a text"
 LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
 PLACEHOLDER = re.compile(r"%[-+ 0]*\d*(?:\.\d+)?[a-z]|\{\w+\}")
+
+
+def placeholders(text):
+    """A text's placeholders, sorted; %% is a per cent sign."""
+    return sorted(PLACEHOLDER.findall(text.replace("%%", "")))
 
 
 def strip_comment(line):
@@ -97,9 +106,17 @@ def script_texts(path):
     # A plural's or a lower-case name's translation asked for by itself.
     for call in re.finditer(r'Texts\.(?:t|n)\((?:"((?:[^"\\]|\\.)*)")(?:,\s*"((?:[^"\\]|\\.)*)")?',
                             source):
-        for text in filter(None, call.groups()):
+        for escaped in filter(None, call.groups()):
+            text = ast.literal_eval(f'"{escaped}"')
             found.setdefault(text, f"{path.name}:{source.count(chr(10), 0, call.start()) + 1}")
     return found
+
+
+def answers():
+    """What the extension returns in more words than one; "no such part" and
+    the like answer the game's own mistakes, not the player."""
+    source = ANSWERS.read_text(encoding="utf-8")
+    return re.findall(r'return "((?!no )[a-z]+(?: [a-z\',]+)+)"', source)
 
 
 def data_texts():
@@ -119,6 +136,21 @@ def data_texts():
             found.setdefault(model["about"], path.name)
         for paint in dealer.get("paints", []):
             found.setdefault(paint["name"], path.name)
+        for upgrade in garage.get("upgrades", []):
+            found.setdefault(upgrade["name"], path.name)
+            for level in upgrade["levels"]:
+                found.setdefault(level["label"], path.name)
+        for choice in garage.get("choices", []):
+            found.setdefault(choice["name"], path.name)
+            for alternative in choice["alternatives"]:
+                found.setdefault(alternative["label"], path.name)
+        for stage in garage.get("maintenance", {}).get("stages", []):
+            found.setdefault(stage["name"], path.name)
+    # A track's tip, and its name as Pull.track_name_of() reads its file's.
+    for path in sorted((ROOT / "data/tracks").glob("*.toml")):
+        track = tomllib.loads(path.read_text(encoding="utf-8"))["track"]
+        found.setdefault(path.stem.replace("_", " ").title(), path.name)
+        found.setdefault(track["setup_tip"], path.name)
     return found
 
 
@@ -153,6 +185,7 @@ def po_entries(path):
 
 def main():
     asked = {text: "ASKED" for text in ASKED}
+    asked.update({text: ANSWERS.name for text in answers()})
     asked.update(data_texts())
     for name in CHECKED:
         asked.update(script_texts(SCRIPTS / f"{name}.gd"))
@@ -169,11 +202,11 @@ def main():
         for (context, one, many), translations in entries.items():
             if context is None and one not in asked:
                 failures.append(f"{path.name}: nobody asks for {one!r}")
-            wanted = sorted(PLACEHOLDER.findall(many or one))
+            wanted = placeholders(many or one)
             for translation in translations:
                 if not translation:
                     failures.append(f"{path.name}: {one!r} is not translated")
-                elif sorted(PLACEHOLDER.findall(translation)) != wanted:
+                elif placeholders(translation) != wanted:
                     failures.append(f"{path.name}: {one!r}: other placeholders in {translation!r}")
         if not failures:
             print(f"{path.name}: {len(asked)} texts, all translated")

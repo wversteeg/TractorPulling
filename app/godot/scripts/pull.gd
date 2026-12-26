@@ -854,7 +854,7 @@ func _start_practice() -> void:
 	_puller_name = ""
 	var path := _practice_track_path()
 	_title = "%s  ·  %s" % [Texts.t("Practice"), (event.get_event().get("name", "") if path.is_empty()
-			else track_name_of(path))]
+			else Texts.t(track_name_of(path)))]
 	_place_parking()
 	if _build(run.setup_practice(event, _controls_path(), path)):
 		_set_screen(Screen.PULLING)

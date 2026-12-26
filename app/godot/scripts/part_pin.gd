@@ -10,6 +10,10 @@ const RING_WIDTH := 6.0
 const ICON_SIZE := 36.0
 const NAME_SIZE := 15
 const NOTE_SIZE := 13
+# The room for a pin's name and note [px].
+const PIN_TEXT_ROOM := 160.0
+# A note that would be drawn smaller than this keeps only its end (shown_note()).
+const LEAST_NOTE_SIZE := 10
 const BADGE_RADIUS := 11.0
 
 # The part as the garage files name it (or a choice's slot), its name and
@@ -55,18 +59,35 @@ func _draw() -> void:
 		var badge := c + Vector2(RING_RADIUS * 0.72, -RING_RADIUS * 0.72)
 		draw_circle(badge, BADGE_RADIUS, GarageArt.ORANGE)
 		_text("€", badge + Vector2(0.0, 5.0), 14, Color(0.1, 0.07, 0.02))
-	_text(title, Vector2(size.x / 2.0, c.y + RING_RADIUS + 22.0), NAME_SIZE, GarageArt.TEXT)
+	_text(Texts.t(title), Vector2(size.x / 2.0, c.y + RING_RADIUS + 22.0), NAME_SIZE, GarageArt.TEXT)
 	var note_colour := GarageArt.DIM
 	if choice:
 		note_colour = GarageArt.BLUE_LIGHT
 	elif complete:
 		note_colour = GarageArt.GREEN
-	_text(note, Vector2(size.x / 2.0, c.y + RING_RADIUS + 40.0), NOTE_SIZE, note_colour)
+	_text(shown_note(), Vector2(size.x / 2.0, c.y + RING_RADIUS + 40.0), NOTE_SIZE, note_colour)
+
+
+# The note as drawn: whole, or where it is too long for its room only how
+# far the part is ("complete" of "Two gears down under load · complete").
+func shown_note() -> String:
+	if fitted_size(note, NOTE_SIZE) >= LEAST_NOTE_SIZE:
+		return note
+	return note.get_slice(" · ", note.get_slice_count(" · ") - 1)
+
+
+# The size `text` is drawn at: `font_size`, or as much smaller as it takes
+# to fit PIN_TEXT_ROOM, so it stays off the next pin and the side panel.
+func fitted_size(text: String, font_size: int) -> int:
+	var wide := get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			font_size).x
+	return font_size if wide <= PIN_TEXT_ROOM else maxi(int(font_size * PIN_TEXT_ROOM / wide), 1)
 
 
 # `text` centred on `at` (its baseline).
 func _text(text: String, at: Vector2, font_size: int, colour: Color) -> void:
 	var font := get_theme_default_font()
+	font_size = fitted_size(text, font_size)
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_string(font, Vector2(at.x - width / 2.0, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			font_size, colour)

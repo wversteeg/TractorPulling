@@ -723,7 +723,7 @@ msgstr "Monteren lukt niet: %s."
 
 # The pit board.
 msgid "The event's: %s"
-msgstr "Van de wedstrijd: %s"
+msgstr "Wedstrijd: %s"
 
 msgid " (your crew says %d)"
 msgstr " (je team zegt %d)"
@@ -902,3 +902,1198 @@ msgstr "Full pull"
 
 msgid "Chalk line"
 msgstr "Krijtlijn"
+
+# The extension's answers.
+msgid "not worn"
+msgstr "niet versleten"
+
+msgid "maintained already"
+msgstr "al onderhouden"
+
+msgid "nothing above is open"
+msgstr "hogerop is nog niets open"
+
+msgid "not during a season"
+msgstr "niet tijdens een seizoen"
+
+msgid "that class and level are not open"
+msgstr "die klasse en dat niveau zijn niet open"
+
+msgid "the season's field, points or rules are inconsistent"
+msgstr "het veld, de punten of de regels van het seizoen kloppen niet"
+
+msgid "the saved events do not fit the season"
+msgstr "de bewaarde wedstrijden passen niet bij het seizoen"
+
+msgid "the saved engines' wear does not fit the season"
+msgstr "de bewaarde slijtage van de motoren past niet bij het seizoen"
+
+msgid "the season is over"
+msgstr "het seizoen is voorbij"
+
+msgid "owned already"
+msgstr "die heb je al"
+
+msgid "top level"
+msgstr "hoogste stap"
+
+
+# The garage's parts: the engine.
+msgid "Injection pump"
+msgstr "Injectiepomp"
+
+msgid "Worn pump and injectors"
+msgstr "Versleten pomp en verstuivers"
+
+msgid "New injectors"
+msgstr "Nieuwe verstuivers"
+
+msgid "Pump overhauled"
+msgstr "Pomp gereviseerd"
+
+msgid "Maker's figures, 84 hp"
+msgstr "Fabrieksopgave, 84 pk"
+
+msgid "New injectors, pump timing set"
+msgstr "Nieuwe verstuivers, pomp afgesteld"
+
+msgid "Pump and turbo overhauled: maker's figures, 84 hp"
+msgstr "Pomp en turbo gereviseerd: fabrieksopgave, 84 pk"
+
+msgid "Stock 4 l, 145 hp"
+msgstr "Standaard 4 l, 145 pk"
+
+msgid "Pump turned up"
+msgstr "Pomp hoger gezet"
+
+msgid "Bigger turbo"
+msgstr "Grotere turbo"
+
+msgid "Ported head"
+msgstr "Kop met grotere poorten"
+
+msgid "Pump on maximum"
+msgstr "Pomp op maximaal"
+
+msgid "Fully built, 350 hp"
+msgstr "Helemaal opgebouwd, 350 pk"
+
+msgid "Engine build"
+msgstr "Motoropbouw"
+
+msgid "As bought, two valves"
+msgstr "Zoals gekocht, twee kleppen"
+
+msgid "Bigger injectors"
+msgstr "Grotere verstuivers"
+
+msgid "Pump timed"
+msgstr "Pomp afgesteld"
+
+msgid "Intercooler"
+msgstr "Intercooler"
+
+msgid "Water injection"
+msgstr "Waterinjectie"
+
+msgid "Pulling manifold"
+msgstr "Pullingspruitstuk"
+
+msgid "Billet head, ported"
+msgstr "Billet kop, grotere poorten"
+
+msgid "Pulling cam"
+msgstr "Pullingnokkenas"
+
+msgid "Big pump, one element a cylinder"
+msgstr "Grote pomp, één element per cilinder"
+
+msgid "Fully built on 4 bar"
+msgstr "Helemaal opgebouwd op 4 bar"
+
+msgid "Six-cylinder build"
+msgstr "Opbouw zescilinder"
+
+msgid "Stock 7 l"
+msgstr "Standaard 7 l"
+
+msgid "Bigger lift pump"
+msgstr "Grotere opvoerpomp"
+
+msgid "Injection timing"
+msgstr "Inspuitmoment"
+
+msgid "Fully built"
+msgstr "Helemaal opgebouwd"
+
+msgid "As bought, on methanol"
+msgstr "Zoals gekocht, op methanol"
+
+msgid "Head ported"
+msgstr "Kop met grotere poorten"
+
+msgid "Billet head"
+msgstr "Billet kop"
+
+msgid "Billet crank and rods"
+msgstr "Billet krukas en drijfstangen"
+
+msgid "Seven-litre build"
+msgstr "Opbouw zevenliter"
+
+msgid "Four-valve head, ported"
+msgstr "Vierkleppenkop, grotere poorten"
+
+msgid "Fully built on 3 bar: the 7 l tops out below the 6.06 l"
+msgstr "Volledig op 3 bar: minder dan de 6,06 l"
+
+msgid "Six-litre build"
+msgstr "Opbouw zesliter"
+
+msgid "As bought, built for revs"
+msgstr "Zoals gekocht, gebouwd voor toeren"
+
+msgid "Fully built on 3 bar"
+msgstr "Helemaal opgebouwd op 3 bar"
+
+msgid "Nine-litre build"
+msgstr "Opbouw negenliter"
+
+msgid "Stock 9 l"
+msgstr "Standaard 9 l"
+
+msgid "Fully built on 3 bar: the 9 l tops out below the 8.36 l"
+msgstr "Volledig op 3 bar: minder dan de 8,36 l"
+
+msgid "Eight-litre build"
+msgstr "Opbouw achtliter"
+
+msgid "7.0 l six, 2700 rpm"
+msgstr "7,0 l zescilinder, 2700 toeren"
+
+msgid "6.06 l six, 3200 rpm"
+msgstr "6,06 l zescilinder, 3200 toeren"
+
+msgid "9.0 l six, 2700 rpm"
+msgstr "9,0 l zescilinder, 2700 toeren"
+
+msgid "8.36 l six, 3200 rpm"
+msgstr "8,36 l zescilinder, 3200 toeren"
+
+
+# The turbos.
+msgid "Turbo"
+msgstr "Turbo"
+
+msgid "Pro Stock turbo"
+msgstr "Pro Stock-turbo"
+
+msgid "Stock turbo, 4 bar"
+msgstr "Standaardturbo, 4 bar"
+
+msgid "Bigger turbo, 4.5 bar"
+msgstr "Grotere turbo, 4,5 bar"
+
+msgid "Pulling turbo, 5 bar"
+msgstr "Pullingturbo, 5 bar"
+
+msgid "Big pulling turbo, 5.5 bar"
+msgstr "Grote pullingturbo, 5,5 bar"
+
+msgid "Top turbo, the 5.1\" wheel, 6 bar"
+msgstr "Topturbo, het 5,1\"-wiel, 6 bar"
+
+msgid "Small, quick turbo"
+msgstr "Kleine, snelle turbo"
+
+msgid "68 mm turbo"
+msgstr "68 mm-turbo"
+
+msgid "First stage turbo"
+msgstr "Turbo eerste trap"
+
+msgid "As it comes, 10 bar on three stages"
+msgstr "Zoals geleverd, 10 bar op drie trappen"
+
+msgid "Bigger, 11 bar on three stages"
+msgstr "Groter, 11 bar op drie trappen"
+
+msgid "Top turbo, 12 bar on three stages"
+msgstr "Topturbo, 12 bar op drie trappen"
+
+msgid "Turbo stages"
+msgstr "Turbotrappen"
+
+msgid "One stage"
+msgstr "Eén trap"
+
+msgid "Two stages"
+msgstr "Twee trappen"
+
+msgid "Three stages"
+msgstr "Drie trappen"
+
+msgid "Stock turbo, 3 bar"
+msgstr "Standaardturbo, 3 bar"
+
+msgid "Bigger turbo, 4 bar"
+msgstr "Grotere turbo, 4 bar"
+
+msgid "Big pulling turbo, 6 bar"
+msgstr "Grote pullingturbo, 6 bar"
+
+msgid "Top turbo, 7 bar"
+msgstr "Topturbo, 7 bar"
+
+msgid "Big-six turbo"
+msgstr "Turbo grote zescilinder"
+
+
+# The governors.
+msgid "Governor"
+msgstr "Regulateur"
+
+msgid "Rev limit"
+msgstr "Toerenlimiet"
+
+msgid "Seven-litre governor"
+msgstr "Regulateur zevenliter"
+
+msgid "Six-litre governor"
+msgstr "Regulateur zesliter"
+
+msgid "Nine-litre governor"
+msgstr "Regulateur negenliter"
+
+msgid "Eight-litre governor"
+msgstr "Regulateur achtliter"
+
+msgid "Stock, full fuel to 2200 rpm"
+msgstr "Standaard, vol gas tot 2200 toeren"
+
+msgid "As bought, full fuel to 2600 rpm"
+msgstr "Zoals gekocht, vol gas tot 2600 toeren"
+
+msgid "Pulling governor, 2650 rpm, cut at 2700"
+msgstr "Pullingregulateur, 2650 toeren, begrensd op 2700"
+
+msgid "Pulling governor, 3150 rpm, cut at 3200"
+msgstr "Pullingregulateur, 3150 toeren, begrensd op 3200"
+
+msgid "Turned up, 2425 rpm"
+msgstr "Hoger gezet, 2425 toeren"
+
+msgid "Turned up, 2310 rpm"
+msgstr "Hoger gezet, 2310 toeren"
+
+msgid "Turned up, 2420 rpm"
+msgstr "Hoger gezet, 2420 toeren"
+
+msgid "Turned up, 2530 rpm"
+msgstr "Hoger gezet, 2530 toeren"
+
+msgid "Turned up, 2275 rpm"
+msgstr "Hoger gezet, 2275 toeren"
+
+msgid "Turned up, 2350 rpm"
+msgstr "Hoger gezet, 2350 toeren"
+
+msgid "Turned up, 2500 rpm"
+msgstr "Hoger gezet, 2500 toeren"
+
+msgid "Turned up, 2575 rpm"
+msgstr "Hoger gezet, 2575 toeren"
+
+msgid "Turned up, 2800 rpm"
+msgstr "Hoger gezet, 2800 toeren"
+
+msgid "Turned up, 3000 rpm"
+msgstr "Hoger gezet, 3000 toeren"
+
+
+# The tires.
+msgid "Rear tires"
+msgstr "Achterbanden"
+
+msgid "Worn tires"
+msgstr "Versleten banden"
+
+msgid "New farm tires"
+msgstr "Nieuwe boerenbanden"
+
+msgid "Deep-tread tires"
+msgstr "Banden met diep profiel"
+
+msgid "Wider deep-tread tires"
+msgstr "Bredere banden met diep profiel"
+
+msgid "Widest deep-tread tires"
+msgstr "Breedste banden met diep profiel"
+
+msgid "Radial grip"
+msgstr "Grip radialen"
+
+msgid "Used cut radials"
+msgstr "Gebruikte gesneden radialen"
+
+msgid "Radials, good bars"
+msgstr "Radialen, goede nokken"
+
+msgid "New 650/75R32 radials, cut"
+msgstr "Nieuwe 650/75R32-radialen, gesneden"
+
+msgid "Bars sharpened"
+msgstr "Nokken geslepen"
+
+msgid "Bars hand cut by a specialist"
+msgstr "Nokken met de hand gesneden door een specialist"
+
+msgid "Bars cut for the class's speed"
+msgstr "Nokken gesneden voor de snelheid van de klasse"
+
+msgid "A matched pair, cut by the specialist"
+msgstr "Een gelijk paar, gesneden door de specialist"
+
+msgid "A matched pair, taller bars cut deep"
+msgstr "Een gelijk paar, hogere nokken, diep gesneden"
+
+msgid "Cut farm tires"
+msgstr "Gesneden boerenbanden"
+
+msgid "Worn farm tires"
+msgstr "Versleten boerenbanden"
+
+msgid "Farm tires, good tread"
+msgstr "Boerenbanden, goed profiel"
+
+msgid "Wide farm tires"
+msgstr "Brede boerenbanden"
+
+msgid "Farm tires, cut"
+msgstr "Boerenbanden, gesneden"
+
+msgid "Farm tires, cut deeper"
+msgstr "Boerenbanden, dieper gesneden"
+
+msgid "Wide farm tires, cut"
+msgstr "Brede boerenbanden, gesneden"
+
+msgid "24.5\" farm tires, hand cut"
+msgstr "24,5\"-boerenbanden, met de hand gesneden"
+
+msgid "30.5\" cut farm tires"
+msgstr "Gesneden 30,5\"-banden"
+
+msgid "30.5\" farm tires, cut"
+msgstr "30,5\"-boerenbanden, gesneden"
+
+msgid "30.5\" farm tires, hand cut"
+msgstr "30,5\"-boerenbanden, met de hand gesneden"
+
+msgid "Tire grip"
+msgstr "Bandengrip"
+
+msgid "Used cut tires"
+msgstr "Gebruikte gesneden banden"
+
+msgid "Tires with good bars"
+msgstr "Banden met goede nokken"
+
+msgid "New 30.5L-32 tires, cut"
+msgstr "Nieuwe 30.5L-32-banden, gesneden"
+
+msgid "Farm tire grip"
+msgstr "Grip boerenbanden"
+
+msgid "New 710/70R42 tires"
+msgstr "Nieuwe 710/70R42-banden"
+
+msgid "Regrooved"
+msgstr "Opgesneden"
+
+msgid "Regrooved, lugs sharpened"
+msgstr "Opgesneden, nokken geslepen"
+
+msgid "Hand regrooved by a specialist"
+msgstr "Met de hand opgesneden door een specialist"
+
+msgid "Puller tire grip"
+msgstr "Grip pullingbanden"
+
+msgid "Puller tires, as they come"
+msgstr "Pullingbanden, zoals geleverd"
+
+msgid "New 30.5L-32 puller tires"
+msgstr "Nieuwe 30.5L-32-pullingbanden"
+
+msgid "Bars sharpened deeper"
+msgstr "Nokken dieper geslepen"
+
+msgid "Bars cut for the 4.5 t's load"
+msgstr "Nokken gesneden voor de last van de 4,5 t"
+
+msgid "Modified farm tires"
+msgstr "Bewerkte boerenbanden"
+
+msgid "Puller tires"
+msgstr "Pullingbanden"
+
+
+# The weights, the hitch and the driveline.
+msgid "Free weight"
+msgstr "Verplaatsbaar gewicht"
+
+msgid "All weights fixed at the back"
+msgstr "Alle gewichten vast achterop"
+
+msgid "All weights fixed at the front"
+msgstr "Alle gewichten vast voorop"
+
+msgid "50 kg free to move"
+msgstr "50 kg verplaatsbaar"
+
+msgid "80 kg free to move"
+msgstr "80 kg verplaatsbaar"
+
+msgid "100 kg free to move"
+msgstr "100 kg verplaatsbaar"
+
+msgid "125 kg free to move"
+msgstr "125 kg verplaatsbaar"
+
+msgid "150 kg free to move"
+msgstr "150 kg verplaatsbaar"
+
+msgid "160 kg free to move"
+msgstr "160 kg verplaatsbaar"
+
+msgid "200 kg free to move"
+msgstr "200 kg verplaatsbaar"
+
+msgid "240 kg free to move"
+msgstr "240 kg verplaatsbaar"
+
+msgid "250 kg free to move"
+msgstr "250 kg verplaatsbaar"
+
+msgid "300 kg free to move"
+msgstr "300 kg verplaatsbaar"
+
+msgid "320 kg free to move"
+msgstr "320 kg verplaatsbaar"
+
+msgid "375 kg free to move"
+msgstr "375 kg verplaatsbaar"
+
+msgid "400 kg free to move"
+msgstr "400 kg verplaatsbaar"
+
+msgid "All 300 kg free to move"
+msgstr "Alle 300 kg verplaatsbaar"
+
+msgid "All 400 kg free to move"
+msgstr "Alle 400 kg verplaatsbaar"
+
+msgid "All 500 kg free to move"
+msgstr "Alle 500 kg verplaatsbaar"
+
+msgid "Drawbar"
+msgstr "Trekhaak"
+
+msgid "Pulling drawbar"
+msgstr "Pullingtrekhaak"
+
+msgid "Pulling hitch"
+msgstr "Pullingtrekhaak"
+
+msgid "Farm drawbar, 0.40 m"
+msgstr "Boerentrekhaak, 0,40 m"
+
+msgid "Drawbar raised, 0.42 m"
+msgstr "Trekhaak hoger, 0,42 m"
+
+msgid "Drawbar raised, 0.44 m"
+msgstr "Trekhaak hoger, 0,44 m"
+
+msgid "Drawbar raised, 0.46 m"
+msgstr "Trekhaak hoger, 0,46 m"
+
+msgid "Drawbar raised again, 0.44 m"
+msgstr "Trekhaak nog hoger, 0,44 m"
+
+msgid "Pulling hitch, 0.46 m"
+msgstr "Pullingtrekhaak, 0,46 m"
+
+msgid "Pulling hitch, 0.48 m"
+msgstr "Pullingtrekhaak, 0,48 m"
+
+msgid "Pulling hitch, 0.50 m"
+msgstr "Pullingtrekhaak, 0,50 m"
+
+msgid "Hitch as it comes, 0.40 m"
+msgstr "Trekhaak zoals geleverd, 0,40 m"
+
+msgid "Hitch raised, 0.44 m"
+msgstr "Trekhaak hoger, 0,44 m"
+
+msgid "Powershift"
+msgstr "Powershift"
+
+msgid "Sport powershift"
+msgstr "Sport-powershift"
+
+msgid "None: shift with the clutch"
+msgstr "Geen: schakelen met de koppeling"
+
+msgid "One gear down under load"
+msgstr "Eén versnelling terug onder last"
+
+msgid "Two gears down under load"
+msgstr "Twee versnellingen terug onder last"
+
+msgid "Final drive"
+msgstr "Eindaandrijving"
+
+msgid "Stock final drive"
+msgstr "Standaard aandrijving"
+
+msgid "Pulling final drive"
+msgstr "Pullingaandrijving"
+
+msgid "Short final drive"
+msgstr "Korte aandrijving"
+
+msgid "Middle final drive"
+msgstr "Middelste aandrijving"
+
+msgid "Tall final drive"
+msgstr "Lange aandrijving"
+
+
+# The engine's cooling and settings.
+msgid "Air-to-air intercooler"
+msgstr "Luchtgekoelde intercooler"
+
+msgid "Water-cooled, a 60 l tank at the front"
+msgstr "Watergekoeld, een tank van 60 l voorop"
+
+msgid "Ice in the tank"
+msgstr "IJs in de tank"
+
+msgid "Fuel pump"
+msgstr "Brandstofpomp"
+
+msgid "Fixed fuel curve"
+msgstr "Vaste brandstofcurve"
+
+msgid "Adjustable fuel pump"
+msgstr "Instelbare brandstofpomp"
+
+msgid "Pulling pump, a wide range"
+msgstr "Pullingpomp, een groot bereik"
+
+msgid "Race pump, to the extremes"
+msgstr "Racepomp, tot het uiterste"
+
+msgid "Wastegate"
+msgstr "Wastegate"
+
+msgid "Fixed wastegate"
+msgstr "Vaste wastegate"
+
+msgid "Adjustable wastegate"
+msgstr "Instelbare wastegate"
+
+msgid "Water pump"
+msgstr "Waterpomp"
+
+msgid "Fixed pump, 10 g/s"
+msgstr "Vaste pomp, 10 g/s"
+
+msgid "Fixed pump, 26 g/s"
+msgstr "Vaste pomp, 26 g/s"
+
+msgid "Adjustable pump, up to 20 g/s"
+msgstr "Instelbare pomp, tot 20 g/s"
+
+msgid "Adjustable pump, up to 45 g/s"
+msgstr "Instelbare pomp, tot 45 g/s"
+
+msgid "Bigger pump, up to 30 g/s"
+msgstr "Grotere pomp, tot 30 g/s"
+
+msgid "Bigger pump, up to 68 g/s"
+msgstr "Grotere pomp, tot 68 g/s"
+
+msgid "Race pump, up to 45 g/s"
+msgstr "Racepomp, tot 45 g/s"
+
+msgid "Race pump, up to 90 g/s"
+msgstr "Racepomp, tot 90 g/s"
+
+msgid "Engine map"
+msgstr "Motormap"
+
+msgid "Map as it comes"
+msgstr "Map zoals geleverd"
+
+msgid "Custom map tuning, up to 10 % more"
+msgstr "Eigen map, tot 10 % meer"
+
+msgid "Custom map tuning, up to 5 % more"
+msgstr "Eigen map, tot 5 % meer"
+
+msgid "Methanol metering"
+msgstr "Methanolmengsel"
+
+msgid "Fixed mixture, rich"
+msgstr "Vast mengsel, rijk"
+
+msgid "Adjustable mixture"
+msgstr "Instelbaar mengsel"
+
+msgid "Race metering, to the leanest burn"
+msgstr "Race-instelling, tot het armste mengsel"
+
+
+# The engine's maintenance.
+msgid "Oil and filters"
+msgstr "Olie en filters"
+
+msgid "Valves and injectors"
+msgstr "Kleppen en verstuivers"
+
+msgid "Head off: gaskets and liners"
+msgstr "Kop eraf: pakkingen en voeringen"
+
+msgid "Overhaul: bearings, rings and pistons"
+msgstr "Revisie: lagers, veren en zuigers"
+
+
+# What the parts do.
+msgid "More fuel and air: the engine's torque all through its range."
+msgstr "Meer brandstof en lucht: meer koppel over het hele toerengebied."
+
+msgid "A bigger turbo: more boost, so more torque at the top, but it comes later and slower."
+msgstr "Een grotere turbo: meer druk, dus meer koppel bovenin, maar hij komt later en trager op."
+
+msgid "The governor: full fuel up to higher revs, so the same gear pulls faster."
+msgstr "De regulateur: vol gas tot een hoger toerental, dus dezelfde versnelling trekt sneller."
+
+msgid "Grip: from worn farm tires to tires cut for pulling, whose lugs bite harder."
+msgstr "Grip: van versleten boerenbanden tot banden die voor pulling gesneden zijn, met nokken die harder bijten."
+
+msgid "Weights up to the class's limit. Where they sit you set before each pull."
+msgstr "Gewichten tot de limiet van de klasse. Voor elke trekpoging bepaal je waar ze zitten."
+
+msgid "The pulling hitch's top hole: higher puts more of the sled's pull on the rear tires, and lifts the front sooner."
+msgstr "Het bovenste gat van de trekhaak: hoger zet meer van de trekkracht op de achterbanden, en tilt de voorkant eerder op."
+
+msgid "Shift down under load, the clutch in: it saves a pull that bogs at the end."
+msgstr "Terugschakelen onder last, zonder te ontkoppelen: het redt een trekpoging als de motor op het eind inzakt."
+
+msgid "The intercooler: cooled by a tank of water at the front, then iced: colder air, more power, and it stays cool to the end of the pull."
+msgstr "De intercooler: gekoeld door een tank water voorop, daarna met ijs: koudere lucht, meer vermogen, en hij blijft koel tot het eind van de trekpoging."
+
+msgid "An adjustable fuel pump: on the pit board, tilt the torque to the low end for a heavy track or to the top end for a fast one."
+msgstr "Een instelbare brandstofpomp: verschuif op het afstelbord het koppel naar onderin voor een zware baan, of naar bovenin voor een snelle."
+
+msgid "An adjustable wastegate: on the pit board, cap the boost to save the engine, at a cost in power."
+msgstr "Een instelbare wastegate: begrens op het afstelbord de turbodruk om de motor te sparen; dat kost vermogen."
+
+msgid "An adjustable water pump: on the pit board, set the water into the charge air. The right flow cools it; too much drowns the engine."
+msgstr "Een instelbare waterpomp: stel op het afstelbord het water in de inlaatlucht in. De juiste hoeveelheid koelt; te veel verzuipt de motor."
+
+msgid "Turbos one after the other: each stage feeds the next, so the boost climbs far higher, but it comes in stage by stage. Keep the revs up at the launch."
+msgstr "Turbo's achter elkaar: elke trap voedt de volgende, dus de druk loopt veel hoger op, maar hij komt trap voor trap. Houd bij de start het toerental hoog."
+
+msgid "Adjustable methanol metering: on the pit board, set the mixture. Rich keeps the engine cool; leaner burns better until the hot air costs more than it gains."
+msgstr "Instelbaar methanolmengsel: stel het in op het afstelbord. Rijk houdt de motor koel; armer brandt beter, tot de hete lucht meer kost dan het oplevert."
+
+msgid "Custom map tuning: on the pit board, set the engine's map sharper for more power, at a price: far more wear and a real risk of breaking it. The pit board shows the risk before each pull."
+msgstr "Een eigen motormap: zet hem op het afstelbord scherper voor meer vermogen. De prijs: veel meer slijtage en een echte kans dat de motor stukgaat. Het afstelbord toont die kans voor elke trekpoging."
+
+
+# The garage's screens.
+msgid "WORKSHOP"
+msgstr "WERKPLAATS"
+
+msgid "GARAGE BOUGHT"
+msgstr "GARAGE GEKOCHT"
+
+msgid "ENGINE HEALTH"
+msgstr "STAAT VAN DE MOTOR"
+
+msgid "Maintenance"
+msgstr "Onderhoud"
+
+msgid "MAINTENANCE"
+msgstr "ONDERHOUD"
+
+msgid "Tap a part to see its levels. € on a part: its next level is affordable."
+msgstr "Tik op een onderdeel voor de stappen. € erbij: de volgende stap kun je betalen."
+
+msgid "Fully built: as far as the class allows."
+msgstr "Helemaal opgebouwd: verder mag niet in deze klasse."
+
+msgid "Events pay by place. Every part stays within the class's rules."
+msgstr "Een wedstrijd betaalt per plaats. Elk onderdeel past binnen de regels van de klasse."
+
+msgid "%d hp"
+msgstr "%d pk"
+
+msgid "for the %s"
+msgstr "voor de %s"
+
+msgid "%s · complete"
+msgstr "%s · klaar"
+
+msgid "%d / %d · next %s"
+msgstr "%d / %d · dan %s"
+
+msgid "%s · %d of %d owned"
+msgstr "%s · %d van %d"
+
+msgid "Level %d of %d"
+msgstr "Stap %d van %d"
+
+msgid "for the %s (not fitted: kept)"
+msgstr "voor de %s (niet gemonteerd: bewaard)"
+
+msgid "STEP BY STEP"
+msgstr "STAP VOOR STAP"
+
+msgid "WHAT IT DOES"
+msgstr "WAT HET DOET"
+
+msgid "Now: %s"
+msgstr "Nu: %s"
+
+msgid "DYNO   now %d hp"
+msgstr "VERMOGEN   nu %d pk"
+
+msgid "   - - next %d hp (%+d)"
+msgstr "   - - volgende %d pk (%+d)"
+
+msgid "COMPLETE"
+msgstr "COMPLEET"
+
+msgid "This part is as far as the class allows."
+msgstr "Verder mag dit onderdeel niet in deze klasse."
+
+msgid "NEXT"
+msgstr "HIERNA"
+
+msgid "NEXT: LEVEL %d OF %d"
+msgstr "VOLGENDE: STAP %d VAN %d"
+
+msgid "Buy"
+msgstr "Koop"
+
+msgid "Buy %s"
+msgstr "Koop %s"
+
+msgid "Not during an event."
+msgstr "Niet tijdens een wedstrijd."
+
+msgid "%s more needed."
+msgstr "Nog %s nodig."
+
+msgid "%s left after."
+msgstr "Daarna nog %s over."
+
+msgid "Parts you own swap for free between events"
+msgstr "Onderdelen die je hebt, wissel je gratis tussen wedstrijden"
+
+msgid "FITTED"
+msgstr "GEMONTEERD"
+
+msgid "OWNED"
+msgstr "IN BEZIT"
+
+msgid "Made for the %s"
+msgstr "Gemaakt voor de %s"
+
+msgid "%d hp with your build"
+msgstr "%d pk met jouw opbouw"
+
+msgid "Fitted"
+msgstr "Gemonteerd"
+
+msgid "Fit · free"
+msgstr "Monteer · gratis"
+
+msgid "Crew chief: with the %s, fit the %s."
+msgstr "Teamchef: bij de %s hoort de %s."
+
+msgid "Crew chief: with the %s, fit the %s (buy it first)."
+msgstr "Teamchef: bij de %s hoort de %s (koop die eerst)."
+
+msgid "Not after your first pull: the engine runs as it is until this event is over"
+msgstr "Niet na je eerste trekpoging: de motor blijft zoals hij is tot deze wedstrijd voorbij is"
+
+msgid "Maintained: the next maintenance after the next event"
+msgstr "Onderhouden: het volgende onderhoud kan na de volgende wedstrijd"
+
+msgid "Pick one stage and have it done: once between events"
+msgstr "Kies één beurt en laat hem doen: één keer tussen twee wedstrijden"
+
+msgid "A broken engine puts you out of the event and is rebuilt after it: %s."
+msgstr "Met een kapotte motor lig je uit de wedstrijd; daarna wordt hij gereviseerd: %s."
+
+msgid "takes off %d %% of the wear above the line"
+msgstr "haalt %d %% van de slijtage boven de streep weg"
+
+msgid "takes off %d %% of the wear above the line, with the above"
+msgstr "haalt %d %% van de slijtage boven de streep weg, met het bovenstaande"
+
+msgid "Have it done"
+msgstr "Laat het doen"
+
+msgid "Have it done  ·  %s"
+msgstr "Laat het doen  ·  %s"
+
+msgid "New engine  ·  %s"
+msgstr "Nieuwe motor  ·  %s"
+
+msgid "fresh: no wear at all"
+msgstr "fris: helemaal geen slijtage"
+
+msgid "Every pull wears the engine: long at full load, revs above what it is built for, boost above its limit and hot charge air wear it most. The data log's Wear page shows where. The more worn, the likelier a pull breaks it.\n\nPick one stage between events and have it done: each includes the ones before it and takes off a share of the wear. What even an overhaul would leave stays for good (the bar's line): an engine ages, and only a rebuild after a breakage or a new engine is fresh."
+msgstr "Elke trekpoging slijt de motor: lang vol belast, te veel toeren, te veel turbodruk en hete inlaatlucht het meest. De pagina Slijtage van het datalog laat zien waar. Hoe meer slijtage, hoe groter de kans dat hij stukgaat.\n\nKies tussen twee wedstrijden één beurt: elke beurt omvat de vorige en haalt een deel van de slijtage weg. Wat zelfs een revisie laat zitten, blijft (de streep in de balk): een motor wordt ouder, en alleen na een reparatie of met een nieuwe motor is hij weer fris."
+
+
+# The dyno's charts.
+msgid "hp"
+msgstr "pk"
+
+msgid "rpm"
+msgstr "tpm"
+
+msgid "%+d hp"
+msgstr "%+d pk"
+
+msgid "DYNO   as set %d hp (%+d)   - - as it comes %d hp"
+msgstr "VERMOGEN   ingesteld %d pk (%+d)   - - zoals geleverd %d pk"
+
+msgid "%s  %d rpm\n%d hp  (%+d)"
+msgstr "%s  %d tpm\n%d pk  (%+d)"
+
+msgid "LOW END"
+msgstr "ONDERIN"
+
+msgid "MIDDLE"
+msgstr "MIDDEN"
+
+msgid "TOP END"
+msgstr "BOVENIN"
+
+msgid "GAINED OR LOST against the engine as it comes"
+msgstr "WINST OF VERLIES tegenover de motor zoals geleverd"
+
+
+# The pit board.
+msgid "Pull ›"
+msgstr "Trekken ›"
+
+msgid "TODAY'S TRACK"
+msgstr "DE BAAN VANDAAG"
+
+msgid "TRACK"
+msgstr "BAAN"
+
+msgid "Grip"
+msgstr "Grip"
+
+msgid "Firmness"
+msgstr "Stevigheid"
+
+msgid "low"
+msgstr "laag"
+
+msgid "fair"
+msgstr "redelijk"
+
+msgid "high"
+msgstr "hoog"
+
+msgid "very high"
+msgstr "heel hoog"
+
+msgid "soft"
+msgstr "zacht"
+
+msgid "firm"
+msgstr "stevig"
+
+msgid "hard"
+msgstr "hard"
+
+msgid "THE LANE"
+msgstr "DE BAAN"
+
+msgid "Tap: bigger ›"
+msgstr "Tik: groter ›"
+
+msgid "start"
+msgstr "start"
+
+msgid "sled"
+msgstr "sleepwagen"
+
+msgid "ENGINE"
+msgstr "MOTOR"
+
+msgid "WEIGHTS"
+msgstr "GEWICHTEN"
+
+msgid "REAR TIRES"
+msgstr "ACHTERBANDEN"
+
+msgid "HITCH"
+msgstr "TREKHAAK"
+
+msgid "rear"
+msgstr "achter"
+
+msgid "front"
+msgstr "voor"
+
+msgid "top"
+msgstr "hoog"
+
+msgid "PRACTICE SLED"
+msgstr "SLEEPWAGEN"
+
+msgid "Controls: %s, %s steering"
+msgstr "Bediening: %s, sturen met %s"
+
+msgid "easy"
+msgstr "makkelijk"
+
+msgid "pro"
+msgstr "pro"
+
+msgid "tilt"
+msgstr "kantelen"
+
+msgid "slider"
+msgstr "schuif"
+
+msgid "No weights to move"
+msgstr "Niets te verplaatsen"
+
+msgid "Fixed pressure"
+msgstr "Vaste spanning"
+
+msgid "Fixed hitch"
+msgstr "Vaste trekhaak"
+
+msgid "At rest: %d %% on the rear axle, %d %% on the front"
+msgstr "In rust: %d %% op de achteras, %d %% op de vooras"
+
+msgid "As set"
+msgstr "Ingesteld"
+
+msgid "%+d step"
+msgid_plural "%+d steps"
+msgstr[0] "%+d stap"
+msgstr[1] "%+d stappen"
+
+msgid "%d knife"
+msgid_plural "%d knives"
+msgstr[0] "%d mes"
+msgstr[1] "%d messen"
+
+msgid " %.0f cm deep"
+msgstr " %.0f cm"
+
+msgid "push-down %d m"
+msgstr "druk %d m"
+
+msgid "no push-down"
+msgstr "geen druk"
+
+msgid "%d kg rear · %d kg front"
+msgstr "%d kg achter · %d kg voor"
+
+msgid "Crew chief: \"%s\""
+msgstr "Teamchef: \"%s\""
+
+msgid "Try %s gear."
+msgstr "Probeer de %s versnelling."
+
+msgid "Raise the hitch, or the tires spin."
+msgstr "Zet de trekhaak hoger, anders spinnen de banden."
+
+msgid "Set the weights, tires and hitch for the track."
+msgstr "Stel de gewichten, banden en trekhaak af op de baan."
+
+msgid "%d hard · %d weak · %s"
+msgstr "%d hard · %d zwak · %s"
+
+msgid "well known"
+msgstr "goed bekend"
+
+msgid "a rough guess"
+msgstr "ruw geschat"
+
+msgid "known better"
+msgstr "beter bekend"
+
+msgid "Start %s; the crew says %s."
+msgstr "Start %s; je team zegt %s."
+
+msgid "in the middle"
+msgstr "in het midden"
+
+msgid "%s m left"
+msgstr "%s m links"
+
+msgid "%s m right"
+msgstr "%s m rechts"
+
+
+# The engine's page of the pit board.
+msgid "Engine ›"
+msgstr "Motor ›"
+
+msgid "ENGINE SETTINGS: set for today's track"
+msgstr "MOTORINSTELLINGEN: voor de baan van vandaag"
+
+msgid "FUEL CURVE"
+msgstr "BRANDSTOFCURVE"
+
+msgid "WASTEGATE"
+msgstr "WASTEGATE"
+
+msgid "WATER"
+msgstr "WATER"
+
+msgid "MIXTURE"
+msgstr "MENGSEL"
+
+msgid "ENGINE MAP"
+msgstr "MOTORMAP"
+
+msgid "low end"
+msgstr "onderin"
+
+msgid "top end"
+msgstr "bovenin"
+
+msgid "open"
+msgstr "open"
+
+msgid "capped"
+msgstr "begrensd"
+
+msgid "its own"
+msgstr "eigen"
+
+msgid "most"
+msgstr "meeste"
+
+msgid "rich"
+msgstr "rijk"
+
+msgid "lean"
+msgstr "arm"
+
+msgid "sharpest"
+msgstr "scherpst"
+
+msgid "The low end pulls through a heavy track, the top end runs a fast one."
+msgstr "Onderin trekt door een zware baan, bovenin loopt op een snelle."
+
+msgid "A cap on the boost: less power, far less wear."
+msgstr "Een grens aan de druk: minder vermogen, veel minder slijtage."
+
+msgid "The right flow cools the charge air; too much drowns the engine."
+msgstr "De juiste hoeveelheid koelt; te veel verzuipt de motor."
+
+msgid "Rich cools the engine, leaner burns better; too lean overheats it."
+msgstr "Rijk koelt de motor, armer brandt beter; te arm wordt te heet."
+
+msgid "Even"
+msgstr "Gelijk"
+
+msgid "%d %% to the low end"
+msgstr "%d %% naar onderin"
+
+msgid "%d %% to the top end"
+msgstr "%d %% naar bovenin"
+
+msgid "Open, %s bar"
+msgstr "Open, %s bar"
+
+msgid "Capped at %s bar"
+msgstr "Begrensd op %s bar"
+
+msgid "Fixed pump, %d g/s"
+msgstr "Vaste pomp, %d g/s"
+
+msgid "Its own %d g/s"
+msgstr "Eigen %d g/s"
+
+msgid "Fixed, rich (%s : 1)"
+msgstr "Vast, rijk (%s : 1)"
+
+msgid "Rich, %s : 1"
+msgstr "Rijk, %s : 1"
+
+msgid "Soft, as it comes"
+msgstr "Zacht, zoals geleverd"
+
+msgid "+%d %% torque"
+msgstr "+%d %% koppel"
+
+msgid "A sharper map: more power, far more wear and risk."
+msgstr "Een scherpere map: meer vermogen, veel meer slijtage en risico."
+
+msgid "Risk of breaking it this event: %s"
+msgstr "Kans op motorschade deze wedstrijd: %s"
+
+msgid "Risk of breaking it this event: %s (soft map %s)"
+msgstr "Kans op motorschade deze wedstrijd: %s (zachte map %s)"
+
+msgid "under 1 %"
+msgstr "onder 1 %"
+
+
+# The tracks and the crew chief's tips.
+msgid "Covered Heavy Clay"
+msgstr "Overdekt, zware klei"
+
+msgid "Dry Hard Clay"
+msgstr "Droge harde klei"
+
+msgid "Firm Loam"
+msgstr "Stevige leem"
+
+msgid "Ideal Clay Sand"
+msgstr "Ideale kleizand"
+
+msgid "Sandy Clay"
+msgstr "Zandige klei"
+
+msgid "Watered Start"
+msgstr "Natte start"
+
+msgid "The nose climbs here: weights forward, soft tires."
+msgstr "Hier komt de neus omhoog: gewichten naar voren, zachte banden."
+
+msgid "Grippy for sharp bars, not blunt farm lugs: weights forward, normal pressure."
+msgstr "Veel grip voor scherpe nokken, niet voor botte: gewichten naar voren, normale spanning."
+
+msgid "Grippy: weights forward, normal pressure; try the hitch a hole lower."
+msgstr "Veel grip: gewichten naar voren, normale spanning; probeer de trekhaak een gat lager."
+
+msgid "A fair track: weights about halfway."
+msgstr "Een redelijke baan: gewichten ongeveer halverwege."
+
+msgid "Loose sand: the grip runs out first, so the weights back (Pro Stock 3/4 forward)."
+msgstr "Los zand: de grip raakt het eerst op, dus de gewichten naar achteren (Pro Stock 3/4 naar voren)."
+
+msgid "Wet at the start only: weights about halfway, and ease the clutch in."
+msgstr "Alleen de start is nat: gewichten halverwege, koppeling rustig op."

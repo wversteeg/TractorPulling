@@ -314,14 +314,15 @@ func _draw_across(from_px: float, to_px: float, fill_colour: Color) -> void:
 func _draw_label() -> void:
 	if label.is_empty():
 		return
+	var shown := Texts.t(label)
 	var font := get_theme_default_font()
-	var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE)
+	var text_size := font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE)
 	var at := Vector2((size.x - text_size.x) / 2.0, font.get_ascent(LABEL_SIZE) + 6.0)
 	if not vertical:
 		at.y = (size.y + font.get_ascent(LABEL_SIZE) - font.get_descent(LABEL_SIZE)) / 2.0
 		if wheel:
 			# Clear of the wheel in the middle: at the slider's left end.
 			at.x = WHEEL_LABEL_INSET
-	draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, 6,
+	draw_string_outline(font, at, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, 6,
 			Color.BLACK)
-	draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, LABEL_COLOUR)
+	draw_string(font, at, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, LABEL_COLOUR)

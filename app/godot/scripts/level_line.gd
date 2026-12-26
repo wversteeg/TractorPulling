@@ -9,6 +9,10 @@ const TRACK_WIDTH := 6.0
 const NODE_RADIUS := 20.0
 const NEXT_RADIUS := 30.0
 const LABEL_SIZE := 12
+# The first and last level this far from the card's sides, their labels
+# centred on them [px]; a label takes this many lines at most.
+const MARGIN := 100.0
+const LABEL_LINES := 3
 const TREAD_SIZE := Vector2(54.0, 92.0)
 
 var labels: PackedStringArray = []
@@ -39,10 +43,9 @@ func show_levels(level_labels: PackedStringArray, level_costs: Array, at: int,
 
 func _x(i: int) -> float:
 	var n := maxi(labels.size(), 1)
-	var margin := 100.0
 	if n == 1:
 		return size.x / 2.0
-	return margin + (size.x - 2.0 * margin) * i / float(n - 1)
+	return MARGIN + (size.x - 2.0 * MARGIN) * i / float(n - 1)
 
 
 func _draw() -> void:
@@ -76,7 +79,7 @@ func _node(i: int, c: Vector2, dim: float) -> void:
 	elif i == level + 1:
 		draw_circle(c, NEXT_RADIUS, Color(0.23, 0.16, 0.08))
 		draw_arc(c, NEXT_RADIUS, 0.0, TAU, 40, GarageArt.ORANGE_LIGHT, 4.0, true)
-		_centred("NEXT", c + Vector2(0, -2), 12, GarageArt.ORANGE_LIGHT)
+		_centred(Texts.t("NEXT"), c + Vector2(0, -2), 12, GarageArt.ORANGE_LIGHT)
 		_centred(GarageScreen.euros(int(costs[i])), c + Vector2(0, 13), 11, GarageArt.ORANGE_LIGHT)
 	else:
 		draw_circle(c, NODE_RADIUS - 2.0, GarageArt.PANEL_LIGHT)
@@ -109,8 +112,7 @@ func _labels(i: int, c: Vector2) -> void:
 	var colour := GarageArt.TEXT if i <= level else GarageArt.DIM
 	if i == level + 1:
 		colour = GarageArt.ORANGE_LIGHT
-	var spacing := absf(_x(1) - _x(0)) if labels.size() > 1 else size.x
-	var words := _short(labels[i], spacing)
+	var words := label_lines(i)
 	for line in words.size():
 		_centred(words[line], Vector2(c.x, below + line * 15.0), LABEL_SIZE, colour)
 	if i > level + 1 and costs.size() > i:
@@ -118,7 +120,16 @@ func _labels(i: int, c: Vector2) -> void:
 				LABEL_SIZE - 1, GarageArt.DIM)
 
 
-# `text` broken into at most two lines that fit `width`.
+# Level `i`'s label in the lines it is drawn in, each between its neighbours
+# and on the card.
+func label_lines(i: int) -> PackedStringArray:
+	var room := 2.0 * MARGIN if labels.size() > 1 else size.x
+	if labels.size() > 2:
+		room = minf(room, absf(_x(1) - _x(0)))
+	return _short(Texts.t(labels[i]), room)
+
+
+# `text` broken into at most LABEL_LINES lines that fit `width`.
 func _short(text: String, width: float) -> PackedStringArray:
 	var font := get_theme_default_font()
 	var out: PackedStringArray = []
@@ -132,8 +143,9 @@ func _short(text: String, width: float) -> PackedStringArray:
 		else:
 			line = tried
 	out.append(line)
-	if out.size() > 2:
-		out = PackedStringArray([out[0], out[1] + "…"])
+	if out.size() > LABEL_LINES:
+		out.resize(LABEL_LINES)
+		out[LABEL_LINES - 1] += "…"
 	return out
 
 
