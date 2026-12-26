@@ -39,7 +39,8 @@ const EXPECTED: Array[String] = ["welcome", "dealer_pick", "dealer_buy", "start_
 const EVENTS := 3
 # These may or may not show: they depend on how the pull and the driving go.
 const SOMETIMES: Array[String] = ["hint_go", "hint_steer", "hint_weight", "hint_stop", "run_home",
-	"run_release", "event_test", "restart", "hint_engine_torque", "hint_pro_go"]
+	"run_release", "event_test", "restart", "hint_engine_torque", "hint_pro_go",
+	"pro_release"]
 const GARAGES := "res://data/garages"
 # The career's rungs whose garages the lessons are walked through on: the
 # Standard 3.5 t's, the Sport 2.5 t's, the Supersport 4.5 t's, Pro Stock's
