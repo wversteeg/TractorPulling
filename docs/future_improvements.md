@@ -991,8 +991,8 @@ once the sled moves (stick-slip).
 
 ## Languages (U-58)
 
-- **The rest in Dutch.** The garage, the pit board, the pull, the guide and
-  the data log still speak English; the language setting stays hidden until
+- **The rest in Dutch.** The track's own screen, the pull, the guide and the
+  data log still speak English; the language setting stays hidden until
   they are translated.
 - **More languages.** Another one is a `.po` file, its line in
   `project.godot` and its name in `Texts.LANGUAGES`; the names of the

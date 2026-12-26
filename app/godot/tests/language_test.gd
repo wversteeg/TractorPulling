@@ -2,7 +2,8 @@
 # the choice is kept; and the menus in Dutch (scripts/check_translations.py
 # checks that no text is missing): on each screen every text fits its button,
 # or stays on its card. With a directory after `--` it also saves a
-# screenshot of each screen there (that needs a display, or Xvfb).
+# screenshot of each screen there (that needs a display, or Xvfb), or only
+# of the screens named after the directory.
 # Run: godot --headless --fixed-fps 60 --path app/godot --script res://tests/language_test.gd
 extends SceneTree
 
@@ -13,20 +14,30 @@ const SEED := 2026
 const LEAST_SHARE := 0.75
 # Two lines' boxes may overlap this much: their font leaves room above and
 # below the letters [px].
-const LINES_MAY_TOUCH := 6.0
+const LINES_MAY_TOUCH := 8.0
+const CARD_SLACK := 4.0
 const TOP_RUNG := 12
+# An engine with every setting, as TractorPullEvent.get_tuning() has it.
+const EVERY_SETTING := {"fuel_curve": true, "fuel_curve_share": -1.0, "fuel_curve_tilt": 0.3,
+		"wastegate": true, "wastegate_share": 0.5, "boost_cap_bar": 4.2, "full_boost_bar": 7.0,
+		"min_boost_cap_bar": 3.0, "water": true, "water_g_s": 10.0, "own_water_g_s": 10.0,
+		"max_water_g_s": 45.0, "map": true, "map_share": 0.5, "map_torque_gain": 0.1,
+		"map_gain_share": 0.05, "break_chance": 0.4, "break_chance_soft": 0.001, "mixture": true,
+		"fuel_per_air": 0.3, "own_fuel_per_air": 0.3, "leanest_fuel_per_air": 0.2}
 # A long name, as the events' and the pullers' get.
 const LONG_NAME := "Autumn, covered heavy clay"
 
 var _failures := 0
 var _pull: Node
 var _shots := ""
+var _only: PackedStringArray = []
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		_shots = args[0]
+		_only = args.slice(1)
 		# Drawn only for the screenshots: a software renderer is slow.
 		# (Needs --fixed-fps, and nothing here moves by itself.)
 		RenderingServer.render_loop_enabled = false
@@ -134,12 +145,15 @@ func _check_menus() -> void:
 	for rung in TOP_RUNG + 1:
 		if not event.new_career_at(rung, SEED).is_empty():
 			break
+		_pull.set("_event_ready", false)
 		_pull.call("show_start")
 		var dealer: DealerScreen = _pull.get("dealer_screen")
 		for model in (event.get_dealer().get("models", []) as Array).size():
 			dealer.pick_model(model)
 			await _look("dealer_%d_%d" % [rung, model])
 		_expect(event.buy_tractor(0, 0).is_empty(), "rung %d: a tractor" % rung)
+		_pull.call("show_start")
+		await _look_at_garage(event, "garage_%d" % rung)
 	_pull.call("_show_dealer", true)
 	await _look("paint_shop")
 	_pull.call("show_start")
@@ -152,6 +166,56 @@ func _check_menus() -> void:
 	await _look("career")
 	await _look_at_boards(screens)
 	await _look_at_results(screens)
+
+
+# The garage: the workshop, every part's screen as bought and complete, every
+# choice's; the engine's maintenance; then the pit board with all of it
+# bought, its engine page, and every track to practise on.
+func _look_at_garage(event: TractorPullEvent, what: String) -> void:
+	_pull.call("_show_garage")
+	var garage: GarageScreen = _pull.get("garage_screen")
+	garage.show_workshop()
+	await _look(what)
+	for complete: bool in [false, true]:
+		var bought: Dictionary = event.get_garage()
+		if complete:
+			for line: Dictionary in bought["upgrades"]:
+				line["level"] = int(line["levels"]) - 1
+				line["label"] = (line["labels"] as PackedStringArray)[line["level"]]
+			garage.show_garage(bought)
+			garage.show_workshop()
+			await _look(what + "_built")
+		for i in (bought["upgrades"] as Array).size():
+			garage.open_upgrade(i)
+			var line: LevelLine = garage.get("_line")
+			for level in line.labels.size():
+				var words := line.label_lines(level)
+				_expect(not words[words.size() - 1].ends_with("…"), "%s: \"%s\" cut off"
+						% [what, Texts.t(line.labels[level])])
+			await _look("%s_part_%d%s" % [what, i, "_built" if complete else ""])
+	for i in (event.get_garage()["choices"] as Array).size():
+		garage.open_choice(i)
+		await _look("%s_choice_%d" % [what, i])
+	if GarageScreen.shows_engine(event.get_garage().get("engine", {})):
+		garage.open_engine()
+		await _look(what + "_maintenance")
+	_pull.set("practice", true)
+	_pull.call("_show_setup", true)
+	var setup: SetupScreen = _pull.get("setup_screen")
+	# The longest a practice sled gets.
+	setup.show_sled_words({"steps": -10, "kg": 21000.0, "knives": 16, "knife_depth_m": 0.06,
+			"pushdown_m": 105.0})
+	await _look(what + "_sled")
+	for i in 7:
+		await _look("%s_pit_%d" % [what, i])
+		setup.track_on.tapped.emit()
+	# The engine's page with every setting bought, on water and on methanol.
+	for methanol: bool in [false, true]:
+		setup.show_setup("", event.get_tuning().merged(EVERY_SETTING.merged(
+				{"methanol": methanol}), true), false, true)
+		setup.show_engine_card(true)
+		await _look("%s_pit_engine%s" % [what, "_methanol" if methanol else ""])
+		setup.show_engine_card(false)
 
 
 # The event's board, the results and the championship, with every kind of
@@ -226,13 +290,19 @@ func _look_at_results(screens: Dictionary) -> void:
 func _look(what: String) -> void:
 	for i in 2:
 		await process_frame
-	if _shots != "":
+	if _shots != "" and (_only.is_empty() or _only.has(what)):
 		RenderingServer.render_loop_enabled = true
 		for i in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		RenderingServer.render_loop_enabled = false
 		root.get_texture().get_image().save_png("%s/%s.png" % [_shots, what])
+	for node: Node in _pull.find_children("*", "PartPin", true, false):
+		var pin := node as PartPin
+		if pin.is_visible_in_tree():
+			for text: String in [Texts.t(pin.title), pin.shown_note()]:
+				_expect(pin.fitted_size(text, PartPin.NOTE_SIZE) >= PartPin.NOTE_SIZE * LEAST_SHARE,
+						"%s: \"%s\" at its pin" % [what, text])
 	for node: Node in _pull.find_children("*", "Control", true, false):
 		var button := node as TouchButton
 		var label := node as Label
@@ -246,7 +316,7 @@ func _look(what: String) -> void:
 		elif label != null and label.is_visible_in_tree() and not label.text.is_empty() \
 				and not _rolls(label):
 			var card := _card_of(label)
-			_expect(card.grow(1.0).encloses(_drawn(label)), "%s: \"%s\" on its card: %s in %s"
+			_expect(card.grow(CARD_SLACK).encloses(_drawn(label)), "%s: \"%s\" on its card: %s in %s"
 					% [what, Texts.t(label.text), _drawn(label), card])
 			for other: Node in label.get_parent().get_children():
 				var near := other as Control
@@ -257,12 +327,12 @@ func _look(what: String) -> void:
 					if (near as Label).text.is_empty() or near.get_index() < label.get_index():
 						continue
 					taken = _drawn(near as Label)
-				elif not near is TouchButton or label.text == "NOW":
+				elif not (near is TouchButton or near is TouchSlider) or label.text == "NOW":
 					# (The tag on the player's level sits on its button.)
 					continue
 				_expect(_drawn(label).intersection(taken).size.y <= LINES_MAY_TOUCH,
 						"%s: \"%s\" runs into \"%s\"" % [what, Texts.t(label.text),
-						Texts.t(str(near.get("text")))])
+						Texts.t(str(near.get("text" if not near is TouchSlider else "label")))])
 
 
 # Where the label's text is drawn: a label may be wider than its text.

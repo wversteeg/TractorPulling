@@ -385,8 +385,9 @@ func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 	_show_track(track, track_name)
 	_show_crew(crew)
 	show_values(tuning)
-	_controls.text = "Controls: %s, %s steering" % ["pro" if pro else "easy",
-			"tilt" if tilt else "slider"]
+	_controls.text = Texts.t("Controls: %s, %s steering") % [
+			Texts.t("pro") if pro else Texts.t("easy"),
+			Texts.t("tilt") if tilt else Texts.t("slider")]
 
 
 # The engine's health before the pull (TractorPullEvent.get_event()'s
@@ -404,9 +405,9 @@ func show_values(tuning: Dictionary) -> void:
 	var share := float(tuning.get("rear_share", 0.0))
 	_weights.text = ballast_words(float(tuning.get("ballast_position", 0.0)),
 			float(tuning.get("ballast_kg", 0.0))) if ballast else "No weights to move"
-	_pressure.text = "%.2f bar" % float(tuning.get("pressure_bar", 0.0)) \
+	_pressure.text = "%s bar" % Texts.number(tuning.get("pressure_bar", 0.0), 2) \
 			if tuning.get("pressure", false) else "Fixed pressure"
-	_hitch.text = "%.2f m" % float(tuning.get("hitch_m", 0.0)) \
+	_hitch.text = EventTexts.metres(tuning.get("hitch_m", 0.0)) \
 			if tuning.get("hitch", false) else "Fixed hitch"
 	var hitch_low: bool = tuning.get("hitch", false) and float(tuning.get("hitch_m", 0.0)) \
 			< float(tuning.get("min_hitch_m", 0.0)) + HITCH_STEP_M / 2.0 \
@@ -420,8 +421,8 @@ func show_values(tuning: Dictionary) -> void:
 	_map.text = map_words(tuning)
 	_map_risk.text = map_risk_words(tuning)
 	_show_dyno(tuning.get("engine_dyno", {}))
-	_shares.text = "At rest: %d %% on the rear axle, %d %% on the front" % [roundi(share * 100.0),
-			roundi((1.0 - share) * 100.0)] if share > 0.0 else ""
+	_shares.text = Texts.t("At rest: %d %% on the rear axle, %d %% on the front") % [
+			roundi(share * 100.0), roundi((1.0 - share) * 100.0)] if share > 0.0 else ""
 	marks.hitch_low_m = float(tuning.get("min_hitch_m", 0.0)) if tuning.get("hitch", false) \
 			else 0.0
 	marks.hitch_top_m = float(tuning.get("max_hitch_m", 0.5))
@@ -488,14 +489,15 @@ func show_sled_words(sled: Dictionary) -> void:
 
 static func sled_words(sled: Dictionary) -> String:
 	var steps := int(sled.get("steps", 0))
-	var which := "As set" if steps == 0 else "%+d step%s" % [steps, "" if absi(steps) == 1 else "s"]
+	var which := Texts.t("As set") if steps == 0 else Texts.n("%+d step", "%+d steps", steps)
 	var knives := int(sled.get("knives", 0))
 	var pushdown := float(sled.get("pushdown_m", -1.0))
 	var depth_cm := float(sled.get("knife_depth_m", 0.0)) * 100.0
-	return "%s · %.2f t · %d kni%s%s · %s" % [which, float(sled.get("kg", 0.0)) / 1000.0, knives,
-			"fe" if knives == 1 else "ves",
-			" %.0f cm deep" % depth_cm if knives > 0 and depth_cm > 0.0 else "",
-			"push-down %d m" % roundi(pushdown) if pushdown >= 0.0 else "no push-down"]
+	return "%s · %s t · %s%s · %s" % [which, Texts.number(float(sled.get("kg", 0.0)) / 1000.0, 2),
+			Texts.n("%d knife", "%d knives", knives),
+			Texts.t(" %.0f cm deep") % depth_cm if knives > 0 and depth_cm > 0.0 else "",
+			Texts.t("push-down %d m") % roundi(pushdown) if pushdown >= 0.0
+			else Texts.t("no push-down")]
 
 
 func _process(_delta: float) -> void:
@@ -563,7 +565,7 @@ static func hitch_holes(low_m: float, top_m: float) -> PackedFloat64Array:
 # the rear on the left.
 static func ballast_words(position: float, free_kg: float) -> String:
 	var front_kg := roundi(clampf(position, 0.0, 1.0) * free_kg)
-	return "%d kg rear · %d kg front" % [roundi(free_kg) - front_kg, front_kg]
+	return Texts.t("%d kg rear · %d kg front") % [roundi(free_kg) - front_kg, front_kg]
 
 
 # The hitch's hole the slider is at, from the top one down; 0 for the top
@@ -725,12 +727,12 @@ func _show_dyno(dyno: Dictionary) -> void:
 static func dyno_words(dyno: Dictionary) -> String:
 	var built := float(dyno["as_built"]["hp"])
 	var set := float(dyno["set"]["hp"])
-	return "DYNO   as set %d hp (%+d)   - - as it comes %d hp" % [roundi(set),
+	return Texts.t("DYNO   as set %d hp (%+d)   - - as it comes %d hp") % [roundi(set),
 			roundi(set - built), roundi(built)]
 
 
 static func tile_words(name: String, rpm: float, built_hp: float, set_hp: float) -> String:
-	return "%s  %d rpm\n%d hp  (%+d)" % [name, roundi(rpm), roundi(set_hp),
+	return Texts.t("%s  %d rpm\n%d hp  (%+d)") % [Texts.t(name), roundi(rpm), roundi(set_hp),
 			roundi(set_hp - built_hp)]
 
 
@@ -753,7 +755,7 @@ static func fuel_curve_words(tuning: Dictionary) -> String:
 	var moved := roundi(absf(share) * float(tuning.get("fuel_curve_tilt", 0.0)) * 100.0)
 	if moved == 0:
 		return "Even"
-	return "%d %% to the %s" % [moved, "low end" if share < 0.0 else "top end"]
+	return (Texts.t("%d %% to the low end") if share < 0.0 else Texts.t("%d %% to the top end")) % moved
 
 
 static func wastegate_words(tuning: Dictionary) -> String:
@@ -761,16 +763,16 @@ static func wastegate_words(tuning: Dictionary) -> String:
 		return "Fixed wastegate"
 	var cap := float(tuning.get("boost_cap_bar", 0.0))
 	if cap >= float(tuning.get("full_boost_bar", 0.0)) - 0.005:
-		return "Open, %.1f bar" % cap
-	return "Capped at %.1f bar" % cap
+		return Texts.t("Open, %s bar") % Texts.number(cap, 1)
+	return Texts.t("Capped at %s bar") % Texts.number(cap, 1)
 
 
 static func water_words(tuning: Dictionary) -> String:
 	var flow := roundi(float(tuning.get("water_g_s", 0.0)))
 	if not tuning.get("water", false):
-		return "Fixed pump, %d g/s" % flow
+		return Texts.t("Fixed pump, %d g/s") % flow
 	if float(tuning.get("water_share", 0.0)) <= 0.0:
-		return "Its own %d g/s" % flow
+		return Texts.t("Its own %d g/s") % flow
 	return "%d g/s" % flow
 
 
@@ -779,17 +781,17 @@ static func water_words(tuning: Dictionary) -> String:
 static func mixture_words(tuning: Dictionary) -> String:
 	var air := 1.0 / maxf(float(tuning.get("fuel_per_air", 1.0)), 0.01)
 	if not tuning.get("mixture", false):
-		return "Fixed, rich (%.1f : 1)" % air
+		return Texts.t("Fixed, rich (%s : 1)") % Texts.number(air, 1)
 	if float(tuning.get("mixture_share", 0.0)) <= 0.0:
-		return "Rich, %.1f : 1" % air
-	return "%.1f : 1" % air
+		return Texts.t("Rich, %s : 1") % Texts.number(air, 1)
+	return "%s : 1" % Texts.number(air, 1)
 
 
 static func map_words(tuning: Dictionary) -> String:
 	if not tuning.get("map", false):
 		return "Map as it comes"
 	var gain := roundi(float(tuning.get("map_gain_share", 0.0)) * 100.0)
-	return "Soft, as it comes" if gain == 0 else "+%d %% torque" % gain
+	return "Soft, as it comes" if gain == 0 else Texts.t("+%d %% torque") % gain
 
 
 # The chance of breaking the engine in the pulls the player may still pull
@@ -802,12 +804,13 @@ static func map_risk_words(tuning: Dictionary) -> String:
 	var chance := float(tuning.get("break_chance", 0.0))
 	var soft := float(tuning.get("break_chance_soft", 0.0))
 	if float(tuning.get("map_share", 0.0)) <= 0.0:
-		return "Risk of breaking it this event: %s" % risk_pct(soft)
-	return "Risk of breaking it this event: %s (soft map %s)" % [risk_pct(chance), risk_pct(soft)]
+		return Texts.t("Risk of breaking it this event: %s") % risk_pct(soft)
+	return Texts.t("Risk of breaking it this event: %s (soft map %s)") \
+			% [risk_pct(chance), risk_pct(soft)]
 
 
 static func risk_pct(chance: float) -> String:
-	return "under 1 %" if chance < 0.005 else "%d %%" % roundi(chance * 100.0)
+	return Texts.t("under 1 %") if chance < 0.005 else "%d %%" % roundi(chance * 100.0)
 
 
 # The engine's screen, over the pit board: the settings down the left, the
@@ -953,31 +956,18 @@ func _show_track(track: Dictionary, track_name: String) -> void:
 func _show_tip() -> void:
 	var words: Array[String] = []
 	if not _track_tip.is_empty():
-		words.append(_track_tip)
+		words.append(Texts.t(_track_tip))
 	if _crew_gear > 0:
-		words.append("Try %s gear." % _ordinal(_crew_gear))
+		words.append(Texts.t("Try %s gear.") % Texts.ordinal(_crew_gear))
 	if _hitch_low:
-		words.append("Raise the hitch, or the tires spin.")
-	_tip.text = "Crew chief: \"%s\"" % " ".join(words) if not words.is_empty() else \
+		words.append(Texts.t("Raise the hitch, or the tires spin."))
+	_tip.text = Texts.t("Crew chief: \"%s\"") % " ".join(words) if not words.is_empty() else \
 			"Set the weights, tires and hitch for the track."
 
 
 # What the crew chief says now.
 func tip_text() -> String:
 	return _tip.text
-
-
-static func _ordinal(n: int) -> String:
-	if n % 100 >= 11 and n % 100 <= 13:
-		return "%dth" % n
-	match n % 10:
-		1:
-			return "%dst" % n
-		2:
-			return "%dnd" % n
-		3:
-			return "%drd" % n
-	return "%dth" % n
 
 
 # The lane as the crew found it, and the start slider from full left (its
@@ -1008,7 +998,7 @@ func _show_crew(crew: Dictionary) -> void:
 			hard += 1
 		else:
 			weak += 1
-	_lane_note.text = "%d hard · %d weak · %s" % [hard, weak, _seen_words(crew)]
+	_lane_note.text = Texts.t("%d hard · %d weak · %s") % [hard, weak, Texts.t(_seen_words(crew))]
 
 
 # How well the crew knows the lane, from what it has seen.
@@ -1023,13 +1013,13 @@ func _seen_words(crew: Dictionary) -> String:
 func _start_words(y_m: float) -> String:
 	if not start_slider.visible:
 		return ""
-	return "Start %s; the crew says %s." % [_side_words(y_m), _side_words(_crew_y_m)]
+	return Texts.t("Start %s; the crew says %s.") % [_side_words(y_m), _side_words(_crew_y_m)]
 
 
 func _side_words(y_m: float) -> String:
 	if absf(y_m) < START_STEP_M / 2.0:
-		return "in the middle"
-	return "%.1f m %s" % [absf(y_m), "left" if y_m > 0.0 else "right"]
+		return Texts.t("in the middle")
+	return (Texts.t("%s m left") if y_m > 0.0 else Texts.t("%s m right")) % Texts.number(absf(y_m), 1)
 
 
 

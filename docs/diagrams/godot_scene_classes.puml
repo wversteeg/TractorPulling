@@ -582,10 +582,13 @@ package "GDScript (app/godot/scripts)" {
     +share : float
     +choice, complete, affordable : bool
     +ring_centre() : Vector2
+    +shown_note() : String
+    +fitted_size(text, font_size) : int
   }
   class LevelLine {
     a part's levels on one line (tires as treads)
     +show_levels(labels, costs, level, treads, counts)
+    +label_lines(i) : PackedStringArray
   }
   class WearBar {
     the engine's health: green to red, no number

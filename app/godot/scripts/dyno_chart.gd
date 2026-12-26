@@ -39,7 +39,7 @@ func _draw() -> void:
 	if curves.is_empty():
 		return
 	var scale := HP_PER_KW if zoom else 1.0
-	var unit := "hp" if zoom else "kW"
+	var unit := Texts.t("hp") if zoom else "kW"
 	var rpm_low := INF
 	var rpm_high := -INF
 	var kw_high := 1.0
@@ -90,7 +90,7 @@ func _draw() -> void:
 			draw_string(font, Vector2(x - 14.0, area.end.y + 16.0), "%d" % roundi(rpm),
 					HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
 		rpm += step
-	draw_string(font, Vector2(area.end.x - 30.0, area.end.y + 16.0), "rpm",
+	draw_string(font, Vector2(area.end.x - 30.0, area.end.y + 16.0), Texts.t("rpm"),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
 	for curve in curves:
 		var px := PackedVector2Array()

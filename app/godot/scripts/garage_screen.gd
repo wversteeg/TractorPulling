@@ -272,7 +272,7 @@ func open_engine() -> void:
 
 # Lets go of any finger on the buttons, as when the screen is hidden.
 func release_buttons() -> void:
-	for button in find_children("*", "TouchButton", true, false):
+	for button in find_children("*", "TouchButton", true, false):  # not a text
 		(button as TouchButton).release()
 
 
@@ -474,11 +474,11 @@ func _show_workshop() -> void:
 		pin.affordable = can_buy and not at_top and int(line["next_cost_eur"]) <= money
 		var owner := String(line.get("for", ""))
 		if not line.get("counts", true):
-			pin.note = "for the %s" % owner
+			pin.note = Texts.t("for the %s") % Texts.t(owner)
 		elif at_top:
-			pin.note = "%s · complete" % _short(String(line["label"]))
+			pin.note = Texts.t("%s · complete") % _short(Texts.t(String(line["label"])))
 		else:
-			pin.note = "%d / %d · next %s" % [level + 1, levels, euros(int(line["next_cost_eur"]))]
+			pin.note = Texts.t("%d / %d · next %s") % [level + 1, levels, euros(int(line["next_cost_eur"]))]
 		var index := i
 		pin.tapped.connect(func() -> void: open_upgrade(index))
 		upgrade_pins.append(pin)
@@ -495,7 +495,7 @@ func _show_workshop() -> void:
 			owned += 1 if alternative["owned"] else 0
 			if can_buy and not alternative["owned"] and int(alternative["cost_eur"]) <= money:
 				pin.affordable = true
-		pin.note = "%s · %d of %d owned" % [_short(String(fitted["label"])), owned,
+		pin.note = Texts.t("%s · %d of %d owned") % [_short(Texts.t(String(fitted["label"]))), owned,
 				alternatives.size()]
 		var index := c
 		pin.tapped.connect(func() -> void: open_choice(index))
@@ -504,7 +504,7 @@ func _show_workshop() -> void:
 	_engine_card.visible = shows_engine(engine)
 	_card_bar.wear = float(engine.get("wear", 0.0))
 	_card_words.text = WearBar.words(_card_bar.wear)
-	_power.text = "%d hp" % roundi(float(_garage.get("power_hp", 0.0)))
+	_power.text = Texts.t("%d hp") % roundi(float(_garage.get("power_hp", 0.0)))
 	var share := _bought_share(upgrades, choices)
 	_bought.text = "%d %%" % roundi(share * 100.0)
 	_bought_bar.size.x = 190.0 * share
@@ -523,10 +523,14 @@ func _show_upgrade() -> void:
 	var at_top := level >= levels - 1
 	var counts: bool = line.get("counts", true)
 	_icon_part = part
-	_title.text = String(line["name"]).to_upper()
+	_title.text = Texts.t(String(line["name"])).to_upper()
 	var owner := String(line.get("for", ""))
-	_subtitle.text = "for the %s%s" % [owner, "" if counts else " (not fitted: kept)"] \
-			if not owner.is_empty() else "Level %d of %d" % [level + 1, levels]
+	if owner.is_empty():
+		_subtitle.text = Texts.t("Level %d of %d") % [level + 1, levels]
+	elif counts:
+		_subtitle.text = Texts.t("for the %s") % Texts.t(owner)
+	else:
+		_subtitle.text = Texts.t("for the %s (not fitted: kept)") % Texts.t(owner)
 	var labels: PackedStringArray = line.get("labels", PackedStringArray())
 	_line.show_levels(labels, line.get("costs", []), level, part == "rear_tire_grade", counts)
 	# The engine on the dyno; any other part described.
@@ -539,16 +543,16 @@ func _show_upgrade() -> void:
 	if dyno.is_empty():
 		_dyno_legend.text = "WHAT IT DOES"
 		_about.text = ABOUT.get(part, "")
-		_now.text = "Now: %s" % line["label"]
+		_now.text = Texts.t("Now: %s") % Texts.t(String(line["label"]))
 	else:
 		var now: Dictionary = dyno["now"]
 		var curves: Array[Dictionary] = [{"points": now["points"], "colour": GarageArt.TEXT}]
-		var legend := "DYNO   now %d hp" % roundi(float(now["hp"]))
+		var legend := Texts.t("DYNO   now %d hp") % roundi(float(now["hp"]))
 		if dyno.has("next"):
 			var next: Dictionary = dyno["next"]
 			curves.append({"points": next["points"], "colour": GarageArt.ORANGE_LIGHT,
 					"dashed": true})
-			legend += "   - - next %d hp (%+d)" % [roundi(float(next["hp"])),
+			legend += Texts.t("   - - next %d hp (%+d)") % [roundi(float(next["hp"])),
 					roundi(float(next["hp"]) - float(now["hp"]))]
 		_dyno_legend.text = legend
 		_dyno.show_curves(curves)
@@ -561,17 +565,17 @@ func _show_upgrade() -> void:
 		buy_button.visible = false
 	else:
 		var cost := int(line["next_cost_eur"])
-		_next_heading.text = "NEXT: LEVEL %d OF %d" % [level + 2, levels]
+		_next_heading.text = Texts.t("NEXT: LEVEL %d OF %d") % [level + 2, levels]
 		_next_title.text = String(line["next_label"])
 		buy_button.visible = true
-		buy_button.text = "Buy %s" % euros(cost)
+		buy_button.text = Texts.t("Buy %s") % euros(cost)
 		buy_button.disabled = not can_buy or cost > money
 		if not can_buy:
 			_next_note.text = "Not during an event."
 		elif cost > money:
-			_next_note.text = "%s more needed." % euros(cost - money)
+			_next_note.text = Texts.t("%s more needed.") % euros(cost - money)
 		else:
-			_next_note.text = "%s left after." % euros(money - cost)
+			_next_note.text = Texts.t("%s left after.") % euros(money - cost)
 	_next_icon.queue_redraw()
 
 
@@ -583,7 +587,7 @@ func _show_choice() -> void:
 	var choice: Dictionary = choices[view_index]
 	var slot := String(choice.get("slot", ""))
 	_icon_part = slot
-	_title.text = String(choice["name"]).to_upper()
+	_title.text = Texts.t(String(choice["name"])).to_upper()
 	var advice := crew_advice(_garage)
 	_subtitle.text = "Parts you own swap for free between events" if advice.is_empty() \
 			or int((_garage.get("advice", {}) as Dictionary).get("choice", -1)) != view_index \
@@ -629,7 +633,8 @@ func _show_choice() -> void:
 		var suits := String(alternative.get("suits", ""))
 		if not suits.is_empty():
 			var made := _label(card, Rect2(140, 124, width - 160, 30), 17, GarageArt.DIM)
-			made.text = "Made for the %s" % suits.to_lower()
+			made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			made.text = Texts.t("Made for the %s") % Texts.t(suits).to_lower()
 		if a < dynos.size() and not (dynos[a] as Dictionary).is_empty():
 			var chart := DynoChart.new()
 			chart.position = Vector2(16, 150)
@@ -643,7 +648,7 @@ func _show_choice() -> void:
 			curves.append({"points": dynos[a]["points"], "colour": colour})
 			chart.show_curves(curves)
 			var hp := _label(card, Rect2(16, 380, width - 32, 30), 18, colour)
-			hp.text = "%d hp with your build" % roundi(float(dynos[a]["hp"]))
+			hp.text = Texts.t("%d hp with your build") % roundi(float(dynos[a]["hp"]))
 		var button := _button(card, "", Rect2(16, 470, width - 32, 70), 24)
 		if fitted:
 			button.text = "Fitted"
@@ -652,7 +657,7 @@ func _show_choice() -> void:
 			button.text = "Fit · free"
 			button.disabled = not can_buy
 		else:
-			button.text = "Buy %s" % euros(int(alternative["cost_eur"]))
+			button.text = Texts.t("Buy %s") % euros(int(alternative["cost_eur"]))
 			button.disabled = not can_buy or int(alternative["cost_eur"]) > money
 		var at := Vector2i(view_index, a)
 		button.tapped.connect(func() -> void: choice_requested.emit(at.x, at.y))
@@ -679,7 +684,8 @@ func _show_engine() -> void:
 	_health_bar.wear = wear
 	_health_bar.lasting = lasting
 	_health_words.text = WearBar.words(wear)
-	_rebuild_note.text = "A broken engine puts you out of the event and is rebuilt after it: %s." \
+	_rebuild_note.text = Texts.t(
+			"A broken engine puts you out of the event and is rebuilt after it: %s.") \
 			% euros(int(engine.get("rebuild_cost_eur", 0)))
 	for child in _stages_box.get_children():
 		child.queue_free()
@@ -693,7 +699,7 @@ func _show_engine() -> void:
 	for i in stages.size():
 		var stage: Dictionary = stages[i]
 		var cost := int(stage["cost_eur"])
-		var button := _button(_stages_box, "%s  ·  %s" % [stage["name"], euros(cost)],
+		var button := _button(_stages_box, "%s  ·  %s" % [Texts.t(stage["name"]), euros(cost)],
 				Rect2(0, y, 592, 62), 22)
 		button.disabled = not open or cost > money
 		button.selected = i == picked_stage
@@ -701,15 +707,16 @@ func _show_engine() -> void:
 		button.tapped.connect(func() -> void: pick_stage(at))
 		stage_buttons.append(button)
 		var note := _label(_stages_box, Rect2(8, y + 64, 584, 22), 15, GarageArt.DIM)
-		note.text = "takes off %d %% of the wear above the line%s" % [
-				roundi(float(stage["takes_off"]) * 100.0), "" if i == 0 else ", with the above"]
+		note.text = (Texts.t("takes off %d %% of the wear above the line") if i == 0
+				else Texts.t("takes off %d %% of the wear above the line, with the above")) \
+				% roundi(float(stage["takes_off"]) * 100.0)
 		y += 92.0
 	perform_button = _button(_stages_box, "Have it done", Rect2(0, y + 4, 592, 64), 22)
 	perform_button.primary = true
 	perform_button.disabled = picked_stage < 0
 	if picked_stage >= 0:
 		var picked: Dictionary = stages[picked_stage]
-		perform_button.text = "Have it done  ·  %s" % euros(int(picked["cost_eur"]))
+		perform_button.text = Texts.t("Have it done  ·  %s") % euros(int(picked["cost_eur"]))
 		_health_bar.preview = maintained_wear(wear, lasting, float(picked["takes_off"]))
 	else:
 		_health_bar.preview = -1.0
@@ -718,7 +725,7 @@ func _show_engine() -> void:
 			maintain_requested.emit(picked_stage))
 	y += 88.0
 	var engine_cost := int(engine.get("new_engine_cost_eur", 0))
-	new_engine_button = _button(_stages_box, "New engine  ·  %s" % euros(engine_cost),
+	new_engine_button = _button(_stages_box, Texts.t("New engine  ·  %s") % euros(engine_cost),
 			Rect2(0, y, 592, 64), 22)
 	new_engine_button.disabled = not can or wear <= 0.0 or engine_cost > money
 	new_engine_button.tapped.connect(func() -> void: new_engine_requested.emit())
@@ -755,9 +762,9 @@ static func crew_advice(garage: Dictionary) -> String:
 	var advice: Dictionary = garage.get("advice", {})
 	if advice.is_empty():
 		return ""
-	return "Crew chief: with the %s, fit the %s%s." % [String(advice["for"]).to_lower(),
-			String(advice["label"]).to_lower(),
-			"" if advice.get("owned", false) else " (buy it first)"]
+	return (Texts.t("Crew chief: with the %s, fit the %s.") if advice.get("owned", false)
+			else Texts.t("Crew chief: with the %s, fit the %s (buy it first).")) \
+			% [Texts.t(String(advice["for"])).to_lower(), Texts.t(String(advice["label"])).to_lower()]
 
 
 # Where each part's pin sits for `garage` (PIN_AT): without a choice of
@@ -820,7 +827,7 @@ static func _bought_share(upgrades: Array, choices: Array) -> float:
 
 # A label's first part, before a comma, for a pin's line.
 static func _short(text: String) -> String:
-	return text.get_slice(",", 0)
+	return text.get_slice(", ", 0)
 
 
 func _panel(parent: Control, rect: Rect2, colour: Color, corner: int) -> Panel:

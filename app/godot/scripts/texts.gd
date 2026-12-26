@@ -52,7 +52,7 @@ static func t(text: String) -> String:
 # `one` or `many`, as `count` has it in the game's language, with the count
 # in it ("%d step", "%d steps").
 static func n(one: String, many: String, count: int) -> String:
-	return String(TranslationServer.translate_plural(one, many, count)) % count
+	return String(TranslationServer.translate_plural(one, many, absi(count))) % count
 
 
 # `value` with `decimals` decimals: "12.50", in Dutch "12,50".

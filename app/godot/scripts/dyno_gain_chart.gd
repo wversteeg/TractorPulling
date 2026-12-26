@@ -56,8 +56,8 @@ func _draw() -> void:
 	var rpm_high := points[points.size() - 1].x
 	var mid_y := area.position.y + area.size.y / 2.0
 	var font := get_theme_default_font()
-	for row: Array in [[area.position.y, "%+d hp" % roundi(most)], [mid_y, "0"],
-			[area.end.y, "%+d hp" % -roundi(most)]]:
+	for row: Array in [[area.position.y, Texts.t("%+d hp") % roundi(most)], [mid_y, "0"],
+			[area.end.y, Texts.t("%+d hp") % -roundi(most)]]:
 		var y: float = row[0]
 		draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), GRID, 1.0)
 		draw_string(font, Vector2(4.0, y + 4.0), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1,
