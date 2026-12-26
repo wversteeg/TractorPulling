@@ -994,5 +994,4 @@ once the sled moves (stick-slip).
 - Its cards on driving (gears, gas, backing up, the slack, the flag) are for
   the easy layout, which the first event is driven in; the pro layout's
   clutch and brakes have none.
-- Still to come: the garage and the first motor upgrade, tilt steering and
-  the second event, and a lesson for every part bought.
+- Still to come: a lesson for every part bought.

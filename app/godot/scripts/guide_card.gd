@@ -109,6 +109,8 @@ func show_step(step: Dictionary, words: Dictionary, target: Rect2) -> void:
 		_hint.size = _hint.get_minimum_size()
 		_hint.position = Vector2((size.x - _hint.size.x) / 2.0, HINT_TOP)
 		return
+	next_button.text = String(step.get("yes", "Got it"))
+	skip_button.text = String(step.get("no", "Skip guide"))
 	_title.text = String(step["title"])
 	_text.text = text
 	_lay_out()

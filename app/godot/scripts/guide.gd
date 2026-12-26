@@ -20,6 +20,8 @@
 #            back. A card without it is done once it no longer fits (the
 #            player did it, or went on), but not while a screen the guide
 #            has nothing to say on ("": the exit menu, the settings) is up
+#   offer    a choice, by its name in pull.gd's _answer_guide(): `yes` and
+#            `no` are its buttons' words, and either is an answer, done
 #   hint     a line without buttons, while the tractor drives: seen after
 #            HINT_S, or as soon as its flags no longer hold
 # A card over the pull (screen "pulling") makes the run wait, so those are
@@ -45,11 +47,61 @@ const STEPS: Array[Dictionary] = [
 	{"id": "dealer_buy", "screen": "dealer", "when": ["first_class", "buying"],
 		"target": "dealer_buy", "then": "start", "title": "Buy it",
 		"text": "What you have left is for parts later on."},
+	# The garage: the first upgrade after the first event, and round its
+	# parts after the second. Before the event's cards, for the start screen
+	# shows both.
+	{"id": "garage_go", "screen": "start", "when": ["event_ready", "after_first_event", "pump_waits"],
+		"target": "start_garage", "then": "garage", "title": "Your first upgrade",
+		"text": "You have {money}: enough for a stronger engine. Tap Garage."},
+	{"id": "garage_pump", "screen": "garage", "when": ["after_first_event", "pump_waits"],
+		"target": "pin_engine_torque", "then": "part_engine_torque", "title": "The workshop",
+		"text": "Every part you can improve has a pin on your tractor. A € means you can "
+				+ "afford its next level. Tap the injection pump."},
+	{"id": "pump_dyno", "screen": "part_engine_torque", "when": ["after_first_event", "pump_waits"],
+		"target": "garage_dyno", "title": "On the dyno",
+		"text": "The engine's power at each engine speed: the white line is yours now, the "
+				+ "dashed one with the next level. Higher all along means more power through "
+				+ "the whole pull."},
+	{"id": "pump_buy", "screen": "part_engine_torque", "when": ["after_first_event", "pump_waits"],
+		"target": "garage_buy", "title": "Buy it",
+		"text": "Better injectors and timing: the engine holds on longer as the sled gets "
+				+ "heavy."},
+	{"id": "pump_fitted", "screen": "part_engine_torque", "when": ["after_first_event", "pump_built"],
+		"target": "garage_back", "title": "Fitted",
+		"text": "Your engine makes {power} hp now. Go back, and on to the next event."},
+	{"id": "tour_go", "screen": "start", "when": ["event_ready", "after_second_event"],
+		"target": "start_garage", "then": "garage", "title": "A look round the garage",
+		"text": "Two events done. Tap Garage to see what else you can improve."},
+	{"id": "tour_tires", "screen": "garage", "when": ["after_second_event", "has_rear_tire_grade"],
+		"target": "pin_rear_tire_grade", "title": "Rear tires",
+		"text": "Grip. Better tires spin less, so more of the engine's power pulls the sled. "
+				+ "They help on every track."},
+	{"id": "tour_weight", "screen": "garage", "when": ["after_second_event", "has_ballast_kg"],
+		"target": "pin_ballast_kg", "title": "Free weight",
+		"text": "More weight you may move yourself before each pull: back for grip, forward to "
+				+ "keep the nose down. The first step is cheap."},
+	{"id": "tour_drawbar", "screen": "garage", "when": ["after_second_event", "has_hitch_height_m"],
+		"target": "pin_hitch_height_m", "title": "Drawbar",
+		"text": "A higher hitch lets the sled press your rear tires harder into the track. It "
+				+ "also lifts the front sooner."},
+	{"id": "tour_powershift", "screen": "garage",
+		"when": ["after_second_event", "has_load_downshift_gears"],
+		"target": "pin_load_downshift_gears", "title": "Powershift",
+		"text": "Shift a gear down under load, without the clutch. It saves a pull when the "
+				+ "engine is about to stall."},
+	{"id": "tour_end", "screen": "garage", "when": ["after_second_event"],
+		"title": "What to buy first?",
+		"text": "See how your pulls end. The wheels spin out: tires or weight. The engine "
+				+ "stalls: the pump. Prize money comes in after every event."},
 	# The start screen and the event's board.
 	{"id": "start_event", "screen": "start", "when": ["event_ready"],
 		"target": "start_event", "then": "event", "title": "Your first event",
 		"text": "Tap Event to enter it. Practice is a free pull on the same track: it "
 				+ "costs nothing and does not count."},
+	{"id": "tilt_offer", "screen": "event", "when": ["after_first_event", "can_tilt"],
+		"offer": "tilt", "yes": "Try tilting", "no": "Keep slider", "title": "Steer by tilting?",
+		"text": "You can also steer by tilting the phone like a steering wheel. Change it "
+				+ "whenever you like in the settings."},
 	{"id": "event_rivals", "screen": "event", "title": "The running order",
 		"text": "Every puller has a turn, and this board lists how far they got. The "
 				+ "best four go on to the pull-off. Your turn comes by itself."},
@@ -144,10 +196,13 @@ const STEPS: Array[Dictionary] = [
 		"title": "Results",
 		"text": "Your place gives you points for the season and prize money for your garage. "
 				+ "Every place pays, so finishing at the back still gets you on."},
+	{"id": "sponsor", "screen": "season", "when": ["sponsored"], "title": "A sponsor!",
+		"text": "Someone liked your first pull: a sponsor puts in {sponsor}, once. With your "
+				+ "prize that buys a first upgrade."},
 	{"id": "season", "screen": "season", "target": "board_first", "then": "start",
 		"title": "The season",
 		"text": "Points add up over the season's events. The first two of the championship "
-				+ "move up. On to the next one!"},
+				+ "move up."},
 ]
 
 # Shows its steps, or skipped (the settings' "Guide").
@@ -221,6 +276,11 @@ func step(screen: String, flags: Dictionary, delta: float) -> Dictionary:
 func next() -> void:
 	if not _current.is_empty():
 		_mark(_current)
+
+
+# The choice the card showing offers (a step's "offer"), "" for none.
+func offer() -> String:
+	return String(_find(_current).get("offer", ""))
 
 
 func seen(id: String) -> bool:
