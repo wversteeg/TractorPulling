@@ -741,6 +741,43 @@ ANDROID_HOME=~/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 scripts/web_game_test.sh build/export/web   # the web game starts in headless Chrome
 ```
 
+#### Google Play
+
+`scripts/godot_export.sh --play` makes the release build for Google Play: an
+app bundle (`.aab`) for phones (arm64), with the extension's release library
+and the build's number as its version code, which Play wants higher at every
+upload. Godot builds it with Gradle, which downloads its tools on the first
+run. `scripts/check_play_bundle.py` then checks it: the target API,
+the libraries' 16 KB alignment, the data files, the licences and the signature.
+
+```bash
+cmake --preset godot && cmake --build --preset godot
+cmake --preset godot-android-release-arm64 && cmake --build --preset godot-android-release-arm64
+ANDROID_HOME=~/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+GODOT_ANDROID_KEYSTORE_RELEASE_PATH=~/keys/upload.jks \
+GODOT_ANDROID_KEYSTORE_RELEASE_USER=upload \
+GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=... \
+    scripts/godot_export.sh --play /path/to/godot   # build/export/play/tractor_pulling.aab
+```
+
+It is signed with your upload key; Google signs what players install with a key
+it keeps (Play App Signing). Make the upload key once, on your own machine, keep a
+backup, and never commit it:
+
+```bash
+keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 upload.jks   # for the first secret below
+```
+
+For CI to sign `develop`'s builds, set three repository secrets (Settings →
+Secrets and variables → Actions): `ANDROID_UPLOAD_KEYSTORE_BASE64`,
+`ANDROID_UPLOAD_KEY_ALIAS` (`upload`) and `ANDROID_UPLOAD_KEY_PASSWORD`. The
+bundle is then in the run's `tractor-pulling-play` artifact. Without a key, as
+on every pull request, it is `tractor_pulling-debug-key.aab`, signed with the
+debug key: a check that it builds, which Play refuses. A phone with the debug
+APK must uninstall it (its save goes too) before it can install the game from Play:
+the keys differ.
+
 Each export carries its build: "Build N · commit" at the bottom of the
 settings and first in the game's log. N counts the commits along the
 first parents, so every merge commit on `develop` adds one; the script

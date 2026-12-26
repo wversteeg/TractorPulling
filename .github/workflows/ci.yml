@@ -231,12 +231,22 @@ jobs:
           test -f "app/godot/bin/${library}"
           grep -q "res://bin/${library}" app/godot/tractor_pulling.gdextension
 
+      # Phones only: the Google Play bundle is for arm64 alone.
+      - name: Build the Godot extension's release library
+        if: matrix.abi == 'arm64'
+        run: |
+          cmake --preset godot-android-release-arm64
+          cmake --build --preset godot-android-release-arm64
+          library="libtp_godot.android.template_release.arm64.so"
+          test -f "app/godot/bin/${library}"
+          grep -q "res://bin/${library}" app/godot/tractor_pulling.gdextension
+
       # For the export job.
       - name: Keep the Godot extension
         uses: actions/upload-artifact@v4
         with:
           name: extension-android-${{ matrix.abi }}
-          path: app/godot/bin/libtp_godot.android.template_debug.${{ matrix.abi }}.so
+          path: app/godot/bin/libtp_godot.android.template_*.${{ matrix.abi }}.so
           # Kept a few days, for re-running the jobs that use it.
           retention-days: 3
 
@@ -516,8 +526,9 @@ jobs:
   # The game exported: a debug APK for phones and the emulator, the Windows
   # desktop game and the web game, as artifacts to download from the run
   # (scripts/godot_export.sh), from the extension the godot, android,
-  # windows-build and web jobs built; and the web game started in headless
-  # Chrome (scripts/web_game_test.sh).
+  # windows-build and web jobs built; the web game started in headless
+  # Chrome (scripts/web_game_test.sh); and the release bundle for Google
+  # Play (godot_export.sh --play).
   export:
     name: export
     needs: [godot, android, windows-build, web]
@@ -578,7 +589,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.TEMPLATES_DIR }}
-          key: godot-export-templates-${{ env.GODOT_VERSION }}-v2
+          key: godot-export-templates-${{ env.GODOT_VERSION }}-v3
 
       - name: Download the export templates
         if: steps.templates.outputs.cache-hit != 'true'
@@ -587,6 +598,7 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           echo "${TEMPLATES_SHA512}  templates.tpz" | sha512sum --check
           unzip -q templates.tpz templates/version.txt templates/android_debug.apk \
+            templates/android_source.zip \
             templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe \
             templates/web_dlink_nothreads_debug.zip
           mkdir -p "${TEMPLATES_DIR}"
@@ -644,6 +656,39 @@ jobs:
             build/export/web_game.png
           if-no-files-found: ignore
           retention-days: 7
+
+      # The upload key, from the repository's secrets, signs develop's builds
+      # only. Without it (a pull request, or the secrets not set) the bundle
+      # is signed with the debug key: a check that it builds.
+      - name: Export the Google Play bundle
+        env:
+          TP_PR_NUMBER: ${{ github.event.pull_request.number }}
+          TP_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          UPLOAD_KEYSTORE_BASE64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' && secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          export ANDROID_HOME="${ANDROID_SDK_ROOT}"
+          export JAVA_HOME="${JAVA_HOME_17_X64}"
+          # What Godot 4.7.2's Gradle project compiles against (its config.gradle).
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+            --install "platforms;android-36" "build-tools;36.1.0" >/dev/null
+          if [[ -n "${UPLOAD_KEYSTORE_BASE64}" ]]; then
+            keystore="${RUNNER_TEMP}/upload.keystore"
+            trap 'rm -f "${keystore}"' EXIT
+            base64 --decode <<<"${UPLOAD_KEYSTORE_BASE64}" >"${keystore}"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${keystore}"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${UPLOAD_KEY_ALIAS}"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${UPLOAD_KEY_PASSWORD}"
+          fi
+          scripts/godot_export.sh --play "./Godot_v${GODOT_VERSION}_linux.x86_64" build/export
+
+      - name: Upload the Google Play bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: tractor-pulling-play
+          path: build/export/play/
+          retention-days: 30
 
   # On Windows: the exported game starts (its season loaded through the
   # extension, a few hundred frames without a display, no errors), and the
