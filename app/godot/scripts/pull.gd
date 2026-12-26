@@ -113,10 +113,9 @@ const DROP_CLUTCH_S := 1.0
 const NS_PER_S := 1_000_000_000.0
 # The guide stops asking for full gas from this far open [share].
 const GUIDE_GAS_OPEN := 0.95
-# To the guide, the engine bogs below this share of its rated speed, and the
-# nose is light with this share of the front's load at rest.
-const GUIDE_BOGGING := 0.8
-const GUIDE_NOSE_LIGHT := 0.15
+# To the guide, the engine bogs below this share of its rated speed: about
+# where the scripted pullers shift down.
+const GUIDE_BOGGING := 0.88
 # How long the stopped sled stays in view before the result screen.
 const RESULT_DELAY_S := 2.0
 # The event so far, from the result: beside the way back in view.
@@ -541,8 +540,11 @@ func _ready() -> void:
 			if not save_path.is_empty() and not FileAccess.file_exists(save_path):
 				guide.begin()
 			_choose_season(-1, false)
-		# A career from before the guide: the lessons for what it buys.
-		if guide.unknown and not guide.on:
+		# A career under way from before the guide: the lessons for what it
+		# buys. Not without a save, or a career that cannot be read: a new
+		# player's guide is still to begin.
+		if error.is_empty() and guide.unknown and not guide.on \
+				and not save_path.is_empty() and FileAccess.file_exists(save_path):
 			guide.begin_lessons()
 
 
@@ -1348,7 +1350,7 @@ func _guide_flags() -> Dictionary:
 			flags["past_10_m"] = sled_m > 10.0
 			flags["past_40_m"] = sled_m > 40.0
 			flags["bogging"] = hud.rev_share() < GUIDE_BOGGING
-			flags["nose_light"] = hud.front_share() < GUIDE_NOSE_LIGHT
+			flags["on_the_bar"] = hud.front_state() == Hud.Front.BAR
 			flags["ahead_of_the_hook"] = float(s.get("hitch_along_m", 0.0)) > 0.0 \
 					and absf(float(s.get("hitch_across_m", INF))) < HITCH_ON_LINE_M
 	return flags

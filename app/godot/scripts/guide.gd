@@ -213,6 +213,7 @@ const STEPS: Array[Dictionary] = [
 		"target": "setup_water", "title": "Water",
 		"text": "Water cools the hot air from the turbo, and that gives power. Too much drowns "
 				+ "the engine: look for the top on the chart."},
+	# On the water's row: methanol has no water, and its mixture stands there.
 	{"id": "lesson_leanest_fuel_per_air", "screen": "setup_engine",
 		"when": ["new_leanest_fuel_per_air"], "target": "setup_water", "title": "Methanol mixture",
 		"text": "Rich keeps the engine cool. Leaner burns better, until the air gets so hot "
@@ -263,16 +264,17 @@ const STEPS: Array[Dictionary] = [
 		"text": "Small steering moves: stay between the chalk lines"},
 	{"id": "hint_weight", "screen": "pulling", "when": ["pulling", "past_40_m"], "hint": true,
 		"text": "The sled gets heavier now: keep the gas open"},
-	# What the parts bought change in the pull.
+	# What the parts bought change in the pull. A light nose is as it should be
+	# in the stronger classes, on the launch the bar too; staying on it is not. The revs may dip on the launch as well.
 	{"id": "hint_load_downshift_gears", "screen": "pulling",
-		"when": ["new_load_downshift_gears", "pulling", "past_10_m", "bogging"],
+		"when": ["new_load_downshift_gears", "pulling", "past_40_m", "bogging"],
 		"hint": true, "text": "The engine drops off: tap − for a gear down"},
 	{"id": "hint_ballast_kg", "screen": "pulling",
-		"when": ["new_ballast_kg", "pulling", "nose_light"],
-		"hint": true, "text": "The nose comes up: next time some weight forward"},
+		"when": ["new_ballast_kg", "pulling", "past_10_m", "on_the_bar"],
+		"hint": true, "text": "On the wheelie bar: next time some weight forward"},
 	{"id": "hint_hitch_height_m", "screen": "pulling",
-		"when": ["new_hitch_height_m", "pulling", "nose_light"],
-		"hint": true, "text": "The nose comes up: a lower drawbar keeps it down"},
+		"when": ["new_hitch_height_m", "pulling", "past_10_m", "on_the_bar"],
+		"hint": true, "text": "On the wheelie bar: a lower drawbar keeps the nose down"},
 	{"id": "hint_boost_bar", "screen": "pulling",
 		"when": ["new_boost_bar", "pulling"],
 		"hint": true, "text": "The turbo needs a moment: keep the gas open"},

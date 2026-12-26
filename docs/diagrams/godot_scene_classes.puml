@@ -416,7 +416,7 @@ package "GDScript (app/godot/scripts)" {
   class Hud {
     +show_fps : bool : the frame rate under the top right buttons
     +{static} fps_text(frames_per_s) : String
-    +rev_share(), front_share() : float : for the guide
+    +rev_share() : float : for the guide
     +fps_shown() : String
     +fps_rect() : Rect2
     +build(dimensions)
