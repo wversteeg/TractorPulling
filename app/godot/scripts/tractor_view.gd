@@ -512,13 +512,16 @@ const SMOKE_HEAVIEST_GROW := -0.1
 # A light smoker's puffs spread and drift and are gone soon; a heavy one's
 # leave the stack fast in a narrow column that the air slows (damping) so
 # the puffs pile up, opaque, and hang longer; between them as the square of
-# the class's smoke [s, deg, m/s²].
+# the class's smoke [s, deg, m/s²]. The damping is the air's braking
+# (a deceleration): it grows with the square of the exit speed
+# (SMOKE_EXIT_*), so a puff blown out faster stops at the same height,
+# only sooner, and the smoke still piles up there as thick.
 const SMOKE_LIFETIME_S := 2.2
 const SMOKE_COLUMN_LIFETIME_S := 3.2
 const SMOKE_SPREAD_DEG := 12.0
 const SMOKE_COLUMN_SPREAD_DEG := 4.0
-const SMOKE_DAMPING := 0.6
-const SMOKE_COLUMN_DAMPING := 6.0
+const SMOKE_DAMPING := 4.5
+const SMOKE_COLUMN_DAMPING := 45.0
 # A heavy smoker's puffs leave the top of its pillar (SMOKE_PILLAR_*) this
 # many times as hard as a light smoker's leave its stack [share].
 const SMOKE_COLUMN_PUSH := 1.0
@@ -570,7 +573,9 @@ const SHIMMER_IDLE := 0.25
 const SMOKE_PRESSURE_POWER := 0.6
 # How fast the exhaust leaves the stack for the reference engine: at idle,
 # and on full fuel, when the turbo pushes it out hard, so it flows out in
-# a stream rather than drifting up [m/s].
+# a stream rather than drifting up; a bigger engine's and a heavy
+# smoker's column times _smoke_push (the size's SMOKE_PRESSURE_POWER and
+# SMOKE_COLUMN_PUSH), about twice it for the biggest [m/s].
 const SMOKE_EXIT_IDLE_M_S := 4.0
 const SMOKE_EXIT_FULL_FUEL_M_S := 11.0
 # The smoke's colour from clean (light grey, little fuel) to sooty (jet
@@ -2098,7 +2103,7 @@ func _add_puffs() -> void:
 	_smoke.direction = Vector3.UP
 	_smoke.spread = SMOKE_SPREAD_DEG
 	_smoke.initial_velocity_min = SMOKE_EXIT_IDLE_M_S
-	_smoke.initial_velocity_max = SMOKE_EXIT_IDLE_M_S
+	_smoke.initial_velocity_max = SMOKE_EXIT_FULL_FUEL_M_S
 	_smoke.gravity = SMOKE_WIND + Vector3(0.0, SMOKE_RISE, 0.0)
 	_smoke.scale_amount_min = 0.7
 	_smoke.scale_amount_max = 1.1
