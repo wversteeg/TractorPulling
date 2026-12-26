@@ -989,6 +989,15 @@ once the sled moves (stick-slip).
   tires) may suit a mid-range phone; measure its frame time on one before
   making it a phone's default.
 
+## Languages (U-58)
+
+- **The rest in Dutch.** The garage, the pit board, the pull, the guide and
+  the data log still speak English; the language setting stays hidden until
+  they are translated.
+- **More languages.** Another one is a `.po` file, its line in
+  `project.godot` and its name in `Texts.LANGUAGES`; the names of the
+  events, which are English, stay as they are in each.
+
 ## The guide (U-55)
 
 - Its cards on driving (gears, gas, backing up, the slack, the flag) are for

@@ -26,6 +26,8 @@ signal sound_changed(on: bool)
 signal debug_changed(on: bool)
 signal fps_changed(on: bool)
 signal graphics_changed(level: Graphics.Level)
+# Texts.AUTO or one of Texts.LANGUAGES.
+signal language_changed(choice: String)
 signal guide_changed(on: bool)
 signal haptics_requested
 signal done
@@ -48,6 +50,8 @@ const TITLE_X := 132.0
 const DRIVING_RECT := Rect2(0.0, 88.0, 640.0, 344.0)
 # The guide's note and its pair of buttons, beside the title.
 const GUIDE_NOTE_RECT := Rect2(560.0, 6.0, 270.0, 60.0)
+# The language's heading and its button, between the title and the guide.
+const LANGUAGE_RECT := Rect2(340.0, 6.0, 190.0, 58.0)
 const FEEL_RECT := Rect2(660.0, 88.0, 448.0, 344.0)
 const HINT_RECT := Rect2(0.0, 440.0, 1108.0, 52.0)
 const CAREER_RECT := Rect2(0.0, 502.0, 1108.0, 112.0)
@@ -70,6 +74,7 @@ var guidance_on_button: TouchButton
 var guidance_off_button: TouchButton
 var guide_on_button: TouchButton
 var guide_off_button: TouchButton
+var language_button: TouchButton
 var sound_on_button: TouchButton
 var sound_off_button: TouchButton
 var haptics_button: TouchButton
@@ -94,6 +99,7 @@ var _guidance := true
 var _guide := false
 var _sound := true
 var _debug := false
+var _language := Texts.ENGLISH
 var _fps := false
 var _graphics := Graphics.Level.HIGH
 var _tilt_available := true
@@ -126,6 +132,9 @@ func _ready() -> void:
 	_text(layout, "GAME", Rect2(TITLE_X, 0.0, 600.0, 22.0), MenuPanel.EYEBROW_SIZE, GarageArt.ORANGE)
 	_text(layout, "Settings", Rect2(TITLE_X, 20.0, 600.0, 48.0), TITLE_SIZE, GarageArt.TEXT)
 	back_button = add_back_button()
+	language_button = _button(layout, "", LANGUAGE_RECT)
+	language_button.visible = Texts.OFFERED
+	language_button.tapped.connect(_next_language)
 	_text(layout, "Guide", Rect2(GUIDE_NOTE_RECT.position, Vector2(GUIDE_NOTE_RECT.size.x, 32.0)),
 			NAME_SIZE, GarageArt.TEXT)
 	_text(layout, "Step by step; On starts it again", Rect2(GUIDE_NOTE_RECT.position
@@ -226,7 +235,7 @@ func _ready() -> void:
 func release_buttons() -> void:
 	for button: TouchButton in [easy_button, pro_button, slider_button, tilt_button,
 			guidance_on_button, guidance_off_button, guide_on_button, guide_off_button,
-			sound_on_button, sound_off_button,
+			language_button, sound_on_button, sound_off_button,
 			haptics_button, debug_on_button, debug_off_button, fps_on_button, fps_off_button,
 			graphics_low_button,
 			graphics_medium_button, graphics_high_button, new_career_button, start_button,
@@ -247,8 +256,8 @@ func _card(parent: Control, rect: Rect2, heading: String) -> Panel:
 	card.size = rect.size
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(card)
-	_text(card, heading.to_upper(), Rect2(CARD_PADDING, 14.0, rect.size.x, 22.0),
-			MenuPanel.HEADING_SIZE, GarageArt.ORANGE)
+	_text(card, heading, Rect2(CARD_PADDING, 14.0, rect.size.x, 22.0),
+			MenuPanel.HEADING_SIZE, GarageArt.ORANGE).uppercase = true
 	return card
 
 
@@ -261,9 +270,12 @@ func _row_text(card: Panel, row: int, name: String, note: String) -> void:
 	var y := _row_y(row)
 	_text(card, name, Rect2(CARD_PADDING, y - 2.0, 300.0, 32.0), NAME_SIZE, GarageArt.TEXT)
 	var width := card.size.x - 2.0 * CARD_PADDING - 2.0 * PAIR_BUTTON.x - PAIR_GAP - 16.0
-	var label := _text(card, note, Rect2(CARD_PADDING, y + 30.0, width, 40.0), NOTE_SIZE,
+	var label := _text(card, "", Rect2(CARD_PADDING, y + 30.0, width, 40.0), NOTE_SIZE,
 			GarageArt.DIM)
+	# The text after the wrapping: before it, the label grows as wide as the
+	# text is long.
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.text = note
 
 
 # A row with a pair of buttons on the right: returns them.
@@ -321,7 +333,9 @@ func _button(parent: Control, text: String, rect: Rect2, icon: String = "") -> T
 # steer by tilting; `rungs` the career's rungs, lowest first.
 func show_settings(pro: bool, tilt: bool, tilt_available: bool, guidance: bool = true,
 		rungs := PackedStringArray(), sound: bool = true, debug: bool = false,
-		graphics := Graphics.Level.HIGH, fps: bool = false, guide: bool = false) -> void:
+		graphics := Graphics.Level.HIGH, fps: bool = false, guide: bool = false,
+		language: String = Texts.ENGLISH) -> void:
+	_language = language
 	_guide = guide
 	_sound = sound
 	_fps = fps
@@ -368,6 +382,13 @@ func _toggle_keep_money() -> void:
 	_show()
 
 
+# Rung `rung` ("class · level") in the game's language.
+func _rung_words(rung: int) -> String:
+	if rung >= _rungs.size():
+		return ""
+	return " · ".join(Array(_rungs[rung].split(" · ")).map(Texts.t))
+
+
 # The next rung up, round to the first after the top.
 func _next_start() -> void:
 	_start_rung = 0 if _rungs.is_empty() else (_start_rung + 1) % _rungs.size()
@@ -401,6 +422,14 @@ func _pick_guide(on: bool) -> void:
 	_keep_shown = false
 	_show()
 	guide_changed.emit(on)
+
+
+# The next language, round to the device's own after the last: at once, so
+# the settings show it.
+func _next_language() -> void:
+	_language = Texts.next_choice(_language)
+	language_changed.emit(_language)
+	_show()
 
 
 func _pick_sound(on: bool) -> void:
@@ -452,6 +481,7 @@ func _show() -> void:
 	guidance_off_button.selected = not _guidance
 	guide_on_button.selected = _guide
 	guide_off_button.selected = not _guide
+	language_button.text = Texts.language_name(_language)
 	sound_on_button.selected = _sound
 	sound_off_button.selected = not _sound
 	debug_on_button.selected = _debug
@@ -462,24 +492,26 @@ func _show() -> void:
 	graphics_medium_button.selected = _graphics == Graphics.Level.MEDIUM
 	graphics_high_button.selected = _graphics == Graphics.Level.HIGH
 	new_career_button.text = "Sure? Tap again" if _career_asked else "New career"
-	start_button.text = "Start: %d" % (_start_rung + 1)
+	start_button.text = Texts.t("Start: %d") % (_start_rung + 1)
 	keep_money_button.text = "Money: keep" if _keep_money else "Money: start"
 	keep_money_button.selected = _keep_money
-	var start_at := _rungs[_start_rung] if _start_rung < _rungs.size() else ""
+	var start_at := _rung_words(_start_rung)
 	if _career_asked:
-		_hint.text = "A new career starts over: %s, nothing bought%s." % [
-				"the money you have" if _keep_money else "the garage's start money",
-				"" if _start_rung == 0 else ", at " + start_at]
+		_hint.text = "A new career starts over: the money you have, nothing bought." \
+				if _keep_money \
+				else "A new career starts over: the garage's start money, nothing bought."
+		if _start_rung > 0:
+			_hint.text = Texts.t(_hint.text) + Texts.t(" It starts at %s.") % start_at
 		return
 	if _keep_shown:
 		_hint.text = "For testing: a new career keeps the money you have." if _keep_money \
 				else "A new career starts with the garage's start money."
 		return
 	if _start_shown:
-		_hint.text = "For testing: a new career starts at %s." % start_at
+		_hint.text = Texts.t("For testing: a new career starts at %s.") % start_at
 		return
 	if _money_shown_eur >= 0:
-		_hint.text = "For testing: %s added. Money: %s." % [GarageScreen.euros(TEST_MONEY_EUR),
+		_hint.text = Texts.t("For testing: %s added. Money: %s.") % [GarageScreen.euros(TEST_MONEY_EUR),
 				GarageScreen.euros(_money_shown_eur)]
 		return
 	if _tilt:

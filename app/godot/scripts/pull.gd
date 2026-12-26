@@ -86,6 +86,8 @@ const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Scr
 # Where the guide keeps what the player has seen (Guide); "" for no guide.
 @export var guide_path := "user://guide.cfg"
 @export var pro := false
+# The game's language: Texts.AUTO or one of Texts.LANGUAGES.
+@export var language := Texts.ENGLISH
 @export var tilt := false
 @export var autoplay := false
 @export var whole_turn := true
@@ -371,6 +373,10 @@ func _ready() -> void:
 			guide.skip())
 	guide_card.next_tapped.connect(func() -> void: _answer_guide(true))
 	guide_card.skip_tapped.connect(func() -> void: _answer_guide(false))
+	settings_screen.language_changed.connect(func(choice: String) -> void:
+		language = choice
+		Texts.apply(language)
+		_keep_settings())
 	settings_screen.sound_changed.connect(func(on: bool) -> void:
 		engine_sound.enabled = on
 		crowd_sound.enabled = on
@@ -415,21 +421,22 @@ func _ready() -> void:
 			_save_season()
 			show_start()
 		else:
-			_show_dealer(false, "Cannot buy it: %s." % error))
+			_show_dealer(false, Texts.t("Cannot buy it: %s.") % Texts.t(error)))
 	dealer_screen.paint_requested.connect(func(paint: int) -> void:
 		var error := event.repaint(paint)
 		if error.is_empty():
 			_save_season()
-			_show_garage("Painted %s." % event.get_dealer()["paints"][paint]["name"])
+			_show_garage(Texts.t("Painted %s.") % Texts.t(event.get_dealer()["paints"][paint]["name"]))
 		else:
-			_show_dealer(true, "Cannot paint it: %s." % error))
+			_show_dealer(true, Texts.t("Cannot paint it: %s.") % Texts.t(error)))
 	dealer_screen.back_requested.connect(func() -> void: _show_garage())
 	garage_screen.buy_requested.connect(func(index: int) -> void:
 		var error := event.buy_upgrade(index)
 		if error.is_empty():
 			guide.bought(String(event.get_garage()["upgrades"][index]["part"]))
 			_save_season()
-		_refresh_garage("" if error.is_empty() else "Cannot buy it: %s." % error))
+		_refresh_garage("" if error.is_empty()
+				else Texts.t("Cannot buy it: %s.") % Texts.t(error)))
 	garage_screen.choice_requested.connect(func(choice: int, alternative: int) -> void:
 		var chosen: Dictionary = event.get_garage()["choices"][choice]
 		var owned: bool = chosen["alternatives"][alternative]["owned"]
@@ -439,17 +446,18 @@ func _ready() -> void:
 			if not owned:
 				guide.bought(String(chosen["slot"]))
 			_save_season()
-		_refresh_garage("" if error.is_empty() else "Cannot %s it: %s." % ["fit" if owned else "buy", error]))
+		_refresh_garage("" if error.is_empty() else Texts.t("Cannot fit it: %s." if owned
+				else "Cannot buy it: %s.") % Texts.t(error)))
 	garage_screen.maintain_requested.connect(func(stage: int) -> void:
 		var error := event.maintain(stage)
 		if error.is_empty():
 			_save_season()
-		_refresh_garage("Maintained." if error.is_empty() else "Cannot maintain it: %s." % error))
+		_refresh_garage("Maintained." if error.is_empty() else Texts.t("Cannot maintain it: %s.") % Texts.t(error)))
 	garage_screen.new_engine_requested.connect(func() -> void:
 		var error := event.new_engine()
 		if error.is_empty():
 			_save_season()
-		_refresh_garage("A new engine fitted." if error.is_empty() else "Cannot fit one: %s." % error))
+		_refresh_garage("A new engine fitted." if error.is_empty() else Texts.t("Cannot fit one: %s.") % Texts.t(error)))
 	garage_screen.done.connect(show_start)
 	setup_screen.tuning_changed.connect(func(ballast_position: float, bar: float,
 			hitch_m: float) -> void:
@@ -515,6 +523,7 @@ func _ready() -> void:
 	result_screen.menu_requested.connect(show_start)
 	result_screen.continue_requested.connect(func() -> void: _set_screen(Screen.EVENT))
 	if autoplay:
+		Texts.apply(language)
 		_start_autoplay()
 	else:
 		var settings := GameSettings.read(settings_path)
@@ -523,6 +532,8 @@ func _ready() -> void:
 		hud.guidance = settings.guidance
 		hud.debug = settings.debug
 		hud.show_fps = settings.fps
+		language = settings.language
+		Texts.apply(language)
 		_set_graphics(settings.graphics)
 		engine_sound.enabled = settings.sound
 		crowd_sound.enabled = settings.sound
@@ -574,6 +585,7 @@ func _keep_settings() -> void:
 	settings.debug = hud.debug
 	settings.fps = hud.show_fps
 	settings.graphics = Graphics.level
+	settings.language = language
 	settings.haptics = haptics.enabled_by_key()
 	var error := settings.write(settings_path)
 	if error != OK:
@@ -648,10 +660,10 @@ func _season_started(error: String, seed: int) -> void:
 		# exports, also count the data files the export carries (the web
 		# check compares that with data/); a release build skips the walk.
 		var season := event.get_season()
-		var line := "A season of %d events, %d pullers, seed %d" % [season["events"],
+		var line := "A season of %d events, %d pullers, seed %d" % [season["events"],  # not a text
 				PackedStringArray(season["names"]).size(), seed]
 		if OS.is_debug_build():
-			line += "; %d data files" % _count_data_files("res://data")
+			line += "; %d data files" % _count_data_files("res://data")  # not a text
 		print(line)
 		_save_season()
 	show_start(error)
@@ -757,7 +769,7 @@ func _show_setup(for_practice: bool) -> void:
 	practice = for_practice
 	_crew_gear = int(event.get_crew_report().get("gear", 0))
 	var info := event.get_event()
-	var which := "Practice" if practice else EventTexts.pull_name(info.get("pull_kind", ""),
+	var which := Texts.t("Practice") if practice else EventTexts.pull_name(info.get("pull_kind", ""),
 			info.get("pull_off_round", 0))
 	setup_screen.show_setup("%s  ·  %s" % [which, info.get("name", "")], event.get_tuning(),
 			drives_pro(),
@@ -814,7 +826,7 @@ func _show_practice_track() -> void:
 	if path.is_empty():
 		var info := event.get_event()
 		setup_screen.show_track_choice(info.get("track", {}),
-				"The event's: " + String(info.get("name", "")), event.get_crew_report())
+				Texts.t("The event's: %s") % info.get("name", ""), event.get_crew_report())
 	else:
 		setup_screen.show_track_choice(event.get_track_info(path), track_name_of(path), {})
 
@@ -841,8 +853,8 @@ func _start_practice() -> void:
 	practice = true
 	_puller_name = ""
 	var path := _practice_track_path()
-	_title = "Practice  ·  %s" % (event.get_event().get("name", "") if path.is_empty()
-			else track_name_of(path))
+	_title = "%s  ·  %s" % [Texts.t("Practice"), (event.get_event().get("name", "") if path.is_empty()
+			else track_name_of(path))]
 	_place_parking()
 	if _build(run.setup_practice(event, _controls_path(), path)):
 		_set_screen(Screen.PULLING)
@@ -1276,7 +1288,7 @@ func _show_guide(delta: float) -> void:
 	var step := guide.step(_guide_screen(), _guide_flags(), delta)
 	var target := _guide_target(String(step.get("target", "")))
 	guide_card.show_step(step, {"gear": gear,
-			"gear_words": " (your crew says %d)" % gear if gear > 0 else "",
+			"gear_words": Texts.t(" (your crew says %d)") % gear if gear > 0 else "",
 			"money": GarageScreen.euros(int(_garage.get("money_eur", 0))),
 			"power": roundi(float(_garage.get("power_hp", 0.0))),
 			"sponsor": GarageScreen.euros(event.get_sponsor_money())}, target)
@@ -1443,7 +1455,8 @@ func _guide_target(target: String) -> Rect2:
 func _show_settings() -> void:
 	settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
 			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
-			engine_sound.enabled, hud.debug, Graphics.level, hud.show_fps, guide.on)
+			engine_sound.enabled, hud.debug, Graphics.level, hud.show_fps, guide.on,
+			language)
 	_set_screen(Screen.SETTINGS)
 
 
@@ -1541,7 +1554,7 @@ func _show_event() -> void:
 		return
 	_shown_log = size
 	_shown_turn = turn
-	board.set_title("%s  ·  event %d of %d" % [info.get("name", ""),
+	board.set_title(Texts.t("%s  ·  event %d of %d") % [info.get("name", ""),
 			int(info.get("index", 0)) + 1, info.get("count", 0)])
 	var rows: Array[PackedStringArray] = []
 	var mine := PackedInt32Array()
@@ -1558,13 +1571,14 @@ func _show_event() -> void:
 					else "The rivals pull...")
 			board.set_buttons("")
 		"player_pull":
-			board.set_status("Your turn: %s" % EventTexts.pull_name(info.get("pull_kind", ""),
+			board.set_status(Texts.t("Your turn: %s") % EventTexts.pull_name(info.get("pull_kind", ""),
 					info.get("pull_off_round", 0)).to_lower())
 			board.set_buttons("Pull")
 		"player_decision":
-			board.set_status("The sled has changed. Keep your test pull, or pull again? "
-					+ "(Most would %s.)" % ("keep it" if event.get_suggested_keep()
-					else "pull again"))
+			board.set_status(("The sled has changed. Keep your test pull, or pull again? "
+					+ "(Most would keep it.)") if event.get_suggested_keep()
+					else ("The sled has changed. Keep your test pull, or pull again? "
+					+ "(Most would pull again.)"))
 			board.set_buttons("Keep", "Pull again")
 		"finished":
 			board.set_status("The event is over.")
@@ -1576,7 +1590,7 @@ func _show_event() -> void:
 
 func _show_event_end() -> void:
 	var info := event.get_event()
-	board.set_title("%s  ·  results" % info.get("name", ""))
+	board.set_title(Texts.t("%s  ·  results") % info.get("name", ""))
 	var standings := event.get_standings()
 	var place := _player_place(standings)
 	board.set_rows(EventTexts.standing_rows(standings), EventTexts.player_rows(standings), false)
@@ -1585,9 +1599,12 @@ func _show_event_end() -> void:
 	if line.get("did_not_start", false):
 		board.set_status("You left before hooking on: a DNS, and no points.")
 	else:
-		board.set_status("You placed %d of %d%s%s." % [place, info.get("pullers", 0),
-				" (DNF)" if line.get("withdrawn", false) else "",
-				" and won %s" % GarageScreen.euros(prize) if prize > 0 else ""])
+		var placed := Texts.t("You placed %d of %d") % [place, info.get("pullers", 0)]
+		if line.get("withdrawn", false):
+			placed += " (DNF)"
+		if prize > 0:
+			placed += Texts.t(" and won %s") % GarageScreen.euros(prize)
+		board.set_status(placed + ".")
 	board.set_buttons("Season")
 
 
@@ -1597,40 +1614,44 @@ func _show_season() -> void:
 	_event_ready = false
 	var season := event.get_season()
 	var over: bool = season.get("over", false)
-	board.set_title("The season%s  ·  standings" % (" is over" if over
-			else " after event %d of %d" % [season.get("scored", 0), season.get("events", 0)]))
+	board.set_title("The season is over  ·  standings" if over
+			else Texts.t("The season after event %d of %d  ·  standings")
+			% [season.get("scored", 0), season.get("events", 0)])
 	var standings := event.get_season_standings()
 	board.set_rows(EventTexts.season_rows(standings), EventTexts.player_rows(standings), false)
 	var sponsor := event.get_sponsor_money()
-	var status := "" if sponsor <= 0 else "A sponsor gives you %s for your garage." \
+	var status := "" if sponsor <= 0 else Texts.t("A sponsor gives you %s for your garage.") \
 			% GarageScreen.euros(sponsor)
 	var career := event.get_career()
 	if over and not standings.is_empty():
 		var champion: Dictionary = standings[0]
-		status += " You are the champion!" if int(champion["puller"]) == 0 \
-				else " %s is the champion." % champion["name"]
+		status += Texts.t(" You are the champion!") if int(champion["puller"]) == 0 \
+				else Texts.t(" %s is the champion.") % champion["name"]
 		# The places that move up (the career's promotion_place) are more
 		# than the champion's: say the player made one.
 		var place := _player_place(standings)
 		status += EventTexts.season_prize(event.get_season_prize(), place)
 		if place > 1 and place <= int(career.get("promotion_place", 1)):
-			status += " You finished %s: a place that moves you up." % EventTexts.ordinal(place)
+			status += Texts.t(" You finished %s: a place that moves you up.") \
+					% Texts.ordinal(place)
 	var next: String = career.get("next_class", "") if career.get("next_is_new_class", false) \
 			else career.get("next_level", "")
+	next = Texts.t(next)
 	var to_go: int = int(career.get("min_seasons", 0)) - int(career.get("seasons", 0))
 	if over and not career.get("can_move_up", false) and career.get("title", false) \
 			and not next.is_empty() and to_go > 0:
 		# A title before the level's last required season: the level above
 		# opens after it.
-		status += " %s opens after %s here." % [next,
-				"another season" if to_go == 1 else "%d more seasons" % to_go]
+		status += Texts.t(" %s opens after another season here.") % next if to_go == 1 \
+				else Texts.t(" %s opens after %d more seasons here.") % [next, to_go]
 		board.set_buttons("New season")
 	elif over and career.get("can_move_up", false):
 		if career["next_is_new_class"]:
-			status += " The %s class is open to you." % career["next_class"]
+			status += Texts.t(" The %s class is open to you.") % next
 		else:
-			status += " %s is open to you." % career["next_level"]
-		board.set_buttons("Up to %s" % next, "Stay in %s" % career["level_name"])
+			status += Texts.t(" %s is open to you.") % next
+		board.set_buttons(Texts.t("Up to %s") % next,
+				Texts.t("Stay in %s") % Texts.t(career["level_name"]))
 	else:
 		board.set_buttons("New season" if over else "Next event")
 	board.set_status(status.strip_edges())

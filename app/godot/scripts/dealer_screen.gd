@@ -163,7 +163,7 @@ static func look_for(base: TractorLook, dealer: Dictionary, model: int,
 
 # Lets go of any finger on the buttons, as when the screen is hidden.
 func release_buttons() -> void:
-	for button in find_children("*", "TouchButton", true, false):
+	for button in find_children("*", "TouchButton", true, false):  # not a text
 		(button as TouchButton).release()
 
 
@@ -171,9 +171,9 @@ func _show(message: String) -> void:
 	var models: Array = _dealer.get("models", [])
 	var paints: Array = _dealer.get("paints", [])
 	var buying := mode == Mode.BUY
-	var class_label := _base.name if not _base.name.is_empty() else "your class"
+	var class_label := Texts.t(_base.name if not _base.name.is_empty() else "your class")
 	_title.text = "Tractor dealer" if buying else "Paint shop"
-	_subtitle.text = ("A new tractor for %s: pick a model and its colour." % class_label) \
+	_subtitle.text = (Texts.t("A new tractor for %s: pick a model and its colour.") % class_label) \
 			if buying else "Your tractor in another colour. The garage's parts stay as they are."
 	_money.text = GarageScreen.euros(int(_dealer.get("money_eur", 0)))
 	back_button.visible = not buying
@@ -194,12 +194,13 @@ func _show(message: String) -> void:
 	var price := 0
 	if buying:
 		price = int(model.get("price_eur", 0))
-		action_button.text = "Buy · %s" % GarageScreen.euros(price)
+		action_button.text = Texts.t("Buy · %s") % GarageScreen.euros(price)
 		action_button.disabled = model.is_empty() or price > money or not can_buy
 	else:
 		var same := picked_paint == int(_dealer.get("paint", 0))
 		price = 0 if same else int(_dealer.get("paint_cost_eur", 0))
-		action_button.text = "Your colour" if same else "Paint · %s" % GarageScreen.euros(price)
+		action_button.text = "Your colour" if same \
+				else Texts.t("Paint · %s") % GarageScreen.euros(price)
 		action_button.disabled = same or price > money or not can_buy
 	if not message.is_empty():
 		_status.text = message
@@ -208,11 +209,12 @@ func _show(message: String) -> void:
 	elif price > money:
 		_status.text = "Not enough money for this one."
 	elif buying:
-		_status.text = "Every model pulls the same: pick the one you like. %s" % (
-				"" if price == int(model.get("cost_eur", 0))
-				else "The dealer lets this one go for the money you have.")
+		_status.text = "Every model pulls the same: pick the one you like." \
+				if price == int(model.get("cost_eur", 0)) \
+				else ("Every model pulls the same: pick the one you like. "
+				+ "The dealer lets this one go for the money you have.")
 	else:
-		_status.text = "The first colour came with the tractor; another costs %s." % \
+		_status.text = Texts.t("The first colour came with the tractor; another costs %s.") % \
 				GarageScreen.euros(int(_dealer.get("paint_cost_eur", 0)))
 	if not _dimensions.is_empty() and not model.is_empty():
 		_showroom.show_tractor(_dimensions,

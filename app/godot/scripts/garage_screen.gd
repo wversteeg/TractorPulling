@@ -276,12 +276,12 @@ func release_buttons() -> void:
 		(button as TouchButton).release()
 
 
-# Whole euros, thousands apart: "€ 1,250".
+# Whole euros, thousands apart: "€ 1,250", in Dutch "€ 1.250".
 static func euros(amount: int) -> String:
 	var digits := str(absi(amount))
 	var grouped := ""
 	while digits.length() > 3:
-		grouped = "," + digits.right(3) + grouped
+		grouped = Texts.thousands_mark() + digits.right(3) + grouped
 		digits = digits.left(digits.length() - 3)
 	return "%s€ %s%s" % ["-" if amount < 0 else "", digits, grouped]
 

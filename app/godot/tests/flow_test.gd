@@ -553,8 +553,8 @@ func _play() -> void:
 			and EventTexts.season_prize(0, 3) == "",
 			"the season prize's words: %s, %s" % [EventTexts.season_prize(2250, 1),
 			EventTexts.season_prize(1060, 8)])
-	_expect(EventTexts.ordinal(1) == "1st" and EventTexts.ordinal(2) == "2nd"
-			and EventTexts.ordinal(12) == "12th" and EventTexts.ordinal(23) == "23rd",
+	_expect(Texts.ordinal(1) == "1st" and Texts.ordinal(2) == "2nd"
+			and Texts.ordinal(12) == "12th" and Texts.ordinal(23) == "23rd",
 			"places in words")
 	# The board's bold rows: the main round's best four as they count (a
 	# re-pull replaces the test pull) and the best of the pull-off under way.

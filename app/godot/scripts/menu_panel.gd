@@ -62,10 +62,12 @@ func place(panel_px: Vector2, at_left: bool) -> void:
 	_panel.offset_bottom = panel_px.y / 2.0
 
 
-# A line of text, `font_size` high, in `colour`.
+# A line of text, `font_size` high, in `colour`; one too long for the panel
+# goes on below.
 func add_line(font_size: int, colour: Color = GarageArt.TEXT) -> Label:
 	var label := Label.new()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", colour)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -78,7 +80,8 @@ func add_line(font_size: int, colour: Color = GarageArt.TEXT) -> Label:
 # title, and the eyebrow's label is eyebrow_label.
 func add_title(title: String, font_size: int, eyebrow: String = "") -> Label:
 	eyebrow_label = add_line(EYEBROW_SIZE, GarageArt.ORANGE)
-	eyebrow_label.text = eyebrow.to_upper()
+	eyebrow_label.uppercase = true
+	eyebrow_label.text = eyebrow
 	eyebrow_label.visible = not eyebrow.is_empty()
 	var label := add_line(font_size)
 	label.text = title
@@ -88,7 +91,8 @@ func add_title(title: String, font_size: int, eyebrow: String = "") -> Label:
 # A section's heading: small capitals, dimmed.
 func add_heading(text: String) -> Label:
 	var label := add_line(HEADING_SIZE, GarageArt.DIM)
-	label.text = text.to_upper()
+	label.uppercase = true
+	label.text = text
 	return label
 
 

@@ -9,6 +9,10 @@ run/main_scene="res://scenes/pull.tscn"
 config/icon="res://icons/icon.png"
 config/features=PackedStringArray("4.7", "Mobile")
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://translations/nl.po")
+
 [rendering]
 
 renderer/rendering_method="mobile"

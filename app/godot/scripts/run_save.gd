@@ -11,13 +11,13 @@ extends RefCounted
 
 const FORMAT := "tractor-pulling-run"
 const VERSION := 1
-const FOLDER := "TractorPulling"
+const FOLDER := "TractorPulling"  # not a text
 const FALLBACK_DIR := "user://runs"
 # write()'s answers but for a path.
 const DOWNLOADED := "downloaded"
-const PERMISSION_ASKED := "permission asked"
-const MANAGE_STORAGE := "android.permission.MANAGE_EXTERNAL_STORAGE"
-const WRITE_STORAGE := "android.permission.WRITE_EXTERNAL_STORAGE"
+const PERMISSION_ASKED := "permission asked"  # not a text
+const MANAGE_STORAGE := "android.permission.MANAGE_EXTERNAL_STORAGE"  # not a text
+const WRITE_STORAGE := "android.permission.WRITE_EXTERNAL_STORAGE"  # not a text
 
 
 # The file's contents. `context` is what the game knows of where the pull
@@ -135,4 +135,4 @@ static func describe(where: String) -> String:
 		return "Saved: the browser downloads the pull"
 	if where == PERMISSION_ASKED:
 		return "Not saved: allow the game access to files, then save again"
-	return "Saved to " + where
+	return Texts.t("Saved to %s") % where
