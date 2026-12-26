@@ -331,6 +331,11 @@ func open_track() -> void:
 	_stage.visible = false
 
 
+# The page over the pit board: "engine", "track", or "" for the board.
+func page() -> String:
+	return "track" if track_screen.visible else ("engine" if _engine_card.visible else "")
+
+
 func close_track() -> void:
 	track_screen.release_buttons()
 	track_screen.release_sliders()

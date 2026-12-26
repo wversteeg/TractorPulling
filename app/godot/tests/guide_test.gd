@@ -3,8 +3,11 @@
 # tractor, the event's board, the pit board, a whole turn (turn_test.gd's
 # scripted driver, in the easy layout), the results and the season, to the
 # garage and the pump's first stage, the second event, steering by tilting
-# (a phone's gravity made up), and round the garage's parts. Checks that each card shows once, in the order the player gets
-# there, on the screen, clear of the control it is about; that the run
+# (a phone's gravity made up), and round the garage's parts. Then the
+# lessons: in the classes with the most parts everything is bought, and
+# each part's card must come on the pit board, and the hints that wait for
+# their moment in a pull. Checks that each card shows once, in the order the
+# player gets there, on the screen, clear of the control it is about; that the run
 # waits for a card; that the first event is driven in the easy layout with
 # pro set; and that what was seen is kept, "Skip guide" ends it and the
 # settings start it again. With a directory after `--` it also saves a
@@ -21,21 +24,33 @@ const TAP_FINGER := 1
 # travel (data/controls/easy.toml).
 const STEER_SHARE := 0.6
 const PULLING_GEAR := 4
+const SPORT_GEAR := 5
 const EXPECTED: Array[String] = ["welcome", "dealer_pick", "dealer_buy", "start_event",
 	"event_rivals", "event_pull", "setup_track", "setup_pressure", "setup_gear", "setup_pull",
 	"run_steer", "run_gears", "run_gas", "run_past", "run_reverse", "run_slack", "run_flag",
 	"hint_go", "hint_steer", "hint_weight", "hint_stop", "run_release", "run_home", "result",
 	"event_finished", "event_end", "sponsor", "season", "garage_go", "garage_pump", "pump_dyno",
-	"pump_buy", "pump_fitted", "tilt_offer", "run_tilt", "tour_go", "tour_tires", "tour_weight",
-	"tour_drawbar", "tour_powershift", "tour_end"]
+	"pump_buy", "pump_fitted", "tilt_offer", "lesson_engine_torque", "run_tilt", "tour_go",
+	"tour_tires", "tour_weight", "tour_drawbar", "tour_powershift", "tour_end"]
 # The events the guide leads through.
 const EVENTS := 2
 # These may or may not show: they depend on how the pull and the driving go.
 const SOMETIMES: Array[String] = ["hint_go", "hint_steer", "hint_weight", "hint_stop", "run_home",
-	"run_release", "event_test", "restart"]
+	"run_release", "event_test", "restart", "hint_engine_torque"]
+const GARAGES := "res://data/garages"
+# The career's rungs whose garages the lessons are walked through on: the
+# Standard 3.5 t's, the Sport 2.5 t's, the Supersport 4.5 t's, Pro Stock's
+# and Super Stock's.
+const LESSON_RUNGS: Array[int] = [0, 2, 7, 9, 11]
+const TEST_MONEY_EUR := 10_000_000
+# The hints that wait for their moment in the pull, by the rung they are
+# pulled for on: the engine bogs, the tractor sits on its wheelie bar.
+const HINTS_IN_A_PULL := {0: ["hint_load_downshift_gears"],
+	2: ["hint_ballast_kg", "hint_hitch_height_m"]}
 
 var _shots := ""
 var _card: GuideCard
+var _gear := PULLING_GEAR
 
 
 func _initialize() -> void:
@@ -72,7 +87,7 @@ func _drive_easy(s: Dictionary) -> Array:
 	var c := _drive(s)
 	c[3] = float(c[3]) * STEER_SHARE
 	if s["stage"] in ["waiting_for_the_flag", "pulling"]:
-		c[2] = PULLING_GEAR
+		c[2] = _gear
 	return c
 
 
@@ -93,6 +108,7 @@ func _tap(control: Control) -> void:
 func _play() -> void:
 	_check_place()
 	_check_steps()
+	_check_every_part_has_a_lesson()
 	await _frames(3)
 	var event: TractorPullEvent = _pull.get("event")
 	var run: TractorPullRun = _pull.get("run")
@@ -138,6 +154,11 @@ func _play() -> void:
 	_expect(int(pump["level"]) == 1, "the pump's first stage bought")
 	_expect(GameSettings.read(SETTINGS_PATH).tilt, "tilt steering kept in the settings")
 	await _check_kept_and_skipped()
+	await _check_a_career_under_way()
+	for rung in LESSON_RUNGS:
+		await _check_lessons(rung)
+		if HINTS_IN_A_PULL.has(rung):
+			await _check_hints(rung, HINTS_IN_A_PULL[rung])
 	print("guide test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -255,6 +276,136 @@ func _check_steps() -> void:
 	pulling["past_10_m"] = true
 	_expect(guide.step("pulling", pulling, 0.1).get("id", "") == "hint_steer", "the next hint")
 	_expect(guide.step("pulling", pulling, Guide.HINT_S).is_empty(), "gone after its time")
+
+
+# Every part and choice of every garage file has its lesson; and one without
+# a setting of its own on the pit board a hint in the pull too.
+func _check_every_part_has_a_lesson() -> void:
+	var named := RegEx.create_from_string("(?m)^(?:part|slot) = \"(\\w+)\"")
+	var found := 0
+	for file in DirAccess.get_files_at(GARAGES):
+		for line in named.search_all(FileAccess.get_file_as_string(GARAGES.path_join(file))):
+			var part := line.get_string(1)
+			found += 1
+			_expect(not Guide._find(Guide.LESSON + part).is_empty(), "%s: a lesson for %s"
+					% [file, part])
+			_expect(part in Guide.ENGINE_SETTINGS or not Guide._find("hint_" + part).is_empty(),
+					"%s: a hint for %s" % [file, part])
+	_expect(found > 50, "the garages' parts read: %d" % found)
+
+
+# A career from before the guide: none of its steps, but a lesson for what
+# is bought from now on, kept, and shown once.
+func _check_a_career_under_way() -> void:
+	_pull.queue_free()
+	await _frames(2)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GUIDE_PATH))
+	# With no save there is none under way: a new player's guide is not spent.
+	var none := (load("res://scenes/pull.tscn") as PackedScene).instantiate()
+	none.set("settings_path", SETTINGS_PATH)
+	none.set("save_path", "")
+	none.set("guide_path", GUIDE_PATH)
+	root.add_child(none)
+	await _frames(2)
+	_expect(not (none.get("guide") as Guide).on and not FileAccess.file_exists(GUIDE_PATH),
+			"no career under way: not begun")
+	none.queue_free()
+	await _frames(2)
+	_launch()
+	await _frames(3)
+	var guide: Guide = _pull.get("guide")
+	_expect(guide.on and not guide.from_the_start, "a career under way: only the lessons")
+	_pull.call("show_start")
+	await _frames(2)
+	_expect(not _card.visible, "nothing to say there: %s" % _card.step_shown())
+	var garage: GarageScreen = _pull.get("garage_screen")
+	var event: TractorPullEvent = _pull.get("event")
+	event.add_money(TEST_MONEY_EUR)
+	_pull.call("_show_garage")
+	await _frames(2)
+	_expect(not _card.visible, "nor in the garage: %s" % _card.step_shown())
+	_tap(garage.pin_for("ballast_kg"))
+	_tap(garage.buy_button)
+	_expect(Guide.read(GUIDE_PATH)._bought.has("ballast_kg"), "the free weight's lesson kept")
+	_pull.call("show_start")
+	_pull.call("_show_setup", true)
+	await _frames(2)
+	_expect(_card.step_shown() == "lesson_ballast_kg", "the free weight's: %s" % _card.step_shown())
+	_tap(_card.next_button)
+	await _frames(2)
+	_expect(not _card.visible, "once: %s" % _card.step_shown())
+
+
+# The pull alone in the easy layout, the gas open, the weights all back and the hitch as high as
+# it goes: the hints that wait for their moment come.
+func _check_hints(rung: int, hints: Array) -> void:
+	var event: TractorPullEvent = _pull.get("event")
+	# Built all the way: the first stages alone do not lift the nose far.
+	var upgrades: Array = event.get_garage()["upgrades"]
+	for i in upgrades.size():
+		while event.buy_upgrade(i).is_empty():
+			pass
+	var tuning := event.get_tuning()
+	event.set_tuning(0.0, float(tuning["pressure_bar"]),
+			float(tuning["max_hitch_m"]))
+	_gear = SPORT_GEAR if rung == 2 else PULLING_GEAR
+	_pull.set("pro", false)
+	_pull.set("whole_turn", false)
+	_pull.call("_start_practice")
+	var shown: Array[String] = []
+	for frame in MAX_FRAMES:
+		await process_frame
+		var id := _card.step_shown()
+		if not id.is_empty() and id not in shown:
+			shown.append(id)
+		if _pull.get("screen") != _pull.Screen.PULLING:
+			break
+	for hint: String in hints:
+		_expect(hint in shown, "rung %d: %s in the pull, of %s" % [rung, hint, shown])
+	print("rung %d's hints: %s" % [rung, ", ".join(shown)])
+	_pull.set("whole_turn", true)
+
+
+# All of rung `rung`'s garage bought: a lesson for each part on the pit
+# board, on the screen and clear of what it is about; the engine's settings'
+# on their page, which a card leads to.
+func _check_lessons(rung: int) -> void:
+	_pull.call("_new_season", true, rung, false)
+	var event: TractorPullEvent = _pull.get("event")
+	var guide: Guide = _pull.get("guide")
+	var garage: GarageScreen = _pull.get("garage_screen")
+	var setup: SetupScreen = _pull.get("setup_screen")
+	guide.begin_lessons()
+	event.add_money(TEST_MONEY_EUR)
+	_expect(event.buy_tractor(0, 0).is_empty(), "rung %d: its tractor" % rung)
+	_pull.call("show_start")
+	_pull.call("_show_garage")
+	var parts := {}
+	var offer := event.get_garage()
+	for c in (offer.get("choices", []) as Array).size():
+		garage.choice_requested.emit(c, 1)
+		parts[offer["choices"][c]["slot"]] = true
+	for i in (offer["upgrades"] as Array).size():
+		garage.buy_requested.emit(i)
+		parts[offer["upgrades"][i]["part"]] = true
+	_pull.call("show_start")
+	_pull.call("_show_setup", true)
+	var shown: Array[String] = []
+	for guard in 2 * parts.size() + 4:
+		await _frames(2)
+		var id := _card.step_shown()
+		if id.is_empty():
+			if setup.page() != "engine":
+				break
+			_tap(setup.back_button)
+			continue
+		_expect(id not in shown, "each lesson once: %s" % id)
+		shown.append(id)
+		await _check_card(id, _pull.get("run"))
+		_tap(setup.engine_button if id == Guide.ENGINE_PAGE else _card.next_button)
+	for part: String in parts:
+		_expect(Guide.LESSON + part in shown, "rung %d: %s's lesson in %s" % [rung, part, shown])
+	print("rung %d's lessons: %s" % [rung, ", ".join(shown)])
 
 
 # Launched again nothing seen comes back; the settings start it again, and

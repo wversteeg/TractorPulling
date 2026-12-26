@@ -555,6 +555,11 @@ func front_state() -> Front:
 	return Front.BAR if _pitch_rad >= _bar_pitch_rad - ON_THE_BAR_WITHIN_RAD else Front.UP
 
 
+# The engine's speed as a share of its rated speed.
+func rev_share() -> float:
+	return _omega_rad_s / _rated_rad_s
+
+
 # How high the nose is, 0 level to 1 on the wheelie bar.
 func nose_share() -> float:
 	return clampf(_pitch_rad / _bar_pitch_rad, 0.0, 1.0)

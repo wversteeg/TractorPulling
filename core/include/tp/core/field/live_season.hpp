@@ -115,7 +115,9 @@ public:
     bool score_event(std::span<const std::int64_t> prize_by_place,
                      const garage::Catalogue& catalogue, garage::Career& career,
                      std::span<const std::int64_t> season_prize_by_place = {}) noexcept;
-    /// What the sponsor gave as the last event was scored [EUR].
+    /// What the sponsor gave as the last event was scored [EUR], to show the
+    /// player: until the next event is scored, and not in a save (0 after
+    /// one is read).
     [[nodiscard]] std::int64_t sponsor_paid_eur() const noexcept { return sponsor_paid_eur_; }
     /// The player's place in the championship so far (1 the champion); 0
     /// before the first event is scored.

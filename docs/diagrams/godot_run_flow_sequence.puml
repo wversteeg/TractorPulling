@@ -24,7 +24,7 @@ alt a season saved after an event (user://season.toml)
 else none
   Pull -> Event : new_season(new seed)
 end
-opt a first launch or a new career
+opt a first launch or a new career (one from before the guide: begin_lessons())
   Pull -> Pull : Guide.begin()
   note right of Pull : from here on every frame: Guide.step(screen, flags)\nto the GuideCard; over the pull the run waits for a card
 end
@@ -49,6 +49,7 @@ opt Garage (before the player's first pull of the event)
   loop each Buy
     Player -> Screens : Buy
     Pull -> Event : buy_upgrade(index)\n(garage::buy; the tractor is garage::equipped)
+    Pull -> Pull : Guide.bought(part): its lesson before the next pull
     Pull -> Pull : save: get_save()
   end
   opt Maintenance (between events, where the engines wear)

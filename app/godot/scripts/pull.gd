@@ -113,6 +113,9 @@ const DROP_CLUTCH_S := 1.0
 const NS_PER_S := 1_000_000_000.0
 # The guide stops asking for full gas from this far open [share].
 const GUIDE_GAS_OPEN := 0.95
+# To the guide, the engine bogs below this share of its rated speed: about
+# where the scripted pullers shift down.
+const GUIDE_BOGGING := 0.88
 # How long the stopped sled stays in view before the result screen.
 const RESULT_DELAY_S := 2.0
 # The event so far, from the result: beside the way back in view.
@@ -424,13 +427,17 @@ func _ready() -> void:
 	garage_screen.buy_requested.connect(func(index: int) -> void:
 		var error := event.buy_upgrade(index)
 		if error.is_empty():
+			guide.bought(String(event.get_garage()["upgrades"][index]["part"]))
 			_save_season()
 		_refresh_garage("" if error.is_empty() else "Cannot buy it: %s." % error))
 	garage_screen.choice_requested.connect(func(choice: int, alternative: int) -> void:
-		var owned: bool = event.get_garage()["choices"][choice]["alternatives"][alternative]["owned"]
+		var chosen: Dictionary = event.get_garage()["choices"][choice]
+		var owned: bool = chosen["alternatives"][alternative]["owned"]
 		var error := event.fit_alternative(choice, alternative) if owned \
 				else event.buy_alternative(choice, alternative)
 		if error.is_empty():
+			if not owned:
+				guide.bought(String(chosen["slot"]))
 			_save_season()
 		_refresh_garage("" if error.is_empty() else "Cannot %s it: %s." % ["fit" if owned else "buy", error]))
 	garage_screen.maintain_requested.connect(func(stage: int) -> void:
@@ -533,6 +540,12 @@ func _ready() -> void:
 			if not save_path.is_empty() and not FileAccess.file_exists(save_path):
 				guide.begin()
 			_choose_season(-1, false)
+		# A career under way from before the guide: the lessons for what it
+		# buys. Not without a save, or a career that cannot be read: a new
+		# player's guide is still to begin.
+		if error.is_empty() and guide.unknown and not guide.on \
+				and not save_path.is_empty() and FileAccess.file_exists(save_path):
+			guide.begin_lessons()
 
 
 func _start_autoplay() -> void:
@@ -579,7 +592,7 @@ func drives_pro() -> bool:
 
 # The guide is on, in the career's first event.
 func _guides_first_event() -> bool:
-	return guide.on and int(event.get_career().get("rung", -1)) == 0 \
+	return guide.on and guide.from_the_start and int(event.get_career().get("rung", -1)) == 0 \
 			and int(event.get_career().get("seasons", 0)) == 0 \
 			and int(event.get_season().get("scored", 0)) == 0
 
@@ -1281,6 +1294,8 @@ func _guide_screen() -> String:
 		if not part.is_empty():
 			return "part_" + part
 		return "garage" if garage_screen.view == GarageScreen.View.WORKSHOP else ""
+	if screen == Screen.SETUP and not setup_screen.page().is_empty():
+		return "setup_engine" if setup_screen.page() == "engine" else ""
 	return {Screen.DEALER: "dealer", Screen.START: "start", Screen.EVENT: "event",
 			Screen.SETUP: "setup", Screen.PULLING: "pulling", Screen.RESULT: "result",
 			Screen.EVENT_END: "event_end", Screen.SEASON: "season"}.get(screen, "")
@@ -1298,6 +1313,7 @@ func _guide_flags() -> Dictionary:
 	var flags := {"first_class": first_class,
 			"after_first_event": first_class and (later or events >= 1),
 			"after_second_event": first_class and (later or events >= 2)}
+	guide.add_lesson_flags(flags)
 	match screen:
 		Screen.DEALER:
 			flags["buying"] = dealer_screen.mode == DealerScreen.Mode.BUY
@@ -1316,6 +1332,8 @@ func _guide_flags() -> Dictionary:
 			flags["crew_gear"] = _crew_gear > 0
 		Screen.RESULT:
 			flags["event_pull"] = not practice
+			flags["can_log"] = result_screen.log_button.visible and event.get_garage().get(
+					"data_logger", false)
 		Screen.PULLING:
 			var s := _snapshot
 			if s.is_empty():
@@ -1331,6 +1349,8 @@ func _guide_flags() -> Dictionary:
 			flags["gas_not_open"] = float(s["throttle"]) < GUIDE_GAS_OPEN
 			flags["past_10_m"] = sled_m > 10.0
 			flags["past_40_m"] = sled_m > 40.0
+			flags["bogging"] = hud.rev_share() < GUIDE_BOGGING
+			flags["on_the_bar"] = hud.front_state() == Hud.Front.BAR
 			flags["ahead_of_the_hook"] = float(s.get("hitch_along_m", 0.0)) > 0.0 \
 					and absf(float(s.get("hitch_across_m", INF))) < HITCH_ON_LINE_M
 	return flags
@@ -1341,6 +1361,7 @@ func _guide_flags() -> Dictionary:
 func _add_garage_flags(flags: Dictionary) -> void:
 	for line: Dictionary in _garage.get("upgrades", []):
 		flags["has_" + String(line.get("part", ""))] = true
+	flags["engine_wears"] = GarageScreen.shows_engine(_garage.get("engine", {}))
 	var pump := GarageScreen.upgrade_line(_garage, "engine_torque")
 	if pump.is_empty():
 		return
@@ -1379,6 +1400,24 @@ func _guide_target(target: String) -> Rect2:
 			about = [setup_screen.track_card]
 		"setup_pressure":
 			about = [setup_screen.pressure_slider.get_parent() as Control]
+		"setup_ballast":
+			about = [setup_screen.ballast_slider.get_parent() as Control]
+		"setup_hitch":
+			about = [setup_screen.hitch_slider.get_parent() as Control]
+		"setup_engine":
+			about = [setup_screen.engine_button]
+		"setup_fuel_curve":
+			about = [setup_screen.fuel_curve_slider.get_parent() as Control]
+		"setup_wastegate":
+			about = [setup_screen.wastegate_slider.get_parent() as Control]
+		"setup_water":
+			about = [setup_screen.water_slider.get_parent() as Control]
+		"setup_map":
+			about = [setup_screen.map_slider.get_parent() as Control]
+		"garage_maintenance":
+			about = [garage_screen.maintenance_button]
+		"result_log":
+			about = [result_screen.log_button]
 		"setup_tip":
 			about = [setup_screen.tip_box]
 		"setup_pull":

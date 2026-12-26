@@ -77,7 +77,11 @@ package "GDScript (app/godot/scripts)" {
     +{static} STEPS : Array[Dictionary] : id, screen, when,\n title, text, target, then, offer, hint
     +on : bool
     +{static} read(path) : Guide
+    +from_the_start, unknown : bool
     +begin() : from the first step
+    +begin_lessons() : only for what is bought from now on
+    +bought(part) : its lesson before the next pull
+    +add_lesson_flags(flags)
     +skip()
     +step(screen, flags, delta) : Dictionary : to show now
     +next() : the step showing is done
@@ -412,6 +416,7 @@ package "GDScript (app/godot/scripts)" {
   class Hud {
     +show_fps : bool : the frame rate under the top right buttons
     +{static} fps_text(frames_per_s) : String
+    +rev_share() : float : for the guide
     +fps_shown() : String
     +fps_rect() : Rect2
     +build(dimensions)
@@ -618,6 +623,7 @@ package "GDScript (app/godot/scripts)" {
   class SetupScreen {
     the pit board: the track's card, the lane as the
     crew walked it, the start, the tractor set up
+    +page() : String : "engine", "track" or the board
     +ballast_slider, pressure_slider, hitch_slider : TouchSlider
     +start_slider : TouchSlider, full left .. full right
     +pull_button, back_button : TouchButton
@@ -958,7 +964,7 @@ SceneTree <|-- TouchTest
 TouchTest ..> DriveControls : simulated fingers\n(push_input) and a simulated\nmotion sensor (tilt)
 SceneTree <|-- FlowTest
 TurnTest <|-- GuideTest
-GuideTest ..> Pull : headless, the shipped career: a first launch\nled by the guide through two events and the garage
+GuideTest ..> Pull : headless, the shipped career: a first launch\nled by the guide through two events and the garage,\nthen every class's lessons
 SceneTree <|-- TurnTest
 TurnTest ..> Pull : headless, a scripted driver: the whole turn\nfrom the bay to the sled and back
 FlowTest ..> Pull : a practice season (tests/data):\nstart, settings, practice, the event with its rivals,\nthe standings, next event; launched again:\ncontinue, new season
