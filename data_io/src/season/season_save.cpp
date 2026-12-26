@@ -274,6 +274,28 @@ std::optional<LoadError> read_other_tractors(const toml::table& root, std::strin
     return std::nullopt;
 }
 
+// What the career has had once into `career`: its maintenance since the last
+// event (optional: a save from before version 10 may maintain again) and its
+// sponsor (version 11 on; before, a career under way is past it). The error
+// if one is not true or false.
+std::optional<LoadError> read_career_flags(const toml::table& table, std::string_view source,
+                                           std::int64_t version, SavedCareer& career) {
+    const toml::node_view<const toml::node> maintained = table.at_path("maintained");
+    if (maintained && !maintained.is_boolean()) {
+        return detail::make_error(source, "career.maintained", "must be true or false");
+    }
+    career.maintained = maintained.value_or(false);
+    career.sponsored = true;
+    if (version > kBeforeTheSponsor) {
+        const std::optional<bool> sponsored = table.at_path("sponsored").value<bool>();
+        if (!sponsored) {
+            return detail::make_error(source, "career.sponsored", "must be true or false");
+        }
+        career.sponsored = *sponsored;
+    }
+    return std::nullopt;
+}
+
 // The career (version 2 on) into `career`; the error if it is broken.
 std::optional<LoadError> read_career(const toml::table& root, std::string_view source,
                                      std::int64_t version, SavedCareer& career) {
@@ -327,20 +349,8 @@ std::optional<LoadError> read_career(const toml::table& root, std::string_view s
                 read_engine_wear(*table, source, "career.engine_wear", career.engine_wear)) {
             return error;
         }
-        // Optional: a save from before version 10 may maintain again.
-        const toml::node_view<const toml::node> maintained = table->at_path("maintained");
-        if (maintained && !maintained.is_boolean()) {
-            return detail::make_error(source, "career.maintained", "must be true or false");
-        }
-        career.maintained = maintained.value_or(false);
-        if (version > kBeforeTheSponsor) {
-            const std::optional<bool> sponsored = table->at_path("sponsored").value<bool>();
-            if (!sponsored) {
-                return detail::make_error(source, "career.sponsored", "must be true or false");
-            }
-            career.sponsored = *sponsored;
-        } else {
-            career.sponsored = true;
+        if (std::optional<LoadError> error = read_career_flags(*table, source, version, career)) {
+            return error;
         }
     }
     return read_upgrades(root, source, "career.upgrades", career.upgrades);
