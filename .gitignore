@@ -79,3 +79,8 @@ CMakeUserPresets.json
 .venv-models/
 .venv-sounds/
 __pycache__/
+
+# Signing keys: only the debug key, which is no secret, is committed.
+*.jks
+*.keystore
+!/app/android/debug.keystore

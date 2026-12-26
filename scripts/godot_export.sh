@@ -7,7 +7,10 @@
 # files it loads, the extension's .wasm among them; serve the directory
 # over HTTP, and see scripts/web_game_test.sh).
 #
-#   scripts/godot_export.sh <godot binary> [output directory]
+#   scripts/godot_export.sh [--play] <godot binary> [output directory]
+#
+# With --play it exports only the release build for Google Play instead: a
+# signed app bundle, play/tractor_pulling.aab (see "Google Play" below).
 #
 # Needs:
 # - the extension built for each platform: the godot preset (the editor
@@ -24,12 +27,30 @@
 #
 # The APK is signed with app/android/debug.keystore: a debug key, like the
 # one Android's own debug builds use (password "android"), committed so that
-# every APK installs over the last. It is not a secret; a release build
-# gets its own key.
+# every APK installs over the last. It is not a secret.
+#
+# Google Play (--play). Needs, of the above, the godot preset,
+# ANDROID_HOME (with platform 36 and build-tools 36.1.0) and JAVA_HOME (17 or
+# 21), and:
+# - the extension's release library: the godot-android-release-arm64 preset;
+# - Godot's android_source.zip template, its Gradle project, which is
+#   installed in app/godot/android. Gradle fetches itself, Android's Gradle
+#   plugin and the AndroidX libraries at the versions Godot pins there;
+# - the upload key, in Godot's variables GODOT_ANDROID_KEYSTORE_RELEASE_PATH,
+#   _USER and _PASSWORD (one password for the keystore and its key). Google
+#   signs what players install with a key of its own. Without the variables the debug
+#   key signs the bundle, named tractor_pulling-debug-key.aab: a check that
+#   it builds, which Play refuses.
 set -euo pipefail
 
+play=false
+if [[ "${1:-}" == --play ]]; then
+    play=true
+    shift
+fi
+readonly play
 if [[ $# -lt 1 || $# -gt 2 ]]; then
-    echo "usage: $0 <godot binary> [output directory]" >&2
+    echo "usage: $0 [--play] <godot binary> [output directory]" >&2
     exit 2
 fi
 
@@ -41,9 +62,14 @@ output="$(realpath -m "${2:-${root}/build/export}")"
 readonly output
 readonly project="${root}/app/godot"
 
-for library in android.template_debug.arm64.so android.template_debug.x86_64.so \
-    windows.template_debug.x86_64.dll linux.template_debug.x86_64.so \
-    web.template_debug.wasm32.nothreads.wasm; do
+if [[ "${play}" == true ]]; then
+    libraries=(linux.template_debug.x86_64.so android.template_release.arm64.so)
+else
+    libraries=(linux.template_debug.x86_64.so android.template_debug.arm64.so
+        android.template_debug.x86_64.so windows.template_debug.x86_64.dll
+        web.template_debug.wasm32.nothreads.wasm)
+fi
+for library in "${libraries[@]}"; do
     if [[ ! -f "${project}/bin/libtp_godot.${library}" ]]; then
         echo "app/godot/bin/libtp_godot.${library} is missing: build its preset first" >&2
         exit 1
@@ -57,6 +83,15 @@ fi
 export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="${root}/app/android/debug.keystore"
 export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
 export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+bundle="${output}/play/tractor_pulling.aab"
+if [[ "${play}" == true && -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; then
+    echo "no upload key (GODOT_ANDROID_KEYSTORE_RELEASE_PATH): signing with the debug key"
+    bundle="${output}/play/tractor_pulling-debug-key.aab"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${GODOT_ANDROID_KEYSTORE_DEBUG_PATH}"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${GODOT_ANDROID_KEYSTORE_DEBUG_USER}"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD}"
+fi
+readonly bundle
 
 readonly timeout_s=600
 # The import builds the cache of the scripts' class names first, and makes
@@ -111,20 +146,40 @@ printf '[build]\nnumber=%d\ncommit="%s"\npr=%d\n' "${build_number}" "${build_com
 trap 'rm -f "${project}/build_info.cfg"' EXIT
 echo "build ${build_number} (${build_commit}), PR ${build_pr}"
 
-# Exports one preset to `path`; Godot may exit 0 after an error, so the
-# file is checked too.
+# Exports one preset to `path`, as a debug export unless given another
+# export option (and more after it); Godot may exit 0 after an error, so
+# the file is checked too.
 export_preset() {
     local preset="$1" path="$2"
+    shift 2
+    local options=("${@:---export-debug}")
     mkdir -p "$(dirname "${path}")"
     rm -f "${path}"
     timeout "${timeout_s}" "${godot}" --headless --path "${project}" \
-        --export-debug "${preset}" "${path}" 2>&1 | grep -v 'savepack | Storing File' || true
+        "${options[@]}" "${preset}" "${path}" 2>&1 | grep -v 'savepack | Storing File' || true
     if [[ ! -s "${path}" ]]; then
         echo "the ${preset} export made no ${path}" >&2
         exit 1
     fi
     echo "exported ${preset}: ${path}"
 }
+
+if [[ "${play}" == true ]]; then
+    # The build's number as the version code, in the presets file for as long
+    # as the export takes: Godot reads it from there only. The debug APK
+    # keeps 1, so that any build installs over any other.
+    presets="${project}/export_presets.cfg"
+    saved_presets="$(mktemp)"
+    cp "${presets}" "${saved_presets}"
+    trap 'rm -f "${project}/build_info.cfg"; cp "${saved_presets}" "${presets}"; rm -f "${saved_presets}"' EXIT
+    sed -i "/^name=\"Android Play\"/,\$ s|^version/code=.*|version/code=${build_number}|" "${presets}"
+    # Godot's Gradle project afresh: it would keep one of another version.
+    rm -rf "${project}/android"
+    export_preset "Android Play" "${bundle}" --install-android-build-template --export-release
+    "${root}/scripts/check_play_bundle.py" "${bundle}" --version-code "${build_number}" \
+        --data "${project}/data"
+    exit 0
+fi
 
 export_preset Android "${output}/tractor_pulling.apk"
 # A half-made export can still be a file: the APK must carry the extension

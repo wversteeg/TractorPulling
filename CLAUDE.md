@@ -303,9 +303,16 @@ python3 -m venv .venv-sounds && .venv-sounds/bin/pip install -r tools/sounds/req
 # then the web game started in headless Chrome (Node 22, Python 3)
 scripts/godot_export.sh /path/to/godot
 scripts/web_game_test.sh build/export/web
+# The release build for Google Play (after the godot and
+# godot-android-release-arm64 builds; Godot's android_source.zip template,
+# Android platform 36 and build-tools 36.1.0): a signed app bundle in
+# build/export/play, checked by scripts/check_play_bundle.py. The upload key
+# comes from GODOT_ANDROID_KEYSTORE_RELEASE_PATH, _USER and _PASSWORD; without
+# it the debug key signs, which Play refuses (see the README)
+scripts/godot_export.sh --play /path/to/godot
 ```
 
-Presets: `debug`, `release`, `asan-ubsan`, `android-arm64`, `android-x86_64`, `godot`, `godot-android-arm64`, `godot-android-x86_64`, `godot-windows`, `web`, `godot-web`. Keep the commands above working; update this section when presets change.
+Presets: `debug`, `release`, `asan-ubsan`, `android-arm64`, `android-x86_64`, `godot`, `godot-android-arm64`, `godot-android-x86_64`, `godot-android-release-arm64`, `godot-windows`, `web`, `godot-web`. Keep the commands above working; update this section when presets change.
 
 ## Code standards
 
@@ -343,7 +350,7 @@ Presets: `debug`, `release`, `asan-ubsan`, `android-arm64`, `android-x86_64`, `g
 - Small, logical commits with clear messages. One feature per branch and PR.
 - CI (GitHub Actions) must be green: clang and gcc on Linux (x86-64 and arm64), sanitizers, the Android NDK build with its tests on an emulator, clang-tidy, format check. Keep CI config minimal and portable.
 - Ask questions when requirements are ambiguous. State what you chose and why.
-- Do not add dependencies without explaining the trade-off. Approved so far: GoogleTest, Google Benchmark, toml++, godot-cpp (the Godot extension only). In CI: the Godot editor binary for the extension's test, and Godot's export templates for the exports, downloaded from Godot's releases at a pinned version and checked against their SHA-512; MinGW-w64 from Ubuntu for the Windows extension; ccache from Ubuntu, with its cache kept by GitHub's `actions/cache` between runs (`.github/actions/ccache`), so unchanged code such as godot-cpp is not compiled again; Emscripten's SDK (emsdk), cloned at Godot's version's release tag, for the web build; and `reactivecircus/android-emulator-runner`, which runs the Android tests on an emulator; it is third-party and runs with KVM access, so it is pinned to a commit and updated by hand.
+- Do not add dependencies without explaining the trade-off. Approved so far: GoogleTest, Google Benchmark, toml++, godot-cpp (the Godot extension only). In CI: the Godot editor binary for the extension's test, and Godot's export templates for the exports, downloaded from Godot's releases at a pinned version and checked against their SHA-512; for the Google Play bundle, the Gradle build Godot ships (Gradle, Android's Gradle plugin and AndroidX, at the versions Godot pins), as only Gradle makes app bundles; MinGW-w64 from Ubuntu for the Windows extension; ccache from Ubuntu, with its cache kept by GitHub's `actions/cache` between runs (`.github/actions/ccache`), so unchanged code such as godot-cpp is not compiled again; Emscripten's SDK (emsdk), cloned at Godot's version's release tag, for the web build; and `reactivecircus/android-emulator-runner`, which runs the Android tests on an emulator; it is third-party and runs with KVM access, so it is pinned to a commit and updated by hand.
 - Art assets are vendored, not fetched: so far Kenney's CC0 starter-kit models in `app/godot/assets/kenney`, credited with their source commits in its README. Only CC0 or similarly free licences; say where each comes from.
 - Our own models are built by Blender scripts in `tools/models/` (Blender as a Python module, `bpy`, pinned in `tools/models/requirements.txt` with the Python version its wheels need; never needed by the game or its build). Each writes the `.blend` and a preview to `art/models/` (for an artist to carry on from) and the `.glb` the game loads to `app/godot/assets/models/` (see `art/models/README.md`).
 

@@ -557,11 +557,6 @@ for the big features; they are repeated at the end for completeness.
   (any registered class). The build therefore lists the extension in
   `.godot/extension_list.cfg` so it loads at startup, before
   `scripts/godot_test.sh` runs the import. Drop the workaround once Godot fixes it.
-- **Release libraries of the extension.** The presets build godot-cpp's
-  `template_debug` libraries only, which the editor and debug exports
-  load, and `tractor_pulling.gdextension` lists only those. Release
-  (`template_release`) presets and entries come with the Android export
-  (milestone 5, step 5).
 - **GDScript checks.** The GDScript runs in CI (the scene and run tests)
   but has no linter or formatter there; gdtoolkit's `gdlint` and `gdformat`
   would add a Python dependency, worth it as the scene and UI grow.
@@ -641,12 +636,19 @@ for the big features; they are repeated at the end for completeness.
 - **One run per session.** The session plays one run; each of the
   player's pulls at an event is a new session on the sled as it is then.
 
-- **Debug exports only.** The APK and the Windows game are debug exports
-  with the extension's debug libraries, the APK signed with a committed
-  debug key. Publishing needs release libraries (godot-cpp's
-  template_release), a release key kept as a CI secret, an app bundle for
-  Google Play, and the Windows game signed. No icon of its own yet
+- **Release exports for Google Play only.** The APK, the Windows game and
+  the web game are debug exports with the extension's debug libraries.
+  Publishing on Windows needs its release library and template and a signed game. No icon of its own yet
   (`application/modify_resources` is off: it needs rcedit).
+- **The Google Play bundle is checked, not started.** CI builds it and
+  reads its contents (`scripts/check_play_bundle.py`); nothing runs the
+  release library before a phone does.
+- **The Google Play bundle asks for storage access.** "Save" in the data
+  log writes to Downloads with `MANAGE_EXTERNAL_STORAGE`, which Play allows
+  only for file managers and the like: it must go before the game is published.
+- **No frame cap.** The game draws as fast as the screen allows: on a
+  Galaxy S26 (high quality) about 80 fps in a pull, and the phone grows
+  hot. A cap (60 fps by default on a phone) is to come.
 - **The web game is only started in CI, in Chrome.** The export job
   serves it and starts it in headless Chrome (scripts/web_game_test.sh:
   its season loaded through the extension, no console errors); no

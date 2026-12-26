@@ -29,6 +29,7 @@ C++ tests are named `Suite.Test` (`tests/`), Godot tests by their script
 | G-5 | Android first (API 24 and up); Windows as a desktop build; a web build that plays in a phone's or desktop's browser (Safari on iPhones included), served as plain files with no special headers. | partly met (the web game started in Chrome only; Safari not yet tried) | CI's Android emulator tests and `export` job (the web game started in headless Chrome, `scripts/web_game_test.sh`), `windows game` job, `pages` job (the web game published on GitHub Pages) |
 | G-6 | All tractor, engine, tire, sled, track, class, event and season numbers come from `data/`, validated on load with a message naming the file and field. | met | `*Loader.*` |
 | G-7 | The simulation, the data loaders and the Godot extension build for the web (WebAssembly, Emscripten at Godot's version, no threads); a file with a TOML syntax error gives a message naming the file and line there too, with no exception thrown (Godot's web export cannot catch one). | met | CI's `web` job (the tests under Node) and `export` job (the extension loaded in the web game), `SyntaxError.EveryLoaderNamesTheFileAndLine` |
+| G-8 | The game builds for Google Play: a signed release app bundle for arm64 phones, Android 7 (API 24) and up, targeting the API Play requires (36), its libraries aligned for 16 KB memory pages, with a version code that rises with every merge. | met (not yet uploaded) | CI's `export` job, `scripts/check_play_bundle.py` |
 
 ## Physics
 
