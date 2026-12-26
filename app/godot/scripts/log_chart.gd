@@ -221,14 +221,33 @@ func reading() -> String:
 	if _cursor < 0.0 or n == 0:
 		return ""
 	var i := _index_at(_cursor)
-	var parts: Array[String] = ["%.1f m, %.2f s" % [_log["pulled_m"][i], _log["time_s"][i]]]
+	var parts: Array[String] = ["%s m, %s s" % [Texts.number(_log["pulled_m"][i], 1),
+			Texts.number(_log["time_s"][i], 2)]]
 	var p: Dictionary = PAGES[page]
 	for trace: String in left_traces(page, _log) + (p["right"] as Array):
 		var t: Dictionary = TRACES[trace]
 		var v := values(_log, trace)[i]
-		parts.append(("%s %s %s" % [t["label"], "%.0f" % v if absf(v) >= 10.0 else "%.1f" % v,
-				t["unit"]]).strip_edges())
+		parts.append(("%s %s %s" % [Texts.t(t["label"]), Texts.number(v, 0 if absf(v) >= 10.0 else 1),
+				Texts.t(t["unit"])]).strip_edges())
 	return " · ".join(parts)
+
+
+# The line over the chart: the reading at the finger, else what is drawn.
+func legend_text() -> String:
+	var read := reading()
+	if not read.is_empty():
+		return read
+	var names: Array[String] = []
+	for trace: String in left_traces(page, _log) + (PAGES[page]["right"] as Array):
+		var unit := Texts.t(TRACES[trace]["unit"])
+		names.append(Texts.t(TRACES[trace]["label"]) + (" (%s)" % unit if not unit.is_empty() else ""))
+	var line := " · ".join(names)
+	return Texts.t("%s · dashed: the pull before") % line if show_previous and has_previous() else line
+
+
+# The room for it [px].
+func legend_width() -> float:
+	return _area().size.x + MARGIN_RIGHT
 
 
 func _index_at(across: float) -> int:
@@ -317,13 +336,13 @@ func _draw() -> void:
 		var share := float(GRID_LINES - i) / GRID_LINES
 		draw_string(font, Vector2(4.0, y + 5.0), "%.0f" % (left_top * share),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
-		draw_string(font, Vector2(area.end.x + 6.0, y + 5.0), "%.0f" % (right_top * share)
-				if right_top >= 10.0 else "%.1f" % (right_top * share),
+		draw_string(font, Vector2(area.end.x + 6.0, y + 5.0),
+				Texts.number(right_top * share, 0 if right_top >= 10.0 else 1),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
-	draw_string(font, Vector2(4.0, area.position.y - 6.0), TRACES[left[0]]["unit"],
+	draw_string(font, Vector2(4.0, area.position.y - 6.0), Texts.t(TRACES[left[0]]["unit"]),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
 	draw_string(font, Vector2(area.end.x + 6.0, area.position.y - 6.0),
-			TRACES[right[0]]["unit"], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
+			Texts.t(TRACES[right[0]]["unit"]), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, GarageArt.DIM)
 	var x_step := 1.0 if by_time else 10.0
 	var x := 0.0
 	while x <= x_range.y:
@@ -347,7 +366,7 @@ func _draw() -> void:
 		draw_rect(Rect2(from_px, area.position.y, maxf(to_px - from_px, 2.0), area.size.y),
 				Color(colour, MARK_ALPHA))
 		draw_string(font, Vector2(from_px + 4.0, area.position.y + 16.0 + 16.0 * row),
-				look["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, colour)
+				Texts.t(look["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, colour)
 		row += 1
 	for previous in [true, false]:
 		var data: Dictionary = _previous if previous else _log
@@ -371,18 +390,8 @@ func _draw() -> void:
 						draw_dashed_line(points[i], points[i + 1], dim, 2.0, DASH)
 				else:
 					draw_polyline(points, colour, 2.5, true)
-	# The legend, or the reading at the finger.
-	var legend := reading()
-	if legend.is_empty():
-		var names: Array[String] = []
-		for trace: String in left + right:
-			var unit: String = TRACES[trace]["unit"]
-			names.append(String(TRACES[trace]["label"]) + (" (%s)" % unit if not unit.is_empty() else ""))
-		legend = " · ".join(names)
-		if show_previous and has_previous():
-			legend += " · dashed: the pull before"
-	draw_string(font, Vector2(area.position.x, 20.0), legend, HORIZONTAL_ALIGNMENT_LEFT,
-			area.size.x + MARGIN_RIGHT, LEGEND_SIZE, GarageArt.TEXT)
+	draw_string(font, Vector2(area.position.x, 20.0), legend_text(), HORIZONTAL_ALIGNMENT_LEFT,
+			legend_width(), LEGEND_SIZE, GarageArt.TEXT)
 	if _cursor >= 0.0:
 		var cx := area.position.x + _cursor * area.size.x
 		draw_line(Vector2(cx, area.position.y), Vector2(cx, area.end.y), CURSOR, 1.5)
@@ -390,8 +399,9 @@ func _draw() -> void:
 	var key_x := area.position.x
 	for trace: String in left + right:
 		var colour: Color = TRACES[trace]["colour"]
+		var label := Texts.t(TRACES[trace]["label"])
 		draw_line(Vector2(key_x, 40.0), Vector2(key_x + 18.0, 40.0), colour, 3.0)
-		draw_string(font, Vector2(key_x + 22.0, 45.0), TRACES[trace]["label"],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE - 2, colour)
-		key_x += 30.0 + font.get_string_size(TRACES[trace]["label"], HORIZONTAL_ALIGNMENT_LEFT,
-				-1, LABEL_SIZE - 2).x
+		draw_string(font, Vector2(key_x + 22.0, 45.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				LABEL_SIZE - 2, colour)
+		key_x += 30.0 + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				LABEL_SIZE - 2).x

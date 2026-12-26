@@ -90,6 +90,7 @@ package "GDScript (app/godot/scripts)" {
   }
   class GuideCard {
     +signal next_tapped, skip_tapped
+    +hint_end_x : float, the gear readout's left
     +show_step(step, words, target)
     +shows_card() : bool : the run waits
     +step_shown() : String
@@ -505,7 +506,7 @@ package "GDScript (app/godot/scripts)" {
     +graphics_high_button, graphics_low_button : TouchButton
     +fps_on_button, fps_off_button : TouchButton
     +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, graphics, fps, guide, language)
-    +language_button : TouchButton, hidden until Texts.OFFERED
+    +language_button : TouchButton
     +show_money(money_eur)
     +start_rung() : int
     +release_buttons()
@@ -716,6 +717,7 @@ package "GDScript (app/godot/scripts)" {
     +show_log(data, previous)
     +show_page(index), set_by_time(on)
     +reading() : String, every trace at the finger
+    +legend_text() : String, legend_width() : float
     +{static} sample_count(data) : int
     +{static} values(data, trace) : PackedFloat32Array, in its unit
     +{static} shown(index, data) : bool, Wear only where it wears
@@ -766,7 +768,6 @@ package "GDScript (app/godot/scripts)" {
     the English texts as keys
     +AUTO, ENGLISH : String
     +LANGUAGES : Dictionary, language to its name
-    +OFFERED : bool
     +{static} apply(choice)
     +{static} resolve(choice, device) : String
     +{static} language_name(choice), next_choice(choice) : String
@@ -942,6 +943,11 @@ Pull ..> Texts : applies the language
 EventTexts ..> Texts
 TouchButton ..> Texts
 SettingsScreen ..> Texts
+Hud ..> Texts
+GuideCard ..> Texts
+TrackScreen ..> Texts
+LogScreen ..> Texts
+LogChart ..> Texts
 ResultScreen ..> EventTexts : the operator's verdict
 MenuPanel <|-- StartScreen
 MenuPanel <|-- ResultScreen

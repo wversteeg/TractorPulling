@@ -124,7 +124,7 @@ func _labels(i: int, c: Vector2) -> void:
 # and on the card.
 func label_lines(i: int) -> PackedStringArray:
 	var room := 2.0 * MARGIN if labels.size() > 1 else size.x
-	if labels.size() > 2:
+	if labels.size() > 1:
 		room = minf(room, absf(_x(1) - _x(0)))
 	return _short(Texts.t(labels[i]), room)
 

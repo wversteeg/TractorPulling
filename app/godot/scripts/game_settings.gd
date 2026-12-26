@@ -5,8 +5,7 @@
 # whether the HUD shows the debug line (the wheels' speed and slip, for
 # testing) and the frame rate, and the language. A missing or unreadable file gives the
 # defaults: easy, with the slider, guided, with sound and every haptic, no
-# debug line and no frame rate, in the device's language once the player may
-# pick one (Texts.OFFERED), until then in English.
+# debug line and no frame rate, in the device's language.
 class_name GameSettings
 extends RefCounted
 

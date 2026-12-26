@@ -165,13 +165,13 @@ static func crew_words(marks: Array, advise: bool) -> String:
 		var sight: String = SIGHT_WORDS.get(String(mark.get("sight", "")), "")
 		if sight.is_empty():
 			continue
-		said.append(sight % roundi(float(mark.get("from_m", 0.0))))
+		said.append(Texts.t(sight) % roundi(float(mark.get("from_m", 0.0))))
 		var advice: String = ADVICE_WORDS.get(String(mark.get("advice", "")), "")
 		if advise and not advice.is_empty():
-			said.append(advice)
+			said.append(Texts.t(advice))
 	if said.is_empty():
-		return "Crew chief: nothing in the log to change."
-	return "Crew chief: " + " ".join(said)
+		return Texts.t("Crew chief: nothing in the log to change.")
+	return Texts.t("Crew chief: %s") % " ".join(said)
 
 
 # Where the save went (RunSave.write()): a path, "downloaded", or "" for

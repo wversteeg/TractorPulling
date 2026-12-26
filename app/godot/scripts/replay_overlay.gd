@@ -36,7 +36,7 @@ func _ready() -> void:
 
 # The pull's distance in the frame shown [m].
 func show_distance(distance_m: float) -> void:
-	_distance.text = "%.2f m" % distance_m
+	_distance.text = EventTexts.metres(distance_m)
 
 
 func release_buttons() -> void:

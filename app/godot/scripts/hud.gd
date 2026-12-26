@@ -306,7 +306,7 @@ func show_snapshot(s: Dictionary, title: String, pro: bool) -> void:
 	_pull.text = title
 	_omega_rad_s = s["engine_omega_rad_s"]
 	_boost = s.get("boost", 0.0)
-	_gauge.text = "%.1f bar" % boost_bar() if _full_boost_bar > 0.0 else ""
+	_gauge.text = "%s bar" % Texts.number(boost_bar(), 1) if _full_boost_bar > 0.0 else ""
 	# The chain off after the pull: the bar starts again for the next one.
 	var chain_off: bool = s.get("stage", "pulling") in SledView.CHAIN_OFF_STAGES \
 			and not bool(s.get("chain_hooked", true))
@@ -315,7 +315,7 @@ func show_snapshot(s: Dictionary, title: String, pro: bool) -> void:
 	if _pushdown <= 0.0:
 		_pushdown_label.text = ""
 	elif _pushdown < 1.0:
-		_pushdown_label.text = "PUSH-DOWN %3.0f %%" % (_pushdown * 100.0)
+		_pushdown_label.text = Texts.t("PUSH-DOWN %3.0f %%") % (_pushdown * 100.0)
 	else:
 		_pushdown_label.text = "PUSH-DOWN SET"
 	_front_n = s["front_axle_load_n"]
@@ -323,12 +323,12 @@ func show_snapshot(s: Dictionary, title: String, pro: bool) -> void:
 	_front.text = front_text()
 	_front.add_theme_color_override("font_color", _front_colour())
 	var gear: int = s["gear"]
-	var text := "%s   %4.0f rpm   %4.1f km/h   %6.2f m" % [
+	var text := Texts.t("%s   %4.0f rpm   %s km/h   %s m") % [
 			gear_name(gear), _omega_rad_s * RPM_PER_RAD_S,
-			float(s["tractor_speed_m_s"]) * KMH_PER_M_S, _held_m]
+			_padded(float(s["tractor_speed_m_s"]) * KMH_PER_M_S, 1, 4), _padded(_held_m, 2, 6)]
 	if pro:
 		# The clutch as the run has it: 0 pressed, 100 % in.
-		text += "   clutch %3.0f %%" % ((1.0 - float(s["clutch_pedal"])) * 100.0)
+		text += "   " + Texts.t("clutch %3.0f %%") % ((1.0 - float(s["clutch_pedal"])) * 100.0)
 	_numbers.text = text
 	_turn.text = turn_text(s) if guidance else ""
 	_slack_m = s.get("chain_slack_m", 0.0)
@@ -338,15 +338,22 @@ func show_snapshot(s: Dictionary, title: String, pro: bool) -> void:
 	queue_redraw()
 
 
+# `value` as wide as `width` characters at least, so the numbers after it
+# stand still as it grows.
+static func _padded(value: float, decimals: int, width: int) -> String:
+	return Texts.number(value, decimals).lpad(width)
+
+
 # The debug line for snapshot `s`: the rear wheels' surface speed (their
 # mean, then the left and right side's), the ground speed and the tires'
 # slip (the more slipping side's).
 func debug_text(s: Dictionary) -> String:
 	var left_kmh := float(s.get("rear_left_omega_rad_s", 0.0)) * _rear_radius_m * KMH_PER_M_S
 	var right_kmh := float(s.get("rear_right_omega_rad_s", 0.0)) * _rear_radius_m * KMH_PER_M_S
-	return "wheels %5.1f km/h (L %5.1f  R %5.1f)   ground %5.1f km/h   slip %3.0f %%" % [
-			(left_kmh + right_kmh) / 2.0, left_kmh, right_kmh,
-			float(s.get("tractor_speed_m_s", 0.0)) * KMH_PER_M_S,
+	return Texts.t("wheels %s km/h (L %s  R %s)   ground %s km/h   slip %3.0f %%") % [
+			_padded((left_kmh + right_kmh) / 2.0, 1, 5), _padded(left_kmh, 1, 5),
+			_padded(right_kmh, 1, 5),
+			_padded(float(s.get("tractor_speed_m_s", 0.0)) * KMH_PER_M_S, 1, 5),
 			float(s.get("slip_ratio", 0.0)) * 100.0]
 
 
@@ -398,16 +405,21 @@ func ending_shown() -> String:
 # needed less; or back to the track, past the pile and turned round.
 func _make_room_text(s: Dictionary, room_m: float) -> String:
 	if not s.get("engine_running", true):
-		return "The officials push you back"
+		return Texts.t("The officials push you back")
 	var heading := float(s["tractor_heading_rad"])
 	if absf(heading) > PI / 2.0:
-		return "Back to the track for the pickup: %.0f m" % ceilf(room_m)
+		return Texts.t("Back to the track for the pickup: %.0f m") % ceilf(room_m)
 	var bays_side := 1.0 if _parking != Vector2.INF and _parking.y > 0.0 else -1.0
-	var steer := ""
+	var text := Texts.t("Back off for the pickup: %.0f m") % ceilf(room_m)
 	if heading * bays_side < NOSE_TURNED_RAD:
 		# Backing up, the nose goes the other way than the wheel.
-		steer = " · steer %s" % ("left" if bays_side < 0.0 else "right")
-	return "Back off for the pickup: %.0f m%s" % [ceilf(room_m), steer]
+		return _and_steer(text, bays_side < 0.0)
+	return text
+
+
+# `text` and which way to turn the wheel.
+static func _and_steer(text: String, left: bool) -> String:
+	return Texts.t("%s · steer left" if left else "%s · steer right") % text
 
 
 # What to do next in a whole turn, from the snapshot; "" during the pull.
@@ -417,54 +429,53 @@ func turn_text(s: Dictionary) -> String:
 			var along: float = s["hitch_along_m"]
 			if along <= 0.0 or float(s["hitch_to_hook_m"]) \
 					> PAST_THE_SLED_CHAINS * _chain_m + PAST_THE_SLED_MARGIN_M:
-				return "Drive past the sled, back up in R"
+				return Texts.t("Drive past the sled, back up in R")
 			var to_go := maxf(float(s["hitch_to_hook_m"]) - _chain_m, 0.0)
 			var across: float = s["hitch_across_m"]
-			var steer := ""
+			var text := Texts.t("Stop: chain goes on") if to_go <= 0.0 \
+					else Texts.t("Back up: %s m") % Texts.number(to_go, 1)
 			if absf(across) > _steer_hint_m:
 				# Backing up, the tail goes the way the wheel is turned: a
 				# hitch left of the line wants the wheel to the right.
-				steer = " · steer %s" % ("right" if across > 0.0 else "left")
-			if to_go <= 0.0:
-				return "Stop: chain goes on" + steer
-			return "Back up: %.1f m%s" % [to_go, steer]
+				return _and_steer(text, across < 0.0)
+			return text
 		"taking_up_slack":
-			return "Creep forward: %.2f m" % maxf(slack_to_go_m(s), 0.0)
+			return Texts.t("Creep forward: %s") % EventTexts.metres(maxf(slack_to_go_m(s), 0.0))
 		"waiting_for_the_flag":
 			if float(s.get("flag_progress", 0.0)) > 0.0:
-				return "Hold still..."
+				return Texts.t("Hold still...")
 			if slack_to_go_m(s) > 0.0:
-				return "Creep forward: %.2f m" % slack_to_go_m(s)
+				return Texts.t("Creep forward: %s") % EventTexts.metres(slack_to_go_m(s))
 			if _pro:
-				return "Chain tight: clutch in, gear in, hold"
-			return "Chain tight: off the gas, gear in, hold"
+				return Texts.t("Chain tight: clutch in, gear in, hold")
+			return Texts.t("Chain tight: off the gas, gear in, hold")
 		"releasing":
 			# Backing off in reverse is what the red flag asks for now: gas
 			# in R is fine.
 			if int(s["gear"]) < 0:
-				return "Back off in R"
+				return Texts.t("Back off in R")
 			var rolling := float(s["tractor_speed_m_s"]) > STOPPED_M_S
 			if rolling or float(s["throttle"]) > THROTTLE_CLOSED:
-				return "Red flag: stop!" if rolling else "Red flag: off the gas!"
-			return "Shift to R, back off"
+				return Texts.t("Red flag: stop!" if rolling else "Red flag: off the gas!")
+			return Texts.t("Shift to R, back off")
 		"to_the_parking":
 			if _parking == Vector2.INF:
 				return ""
 			var gap := Vector2(float(s["tractor_x_m"]), float(s["tractor_y_m"])) - _parking
-			return "Back to your bay: %.0f m" % gap.length()
+			return Texts.t("Back to your bay: %.0f m") % gap.length()
 		"clearing_the_sled":
 			var room_m := float(s.get("make_room_m", 0.0))
 			if room_m > 0.0:
 				return _make_room_text(s, room_m)
 			var clear_m := float(s.get("clear_to_go_m", 0.0))
-			return "Drive on, clear of the sled: %.0f m" % ceilf(clear_m) if clear_m > 0.0 \
-					else "Stop: the pickup is coming"
+			return Texts.t("Drive on, clear of the sled: %.0f m") % ceilf(clear_m) \
+					if clear_m > 0.0 else Texts.t("Stop: the pickup is coming")
 		"picked_up":
-			return "The pickup lifts your nose"
+			return Texts.t("The pickup lifts your nose")
 		"towed_back":
-			return "Towed back to your bay"
+			return Texts.t("Towed back to your bay")
 		"parked":
-			return "Parked" if _parking != Vector2.INF else ""
+			return Texts.t("Parked") if _parking != Vector2.INF else ""
 	return ""
 
 
@@ -569,11 +580,11 @@ func nose_share() -> float:
 func front_text() -> String:
 	match front_state():
 		Front.DOWN:
-			return "front %3.0f %%" % (_front_n / _front_rest_n * 100.0)
+			return Texts.t("front %3.0f %%") % (_front_n / _front_rest_n * 100.0)
 		Front.UP:
-			return "nose up %2.0f° · %3.0f %%" % [rad_to_deg(maxf(_pitch_rad, 0.0)),
+			return Texts.t("nose up %2.0f° · %3.0f %%") % [rad_to_deg(maxf(_pitch_rad, 0.0)),
 					nose_share() * 100.0]
-	return "ON THE BAR %2.0f°" % rad_to_deg(_pitch_rad)
+	return Texts.t("ON THE BAR %2.0f°") % rad_to_deg(_pitch_rad)
 
 
 func _front_colour() -> Color:

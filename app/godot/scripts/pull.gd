@@ -816,7 +816,10 @@ static func track_files() -> PackedStringArray:
 
 # A track file's name in words: "dry_hard_clay.toml" reads "Dry hard clay".
 static func track_name_of(path: String) -> String:
-	return path.get_file().trim_suffix(".toml").replace("_", " ").capitalize()
+	var words := path.get_file().trim_suffix(".toml").split("_")
+	for i in words.size():
+		words[i] = words[i].left(1).to_upper() + words[i].substr(1)
+	return " ".join(words)
 
 
 # The practice pull's track on the setup screen: the event's own (choice
@@ -1287,6 +1290,7 @@ func _show_guide(delta: float) -> void:
 	var gear := _crew_gear
 	var step := guide.step(_guide_screen(), _guide_flags(), delta)
 	var target := _guide_target(String(step.get("target", "")))
+	guide_card.hint_end_x = controls.gear_readout.get_global_rect().position.x
 	guide_card.show_step(step, {"gear": gear,
 			"gear_words": Texts.t(" (your crew says %d)") % gear if gear > 0 else "",
 			"money": GarageScreen.euros(int(_garage.get("money_eur", 0))),

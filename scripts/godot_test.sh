@@ -29,6 +29,8 @@ readonly root
 readonly build="${2:-${root}/build/godot}"
 readonly project="${root}/app/godot"
 cd "${root}"
+# The tests read the game in English, whatever this machine speaks.
+export LANG=en_US.UTF-8
 
 # The two scripted runs, driven the same way by tp_pull and by
 # app/godot/tests/run_test.gd. Their values live here only: Godot gets them

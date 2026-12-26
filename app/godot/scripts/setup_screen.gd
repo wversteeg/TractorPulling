@@ -385,9 +385,11 @@ func show_setup(title: String, tuning: Dictionary, pro: bool, tilt: bool,
 	_show_track(track, track_name)
 	_show_crew(crew)
 	show_values(tuning)
-	_controls.text = Texts.t("Controls: %s, %s steering") % [
-			Texts.t("pro") if pro else Texts.t("easy"),
-			Texts.t("tilt") if tilt else Texts.t("slider")]
+	if pro:
+		_controls.text = "Controls: pro, tilt steering" if tilt else "Controls: pro, slider steering"
+	else:
+		_controls.text = "Controls: easy, tilt steering" if tilt \
+				else "Controls: easy, slider steering"
 
 
 # The engine's health before the pull (TractorPullEvent.get_event()'s
@@ -495,7 +497,7 @@ static func sled_words(sled: Dictionary) -> String:
 	var depth_cm := float(sled.get("knife_depth_m", 0.0)) * 100.0
 	return "%s · %s t · %s%s · %s" % [which, Texts.number(float(sled.get("kg", 0.0)) / 1000.0, 2),
 			Texts.n("%d knife", "%d knives", knives),
-			Texts.t(" %.0f cm deep") % depth_cm if knives > 0 and depth_cm > 0.0 else "",
+			" " + Texts.t("%.0f cm deep") % depth_cm if knives > 0 and depth_cm > 0.0 else "",
 			Texts.t("push-down %d m") % roundi(pushdown) if pushdown >= 0.0
 			else Texts.t("no push-down")]
 

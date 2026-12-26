@@ -34,6 +34,8 @@ var _only: PackedStringArray = []
 
 
 func _initialize() -> void:
+	# The phone's screen, also headless: its window is square there.
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		_shots = args[0]
@@ -97,9 +99,9 @@ func _check_words() -> void:
 func _check_setting() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_PATH))
 	await _launch()
-	_expect(TranslationServer.get_locale() == (Texts.resolve(Texts.AUTO,
-			OS.get_locale_language()) if Texts.OFFERED else Texts.ENGLISH), "the default: %s" % TranslationServer.get_locale())
-	# Other settings kept before a language is offered pin none.
+	_expect(TranslationServer.get_locale() == Texts.resolve(Texts.AUTO, OS.get_locale_language()),
+			"the default, the device's: %s" % TranslationServer.get_locale())
+	# Other settings kept before one is picked pin none.
 	_pull.call("_keep_settings")
 	_expect(GameSettings.read(SETTINGS_PATH).language == Texts.AUTO, "kept as automatic")
 	var settings: SettingsScreen = _pull.get("settings_screen")
@@ -166,6 +168,9 @@ func _check_menus() -> void:
 	await _look("career")
 	await _look_at_boards(screens)
 	await _look_at_results(screens)
+	await _look_at_pull(screens)
+	await _look_at_log(screens)
+	await _look_at_guide(screens)
 
 
 # The garage: the workshop, every part's screen as bought and complete, every
@@ -208,6 +213,9 @@ func _look_at_garage(event: TractorPullEvent, what: String) -> void:
 	await _look(what + "_sled")
 	for i in 7:
 		await _look("%s_pit_%d" % [what, i])
+		setup.open_track()
+		await _look("%s_track_%d" % [what, i])
+		setup.close_track()
 		setup.track_on.tapped.emit()
 	# The engine's page with every setting bought, on water and on methanol.
 	for methanol: bool in [false, true]:
@@ -282,6 +290,143 @@ func _look_at_results(screens: Dictionary) -> void:
 		exit.exit_button.tapped.emit()
 		await _look("exit_" + withdrawal)
 	exit.visible = false
+
+
+# The pull: every line of what to do next in its band, the numbers clear of
+# the lamp's and the buttons' places, both layouts' controls.
+func _look_at_pull(screens: Dictionary) -> void:
+	_pull.call("_set_screen", screens.PULLING)
+	# The run stands still: what is shown here stays.
+	_pull.set_process(false)
+	var hud: Hud = _pull.get("hud")
+	var controls: DriveControls = _pull.get("controls")
+	var font := hud.get_theme_default_font()
+	var s: Dictionary = (_pull.get("run") as TractorPullRun).get_snapshot()
+	var to_go := {"hitch_along_m": 12.0, "hitch_to_hook_m": 12.0, "hitch_across_m": -1.0}
+	var stages: Array[Dictionary] = [
+		to_go.merged({"stage": "to_the_sled", "hitch_along_m": -1.0}, true),
+		to_go.merged({"stage": "to_the_sled"}),
+		to_go.merged({"stage": "to_the_sled", "hitch_across_m": 1.0}, true),
+		to_go.merged({"stage": "to_the_sled", "hitch_to_hook_m": 0.1}, true),
+		{"stage": "taking_up_slack", "chain_slack_m": 1.25},
+		{"stage": "waiting_for_the_flag", "flag_progress": 0.5},
+		{"stage": "waiting_for_the_flag", "flag_progress": 0.0, "chain_slack_m": 0.0},
+		{"stage": "releasing", "gear": -1},
+		{"stage": "releasing", "gear": 3, "tractor_speed_m_s": 2.0},
+		{"stage": "releasing", "gear": 3, "tractor_speed_m_s": 0.0, "throttle": 1.0},
+		{"stage": "releasing", "gear": 3, "tractor_speed_m_s": 0.0, "throttle": 0.0},
+		{"stage": "clearing_the_sled", "clear_to_go_m": 12.0},
+		{"stage": "clearing_the_sled", "clear_to_go_m": 0.0},
+		{"stage": "clearing_the_sled", "make_room_m": 12.0, "tractor_heading_rad": 0.0},
+		{"stage": "clearing_the_sled", "make_room_m": 12.0, "tractor_heading_rad": PI},
+		{"stage": "clearing_the_sled", "make_room_m": 12.0, "engine_running": false},
+		{"stage": "picked_up"}, {"stage": "towed_back"}, {"stage": "to_the_parking"},
+		{"stage": "parked"},
+	]
+	hud.set_parking(Vector2(-140.0, -20.0))
+	for pro: bool in [false, true]:
+		for stage in stages:
+			hud.show_snapshot(s.merged(stage, true), "", pro)
+			var told := hud.turn_text(s.merged(stage, true))
+			_expect(not told.is_empty() and font.get_string_size(told, HORIZONTAL_ALIGNMENT_LEFT,
+					-1, Hud.TURN_FONT_SIZE).x <= Hud.TURN_WIDTH, "%s: \"%s\" in its band"
+					% [stage["stage"], told])
+	_expect(hud.turn_text(s.merged(stages[1], true)) == "Achteruit: %s m · stuur links"
+			% Texts.number(12.0 - float((_pull.get("run") as TractorPullRun).get_dimensions()[
+			"chain_length_m"]), 1), "told in Dutch: %s" % hud.turn_text(s.merged(stages[1], true)))
+	# Pulling, the push-down on, the nose up: the longest numbers.
+	var pulling := s.merged({"stage": "pulling", "pushdown": 0.55, "front_axle_load_n": 0.0,
+			"tractor_pitch_rad": 0.1, "tractor_speed_m_s": 8.0, "gear": 12}, true)
+	for pro: bool in [false, true]:
+		_pull.set("pro", pro)
+		controls.set_layout(pro)
+		hud.debug = true
+		hud.show_signal("red" if pro else "green")
+		hud.hold_distance(100.12)
+		hud.show_snapshot(pulling, Texts.t("Pull-off %d") % 2, pro)
+		await _look("pull_pro" if pro else "pull_easy")
+		for pushdown: float in [0.55, 1.0]:
+			hud.show_snapshot(pulling.merged({"pushdown": pushdown}, true), "", pro)
+			var words: Label = hud.get("_pushdown_label")
+			_expect(words.position.x + words.get_minimum_size().x
+					<= Hud.LAMP_CENTRE.x - Hud.LAMP_RADIUS, "\"%s\" clear of the lamp"
+					% Texts.t(words.text))
+	hud.debug = false
+	var overlay: ReplayOverlay = _pull.get("replay_overlay")
+	_pull.call("_set_screen", screens.REPLAY)
+	overlay.show_distance(87.42)
+	await _look("replay")
+	_pull.set_process(true)
+	_expect(TrackEnd.caption("", 87.42) == "87,42 m", "the big screen's caption")
+
+
+# The data log's every page, with every trace and mark there is.
+func _look_at_log(screens: Dictionary) -> void:
+	var data := {"stages": 3, "engine_wears": true, "water_adjustable": true,
+			"mixture_adjustable": true, "tractor_weight_n": 40000.0}
+	for channel: String in ["time_s", "pulled_m", "wheel_speed_m_s", "ground_speed_m_s",
+			"slip_ratio", "engine_power_w", "drawbar_power_w", "engine_omega_rad_s",
+			"front_axle_load_n", "rear_axle_load_n", "wheelie_bar_load_n", "pitch_rad",
+			"throttle", "clutch_pedal", "boost_pa", "stage_1_pa", "stage_2_pa", "charge_air_k",
+			"drowned_share", "pull_wear"]:
+		var values := PackedFloat32Array()
+		for i in 101:
+			values.append(0.01 * i * {"pulled_m": 100.0, "time_s": 20.0, "engine_power_w": 9e5,
+					"drawbar_power_w": 6e5, "engine_omega_rad_s": 400.0, "boost_pa": 9e5,
+					"stage_1_pa": 3e5, "stage_2_pa": 6e5, "charge_air_k": 500.0,
+					"rear_axle_load_n": 5e4, "front_axle_load_n": 1e4}.get(channel, 1.0))
+		data[channel] = values
+	var gears := PackedInt32Array()
+	gears.resize(101)
+	data["gear"] = gears
+	var log_screen: LogScreen = _pull.get("log_screen")
+	_pull.call("_set_screen", screens.LOG)
+	for sight: String in LogScreen.SIGHT_WORDS:
+		for advice: String in LogScreen.ADVICE_WORDS:
+			log_screen.show_log(LONG_NAME, data, data, [{"sight": sight, "advice": advice,
+					"from_m": 60.0, "to_m": 90.0}])
+			await _look("log_%s_%s" % [sight, advice])
+	var chart := log_screen.chart
+	var font := chart.get_theme_default_font()
+	for page in LogChart.PAGES.size():
+		log_screen.show_page(page)
+		await _look("log_page_%d" % page)
+		for across: float in [-1.0, 0.99]:
+			chart.set("_cursor", across)
+			var line: String = chart.legend_text()
+			_expect(font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					LogChart.LEGEND_SIZE).x <= chart.legend_width(), "log page %d: \"%s\" cut off"
+					% [page, line])
+
+
+# The guide: every card and hint on the screen, with its buttons' words.
+func _look_at_guide(screens: Dictionary) -> void:
+	_pull.call("_set_screen", screens.PULLING)
+	var card: GuideCard = _pull.get("guide_card")
+	_pull.set_process(false)
+	var controls: DriveControls = _pull.get("controls")
+	for pro: bool in [false, true]:
+		controls.set_layout(pro)
+		await process_frame
+		card.hint_end_x = controls.gear_readout.get_global_rect().position.x
+		await _look_at_steps(card, controls)
+	card.show_step({}, {}, Rect2())
+	_pull.set_process(true)
+
+
+func _look_at_steps(card: GuideCard, controls: DriveControls) -> void:
+	for step in Guide.STEPS:
+		card.show_step(step, {"gear": 12, "gear_words": Texts.t(" (your crew says %d)") % 12,
+				"money": GarageScreen.euros(12500), "power": 1250,
+				"sponsor": GarageScreen.euros(12500)}, Rect2())
+		await _look("guide_" + String(step["id"]))
+		if step.get("hint", false):
+			_expect(not card.hint_rect().intersects(controls.gear_readout.get_global_rect())
+					and not card.hint_rect().intersects(controls.clutch_slider.get_global_rect()),
+					"%s clear of the gear and the clutch: %s" % [step["id"], card.hint_rect()])
+		else:
+			_expect(root.get_visible_rect().encloses(card.card_rect()), "%s on the screen: %s"
+					% [step["id"], card.card_rect()])
 
 
 # The screen as it is now: every button's text fits it without shrinking
