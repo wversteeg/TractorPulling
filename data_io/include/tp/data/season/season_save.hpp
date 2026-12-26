@@ -106,7 +106,8 @@ struct SavedCareer {
     /// Career::maintained); false before version 10.
     bool maintained = false;
     /// Whether the career is past its first event's sponsor (garage::
-    /// Career::sponsored); true before version 11: a career under way.
+    /// Career::sponsored). parse_season_save() sets it for a save from
+    /// before version 11: a career under way.
     bool sponsored = false;
 };
 
