@@ -2881,3 +2881,61 @@ msgstr "Het seizoen"
 
 msgid "Points add up over the season's events. The first two of the championship move up."
 msgstr "De punten tellen op over de wedstrijden van het seizoen. De eerste twee van het kampioenschap gaan een klasse omhoog."
+
+# The guide on the pro layout (guide.gd).
+msgid "On to your third event"
+msgstr "Op naar je derde wedstrijd"
+
+msgid "Spend your prize money first if you like. Then tap Event: this time you can learn to work the clutch yourself."
+msgstr "Geef eerst je prijzengeld uit als je wilt. Tik dan op Wedstrijd: deze keer kun je leren zelf te koppelen."
+
+msgid "Ready for pro?"
+msgstr "Klaar voor pro?"
+
+msgid "In the pro layout you work the clutch yourself, for a better launch, and each rear wheel has its own brake. Change back whenever you like in the settings."
+msgstr "In de pro-bediening werk je zelf met de koppeling, voor een betere start, en heeft elk achterwiel zijn eigen rem. In de instellingen kun je altijd weer terug."
+
+msgid "The clutch"
+msgstr "De koppeling"
+
+msgid "At the top the clutch is pressed: the engine runs free. Slide it down to let it go: in the marked band it slips and starts to pull, below that it holds. Go slowly through the band. It stays where you leave it."
+msgstr "Bovenaan is de koppeling ingetrapt: de motor draait vrij. Schuif hem omlaag om hem op te laten komen: in de gemarkeerde band slipt hij en begint hij te trekken, daaronder pakt hij helemaal. Ga langzaam door de band. Hij blijft staan waar je hem loslaat."
+
+msgid "Shift with the clutch"
+msgstr "Schakelen met de koppeling"
+
+msgid "A gear only goes in with the clutch pressed. Take a low gear, give a little gas and let the clutch go slowly. Press it again before you stop. Stalled? Press the clutch and the engine starts again."
+msgstr "Een versnelling gaat er alleen in met ingetrapte koppeling. Neem een lage versnelling, geef een beetje gas en laat de koppeling langzaam opkomen. Trap hem weer in voor je stopt. Afgeslagen? Trap de koppeling in en de motor start weer."
+
+msgid "Two brakes"
+msgstr "Twee remmen"
+
+msgid "Brake L is the left rear wheel's, brake R the right one's. Both together stop the tractor; one alone turns it sharply to that side. They come off when you let go."
+msgstr "Rem L is van het linker achterwiel, rem R van het rechter. Samen stoppen ze de trekker; met één draai je scherp naar die kant. Laat je los, dan gaan ze eraf."
+
+msgid "Creep on the clutch"
+msgstr "Kruipen op de koppeling"
+
+msgid "Gear 1, a little gas, and let the clutch just into the band: the tractor creeps forward. Press it again as soon as the mark on the gauge at the top is in the green."
+msgstr "Versnelling 1, een beetje gas, en laat de koppeling net tot in de band komen: de trekker kruipt vooruit. Trap hem weer in zodra het streepje op de meter bovenin in het groen staat."
+
+msgid "Your launch"
+msgstr "Jouw start"
+
+msgid "Keep the clutch pressed, select your pulling gear{gear_words} and hold still. At the green flag: gas all the way open, then let the clutch go smoothly. Too fast and the engine bogs or the wheels spin; too slow and it only slips."
+msgstr "Houd de koppeling ingetrapt, kies je trekversnelling{gear_words} en sta stil. Bij de groene vlag: gas helemaal open, en laat dan de koppeling rustig opkomen. Te snel en de motor zakt in of de wielen slippen; te langzaam en hij blijft slippen."
+
+msgid "Let the chain off"
+msgstr "Laat de ketting los"
+
+msgid "Press the clutch, − to R, and let it go gently to back off a little: the chain goes slack and comes off."
+msgstr "Trap de koppeling in, − naar R, en laat hem rustig opkomen om een stukje achteruit te rijden: de ketting komt los en gaat eraf."
+
+msgid "Try pro"
+msgstr "Probeer pro"
+
+msgid "Stay on easy"
+msgstr "Blijf makkelijk"
+
+msgid "Green flag: gas open, then slide the clutch down"
+msgstr "Groene vlag: gas open, dan de koppeling omlaag"

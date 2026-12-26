@@ -115,6 +115,8 @@ const DROP_CLUTCH_S := 1.0
 const NS_PER_S := 1_000_000_000.0
 # The guide stops asking for full gas from this far open [share].
 const GUIDE_GAS_OPEN := 0.95
+# To the guide, the pedal is still pressed above this [share].
+const GUIDE_CLUTCH_PRESSED := 0.9
 # To the guide, the engine bogs below this share of its rated speed: about
 # where the scripted pullers shift down.
 const GUIDE_BOGGING := 0.88
@@ -1279,6 +1281,8 @@ func _answer_guide(yes: bool) -> void:
 		return
 	if offer == "tilt" and yes:
 		_change_settings(pro, true, hud.guidance)
+	elif offer == "pro" and yes:
+		_change_settings(true, tilt, hud.guidance)
 	guide.next()
 
 
@@ -1328,7 +1332,8 @@ func _guide_flags() -> Dictionary:
 	var later := int(career.get("seasons", 0)) > 0
 	var flags := {"first_class": first_class,
 			"after_first_event": first_class and (later or events >= 1),
-			"after_second_event": first_class and (later or events >= 2)}
+			"after_second_event": first_class and (later or events >= 2),
+			"before_third_event": first_class and not later and events == 2}
 	guide.add_lesson_flags(flags)
 	match screen:
 		Screen.DEALER:
@@ -1342,6 +1347,7 @@ func _guide_flags() -> Dictionary:
 			flags["sponsored"] = event.get_sponsor_money() > 0
 		Screen.EVENT:
 			flags[String(event.get_event().get("turn", ""))] = true
+			flags["easy_set"] = not pro
 			flags["can_tilt"] = not tilt and controls.tilt_steering.available()
 		Screen.SETUP:
 			flags["pressure"] = setup_screen.pressure_slider.visible
@@ -1360,6 +1366,8 @@ func _guide_flags() -> Dictionary:
 			flags["standing"] = absf(speed) < Hud.STOPPED_M_S
 			flags["rolling_on"] = speed >= Hud.STOPPED_M_S and int(s["gear"]) >= 0
 			flags["easy"] = not controls.pro
+			flags["pro"] = controls.pro
+			flags["clutch_pressed"] = float(s["clutch_pedal"]) > GUIDE_CLUTCH_PRESSED
 			flags["tilt"] = controls.tilt
 			flags["slider"] = not controls.tilt
 			flags["gas_not_open"] = float(s["throttle"]) < GUIDE_GAS_OPEN
@@ -1444,6 +1452,10 @@ func _guide_target(target: String) -> Rect2:
 			about = [controls.gear_up, controls.gear_down, controls.gear_readout]
 		"gas":
 			about = [controls.throttle_slider]
+		"clutch":
+			about = [controls.clutch_slider]
+		"brake_left":
+			about = [controls.brake_left_slider]
 		"restart_row":
 			about = [restart_screen.restart_button, restart_screen.finish_button]
 		"result_continue":
