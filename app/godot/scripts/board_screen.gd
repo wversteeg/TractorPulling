@@ -55,7 +55,6 @@ func _ready() -> void:
 			_scroll.scroll_vertical = int(bar.max_value))
 	add_item(_scroll)
 	_status = add_line(ROW_SIZE - 2, GarageArt.DIM)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var row := add_button_row()
 	first_button = add_button(row, "")
 	second_button = add_button(row, "")
@@ -93,6 +92,15 @@ func set_rows(rows: Array[PackedStringArray], highlights: PackedInt32Array = [],
 			if strong.has(i):
 				cell.add_theme_font_override("font", _bold)
 			_table.add_child(cell)
+	# A row too long for the panel (a name and two pull-offs): all smaller.
+	var room := panel_size.x - 2.0 * PADDING - _scroll.get_v_scroll_bar().get_minimum_size().x
+	var wide := _table.get_combined_minimum_size().x
+	if wide > room:
+		var text_room := room - COLUMN_GAP * (_table.columns - 1)
+		var text_wide := wide - COLUMN_GAP * (_table.columns - 1)
+		for cell: Label in _table.get_children():
+			cell.add_theme_font_size_override("font_size",
+					maxi(int(ROW_SIZE * text_room / text_wide), 1))
 
 
 # The list shows its last row, for tests.

@@ -352,6 +352,12 @@ pull makes the run wait. After the first event it goes on in the garage
 second, and shows the workshop's parts after that. The scene tells it of
 every part bought (`bought()`), and the part's lesson comes before the next
 pull; a career from before the guide gets only those.
+`Texts` is the game's language: the scripts and the data files say
+everything in English, which is the key in `translations/<language>.po`. A
+`Label` and a `TouchButton` translate what they show themselves, so their
+`text` stays English; only a sentence put together from parts goes through
+`Texts` first. `scripts/check_translations.py` finds a text without its
+translation.
 
 ![Pull scene classes](diagrams/svg/godot_scene_classes.svg)
 

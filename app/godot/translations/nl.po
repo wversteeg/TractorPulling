@@ -1,0 +1,904 @@
+# The game in Dutch. The msgids are the English texts in the scripts and the
+# data files (scripts/check_translations.py checks that none is missing).
+# Informal ("je"). Terms: sled sleepwagen, pull trekpoging, test pull
+# proeftrek, track baan, chalk line krijtlijn, free weight verplaatsbaar
+# gewicht, drawbar and hitch trekhaak, wheelie bar wheeliebar, tire pressure
+# bandenspanning, pit board afstelbord, crew chief teamchef; full pull and
+# pull-off stay as they are.
+msgid ""
+msgstr ""
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# How numbers are written.
+msgctxt "decimal point"
+msgid "."
+msgstr ","
+
+msgctxt "thousands"
+msgid ","
+msgstr "."
+
+msgctxt "ordinal"
+msgid "st"
+msgstr "e"
+
+msgctxt "ordinal"
+msgid "nd"
+msgstr "e"
+
+msgctxt "ordinal"
+msgid "rd"
+msgstr "e"
+
+msgctxt "ordinal"
+msgid "th"
+msgstr "e"
+
+
+# The career: classes and levels.
+msgid "Tractor path"
+msgstr "Trekkerladder"
+
+msgid "Standard 3.5 t"
+msgstr "Standaard 3,5 t"
+
+msgid "Club"
+msgstr "Club"
+
+msgid "Sport 2.5 t"
+msgstr "Sport 2,5 t"
+
+msgid "Promo"
+msgstr "Promo"
+
+msgid "Top"
+msgstr "Top"
+
+msgid "Sport 4.5 t"
+msgstr "Sport 4,5 t"
+
+msgid "Supersport 3.6 t"
+msgstr "Supersport 3,6 t"
+
+msgid "Supersport 4.5 t"
+msgstr "Supersport 4,5 t"
+
+msgid "Pro Stock"
+msgstr "Pro Stock"
+
+msgid "Super Stock"
+msgstr "Super Stock"
+
+msgid "CAREER"
+msgstr "CARRIÈRE"
+
+msgid "WHERE TO PULL THE NEXT SEASON"
+msgstr "WAAR JE HET VOLGENDE SEIZOEN TREKT"
+
+msgid "Start season"
+msgstr "Start seizoen"
+
+msgid "%s  ·  each class keeps its own tractor"
+msgstr "%s  ·  elke klasse houdt zijn eigen trekker"
+
+msgid "Career"
+msgstr "Carrière"
+
+msgid "%s · %s (your level now): %s."
+msgstr "%s · %s (je niveau nu): %s."
+
+msgid "CLASS %d"
+msgstr "KLASSE %d"
+
+msgid "New tractor, from the dealer"
+msgstr "Nieuwe trekker, bij de dealer"
+
+msgid "Your tractor: %d of %d stages"
+msgstr "Je trekker: %d van %d stappen"
+
+msgid "NOW"
+msgstr "NU"
+
+msgid "%s opens with %s at %s · %s."
+msgstr "%s gaat open als je %s wordt in %s · %s."
+
+msgid "Every level open."
+msgstr "Alle niveaus open."
+
+msgid "Open."
+msgstr "Open."
+
+msgid "a new tractor, bought from the class's dealer"
+msgstr "een nieuwe trekker, te koop bij de dealer van de klasse"
+
+msgid "your tractor, %d of %d stages bought"
+msgstr "je trekker, %d van %d stappen gekocht"
+
+msgid "%s or %s"
+msgstr "%s of %s"
+
+msgid "%s to %s"
+msgstr "%s tot %s"
+
+
+# The start screen.
+msgid "Practice"
+msgstr "Oefenen"
+
+msgid "Garage"
+msgstr "Garage"
+
+msgid "Event"
+msgstr "Wedstrijd"
+
+msgid "New career"
+msgstr "Nieuwe carrière"
+
+msgid "New season"
+msgstr "Nieuw seizoen"
+
+msgid "Continue"
+msgstr "Verder"
+
+msgid "Move up"
+msgstr "Hogerop"
+
+msgid "Event %d of %d"
+msgstr "Wedstrijd %d van %d"
+
+msgid "A season saved after event %d of %d"
+msgstr "Een seizoen bewaard na wedstrijd %d van %d"
+
+msgid "Continue it, or start a new season or career?"
+msgstr "Ga verder, of begin een nieuw seizoen of een nieuwe carrière?"
+
+msgid "Sure? Tap again"
+msgstr "Zeker weten?"
+
+msgid "A new career starts over: the garage's start money, nothing bought."
+msgstr "Een nieuwe carrière begint opnieuw: het startgeld van de garage, niets gekocht."
+
+
+# The dealer and the paint shop.
+msgid "your class"
+msgstr "jouw klasse"
+
+msgid "Tractor dealer"
+msgstr "Trekkerdealer"
+
+msgid "Paint shop"
+msgstr "Spuiterij"
+
+msgid "A new tractor for %s: pick a model and its colour."
+msgstr "Een nieuwe trekker voor %s: kies een model en een kleur."
+
+msgid "Your tractor in another colour. The garage's parts stay as they are."
+msgstr "Je trekker in een andere kleur. De onderdelen blijven zoals ze zijn."
+
+msgid "MODELS"
+msgstr "MODELLEN"
+
+msgid "YOUR TRACTOR"
+msgstr "JE TREKKER"
+
+msgid "COLOUR"
+msgstr "KLEUR"
+
+msgid "Buy · %s"
+msgstr "Koop · %s"
+
+msgid "Your colour"
+msgstr "Je kleur"
+
+msgid "Paint · %s"
+msgstr "Spuit · %s"
+
+msgid "The tractor stays as it is until this event is over."
+msgstr "De trekker blijft zoals hij is tot deze wedstrijd voorbij is."
+
+msgid "Not enough money for this one."
+msgstr "Niet genoeg geld voor deze."
+
+msgid "Every model pulls the same: pick the one you like."
+msgstr "Elk model trekt even goed: kies welke je mooi vindt."
+
+msgid "Every model pulls the same: pick the one you like. The dealer lets this one go for the money you have."
+msgstr "Elk model trekt even goed: kies welke je mooi vindt. Je krijgt deze mee voor het geld dat je hebt."
+
+msgid "The first colour came with the tractor; another costs %s."
+msgstr "De eerste kleur zat bij de trekker; een andere kost %s."
+
+msgid "Cannot buy it: %s."
+msgstr "Kopen lukt niet: %s."
+
+msgid "Painted %s."
+msgstr "Gespoten in %s."
+
+msgid "Cannot paint it: %s."
+msgstr "Spuiten lukt niet: %s."
+
+msgid "Field red"
+msgstr "Veldrood"
+
+msgid "Forest green"
+msgstr "Bosgroen"
+
+msgid "Lake blue"
+msgstr "Meerblauw"
+
+msgid "Harvest orange"
+msgstr "Oogstoranje"
+
+msgid "Steel grey"
+msgstr "Staalgrijs"
+
+msgid "Night black"
+msgstr "Nachtzwart"
+
+msgid "Snow white"
+msgstr "Sneeuwwit"
+
+msgid "Royal purple"
+msgstr "Koningspaars"
+
+msgid "not enough money"
+msgstr "niet genoeg geld"
+
+msgid "not during an event"
+msgstr "niet tijdens een wedstrijd"
+
+msgid "painted so already"
+msgstr "die kleur heeft hij al"
+
+msgid "not bought yet"
+msgstr "nog niet gekocht"
+
+
+# The dealers' models.
+msgid "The all-rounder: a square hood, a closed cab and a beacon on the roof."
+msgstr "De allrounder: een vierkante motorkap, een dichte cabine en een zwaailicht op het dak."
+
+msgid "A rounded hood, chrome and a tall stack, no cab: a restored classic."
+msgstr "Een ronde motorkap, chroom en een hoge uitlaat, geen cabine: een gerestaureerde klassieker."
+
+msgid "Low and lean: a flat hood, a low cab and the exhaust up its corner."
+msgstr "Laag en slank: een vlakke motorkap, een lage cabine en de uitlaat langs de hoek."
+
+msgid "Tall and proud: a high hood, a big cab, twin stacks and wide fenders."
+msgstr "Hoog en trots: een hoge motorkap, een grote cabine, twee uitlaten en brede spatborden."
+
+msgid "The new one: a sloping nose with lamp strips and a rounded cab."
+msgstr "De nieuwe: een schuine neus met lichtstrips en een ronde cabine."
+
+msgid "A sixties farm hood over an open engine, a slatted grille, chrome pipes and a roll bar."
+msgstr "Een motorkap uit de jaren zestig over een open motor, een grille met latten, chromen pijpen en een rolbeugel."
+
+msgid "Long, low and slim: a seventies hood over an open engine, one tall stack."
+msgstr "Lang, laag en smal: een motorkap uit de jaren zeventig over een open motor, één hoge uitlaat."
+
+msgid "A tall, boxy farm hood on the frame, a narrow roll cage and one big stack."
+msgstr "Een hoge, hoekige motorkap op het frame, een smalle rolkooi en één dikke uitlaat."
+
+msgid "The modern one: swept-back lamps in a dark nose, a cage in the body's paint."
+msgstr "De moderne: schuine lampen in een donkere neus, een kooi in de kleur van de trekker."
+
+msgid "An eighties hood with its nose leaning forward, on a bare frame: the farmer's choice."
+msgstr "Een motorkap uit de jaren tachtig met de neus naar voren, op een kaal frame: de keuze van de boer."
+
+msgid "A nineties hood falling to a rounded nose, a chrome roll bar and a big stack."
+msgstr "Een motorkap uit de jaren negentig met een ronde neus, een chromen rolbeugel en een dikke uitlaat."
+
+msgid "A modern hood and a closed cab on a pulling frame, lamps all round: pulling in comfort."
+msgstr "Een moderne motorkap en een dichte cabine op een pullingframe, lampen rondom: trekken met comfort."
+
+msgid "A bright panel of round lamps over a big grille, and a roll cage in the tractor's colour."
+msgstr "Een licht paneel met ronde lampen boven een grote grille, en een rolkooi in de kleur van de trekker."
+
+msgid "A seventies hood with its air cleaner on top, lamps on its sides and a black roll cage."
+msgstr "Een motorkap uit de jaren zeventig met het luchtfilter erop, lampen opzij en een zwarte rolkooi."
+
+msgid "A low bonnet falling to four round lamps, a chrome roll cage and one wide stack."
+msgstr "Een lage motorkap met vier ronde lampen, een chromen rolkooi en één brede uitlaat."
+
+msgid "A round-topped nose with dark windows in its front and sides, and a black roll cage."
+msgstr "Een ronde neus met donkere ruiten voor en opzij, en een zwarte rolkooi."
+
+msgid "A tall blunt nose with clusters of lamps, gills in the second colour and dark, ringed rims."
+msgstr "Een hoge stompe neus vol lampen, kieuwen in de tweede kleur en donkere velgen met een ring."
+
+msgid "A square eighties hood and framed grille, a white roll cage, polished rims and a big weight box."
+msgstr "Een vierkante motorkap uit de jaren tachtig met omlijste grille, een witte rolkooi, gepolijste velgen en een grote gewichtenbak."
+
+msgid "An old upright grille of chrome bars, a black roll cage, and the weights in the tractor's colour."
+msgstr "Een oude rechte grille met chromen spijlen, een zwarte rolkooi en de gewichten in de kleur van de trekker."
+
+msgid "A big round nose with a dark mask and swept lamps, a black roll cage and polished rims."
+msgstr "Een grote ronde neus met een donker masker en schuine lampen, een zwarte rolkooi en gepolijste velgen."
+
+msgid "An eighties classic: a flat hood over the open V8, chrome bands in its grille, a chrome cage."
+msgstr "Een klassieker uit de jaren tachtig: een vlakke motorkap over de open V8, chromen banden in de grille, een chromen kooi."
+
+msgid "Square and tall: an upright grille with its lamps, louvres down its sides, a cage in its colour."
+msgstr "Vierkant en hoog: een rechte grille met de lampen, sleuven opzij, een kooi in zijn eigen kleur."
+
+msgid "Modern and tallest: the hood rounding down in a big curve to its grille and lamps, a cage in its colour."
+msgstr "Modern en de hoogste: de motorkap loopt in een grote boog naar de grille en de lampen, een kooi in zijn eigen kleur."
+
+msgid "Modern and round: a tall dark nose with a band of lamps, three turbos hidden behind it."
+msgstr "Modern en rond: een hoge donkere neus met een band lampen, met drie turbo's erachter verstopt."
+
+msgid "Modern and angular: big lamps high in the corners, a ribbed grille, a stainless weight box."
+msgstr "Modern en hoekig: grote lampen hoog in de hoeken, een geribde grille, een roestvrijstalen gewichtenbak."
+
+msgid "Square, from the nineties: a flat hood, a dark stripe and two flat-cut stacks."
+msgstr "Vierkant, uit de jaren negentig: een vlakke motorkap, een donkere streep en twee recht afgezaagde uitlaten."
+
+
+# The event: its pulls, the sled operator and the results.
+msgid "You"
+msgstr "Jij"
+
+msgid "test pull"
+msgstr "proeftrek"
+
+msgid "pull"
+msgstr "trekpoging"
+
+msgid "re-pull"
+msgstr "herkansing"
+
+msgid "pull-off"
+msgstr "pull-off"
+
+msgid "Pull-off %d"
+msgstr "Pull-off %d"
+
+msgid "out of bounds"
+msgstr "buiten de baan"
+
+msgid "FULL PULL"
+msgstr "FULL PULL"
+
+msgid "moves back %d place, pulls again later"
+msgid_plural "moves back %d places, pulls again later"
+msgstr[0] "%d plaats naar achteren, trekt later opnieuw"
+msgstr[1] "%d plaatsen naar achteren, trekt later opnieuw"
+
+msgid "sled lighter, %d step"
+msgid_plural "sled lighter, %d steps"
+msgstr[0] "sleepwagen lichter, %d stap"
+msgstr[1] "sleepwagen lichter, %d stappen"
+
+msgid "sled heavier, %d step"
+msgid_plural "sled heavier, %d steps"
+msgstr[0] "sleepwagen zwaarder, %d stap"
+msgstr[1] "sleepwagen zwaarder, %d stappen"
+
+msgid "line to %.0f m"
+msgstr "lijn naar %.0f m"
+
+msgid "sled kept: tractor trouble?"
+msgstr "sleepwagen blijft: pech met de trekker?"
+
+msgid "decides"
+msgstr "kiest"
+
+msgid "keeps the test pull"
+msgstr "houdt de proeftrek"
+
+msgid "pulls again"
+msgstr "trekt opnieuw"
+
+msgid "stopped short"
+msgstr "te vroeg gestopt"
+
+msgid "left the event"
+msgstr "is vertrokken"
+
+msgid "%s (guest)"
+msgstr "%s (gast)"
+
+msgid "guest"
+msgstr "gast"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "DNF"
+msgstr "DNF"
+
+msgid "out of bounds, DNF"
+msgstr "buiten de baan, DNF"
+
+msgid "full pull"
+msgstr "full pull"
+
+msgid ", pull-off %s"
+msgstr ", pull-off %s"
+
+msgid ", pull-off %d: %s"
+msgstr ", pull-off %d: %s"
+
+msgid ", pull-off DNF"
+msgstr ", pull-off DNF"
+
+msgid " The season pays you %s for the title."
+msgstr " Je krijgt %s voor de titel."
+
+msgid " The season pays you %s for your %s place."
+msgstr " Je krijgt %s voor je %s plaats."
+
+msgid "%d point"
+msgid_plural "%d points"
+msgstr[0] "%d punt"
+msgstr[1] "%d punten"
+
+msgid "%d win"
+msgid_plural "%d wins"
+msgstr[0] "%d zege"
+msgstr[1] "%d zeges"
+
+msgid "Standings so far"
+msgstr "De stand tot nu toe"
+
+msgid "Your pull is not in the standings yet."
+msgstr "Je trekpoging staat nog niet in de stand."
+
+msgid "Back"
+msgstr "Terug"
+
+msgid "‹ Back"
+msgstr "‹ Terug"
+
+msgid "%s  ·  event %d of %d"
+msgstr "%s  ·  wedstrijd %d van %d"
+
+msgid "The rivals choose their gears..."
+msgstr "De anderen kiezen hun versnelling..."
+
+msgid "The rivals pull..."
+msgstr "De anderen trekken..."
+
+msgid "Your turn: %s"
+msgstr "Jij bent: %s"
+
+msgid "Pull"
+msgstr "Trekken"
+
+msgid "The sled has changed. Keep your test pull, or pull again? (Most would keep it.)"
+msgstr "De sleepwagen is veranderd. Je proeftrek houden, of opnieuw trekken? (De meesten zouden hem houden.)"
+
+msgid "The sled has changed. Keep your test pull, or pull again? (Most would pull again.)"
+msgstr "De sleepwagen is veranderd. Je proeftrek houden, of opnieuw trekken? (De meesten zouden opnieuw trekken.)"
+
+msgid "Keep"
+msgstr "Houden"
+
+msgid "Pull again"
+msgstr "Opnieuw"
+
+msgid "The event is over."
+msgstr "De wedstrijd is voorbij."
+
+msgid "Results"
+msgstr "Uitslag"
+
+msgid "The event cannot go on."
+msgstr "De wedstrijd kan niet verder."
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "%s  ·  results"
+msgstr "%s  ·  uitslag"
+
+msgid "You left before hooking on: a DNS, and no points."
+msgstr "Je vertrok voor het aankoppelen: een DNS, en geen punten."
+
+msgid "You placed %d of %d"
+msgstr "Je werd %de van %d"
+
+msgid " (DNF)"
+msgstr " (DNF)"
+
+msgid " and won %s"
+msgstr " en won %s"
+
+msgid "Season"
+msgstr "Seizoen"
+
+
+# The season.
+msgid "The season is over  ·  standings"
+msgstr "Het seizoen is voorbij  ·  stand"
+
+msgid "The season after event %d of %d  ·  standings"
+msgstr "Seizoen na wedstrijd %d van %d  ·  stand"
+
+msgid "A sponsor gives you %s for your garage."
+msgstr "Een sponsor geeft je %s voor je garage."
+
+msgid " You are the champion!"
+msgstr " Jij bent de kampioen!"
+
+msgid " %s is the champion."
+msgstr " %s is de kampioen."
+
+msgid " You finished %s: a place that moves you up."
+msgstr " Je werd %s: daarmee mag je hogerop."
+
+msgid " %s opens after another season here."
+msgstr " %s gaat open na nog een seizoen hier."
+
+msgid " %s opens after %d more seasons here."
+msgstr " %s gaat open na nog %d seizoenen hier."
+
+msgid " The %s class is open to you."
+msgstr " De klasse %s is open voor je."
+
+msgid " %s is open to you."
+msgstr " %s is open voor je."
+
+msgid "Up to %s"
+msgstr "Naar %s"
+
+msgid "Stay in %s"
+msgstr "Blijf in %s"
+
+msgid "Next event"
+msgstr "Volgende"
+
+
+# The result, the restart choice and leaving a pull.
+msgid "Full pull!"
+msgstr "Full pull!"
+
+msgid "The engine stalled"
+msgstr "De motor sloeg af"
+
+msgid "The wheels spun out"
+msgstr "De wielen draaiden door"
+
+msgid "The sled stopped"
+msgstr "De sleepwagen stopte"
+
+msgid "Time is up"
+msgstr "De tijd is om"
+
+msgid "Out of bounds: a tire touched the chalk line"
+msgstr "Buiten de baan: een band raakte de krijtlijn"
+
+msgid "The engine broke: rolled out"
+msgstr "De motor ging stuk: uitgerold"
+
+msgid "Engine"
+msgstr "Motor"
+
+msgid "Again"
+msgstr "Opnieuw"
+
+msgid "Standings"
+msgstr "Stand"
+
+msgid "Replay"
+msgstr "Herhaling"
+
+msgid "Log"
+msgstr "Log"
+
+msgid "%s s, top speed %s km/h"
+msgstr "%s s, topsnelheid %s km/u"
+
+msgid "You move back %d place and pull again later"
+msgid_plural "You move back %d places and pull again later"
+msgstr[0] "Je gaat %d plaats naar achteren en trekt later opnieuw"
+msgstr[1] "Je gaat %d plaatsen naar achteren en trekt later opnieuw"
+
+msgid "The sled operator: %s"
+msgstr "Jury: %s"
+
+msgid "The %s broke: out for the rest of the event, rebuilt after it"
+msgstr "Kapot: %s. Einde wedstrijd voor jou; daarna wordt hij gemaakt"
+
+msgid "bearings"
+msgstr "de lagers"
+
+msgid "connecting rod"
+msgstr "een drijfstang"
+
+msgid "head gasket"
+msgstr "de koppakking"
+
+msgid "piston"
+msgstr "een zuiger"
+
+msgid "Fresh"
+msgstr "Fris"
+
+msgid "Good"
+msgstr "Goed"
+
+msgid "Worn"
+msgstr "Versleten"
+
+msgid "Tired"
+msgstr "Moe"
+
+msgid "Worn out"
+msgstr "Op"
+
+msgid "The pull could not be saved"
+msgstr "De trekpoging kon niet worden bewaard"
+
+msgid "Saved: the browser downloads the pull"
+msgstr "Bewaard: de browser downloadt de trekpoging"
+
+msgid "Not saved: allow the game access to files, then save again"
+msgstr "Niet bewaard: geef het spel toegang tot bestanden en bewaar opnieuw"
+
+msgid "Saved to %s"
+msgstr "Bewaard in %s"
+
+msgid "Pull stopped"
+msgstr "Trekpoging gestopt"
+
+msgid "Restart"
+msgstr "Opnieuw"
+
+msgid "Finish"
+msgstr "Laten tellen"
+
+msgid "%s at %s"
+msgstr "%s op %s"
+
+msgid "Before the %.0f m line"
+msgstr "Voor de lijn van %.0f m"
+
+msgid "%d places later"
+msgstr "%d plaatsen later"
+
+msgid "Paused"
+msgstr "Pauze"
+
+msgid "Pull paused"
+msgstr "Trekpoging gepauzeerd"
+
+msgid "Exit"
+msgstr "Stoppen"
+
+msgid "Cancel"
+msgstr "Verder"
+
+msgid "Leave"
+msgstr "Vertrekken"
+
+msgid "Stay"
+msgstr "Blijven"
+
+msgid "Leave the pull-off?"
+msgstr "De pull-off verlaten?"
+
+msgid "Leave the event?"
+msgstr "De wedstrijd verlaten?"
+
+msgid "A new layout or steering applies from the next pull."
+msgstr "Een andere bediening of besturing geldt vanaf de volgende trekpoging."
+
+msgid "You haven't hooked on yet: a DNS, and no points for this event."
+msgstr "Je bent nog niet aangekoppeld: een DNS, en geen punten voor deze wedstrijd."
+
+msgid "You get a DNF: last place in this event, and the points for it."
+msgstr "Je krijgt een DNF: de laatste plaats in deze wedstrijd, met de punten daarvoor."
+
+msgid "Your pull went out of bounds and stands: last place, and no points."
+msgstr "Je trekpoging ging buiten de baan en blijft staan: de laatste plaats, en geen punten."
+
+msgid "Your pull counts as it ended; you have no more pulls at this event."
+msgstr "Je trekpoging telt zoals hij eindigde; je trekt niet meer op deze wedstrijd."
+
+msgid "You finish behind those still in the pull-off, with the points for that place."
+msgstr "Je eindigt achter wie nog in de pull-off zit, met de punten voor die plaats."
+
+
+# The garage's answers.
+msgid "Cannot fit it: %s."
+msgstr "Monteren lukt niet: %s."
+
+msgid "Maintained."
+msgstr "Onderhouden."
+
+msgid "Cannot maintain it: %s."
+msgstr "Onderhoud lukt niet: %s."
+
+msgid "A new engine fitted."
+msgstr "Een nieuwe motor gemonteerd."
+
+msgid "Cannot fit one: %s."
+msgstr "Monteren lukt niet: %s."
+
+
+# The pit board.
+msgid "The event's: %s"
+msgstr "Van de wedstrijd: %s"
+
+msgid " (your crew says %d)"
+msgstr " (je team zegt %d)"
+
+
+# The settings.
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "GAME"
+msgstr "SPEL"
+
+msgid "Settings"
+msgstr "Instellingen"
+
+msgid "Guide"
+msgstr "Uitleg"
+
+msgid "Step by step; On starts it again"
+msgstr "Stap voor stap; Aan begint opnieuw"
+
+msgid "On"
+msgstr "Aan"
+
+msgid "Off"
+msgstr "Uit"
+
+msgid "Driving"
+msgstr "Rijden"
+
+msgid "Controls"
+msgstr "Bediening"
+
+msgid "Easy works the clutch for you"
+msgstr "Makkelijk: de koppeling gaat vanzelf"
+
+msgid "Easy"
+msgstr "Makkelijk"
+
+msgid "Pro"
+msgstr "Pro"
+
+msgid "Steering"
+msgstr "Sturen"
+
+msgid "A slider, or tilt the phone"
+msgstr "Een schuif, of kantel de telefoon"
+
+msgid "Slider"
+msgstr "Schuif"
+
+msgid "Tilt"
+msgstr "Kantelen"
+
+msgid "Guidance"
+msgstr "Aanwijzingen"
+
+msgid "What to do next, on screen"
+msgstr "Wat je moet doen, in beeld"
+
+msgid "Debug"
+msgstr "Debug"
+
+msgid "Wheel speed and slip on screen"
+msgstr "Wielsnelheid en slip in beeld"
+
+msgid "Sound, look and feel"
+msgstr "Geluid, beeld en gevoel"
+
+msgid "Heard on the track"
+msgstr "Op de baan"
+
+msgid "Haptics"
+msgstr "Trillen"
+
+msgid "Vibrations in the pull"
+msgstr "Bij het trekken"
+
+msgid "Choose  ›"
+msgstr "Kiezen  ›"
+
+msgid "Graphics"
+msgstr "Beeld"
+
+msgid "Low for a slower phone"
+msgstr "Laag als hij hapert"
+
+msgid "Low"
+msgstr "Laag"
+
+msgid "Mid"
+msgstr "Mid"
+
+msgid "High"
+msgstr "Hoog"
+
+msgid "Frame rate"
+msgstr "Beelden/s"
+
+msgid "Frames a second, top right"
+msgstr "Rechtsboven"
+
+msgid "Start: 1"
+msgstr "Start: 1"
+
+msgid "Start: %d"
+msgstr "Start: %d"
+
+msgid "Money: start"
+msgstr "Geld: start"
+
+msgid "Money: keep"
+msgstr "Geld: houden"
+
+msgid "Start over.\nFor testing: class, money"
+msgstr "Begin opnieuw.\nOm te testen: klasse, geld"
+
+msgid "A new career starts over: the money you have, nothing bought."
+msgstr "Een nieuwe carrière begint opnieuw: het geld dat je hebt, niets gekocht."
+
+msgid " It starts at %s."
+msgstr " Hij begint in %s."
+
+msgid "For testing: a new career keeps the money you have."
+msgstr "Om te testen: een nieuwe carrière houdt het geld dat je hebt."
+
+msgid "A new career starts with the garage's start money."
+msgstr "Een nieuwe carrière begint met het startgeld van de garage."
+
+msgid "For testing: a new career starts at %s."
+msgstr "Om te testen: een nieuwe carrière begint in %s."
+
+msgid "For testing: %s added. Money: %s."
+msgstr "Om te testen: %s erbij. Geld: %s."
+
+msgid "Hold the phone like a steering wheel. However you hold it when you tap Pull is straight ahead."
+msgstr "Houd de telefoon vast als een stuur. Zoals je hem houdt als je op Trekken tikt, is rechtuit."
+
+msgid "This device has no motion sensor: the slider steers."
+msgstr "Dit apparaat heeft geen bewegingssensor: je stuurt met de schuif."
+
+msgid "Steer with the slider under your left thumb."
+msgstr "Stuur met de schuif onder je linkerduim."
+
+
+# The haptics.
+msgid "Lit: the phone vibrates for it. Tap to switch."
+msgstr "Blauw: de telefoon trilt ervoor. Tik om te wisselen."
+
+msgid "All on"
+msgstr "Alles aan"
+
+msgid "All off"
+msgstr "Alles uit"
+
+msgid "Clutch bite point"
+msgstr "Aangrijpen koppeling"
+
+msgid "Wheelspin"
+msgstr "Wielspin"
+
+msgid "Engine lugging"
+msgstr "Motor zakt in"
+
+msgid "Gear changes"
+msgstr "Schakelen"
+
+msgid "Chain tight"
+msgstr "Ketting strak"
+
+msgid "Front lands"
+msgstr "Voorkant landt"
+
+msgid "Full pull"
+msgstr "Full pull"
+
+msgid "Chalk line"
+msgstr "Krijtlijn"

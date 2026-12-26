@@ -504,12 +504,14 @@ package "GDScript (app/godot/scripts)" {
     +build_label : Label, the build at the bottom
     +graphics_high_button, graphics_low_button : TouchButton
     +fps_on_button, fps_off_button : TouchButton
-    +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, graphics, fps)
+    +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, graphics, fps, guide, language)
+    +language_button : TouchButton, hidden until Texts.OFFERED
     +show_money(money_eur)
     +start_rung() : int
     +release_buttons()
     ..signals..
     changed(pro, tilt, guidance), sound_changed(on), graphics_changed(high),\n    fps_changed(on),\n    haptics_requested,
+    language_changed(choice)
     done, new_career_requested(rung, keep_money),
     money_requested(amount_eur)
   }
@@ -609,6 +611,7 @@ package "GDScript (app/godot/scripts)" {
     +pro, tilt, guidance, sound, debug, fps : bool
     +graphics : Graphics.Level
     +haptics : Dictionary
+    +language : String
     +{static} read(path) : GameSettings
     +write(path) : Error
   }
@@ -753,6 +756,21 @@ package "GDScript (app/godot/scripts)" {
     +{static} short_standing_rows(standings) : Array, the last pull
     +{static} player_rows(standings) : PackedInt32Array
     +{static} season_row(line) : PackedStringArray
+    +{static} metres(distance_m) : String
+  }
+  class Texts <<static>> {
+    the game's language: translations/*.po,
+    the English texts as keys
+    +AUTO, ENGLISH : String
+    +LANGUAGES : Dictionary, language to its name
+    +OFFERED : bool
+    +{static} apply(choice)
+    +{static} resolve(choice, device) : String
+    +{static} language_name(choice), next_choice(choice) : String
+    +{static} t(text) : String
+    +{static} n(one, many, count) : String
+    +{static} number(value, decimals) : String
+    +{static} thousands_mark(), ordinal(place) : String
   }
   class TouchSlider {
     +vertical, springs_back, relative : bool
@@ -782,7 +800,9 @@ package "GDScript (app/godot/scripts)" {
     +is_held() : bool
     +release()
     +draw_card() : Color
+    +shown_text() : String, in the game's language
     +content_width() : float
+    +fitted_font_size() : int
     ..signals..
     tapped
   }
@@ -915,6 +935,10 @@ SetupScreen *-- SetupMarks
 SetupMarks --> Showroom : where to mark
 Pull *-- BoardScreen : the event, its results,\nthe season's standings
 Pull ..> EventTexts
+Pull ..> Texts : applies the language
+EventTexts ..> Texts
+TouchButton ..> Texts
+SettingsScreen ..> Texts
 ResultScreen ..> EventTexts : the operator's verdict
 MenuPanel <|-- StartScreen
 MenuPanel <|-- ResultScreen

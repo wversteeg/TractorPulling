@@ -3,9 +3,10 @@
 # the phone), whether the HUD says what to do next in a turn, whether the
 # engine is heard, which haptics the phone gives (by Haptics.KEYS), and
 # whether the HUD shows the debug line (the wheels' speed and slip, for
-# testing) and the frame rate. A missing or unreadable file gives the
+# testing) and the frame rate, and the language. A missing or unreadable file gives the
 # defaults: easy, with the slider, guided, with sound and every haptic, no
-# debug line and no frame rate.
+# debug line and no frame rate, in the device's language once the player may
+# pick one (Texts.OFFERED), until then in English.
 class_name GameSettings
 extends RefCounted
 
@@ -14,6 +15,7 @@ const HUD_SECTION := "hud"
 const SOUND_SECTION := "sound"
 const HAPTICS_SECTION := "haptics"
 const GRAPHICS_SECTION := "graphics"
+const LANGUAGE_SECTION := "language"
 # The share of full boost the brakes may be set to let go at.
 
 var pro := false
@@ -22,6 +24,8 @@ var guidance := true
 var sound := true
 var debug := false
 var fps := false
+# Texts.AUTO or one of Texts.LANGUAGES.
+var language := Texts.AUTO
 # The graphics level (Graphics.Level): by default high on a computer, low
 # on a phone, where the frame time is tight.
 var graphics := Graphics.default_level()
@@ -40,6 +44,7 @@ static func read(path: String) -> GameSettings:
 		settings.sound = bool(file.get_value(SOUND_SECTION, "on", true))
 		settings.debug = bool(file.get_value(HUD_SECTION, "debug", false))
 		settings.fps = bool(file.get_value(HUD_SECTION, "fps", false))
+		settings.language = String(file.get_value(LANGUAGE_SECTION, "choice", settings.language))
 		if file.has_section_key(GRAPHICS_SECTION, "level"):
 			settings.graphics = Graphics.from_name(
 					String(file.get_value(GRAPHICS_SECTION, "level")), settings.graphics)
@@ -63,6 +68,7 @@ func write(path: String) -> Error:
 	file.set_value(HUD_SECTION, "debug", debug)
 	file.set_value(HUD_SECTION, "fps", fps)
 	file.set_value(GRAPHICS_SECTION, "level", Graphics.NAMES[graphics])
+	file.set_value(LANGUAGE_SECTION, "choice", language)
 	for key: String in haptics:
 		file.set_value(HAPTICS_SECTION, key, bool(haptics[key]))
 	return file.save(path)

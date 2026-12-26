@@ -45,7 +45,7 @@ func _ready() -> void:
 # `distance_m`, short of `restart_m`; `places` how far back the player may
 # move (0: not at all, as in practice).
 func show_choice(ending: String, distance_m: float, restart_m: float, places: int) -> void:
-	_title.text = "%s at %.2f m" % [ending, distance_m]
-	_line.text = "Before the %.0f m line" % restart_m
-	move_back_button.text = "%d places later" % places
+	_title.text = Texts.t("%s at %s") % [Texts.t(ending), EventTexts.metres(distance_m)]
+	_line.text = Texts.t("Before the %.0f m line") % restart_m
+	move_back_button.text = Texts.t("%d places later") % places
 	move_back_button.visible = places > 0

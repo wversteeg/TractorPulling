@@ -7,7 +7,8 @@
 # scene draws the run where it is (scene_test.gd), takes the touch controls
 # (touch_test.gd), plays an event's flow (flow_test.gd), sells the class's
 # tractor (dealer_test.gd) and offers a short pull's restart
-# (restart_test.gd). The tests check what the scene holds, not how it is
+# (restart_test.gd), and speaks Dutch where it fits (language_test.gd; that
+# no text is missing, scripts/check_translations.py). The tests check what the scene holds, not how it is
 # drawn, so they run headless, without a renderer (seconds, where a
 # software renderer takes minutes); two snapshots (snapshots.gd) are drawn
 # by the renderer, so the scene's shaders and drawing still run.
@@ -114,6 +115,7 @@ play_with() {
     fi
 }
 
+"${root}/scripts/check_translations.py"
 # The pull scene: drawn where the run has it, at a fixed 60 fps.
 play --fixed-fps 60 --script res://tests/scene_test.gd
 # The touch controls: simulated fingers drive the scene.
@@ -132,6 +134,8 @@ play --fixed-fps 15 --script res://tests/tow_test.gd
 play --fixed-fps 15 --script res://tests/guide_test.gd
 # A pull stopped short of 30 m: the restart choice.
 play --fixed-fps 30 --script res://tests/restart_test.gd
+# The menus in Dutch: every text fits its place.
+play --fixed-fps 60 --script res://tests/language_test.gd
 # Drawn: two of the game's cameras on a pull, by the renderer.
 if [[ ${#renderer[@]} -gt 0 ]]; then
     shots="$(mktemp -d)"

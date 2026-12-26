@@ -40,6 +40,7 @@ app/godot/   Godot 4.7 project: GDScript scenes, input and UI.
 - The binding in `extension/` is the only code that includes Godot headers. It wraps `tp::session`, `field::LiveSeason` and the loaders and holds no simulation or game rules: those live in `core/`.
 - Scenes, input, UI and the run flow are GDScript, with static types (`:=`, typed parameters and returns). Physics and pulling rules never go in GDScript.
 - The game hands `advance()` each frame's real time; the session alone decides how many 1 ms steps that is.
+- Every text a player reads is written in English in the scripts or `data/` and translated in `app/godot/translations/*.po` (Dutch so far): a label or button translates its `text` itself, a composed sentence goes through `Texts` as one whole sentence with placeholders. `scripts/check_translations.py` fails on a missing one.
 - The game reads `data/` as `res://data`, a copy the build makes; edit `data/` only.
 - CI plays scripted runs through the extension in Godot, headless (`scripts/godot_test.sh`); they must end in the same state hashes as `tp_pull run --hash`. The tests check what the scene holds, not its pixels, so they run without a renderer; two snapshots are drawn by a software renderer under Xvfb.
 
@@ -233,6 +234,9 @@ scripts/android_bench.sh build/android-arm64
 # no display), and compare the runs' state hashes with tp_pull's
 cmake --preset godot && cmake --build --preset godot
 scripts/godot_test.sh /path/to/Godot_v4.7.2-stable_linux.x86_64
+# The texts without a translation, or with one nobody asks for any more
+# (--missing lists the texts to add; godot_test.sh runs the check too)
+scripts/check_translations.py
 # Snapshots of the pull scene from a shot list (app/godot/tests/shots/*.cfg:
 # per shot the tractor, sled, track, class look, dealer model, time of day,
 # layout, distance and camera, or a free camera; see tests/snapshots.gd),

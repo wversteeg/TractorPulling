@@ -44,6 +44,9 @@ const SAVE_SIZE := Vector2(90.0, 90.0)
 const SAVE_ICON_FONT_SIZE := 56
 const SAVED_SIZE := 18
 const ENDING_SIZE := 36
+# While towed back: the narrow panel's lines are smaller.
+const TOWED_ENDING_SIZE := 26
+const TOWED_VERDICT_SIZE := 22
 const ENDING_COLOUR := GarageArt.RED
 const FULL_PULL_COLOUR := GarageArt.GREEN
 
@@ -132,20 +135,25 @@ func _ready() -> void:
 func show_result(title: String, result: Dictionary, entry: Dictionary,
 		can_replay: bool = false, can_log: bool = false, towed: bool = false) -> void:
 	place(TOWED_SIZE if towed else RESULT_SIZE, towed)
+	_ending.add_theme_font_size_override("font_size", TOWED_ENDING_SIZE if towed else ENDING_SIZE)
+	_verdict.add_theme_font_size_override("font_size", TOWED_VERDICT_SIZE if towed else LINE_SIZE)
 	var distance_m: float = result["distance_m"]
 	_pull.text = title.to_upper()
-	_distance.text = "%.2f m" % distance_m
+	_distance.text = EventTexts.metres(distance_m)
 	var ending := ending_name(result)
 	_ending.text = ENDINGS.get(ending, ending)
 	_ending.add_theme_color_override("font_color",
 			FULL_PULL_COLOUR if ending == "full_pull" else ENDING_COLOUR)
-	_speed.text = "%.1f s, top speed %.1f km/h" % [float(result["time_s"]),
-			float(result["top_speed_m_s"]) * KMH_PER_M_S]
+	_speed.text = Texts.t("%s s, top speed %s km/h") % [Texts.number(float(result["time_s"]), 1),
+			Texts.number(float(result["top_speed_m_s"]) * KMH_PER_M_S, 1)]
 	var verdict := "" if entry.is_empty() else EventTexts.verdict(entry)
-	if int(entry.get("moved_back", 0)) > 0:
-		_verdict.text = "You " + verdict
+	var moved := int(entry.get("moved_back", 0))
+	if moved > 0:
+		_verdict.text = Texts.n("You move back %d place and pull again later",
+				"You move back %d places and pull again later", moved)
 	else:
-		_verdict.text = "" if verdict.is_empty() else "The sled operator: " + verdict
+		_verdict.text = "" if verdict.is_empty() \
+				else Texts.t("The sled operator: %s") % verdict
 	_show_engine(entry)
 	var practice := entry.is_empty()
 	again_button.visible = practice
@@ -168,6 +176,13 @@ func _show_engine(entry: Dictionary) -> void:
 			or not broke.is_empty())
 	engine_bar.wear = 1.0 if not broke.is_empty() else after
 	engine_bar.preview = before
+	# What broke takes the bar's place: a long line, over two where the panel
+	# is narrow.
+	engine_bar.visible = broke.is_empty()
+	engine_words.autowrap_mode = TextServer.AUTOWRAP_OFF if broke.is_empty() \
+			else TextServer.AUTOWRAP_WORD_SMART
+	engine_words.size_flags_horizontal = Control.SIZE_FILL if broke.is_empty() \
+			else Control.SIZE_EXPAND_FILL
 	engine_words.text = engine_text(entry)
 	engine_words.add_theme_color_override("font_color",
 			GarageArt.TEXT if broke.is_empty() else ENDING_COLOUR)
@@ -178,10 +193,12 @@ func _show_engine(entry: Dictionary) -> void:
 static func engine_text(entry: Dictionary) -> String:
 	var broke := String(entry.get("breakage", ""))
 	if not broke.is_empty():
-		return "The %s broke: out for the rest of the event, rebuilt after it" % broke
+		return Texts.t("The %s broke: out for the rest of the event, rebuilt after it") \
+				% Texts.t(broke)
 	var before := WearBar.words(float(entry.get("wear_before", 0.0)))
 	var after := WearBar.words(float(entry.get("wear_after", 0.0)))
-	return after if before == after else "%s → %s" % [before, after]
+	return after if before == after else "%s → %s" % [Texts.t(before),
+			Texts.t(after)]
 
 
 # How the run ended (TractorPullRun.get_result()): a full pull, as the run
@@ -195,7 +212,7 @@ static func ending_text(result: Dictionary) -> String:
 	if result.is_empty():
 		return ""
 	var ending := ending_name(result)
-	return String(ENDINGS.get(ending, ending))
+	return Texts.t(String(ENDINGS.get(ending, ending)))
 
 
 # Where the save went (RunSave.write()).

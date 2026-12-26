@@ -131,8 +131,8 @@ func _ready() -> void:
 # picked (the highest open when -1 or not open); `can_go_back` whether
 # "Back" shows.
 func show_career(career: Dictionary, pick: int = -1, can_go_back: bool = true) -> void:
-	_subtitle.text = "%s  ·  each class keeps its own tractor" % String(career.get("name",
-			"Career"))
+	_subtitle.text = Texts.t("%s  ·  each class keeps its own tractor") % Texts.t(
+			String(career.get("name", "Career")))
 	_money.text = GarageScreen.euros(int(career.get("money_eur", 0)))
 	back_button.visible = can_go_back
 	_title.position.x = BackButton.TITLE_X if can_go_back else BackButton.TITLE_ALONE_X
@@ -178,8 +178,8 @@ func pick_rung(rung: int) -> void:
 		if level_buttons[i] != null:
 			level_buttons[i].selected = i == rung
 	var choice: Dictionary = _choices[rung]
-	_picked_line.text = "%s · %s%s: %s." % [choice["class_name"], choice["level_name"],
-			" (your level now)" if choice.get("current", false) else "",
+	_picked_line.text = (Texts.t("%s · %s (your level now): %s.") if choice.get("current", false)
+			else "%s · %s: %s.") % [Texts.t(choice["class_name"]), Texts.t(choice["level_name"]),
 			_tractor_words(choice)]
 
 
@@ -237,7 +237,7 @@ func _add_card(levels: Array, index: int, rect: Rect2) -> void:
 	card.add_child(stripe)
 	var inner := rect.size.x - 2.0 * CARD_PADDING
 	_label(card, Rect2(CARD_PADDING, NUMBER_TOP, inner, 18), SMALL_SIZE, GarageArt.DIM).text = \
-			"CLASS %d" % (index + 1)
+			Texts.t("CLASS %d") % (index + 1)
 	_label(card, Rect2(CARD_PADDING, NAME_TOP, inner, 40), NAME_SIZE, GarageArt.TEXT).text = \
 			String(first["class_name"])
 	_add_tractor(card, first, inner)
@@ -266,7 +266,7 @@ func _add_tractor(card: Control, choice: Dictionary, inner: float) -> void:
 		return
 	var bought := int(choice.get("stages_bought", 0))
 	var stages := maxi(int(choice.get("stages", 0)), 1)
-	words.text = "Your tractor: %d of %d stages" % [bought, stages]
+	words.text = Texts.t("Your tractor: %d of %d stages") % [bought, stages]
 	var track := ColorRect.new()
 	track.color = GarageArt.LINE
 	track.position = Vector2(CARD_PADDING, PROGRESS_TOP)
@@ -313,9 +313,9 @@ func _note(levels: Array) -> String:
 			if rung <= 0:
 				return ""
 			var before: Dictionary = _choices[rung - 1]
-			return "%s opens with %s at %s · %s." % [choice["level_name"],
+			return Texts.t("%s opens with %s at %s · %s.") % [Texts.t(choice["level_name"]),
 					places_words(_promotion_place),
-					before["class_name"], before["level_name"]]
+					Texts.t(before["class_name"]), Texts.t(before["level_name"])]
 	return "Every level open." if levels.size() > 1 else "Open."
 
 
@@ -323,24 +323,17 @@ func _note(levels: Array) -> String:
 static func places_words(places: int) -> String:
 	match places:
 		1:
-			return "1st"
+			return Texts.ordinal(1)
 		2:
-			return "1st or 2nd"
-	return "1st to %s" % _ordinal(places)
-
-
-static func _ordinal(n: int) -> String:
-	var suffix := "th"
-	if n % 100 < 11 or n % 100 > 13:
-		suffix = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10]
-	return "%d%s" % [n, suffix]
+			return Texts.t("%s or %s") % [Texts.ordinal(1), Texts.ordinal(2)]
+	return Texts.t("%s to %s") % [Texts.ordinal(1), Texts.ordinal(places)]
 
 
 # What the player's tractor in `choice`'s class has.
 static func _tractor_words(choice: Dictionary) -> String:
 	if String(choice.get("tractor", "")).is_empty():
-		return "a new tractor, bought from the class's dealer"
-	return "your tractor, %d of %d stages bought" % [int(choice.get("stages_bought", 0)),
+		return Texts.t("a new tractor, bought from the class's dealer")
+	return Texts.t("your tractor, %d of %d stages bought") % [int(choice.get("stages_bought", 0)),
 			int(choice.get("stages", 0))]
 
 

@@ -14,8 +14,8 @@ const KINDS := {
 # What kind of pull the player pulls next, from TractorPullEvent.get_event().
 static func pull_name(kind: String, pull_off_round: int) -> String:
 	if kind == "pull_off":
-		return "Pull-off %d" % pull_off_round
-	var text := String(KINDS.get(kind, kind))
+		return Texts.t("Pull-off %d") % pull_off_round
+	var text := Texts.t(String(KINDS.get(kind, kind)))
 	return text.left(1).to_upper() + text.substr(1)
 
 
@@ -24,10 +24,15 @@ static func pull_name(kind: String, pull_off_round: int) -> String:
 # 120 m) is not one: it counts its distance.
 static func reach(entry: Dictionary) -> String:
 	if entry["disqualified"]:
-		return "out of bounds"
+		return Texts.t("out of bounds")
 	if entry["full_pull"]:
-		return "FULL PULL"
-	return "%.2f m" % float(entry["reached_m"])
+		return Texts.t("FULL PULL")
+	return metres(float(entry["reached_m"]))
+
+
+# "87.42 m".
+static func metres(distance_m: float) -> String:
+	return "%s m" % Texts.number(distance_m, 2)
 
 
 # What the sled operator did after a test pull, or that the puller moved
@@ -35,17 +40,18 @@ static func reach(entry: Dictionary) -> String:
 static func verdict(entry: Dictionary) -> String:
 	var moved: int = entry.get("moved_back", 0)
 	if moved > 0:
-		return "moves back %d place%s, pulls again later" % [moved, "" if moved == 1 else "s"]
+		return Texts.n("moves back %d place, pulls again later",
+				"moves back %d places, pulls again later", moved)
 	var steps: int = entry.get("steps", 0)
 	match entry.get("change", "none"):
 		"lighter":
-			return "sled lighter, %d step%s" % [steps, "" if steps == 1 else "s"]
+			return Texts.n("sled lighter, %d step", "sled lighter, %d steps", steps)
 		"heavier":
-			return "sled heavier, %d step%s" % [steps, "" if steps == 1 else "s"]
+			return Texts.n("sled heavier, %d step", "sled heavier, %d steps", steps)
 		"line_extended":
-			return "line to %.0f m" % float(entry["full_pull_m"])
+			return Texts.t("line to %.0f m") % float(entry["full_pull_m"])
 		"trouble":
-			return "sled kept: tractor trouble?"
+			return Texts.t("sled kept: tractor trouble?")
 	return ""
 
 
@@ -54,22 +60,29 @@ static func verdict(entry: Dictionary) -> String:
 static func log_row(entry: Dictionary) -> PackedStringArray:
 	if entry.has("deciding"):
 		var keeps: bool = entry["keep"]
-		return PackedStringArray([entry["name"], "decides",
-				"keeps the test pull" if keeps else "pulls again", ""])
+		return PackedStringArray([_name_of(entry), Texts.t("decides"),
+				Texts.t("keeps the test pull") if keeps else Texts.t("pulls again"), ""])
 	var who := who_text(entry)
 	var kind: String = entry["kind"]
 	var what := pull_name(kind, entry["pull_off_round"]).to_lower()
 	if int(entry.get("moved_back", 0)) > 0:
-		return PackedStringArray([who, what, "stopped short", verdict(entry)])
+		return PackedStringArray([who, what, Texts.t("stopped short"), verdict(entry)])
 	if entry.get("withdrew", false):
-		return PackedStringArray([who, what, "left the event", ""])
+		return PackedStringArray([who, what, Texts.t("left the event"), ""])
 	return PackedStringArray([who, what, reach(entry), verdict(entry)])
 
 
 # Who pulled: the name, and "(guest)" after a guest's, who pulls at this
-# event only, not in the competition.
+# event only, not in the competition. The player ("You") is in the game's
+# language, a puller's own name as it is.
 static func who_text(line: Dictionary) -> String:
-	return "%s (guest)" % line["name"] if line.get("guest", false) else String(line["name"])
+	var name := _name_of(line)
+	return Texts.t("%s (guest)") % name if line.get("guest", false) else name
+
+
+static func _name_of(line: Dictionary) -> String:
+	var name: String = line["name"]
+	return Texts.t("You") if name == "You" else name
 
 
 # The main round's result of a line of the standings.
@@ -77,12 +90,12 @@ static func main_result(line: Dictionary) -> String:
 	if line.get("did_not_start", false):
 		return "DNS"
 	if line.get("withdrawn", false) and not line.get("made_pull_off", false):
-		return "out of bounds, DNF" if line["disqualified"] else "DNF"
+		return Texts.t("out of bounds, DNF") if line["disqualified"] else "DNF"
 	if line["disqualified"]:
-		return "out of bounds"
+		return Texts.t("out of bounds")
 	if line["full_pull"]:
-		return "full pull"
-	return "%.2f m" % float(line["distance_m"])
+		return Texts.t("full pull")
+	return metres(float(line["distance_m"]))
 
 
 # A row of the event's standings: place, who, the result that counts (the
@@ -95,40 +108,28 @@ static func standing_row(line: Dictionary) -> PackedStringArray:
 	var left_pull_off: bool = line.get("withdrawn", false) and line.get("made_pull_off", false)
 	var rounds: PackedFloat64Array = line.get("pull_off_distances_m", PackedFloat64Array())
 	for i in rounds.size():
-		result += ", pull-off %s%.2f m" % ["" if rounds.size() == 1 else "%d: " % (i + 1),
-				rounds[i]]
+		result += Texts.t(", pull-off %s") % metres(rounds[i]) if rounds.size() == 1 \
+				else Texts.t(", pull-off %d: %s") % [i + 1, metres(rounds[i])]
 	if left_pull_off:
-		result += ", pull-off DNF"
+		result += Texts.t(", pull-off DNF")
 	return PackedStringArray(["%d." % int(line["place"]), who_text(line), result,
-			"guest" if line.get("guest", false) else points_text(int(line.get("points", 0)))])
+			Texts.t("guest") if line.get("guest", false) else points_text(int(line.get("points", 0)))])
 
 
-# "1st", "2nd", "3rd", "11th", "22nd".
 # What the season paid for the championship `place` (1 the title): " The
 # season pays you € … for …", or "" when it paid nothing.
 static func season_prize(prize_eur: int, place: int) -> String:
 	if prize_eur <= 0:
 		return ""
-	return " The season pays you %s for %s." % [GarageScreen.euros(prize_eur),
-			"your %s place" % ordinal(place) if place > 1 else "the title"]
-
-
-static func ordinal(n: int) -> String:
-	var suffix := "th"
-	if n % 100 < 11 or n % 100 > 13:
-		match n % 10:
-			1:
-				suffix = "st"
-			2:
-				suffix = "nd"
-			3:
-				suffix = "rd"
-	return "%d%s" % [n, suffix]
+	if place <= 1:
+		return Texts.t(" The season pays you %s for the title.") % GarageScreen.euros(prize_eur)
+	return Texts.t(" The season pays you %s for your %s place.") % [
+			GarageScreen.euros(prize_eur), Texts.ordinal(place)]
 
 
 # "1 point", "17 points".
 static func points_text(points: int) -> String:
-	return "%d point%s" % [points, "" if points == 1 else "s"]
+	return Texts.n("%d point", "%d points", points)
 
 
 # The rows of the event's log (one per entry, as log_row()) to show in
@@ -192,7 +193,7 @@ static func short_standing_rows(standings: Array) -> Array[PackedStringArray]:
 		if line.get("withdrawn", false) and line.get("made_pull_off", false):
 			last = "DNF"
 		elif not rounds.is_empty():
-			last = "%.2f m" % rounds[rounds.size() - 1]
+			last = metres(rounds[rounds.size() - 1])
 		rows.append(PackedStringArray(["%d." % int(line["place"]), who_text(line), last]))
 	return rows
 
@@ -217,6 +218,6 @@ static func player_rows(standings: Array) -> PackedInt32Array:
 # A row of the championship: place, who, points and wins.
 static func season_row(line: Dictionary) -> PackedStringArray:
 	var wins: int = line["wins"]
-	return PackedStringArray(["%d." % int(line["place"]), line["name"],
+	return PackedStringArray(["%d." % int(line["place"]), who_text(line),
 			points_text(int(line["points"])),
-			"" if wins == 0 else "%d win%s" % [wins, "" if wins == 1 else "s"]])
+			"" if wins == 0 else Texts.n("%d win", "%d wins", wins)])

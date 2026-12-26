@@ -49,7 +49,6 @@ func _ready() -> void:
 	super()
 	_title = add_title("", TITLE_SIZE, "Paused")
 	_line = add_line(LINE_SIZE, GarageArt.DIM)
-	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu_row = add_button_row()
 	settings_button = add_button(_menu_row, "Settings")
 	exit_button = add_button(_menu_row, "Exit")

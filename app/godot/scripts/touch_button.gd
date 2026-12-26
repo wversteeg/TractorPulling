@@ -26,6 +26,9 @@ const PRIMARY_TEXT_COLOUR := Color(0.13, 0.08, 0.02)
 # An icon's size, a share of the font's, and the gap to the text.
 const ICON_SHARE := 1.05
 const ICON_GAP := 14.0
+# The least room at each side of the text: a longer one (another language)
+# is drawn smaller [px].
+const TEXT_ROOM := 8.0
 
 @export var text := ""
 @export var font_size := FONT_SIZE
@@ -112,6 +115,8 @@ func release() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		release()
 
@@ -132,15 +137,16 @@ func _draw() -> void:
 			colour = SELECTED_COLOUR
 		draw_rect(Rect2(Vector2.ZERO, size), colour)
 	var font := get_theme_default_font()
-	var icon_size := font_size * ICON_SHARE if not icon.is_empty() else 0.0
+	var drawn_size := fitted_font_size()
+	var icon_size := drawn_size * ICON_SHARE if not icon.is_empty() else 0.0
 	var gap := ICON_GAP if not icon.is_empty() and not text.is_empty() else 0.0
-	var left := (size.x - content_width()) / 2.0
+	var left := (size.x - _width_at(drawn_size)) / 2.0
 	if not icon.is_empty():
 		GarageArt.draw_icon(self, icon, Vector2(left + icon_size / 2.0, size.y / 2.0), icon_size,
 				text_colour)
-	var at := Vector2(left + icon_size + gap, (size.y + font.get_ascent(font_size)
-			- font.get_descent(font_size)) / 2.0)
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_colour)
+	var at := Vector2(left + icon_size + gap, (size.y + font.get_ascent(drawn_size)
+			- font.get_descent(drawn_size)) / 2.0)
+	draw_string(font, at, shown_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, drawn_size, text_colour)
 
 
 # The menus' card behind the text (GearButton's too); returns the text's
@@ -185,12 +191,31 @@ func draw_key() -> void:
 	draw_style_box(_key, Rect2(Vector2.ZERO, size))
 
 
+# The text as drawn: in the game's language (Texts), as a Label does.
+func shown_text() -> String:
+	return Texts.t(text)
+
+
 # How wide the icon and the text are drawn, in the button's middle [px].
 func content_width() -> float:
-	var width := get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			font_size).x
+	return _width_at(fitted_font_size())
+
+
+# The text's size as drawn: `font_size`, or as much smaller as it takes to
+# fit the button.
+func fitted_font_size() -> int:
+	var room := size.x - 2.0 * TEXT_ROOM
+	var wide := _width_at(font_size)
+	if text.is_empty() or room <= 0.0 or wide <= room:
+		return font_size
+	return maxi(int(font_size * room / wide), 1)
+
+
+func _width_at(drawn_size: int) -> float:
+	var width := get_theme_default_font().get_string_size(shown_text(), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			drawn_size).x
 	if not icon.is_empty():
-		width += font_size * ICON_SHARE + (ICON_GAP if not text.is_empty() else 0.0)
+		width += drawn_size * ICON_SHARE + (ICON_GAP if not text.is_empty() else 0.0)
 	return width
 
 
