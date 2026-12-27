@@ -119,18 +119,20 @@ TEST(CareerLoader, EveryPlaceOfTheShippedCareerPaysForUpgrades) {
             << rung.season << ": a prize for every place, the guests' too";
         std::int64_t cheapest_eur = std::numeric_limits<std::int64_t>::max();
         const garage::Catalogue& catalogue = d.garage.catalogue;
+        std::int64_t engine_eur = 0;  // the engine build's first stage
         for (std::size_t i = 0; i < catalogue.count; ++i) {
             const garage::Upgrade& upgrade = catalogue.upgrades.at(i);
             if (upgrade.level_count > 1) {
                 cheapest_eur = std::min(cheapest_eur, upgrade.levels.at(1).cost_eur);
+                if (upgrade.part == garage::Part::kEngineTorque) {
+                    engine_eur = upgrade.levels.at(1).cost_eur;
+                }
             }
         }
         EXPECT_GE(d.prize_money_eur.back() * 2, cheapest_eur) << rung.season << ": the last place";
         if (first) {
-            const auto* const pump = std::ranges::find(
-                catalogue.upgrades, garage::Part::kEngineTorque, &garage::Upgrade::part);
-            ASSERT_NE(pump, catalogue.upgrades.end());
-            EXPECT_GE(catalogue.sponsor_up_to_eur, pump->levels.at(1).cost_eur)
+            EXPECT_GT(engine_eur, 0) << "an engine build to buy";
+            EXPECT_GE(catalogue.sponsor_up_to_eur, engine_eur)
                 << "the first event always brings a first upgrade";
         }
         if (below != nullptr && below->class_name == rung.class_name) {
