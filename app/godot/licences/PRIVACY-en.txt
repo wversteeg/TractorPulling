@@ -10,13 +10,13 @@ Who is responsible
 
 The developer named on the game's page in Google Play. Questions about your privacy, or a request about your data: write to the e-mail address on that page. For anything that may be public you can also open an issue at github.com/wversteeg/TractorPulling/issues.
 
-What stays on your phone
+What stays on your device
 
-Your settings, your career, the logs of your pulls and whether you bought the game without ads are files on your own phone. The maker cannot see them. They are gone when you remove the game or clear its data. "Save" on a pull's data log writes a file about that pull to your phone; it goes nowhere unless you send it yourself.
+Your settings, your career, the logs of your pulls and whether you bought the game without ads are files on your own device (in a browser, in its storage for the game). The maker cannot see them. They are gone when you remove the game or clear its data, in a browser the site's data. "Save" on a pull's data log writes a file about that pull to your device; it goes nowhere unless you send it yourself.
 
 Buying the game without ads
 
-Google Play handles the payment and the vouchers. The game only hears from Google Play whether you own the game without ads. The maker never sees your name or how you pay, but does see the orders in Google Play: the order's number, date, country and amount. Google's payment part of the game can also send Google technical data about how it works.
+Google Play handles the payment and the vouchers. The game only hears from Google Play whether you own the game without ads. The maker never sees your name or how you pay, but does see the orders in Google Play: the order's number, date, country and amount. The maker needs those to deliver what you bought and for the tax records, and keeps them as long as tax law asks (seven years in the Netherlands). Google's payment part of the game can also send Google technical data about how it works.
 
 Ads
 
@@ -27,7 +27,7 @@ After some events the version with ads shows an ad from Google AdMob. For that G
 • what you do with an ad and with the game, such as a tap or the game being started;
 • technical data, such as crashes, how fast the game starts and the energy it uses.
 
-They use it to show ads and measure them, and against fraud. Before the first ad is in sight, the game asks Google for nothing about ads. Ads are never rated above "Teen".
+They use it to show ads and measure them, and against fraud: with your consent where the law asks for it, and elsewhere because the ads pay for the game. Before the first ad is in sight, the game asks Google for nothing about ads. Ads are never rated above "Teen".
 
 Your choice
 

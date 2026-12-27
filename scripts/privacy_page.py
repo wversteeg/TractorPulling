@@ -7,8 +7,8 @@ Google Play asks for the policy on a public page and in the app. The texts
 are app/godot/licences/PRIVACY-<language>.txt, which the game shows
 (LicencesScreen); this puts every language on one page, which
 scripts/godot_export.sh adds to the web game and CI publishes with it. In
-the texts a paragraph that does not end like a sentence is a heading, the
-first the title; the lines of a list start with a bullet.
+the texts the first paragraph is the title, and one that does not end like a
+sentence a heading; the lines of a list start with a bullet.
 """
 
 import html
@@ -20,6 +20,7 @@ TEXTS = pathlib.Path(__file__).resolve().parent.parent / "app/godot/licences"
 # The languages in the page's order, each named as its readers do.
 LANGUAGES = {"en": "English", "nl": "Nederlands"}
 BULLET = "• "
+# As in LicencesScreen, so the game has the same headings.
 SENTENCE_ENDS = (".", ":", ";", "?", "!")
 # The sites the texts name, without https:// for the game's sake.
 SITE = re.compile(r"\b(?:[a-z]+\.)?(?:github|google)\.com(?:/[A-Za-z][\w/-]*)?")
@@ -45,7 +46,7 @@ def text_html(text: str) -> str:
         if paragraph.startswith(BULLET):
             items = "".join(f"<li>{line_html(li.removeprefix(BULLET))}</li>" for li in lines)
             out.append(f"<ul>{items}</ul>")
-        elif paragraph.endswith(SENTENCE_ENDS):
+        elif out and paragraph.endswith(SENTENCE_ENDS):
             out.append(f"<p>{line_html(' '.join(lines))}</p>")
         else:
             level = 2 if out else 1

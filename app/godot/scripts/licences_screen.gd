@@ -31,6 +31,7 @@ const BSD := "BSD-3-clause" # not a text
 const PAGES: Array[String] = ["The game", "Libraries", "Godot", "Licence texts", "Privacy"]
 const FILES := "res://licences/LICENSE-%s.txt" # not a text
 const PRIVACY_FILE := "res://licences/PRIVACY-%s.txt" # not a text
+const SENTENCE_ENDS: Array[String] = [".", ":", ";", "?", "!"]
 const SOUNDS_FILE := "res://assets/sounds/LICENSE-engine-sim.txt"
 const APACHE := "Apache-2.0" # not a text
 const KENNEY := "Models by Kenney (kenney.nl): the tents, the clouds and the garage. CC0 1.0, public domain." # not a text
@@ -145,14 +146,15 @@ static func sections(index: int, android := OS.has_feature("android"),
 	return out
 
 
-# The policy in `language`, else in English. A paragraph that does not end
-# like a sentence is a heading.
+# The policy in `language`, else in English. The first paragraph is the
+# title, and one that does not end like a sentence a heading, as in
+# scripts/privacy_page.py.
 static func _privacy(language: String) -> Array[PackedStringArray]:
 	var path := PRIVACY_FILE % language
 	var text := _file(path if FileAccess.file_exists(path) else PRIVACY_FILE % Texts.ENGLISH).strip_edges()
 	var out: Array[PackedStringArray] = []
 	for paragraph in text.split("\n\n", false):
-		if paragraph.right(1) not in [".", ":"]:
+		if out.is_empty() or paragraph.right(1) not in SENTENCE_ENDS:
 			out.append(PackedStringArray([paragraph, ""]))
 		else:
 			out[-1][1] += ("" if out[-1][1].is_empty() else "\n\n") + paragraph

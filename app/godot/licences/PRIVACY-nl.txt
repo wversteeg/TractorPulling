@@ -10,13 +10,13 @@ Wie is verantwoordelijk
 
 De ontwikkelaar die op de pagina van het spel in Google Play staat. Heb je een vraag over je privacy of een verzoek over je gegevens, schrijf dan naar het e-mailadres op die pagina. Voor alles wat openbaar mag zijn, kun je ook een issue openen op github.com/wversteeg/TractorPulling/issues.
 
-Wat op je telefoon blijft
+Wat op je apparaat blijft
 
-Je instellingen, je carrière, de logs van je pulls en of je het spel zonder reclame hebt gekocht, zijn bestanden op je eigen telefoon. De maker kan ze niet zien. Ze zijn weg als je het spel verwijdert of de gegevens ervan wist. Met "Opslaan" bij het datalog van een pull komt er een bestand over die pull op je telefoon; dat gaat nergens heen, tenzij je het zelf verstuurt.
+Je instellingen, je carrière, de logs van je pulls en of je het spel zonder reclame hebt gekocht, zijn bestanden op je eigen apparaat (in een browser: in de opslag voor het spel). De maker kan ze niet zien. Ze zijn weg als je het spel verwijdert of de gegevens ervan wist, in een browser die van de site. Met "Opslaan" bij het datalog van een pull komt er een bestand over die pull op je apparaat; dat gaat nergens heen, tenzij je het zelf verstuurt.
 
 Het spel zonder reclame kopen
 
-Google Play regelt de betaling en de tegoedbonnen. Het spel hoort van Google Play alleen of je het spel zonder reclame hebt. De maker ziet nooit je naam of hoe je betaalt, maar ziet in Google Play wel de bestellingen: het nummer, de datum, het land en het bedrag. Het betaaldeel van Google in het spel kan Google ook technische gegevens sturen over hoe het werkt.
+Google Play regelt de betaling en de tegoedbonnen. Het spel hoort van Google Play alleen of je het spel zonder reclame hebt. De maker ziet nooit je naam of hoe je betaalt, maar ziet in Google Play wel de bestellingen: het nummer, de datum, het land en het bedrag. De maker heeft die nodig om te leveren wat je kocht en voor de belastingadministratie, en bewaart ze zo lang als de belastingwet vraagt (zeven jaar in Nederland). Het betaaldeel van Google in het spel kan Google ook technische gegevens sturen over hoe het werkt.
 
 Reclame
 
@@ -27,7 +27,7 @@ Na sommige wedstrijden toont de versie met reclame een advertentie van Google Ad
 • wat je met een advertentie en met het spel doet, zoals een tik of het starten van het spel;
 • technische gegevens, zoals crashes, hoe snel het spel start en hoeveel energie het gebruikt.
 
-Ze gebruiken dat om reclame te tonen en te meten, en tegen fraude. Voordat de eerste advertentie in zicht is, vraagt het spel Google niets over reclame. De reclame is nooit voor ouder dan tieners.
+Ze gebruiken dat om reclame te tonen en te meten, en tegen fraude: met je toestemming waar de wet daarom vraagt, en elders omdat de reclame het spel betaalt. Voordat de eerste advertentie in zicht is, vraagt het spel Google niets over reclame. De reclame is nooit voor ouder dan tieners.
 
 Jouw keuze
 
