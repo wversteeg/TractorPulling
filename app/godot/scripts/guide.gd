@@ -66,7 +66,7 @@ const STEPS: Array[Dictionary] = [
 	{"id": "garage_pump", "screen": "garage", "when": ["after_first_event", "pump_waits"],
 		"target": "pin_engine_torque", "then": "part_engine_torque", "title": "The workshop",
 		"text": "Every part you can improve has a pin on your tractor. A € means you can "
-				+ "afford its next level. Tap the injection pump."},
+				+ "afford its next level. Tap the engine build."},
 	{"id": "pump_dyno", "screen": "part_engine_torque", "when": ["after_first_event", "pump_waits"],
 		"target": "garage_dyno", "title": "On the dyno",
 		"text": "The engine's power at each engine speed: the white line is yours now, the "
@@ -74,8 +74,8 @@ const STEPS: Array[Dictionary] = [
 				+ "the whole pull."},
 	{"id": "pump_buy", "screen": "part_engine_torque", "when": ["after_first_event", "pump_waits"],
 		"target": "garage_buy", "title": "Buy it",
-		"text": "Better injectors and timing: the engine holds on longer as the sled gets "
-				+ "heavy."},
+		"text": "The pump turned up gives more fuel: the engine holds on longer as the sled "
+				+ "gets heavy."},
 	{"id": "pump_fitted", "screen": "part_engine_torque", "when": ["after_first_event", "pump_built"],
 		"target": "garage_back", "title": "Fitted",
 		"text": "Your engine makes {power} hp now. Go back, and on to the next event."},
@@ -93,11 +93,15 @@ const STEPS: Array[Dictionary] = [
 	{"id": "tour_weight", "screen": "garage", "when": ["after_second_event", "has_ballast_kg"],
 		"target": "pin_ballast_kg", "title": "Free weight",
 		"text": "More weight you may move yourself before each pull: back for grip, forward to "
-				+ "keep the nose down. The first step is cheap."},
+				+ "keep the nose down."},
 	{"id": "tour_drawbar", "screen": "garage", "when": ["after_second_event", "has_hitch_height_m"],
-		"target": "pin_hitch_height_m", "title": "Drawbar",
+		"target": "pin_hitch_height_m", "title": "Pulling hitch",
 		"text": "A higher hitch lets the sled press your rear tires harder into the track. It "
 				+ "also lifts the front sooner."},
+	{"id": "tour_revs", "screen": "garage", "when": ["after_second_event", "has_rated_rpm"],
+		"target": "pin_rated_rpm", "title": "Rev limit",
+		"text": "The engine holds full fuel to higher revs: the same gear pulls faster, and "
+				+ "speed carries you further when the sled gets heavy."},
 	{"id": "tour_powershift", "screen": "garage",
 		"when": ["after_second_event", "has_load_downshift_gears"],
 		"target": "pin_load_downshift_gears", "title": "Powershift",
@@ -106,7 +110,7 @@ const STEPS: Array[Dictionary] = [
 	{"id": "tour_end", "screen": "garage", "when": ["after_second_event"],
 		"title": "What to buy first?",
 		"text": "See how your pulls end. The wheels spin out: tires or weight. The engine "
-				+ "stalls: the pump. Prize money comes in after every event."},
+				+ "stalls: the engine build. Prize money comes in after every event."},
 	{"id": "engine_wear", "screen": "garage", "when": ["engine_wears"],
 		"target": "garage_maintenance", "title": "Engine health",
 		"text": "In this class every pull wears the engine, and a worn one may break. Between "

@@ -11,10 +11,11 @@
 #       --path app/godot --script res://tests/dealer_models.gd -- /tmp/models
 extends SceneTree
 
-# Each class's first rung on the shipped career, for its dealer screen.
+# Each class's first rung on the shipped career, for its dealer screen (the
+# Standard 3.5 t is not in it for now).
 const CAREER := "res://data/careers/tractor_path.toml"
-const RUNGS := {"standard_3500": 0, "sport_2500": 1, "sport_4500": 3, "supersport_3600": 6,
-		"supersport_4500": 7, "pro_stock": 9, "super_stock": 11}
+const RUNGS := {"sport_2500": 0, "sport_4500": 2, "supersport_3600": 4, "supersport_4500": 6,
+		"pro_stock": 8, "super_stock": 10}
 # Each class's tractor and sled, and the models its dealer sells.
 const CLASSES := [
 	["standard_3500", "res://data/tractors/farm_stock_light.toml",
@@ -126,6 +127,8 @@ func _dealers() -> void:
 	var screen := DealerScreen.new()
 	root.add_child(screen)
 	for entry: Array in CLASSES:
+		if not RUNGS.has(entry[0]):
+			continue
 		var error := event.new_career_at(RUNGS[entry[0]], 1)
 		if not error.is_empty():
 			push_error(error)

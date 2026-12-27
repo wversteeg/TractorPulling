@@ -46,9 +46,6 @@ msgstr "Trekkerladder"
 msgid "Standard 3.5 t"
 msgstr "Standaard 3,5 t"
 
-msgid "Club"
-msgstr "Club"
-
 msgid "Sport 2.5 t"
 msgstr "Sport 2,5 t"
 
@@ -2537,8 +2534,8 @@ msgstr "Je hebt {money}: genoeg voor een sterkere motor. Tik op Garage."
 msgid "The workshop"
 msgstr "De werkplaats"
 
-msgid "Every part you can improve has a pin on your tractor. A € means you can afford its next level. Tap the injection pump."
-msgstr "Elk onderdeel dat je kunt verbeteren heeft een pin op je trekker. Een € betekent dat je de volgende stap kunt betalen. Tik op de injectiepomp."
+msgid "Every part you can improve has a pin on your tractor. A € means you can afford its next level. Tap the engine build."
+msgstr "Elk onderdeel dat je kunt verbeteren heeft een pin op je trekker. Een € betekent dat je de volgende stap kunt betalen. Tik op de motoropbouw."
 
 msgid "On the dyno"
 msgstr "Op de vermogensbank"
@@ -2546,8 +2543,8 @@ msgstr "Op de vermogensbank"
 msgid "The engine's power at each engine speed: the white line is yours now, the dashed one with the next level. Higher all along means more power through the whole pull."
 msgstr "Het vermogen van de motor bij elk toerental: de witte lijn is nu, de gestreepte met de volgende stap. Overal hoger betekent meer vermogen tijdens de hele trekpoging."
 
-msgid "Better injectors and timing: the engine holds on longer as the sled gets heavy."
-msgstr "Betere verstuivers en afstelling: de motor houdt het langer vol als de sleepwagen zwaar wordt."
+msgid "The pump turned up gives more fuel: the engine holds on longer as the sled gets heavy."
+msgstr "Een ruimer afgestelde pomp geeft meer brandstof: de motor houdt het langer vol als de sleepwagen zwaar wordt."
 
 msgid "Your engine makes {power} hp now. Go back, and on to the next event."
 msgstr "Je motor levert nu {power} pk. Ga terug, en op naar de volgende wedstrijd."
@@ -2561,8 +2558,11 @@ msgstr "Je hebt twee wedstrijden gehad. Tik op Garage om te zien wat je nog meer
 msgid "Grip. Better tires spin less, so more of the engine's power pulls the sled. They help on every track."
 msgstr "Grip. Betere banden slippen minder, dus er gaat meer vermogen naar de sleepwagen. Ze helpen op elke baan."
 
-msgid "More weight you may move yourself before each pull: back for grip, forward to keep the nose down. The first step is cheap."
-msgstr "Meer gewicht dat je voor elke trekpoging zelf mag verplaatsen: naar achteren voor grip, naar voren om de neus laag te houden. De eerste stap is goedkoop."
+msgid "More weight you may move yourself before each pull: back for grip, forward to keep the nose down."
+msgstr "Meer gewicht dat je voor elke trekpoging zelf mag verplaatsen: naar achteren voor grip, naar voren om de neus laag te houden."
+
+msgid "The engine holds full fuel to higher revs: the same gear pulls faster, and speed carries you further when the sled gets heavy."
+msgstr "De motor houdt vol gas tot hogere toeren: dezelfde versnelling trekt sneller, en snelheid brengt je verder als de sleepwagen zwaar wordt."
 
 msgid "A higher hitch lets the sled press your rear tires harder into the track. It also lifts the front sooner."
 msgstr "Met een hogere trekhaak drukt de sleepwagen je achterbanden harder in de baan. De neus komt dan ook eerder omhoog."
@@ -2573,8 +2573,8 @@ msgstr "Schakel onder last een versnelling terug, zonder koppeling. Dat redt een
 msgid "What to buy first?"
 msgstr "Wat koop je eerst?"
 
-msgid "See how your pulls end. The wheels spin out: tires or weight. The engine stalls: the pump. Prize money comes in after every event."
-msgstr "Kijk hoe je trekpogingen eindigen. Slippen de wielen? Banden of gewicht. Slaat de motor af? De pomp. Na elke wedstrijd krijg je prijzengeld."
+msgid "See how your pulls end. The wheels spin out: tires or weight. The engine stalls: the engine build. Prize money comes in after every event."
+msgstr "Kijk hoe je trekpogingen eindigen. Slippen de wielen? Banden of gewicht. Slaat de motor af? De motoropbouw. Na elke wedstrijd krijg je prijzengeld."
 
 msgid "Engine health"
 msgstr "Staat van de motor"

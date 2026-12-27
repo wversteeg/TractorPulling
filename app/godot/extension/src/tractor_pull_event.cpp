@@ -391,7 +391,7 @@ godot::String TractorPullEvent::resume_career(const godot::String& save) {
     }
     // By name; a class the career no longer has is its first rung, a level
     // its class's first (or a save from before the levels), so the save's
-    // money and upgrades still carry into a new season there.
+    // money still carries into a new season there.
     const auto index_of = [&](const std::string& class_name, const std::string& level_name) {
         const std::vector<data::CareerRung>& rungs = career_definition_->rungs;
         int first_of_class = -1;
@@ -601,11 +601,14 @@ godot::String TractorPullEvent::resume_season(const godot::String& season_path,
     // fits (another season's, or events the data has changed under) gives
     // way to a new season with the career kept, not to a new career.
     if (saved.career && definition_) {
-        // By name: what the garage no longer offers is dropped
-        // (data::career_from_names).
-        career_ = data::career_from_names(*saved.career, definition_->garage);
-        other_tractors_ = saved.career->other_tractors;
+        // By name: what the garage no longer offers is dropped, and a class
+        // the career no longer has gives way to its first's
+        // (data::career_in_class).
         career_class_ = rung_class();
+        data::ClassTractors tractors =
+            data::career_in_class(*saved.career, definition_->garage, career_class_);
+        career_ = tractors.career;
+        other_tractors_ = std::move(tractors.parked);
     }
     if (saved.season != to_std(season_path)) {
         season_.reset();

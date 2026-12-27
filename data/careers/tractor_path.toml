@@ -1,8 +1,8 @@
-# The tractor path (docs/career.md): from the NTTO standard class up
+# The tractor path (docs/career.md): from the Sport classes up
 # through the classes that still pull a recognisable tractor, all
 # two-wheel drive. Each class has its own tractor, pulled at two levels
 # (promo and top), each a season with its own field; the levels share the
-# class's garage. The standard class, the warming-up, has one level. A new
+# class's garage. A new
 # tractor starts at the back of promo and climbs in two seasons; at the top
 # a season at the back, one into the top places and one, fully built,
 # winning.
@@ -14,18 +14,19 @@
 # stays open. Within a class the tractor goes from promo to top as it is;
 # a new class is a new tractor, and only the money carries over.
 #
-# Standard 3.5 t, Sport 2.5 t, Sport 4.5 t, Supersport 3.6 t,
+# Sport 2.5 t, Sport 4.5 t, Supersport 3.6 t,
 # Supersport 4.5 t, Pro Stock and Super Stock. Supersport 3.4 t may still be
 # slotted in before 3.6 t, and Limited Super Stock before Super Stock.
+#
+# The Standard 3.5 t (seasons/standard_3500.toml, one level, "Club") is left
+# out for now: it made a slow start (owner). Its files are kept and tested;
+# as the first class here it is back in the game, with the career's sponsor
+# and start money in its garage as they were.
 
 [career]
 name = "Tractor path"
 promotion_place = 2   # the first two of the championship move up
 min_seasons = 1       # a promotion opens the level above at once
-
-[[career.classes]]
-name = "Standard 3.5 t"
-levels = [{ name = "Club", season = "../seasons/standard_3500.toml" }]
 
 [[career.classes]]
 name = "Sport 2.5 t"

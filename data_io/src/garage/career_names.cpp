@@ -164,11 +164,12 @@ garage::Career carry_career(const garage::Career& career, const GarageDefinition
     return career_from_names(named, to);
 }
 
-ClassTractors switch_class(const garage::Career& career, const GarageDefinition& from,
-                           const std::string& from_class, std::vector<SavedTractor> parked,
-                           const GarageDefinition& to, const std::string& to_class) {
-    SavedCareer left;
-    name_career(career, from, left);
+namespace {
+
+// switch_class(), the tractor left behind already by name in `left`.
+ClassTractors move_to_class(const SavedCareer& left, const std::string& from_class,
+                            std::vector<SavedTractor> parked, const GarageDefinition& to,
+                            const std::string& to_class) {
     std::erase_if(parked, [&](const SavedTractor& t) {
         return t.class_name == from_class || t.class_name.empty();
     });
@@ -187,11 +188,11 @@ ClassTractors switch_class(const garage::Career& career, const GarageDefinition&
             out.career = career_from_names(back, to);
         }
     }
-    out.career.money_eur = career.money_eur;
     // One wallet, one break between events and one sponsor, whatever the
     // class.
-    out.career.maintained = career.maintained;
-    out.career.sponsored = career.sponsored;
+    out.career.money_eur = left.money_eur;
+    out.career.maintained = left.maintained;
+    out.career.sponsored = left.sponsored;
     std::erase_if(parked, [&](const SavedTractor& t) { return t.class_name == to_class; });
     parked.push_back({.class_name = from_class,
                       .upgrades = left.upgrades,
@@ -200,6 +201,32 @@ ClassTractors switch_class(const garage::Career& career, const GarageDefinition&
                       .engine_wear = left.engine_wear});
     out.parked = std::move(parked);
     return out;
+}
+
+}  // namespace
+
+ClassTractors switch_class(const garage::Career& career, const GarageDefinition& from,
+                           const std::string& from_class, std::vector<SavedTractor> parked,
+                           const GarageDefinition& to, const std::string& to_class) {
+    SavedCareer left;
+    name_career(career, from, left);
+    left.money_eur = career.money_eur;
+    left.maintained = career.maintained;
+    left.sponsored = career.sponsored;
+    return move_to_class(left, from_class, std::move(parked), to, to_class);
+}
+
+ClassTractors career_in_class(const SavedCareer& saved, const GarageDefinition& to,
+                              const std::string& to_class) {
+    if (saved.class_name.empty() || to_class.empty() || saved.class_name == to_class) {
+        return {.career = career_from_names(saved, to), .parked = saved.other_tractors};
+    }
+    ClassTractors moved =
+        move_to_class(saved, saved.class_name, saved.other_tractors, to, to_class);
+    if (garage::needs_tractor(to.catalogue, moved.career)) {
+        moved.career.money_eur = std::max(moved.career.money_eur, to.catalogue.start_money_eur);
+    }
+    return moved;
 }
 
 }  // namespace tp::data

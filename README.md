@@ -352,7 +352,7 @@ disqualified pull scores no points.
 
 ### The garage
 
-A career starts on an older tractor, with what the NTTO standard class lets
+The club season starts on an older tractor, with what the NTTO standard class lets
 a puller improve on a stock farm tractor still to buy (`data/garages/`,
 `tp::garage`). Every event pays by place (`prize_money_eur` in the season
 file, € 1,500 for a win down to € 320 for 10th; a disqualified pull
@@ -439,12 +439,14 @@ player drives less evenly than the script, and picks the gear themselves.
 A career is a ladder (`data/careers/tractor_path.toml`, `tp::career`,
 [docs/career.md](docs/career.md)): classes, each pulled at two levels,
 promo and top, each level a season with its own field
-of rivals and the class's one tractor and garage. The standard 3.5 t
-class is the warming-up, at one level (`data/seasons/standard_3500.toml`,
+of rivals and the class's one tractor and garage. The career starts at the
+Sport 2.5 t. The standard 3.5 t
+class, a warming-up at one level, is left out for now, as it made a slow
+start; its files are kept (`data/seasons/standard_3500.toml`,
 `data/garages/standard_3500.toml`: the club garage's parts in three
 stages each, about € 28,000 in all): a new tractor finishes near the back and
 about two thirds of the garage wins (`RivalDifficulty`). Sport 2.5 t is
-pulled at promo and top, as every class above the standard. Finishing a level's championship first or
+pulled at promo and top, as every class in the career. Finishing a level's championship first or
 second opens the next level at once, and at a class's last level the
 next class (`promotion_place = 2`, a shared place counts;
 `min_seasons = 1`); the season's board then asks whether to move up or stay
@@ -454,9 +456,9 @@ the tractor goes from promo to top as it is; a new class is a new tractor
 from its dealer, and only the money carries over. For testing a class, the
 settings' "Start" picks the rung a new career starts on.
 
-The tractor path holds the standard class, Sport 2.5 t, Sport 4.5 t,
+The tractor path holds Sport 2.5 t, Sport 4.5 t,
 Supersport 3.6 t, Supersport 4.5 t, Pro Stock and Super Stock.
-A new class is a new tractor: Sport's (`data/tractors/sport_2500.toml`) is smaller, pulls
+A class is a tractor of its own: Sport's (`data/tractors/sport_2500.toml`) is smaller, pulls
 under a roll bar instead of a cab, in tall close gears with a powershift
 (see docs/career.md, "How the Sport classes pull"), and its engine
 builds from a stock 145 hp to about 350 hp (`data/garages/sport_2500.toml`,
@@ -547,9 +549,9 @@ Build the extension with `cmake --preset godot && cmake --build --preset godot`
 `app/godot` in Godot 4.7 and play it.
 
 The game plays a career (`data/careers/tractor_path.toml`, see "The
-career") of seasons; the first is `data/seasons/standard_3500.toml`,
-the standard class on ten tracks, against nine scripted
-rivals, named in `club_pull.toml`'s
+career") of seasons; the first is `data/seasons/sport_2500_promo.toml`,
+the Sport 2.5 t at promo on ten tracks, against eleven scripted
+rivals, named in the event file's
 `[event.game]`. The season is saved as you play it, with your tuning
 and your career, its class too (`user://season.toml`, `tp::data::SeasonSave`): at the
 next launch the start screen asks whether to continue it, at the next

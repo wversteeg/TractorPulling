@@ -766,10 +766,12 @@ for the big features; they are repeated at the end for completeness.
 - **Ballast at the centre of gravity's height.** Weights bought sit where
   the tractor's weights sit, at the height of its centre of gravity, so the
   centre of gravity moves along the tractor only.
-- **Seven classes on the ladder.** The tractor path's career has the
-  standard 3.5 t class (one level), Sport 2.5 t, Sport 4.5 t, Supersport
-  3.6 t, Supersport 4.5 t, Pro Stock and Super Stock (promo and top
-  each). Supersport 3.4 t and Limited Super Stock are left out for now.
+- **Six classes on the ladder.** The tractor path's career has
+  Sport 2.5 t, Sport 4.5 t, Supersport 3.6 t, Supersport 4.5 t, Pro Stock
+  and Super Stock (promo and top each). Supersport 3.4 t and Limited Super
+  Stock are left out for now, and so is the Standard 3.5 t, which made a
+  slow start: it needs something of its own to come back as the first class
+  (its data, tests and look are kept).
 - **Pro Stock pulls no faster than the Supersport 4.5 t.** Its top
   tractors reach about 40 km/h, held by the grip of 3500 kg on the
   narrower radials, their wheels spinning at 95 to 110 km/h; a real Pro

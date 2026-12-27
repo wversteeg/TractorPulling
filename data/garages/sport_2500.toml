@@ -31,8 +31,15 @@
 # The two levels of the class (promo, top; seasons/sport_2500_*.toml)
 # share this garage.
 
+# The class is the career's first (careers/tractor_path.toml): the start
+# money is the dealer's tractor and € 1,000 over.
+
 [garage]
-start_money_eur = 45000
+start_money_eur = 41000
+# After a career's first event a sponsor tops its money up to this, once: the
+# engine build's first two stages, whatever the event paid (the first is the
+# guide's first upgrade).
+sponsor_up_to_eur = 3100
 
 [[garage.upgrades]]
 part = "engine_torque"

@@ -66,16 +66,16 @@ TEST(CareerLoader, LoadsTheShippedCareer) {
     EXPECT_EQ(career.name, "Tractor path");
     EXPECT_EQ(career.ladder.promotion_place, 2) << "the first two move up";
     EXPECT_EQ(career.ladder.min_seasons, 1) << "a promotion opens the level above at once";
-    // Standard 3.5 t at one level, the warming-up; every other class at
-    // promo and top.
-    ASSERT_EQ(career.ladder.rungs, 13);
-    ASSERT_EQ(career.rungs.size(), 13U);
+    // Every class at promo and top. The Standard 3.5 t is left out for now,
+    // its season kept ready to come back.
+    EXPECT_TRUE(load_season(kCareers / ".." / "seasons" / "standard_3500.toml").ok());
+    ASSERT_EQ(career.ladder.rungs, 12);
+    ASSERT_EQ(career.rungs.size(), 12U);
     for (const CareerRung& rung : career.rungs) {
         // The season's path is resolved, ready to load.
         EXPECT_TRUE(load_season(rung.season, read_from_disk).ok()) << rung.season;
     }
-    const std::array<std::pair<std::string_view, std::string_view>, 13> expected{{
-        {"Standard 3.5 t", "Club"},
+    const std::array<std::pair<std::string_view, std::string_view>, 12> expected{{
         {"Sport 2.5 t", "Promo"},
         {"Sport 2.5 t", "Top"},
         {"Sport 4.5 t", "Promo"},
@@ -97,9 +97,10 @@ TEST(CareerLoader, LoadsTheShippedCareer) {
 
 // A new tractor finishes at the back: every place of every level the career
 // climbs pays, so a player at the back can still build their tractor up.
-// At the career's start (its first rung, the standard class) the last place
-// pays the garage's cheapest upgrade every event; further up, one every two
-// events (the player brings money and parts from below). Within a class
+// The last place pays the garage's cheapest upgrade every two events; at
+// the career's start (its first rung) the sponsor makes it one after the
+// first event: the engine build's first stage, the guide's first upgrade.
+// Within a class
 // each level pays every place at least what the level below does, so
 // moving up never cuts a back-marker's income. (Tables that grow towards
 // the back are refused on load.)
@@ -124,9 +125,14 @@ TEST(CareerLoader, EveryPlaceOfTheShippedCareerPaysForUpgrades) {
                 cheapest_eur = std::min(cheapest_eur, upgrade.levels.at(1).cost_eur);
             }
         }
-        const std::int64_t events_an_upgrade = first ? 1 : 2;
-        EXPECT_GE(d.prize_money_eur.back() * events_an_upgrade, cheapest_eur)
-            << rung.season << ": the last place";
+        EXPECT_GE(d.prize_money_eur.back() * 2, cheapest_eur) << rung.season << ": the last place";
+        if (first) {
+            const auto* const pump = std::ranges::find(
+                catalogue.upgrades, garage::Part::kEngineTorque, &garage::Upgrade::part);
+            ASSERT_NE(pump, catalogue.upgrades.end());
+            EXPECT_GE(catalogue.sponsor_up_to_eur, pump->levels.at(1).cost_eur)
+                << "the first event always brings a first upgrade";
+        }
         if (below != nullptr && below->class_name == rung.class_name) {
             for (std::size_t place = 0; place < d.prize_money_eur.size(); ++place) {
                 EXPECT_GE(d.prize_money_eur[place], below_prizes_eur.at(place))

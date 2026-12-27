@@ -2260,7 +2260,10 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 	_expect(career.load_career(_pull.get("career_path")).is_empty(), "the career loads")
 	var schemes := TractorLook.schemes()
 	var paints: Array[Color] = []
-	for rung: String in career.get_career().get("rungs", PackedStringArray()):
+	# The standard class too, which the career leaves out for now.
+	var classes := PackedStringArray([TractorLook.FARM_CLASS])
+	classes.append_array(career.get_career().get("rungs", PackedStringArray()))
+	for rung: String in classes:
 		var class_label := rung.get_slice(" · ", 0)
 		_expect(schemes.has(class_label), "a look for the %s class" % class_label)
 		var look: TractorLook = TractorLook.for_class(class_label, "cab")
