@@ -7,8 +7,9 @@
 # phone, medium, high with the paint's clear coat and the steel's grain);
 # "haptics" opens the Haptics menu
 # (HapticsScreen); "debug" (for testing) shows a line on the HUD with the
-# rear wheels' speed against the ground's and their slip; "frame rate" shows
-# the frames a second under the buttons at the top right. Each tap applies
+# rear wheels' speed against the ground's and their slip; "frame rate" caps
+# the frames a second (Graphics.FRAME_RATES), and "show it" shows them
+# under the buttons at the top right. Each tap applies
 # at once; the game keeps them on the device (GameSettings). "New career"
 # starts over, the garage's start money and nothing bought, on a second
 # tap: the first asks to be sure. "Start" (for testing a class) picks the
@@ -26,6 +27,8 @@ signal sound_changed(on: bool)
 signal debug_changed(on: bool)
 signal fps_changed(on: bool)
 signal graphics_changed(level: Graphics.Level)
+# One of Graphics.FRAME_RATES.
+signal frame_rate_changed(rate: int)
 # Texts.AUTO or one of Texts.LANGUAGES.
 signal language_changed(choice: String)
 signal guide_changed(on: bool)
@@ -47,17 +50,20 @@ const BUILD_SIZE := 15
 const SETTING_FONT_SIZE := 24
 # Where the title starts, clear of the way back.
 const TITLE_X := 132.0
-const DRIVING_RECT := Rect2(0.0, 88.0, 640.0, 344.0)
+const DRIVING_RECT := Rect2(0.0, 88.0, 560.0, 344.0)
 # The guide's note and its pair of buttons, beside the title.
 const GUIDE_NOTE_RECT := Rect2(560.0, 6.0, 270.0, 60.0)
 # The language's heading and its button, between the title and the guide.
 const LANGUAGE_RECT := Rect2(340.0, 6.0, 190.0, 58.0)
-const FEEL_RECT := Rect2(660.0, 88.0, 448.0, 344.0)
+const FEEL_RECT := Rect2(580.0, 88.0, 528.0, 344.0)
 const HINT_RECT := Rect2(0.0, 440.0, 1108.0, 52.0)
 const CAREER_RECT := Rect2(0.0, 502.0, 1108.0, 112.0)
 const CARD_PADDING := 24.0
 const CARD_HEADING_M := 46.0
 const ROW_HEIGHT := 72.0
+# The feel card's rows, five in the height of the driving card's four.
+const FEEL_ROW_HEIGHT := 59.0
+const FEEL_BUTTON_HEIGHT := 51.0
 const PAIR_BUTTON := Vector2(120.0, 58.0)
 const PAIR_GAP := 8.0
 const CAREER_GAP := 16.0
@@ -85,6 +91,8 @@ var fps_off_button: TouchButton
 var graphics_low_button: TouchButton
 var graphics_medium_button: TouchButton
 var graphics_high_button: TouchButton
+# One a rate, in Graphics.FRAME_RATES' order.
+var frame_rate_buttons: Array[TouchButton] = []
 var new_career_button: TouchButton
 var start_button: TouchButton
 var money_button: TouchButton
@@ -93,6 +101,7 @@ var back_button: TouchButton
 # The build, in the panel's bottom padding, below the last row.
 var build_label := Label.new()
 var _hint: Label
+var _feel: Panel
 var _pro := false
 var _tilt := false
 var _guidance := true
@@ -102,6 +111,7 @@ var _debug := false
 var _language := Texts.ENGLISH
 var _fps := false
 var _graphics := Graphics.Level.HIGH
+var _frame_rate := Graphics.DEFAULT_FRAME_RATE
 var _tilt_available := true
 # The first tap on "New career" made: the next one starts it.
 var _career_asked := false
@@ -159,20 +169,24 @@ func _ready() -> void:
 	debug_on_button = pair[0]
 	debug_off_button = pair[1]
 	var feel := _card(layout, FEEL_RECT, "Sound, look and feel")
+	_feel = feel
 	pair = _row(feel, 0, "Engine", "Heard on the track", "On", "Off")
 	sound_on_button = pair[0]
 	sound_off_button = pair[1]
 	_row_text(feel, 1, "Haptics", "Vibrations in the pull")
 	var inner := FEEL_RECT.size.x - 2.0 * CARD_PADDING
 	haptics_button = _button(feel, "Choose  ›", Rect2(
-			Vector2(CARD_PADDING + inner - 2.0 * PAIR_BUTTON.x - PAIR_GAP, _row_y(1)),
-			Vector2(2.0 * PAIR_BUTTON.x + PAIR_GAP, PAIR_BUTTON.y)))
+			Vector2(CARD_PADDING + inner - 2.0 * PAIR_BUTTON.x - PAIR_GAP, _row_y(feel, 1)),
+			Vector2(2.0 * PAIR_BUTTON.x + PAIR_GAP, _button_size(feel).y)))
 	var three := _row_of_three(feel, 2, "Graphics", "Low for a slower phone", "Low", "Mid",
 			"High")
 	graphics_low_button = three[0]
 	graphics_medium_button = three[1]
 	graphics_high_button = three[2]
-	pair = _row(feel, 3, "Frame rate", "Frames a second, top right", "On", "Off")
+	frame_rate_buttons = _row_of_three(feel, 3, "Frame rate", "Lower keeps the phone cooler",
+			str(Graphics.FRAME_RATES[0]), str(Graphics.FRAME_RATES[1]),
+			str(Graphics.FRAME_RATES[2]))
+	pair = _row(feel, 4, "Show it", "Frames a second, top right", "On", "Off")
 	fps_on_button = pair[0]
 	fps_off_button = pair[1]
 	_hint = _text(layout, "", HINT_RECT, HINT_SIZE, GarageArt.DIM)
@@ -211,6 +225,8 @@ func _ready() -> void:
 	graphics_low_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.LOW))
 	graphics_medium_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.MEDIUM))
 	graphics_high_button.tapped.connect(func() -> void: _pick_graphics(Graphics.Level.HIGH))
+	for i in frame_rate_buttons.size():
+		frame_rate_buttons[i].tapped.connect(_pick_frame_rate.bind(Graphics.FRAME_RATES[i]))
 	back_button.tapped.connect(func() -> void: done.emit())
 	new_career_button.tapped.connect(_ask_new_career)
 	start_button.tapped.connect(_next_start)
@@ -240,6 +256,8 @@ func release_buttons() -> void:
 			graphics_medium_button, graphics_high_button, new_career_button, start_button,
 			money_button, keep_money_button, back_button]:
 		button.release()
+	for button in frame_rate_buttons:
+		button.release()
 
 
 # A card with its heading, at `rect` in `parent`.
@@ -260,16 +278,21 @@ func _card(parent: Control, rect: Rect2, heading: String) -> Panel:
 	return card
 
 
-func _row_y(row: int) -> float:
-	return CARD_HEADING_M + row * ROW_HEIGHT
+func _row_y(card: Panel, row: int) -> float:
+	return CARD_HEADING_M + row * (FEEL_ROW_HEIGHT if card == _feel else ROW_HEIGHT)
+
+
+func _button_size(card: Panel) -> Vector2:
+	return Vector2(PAIR_BUTTON.x, FEEL_BUTTON_HEIGHT if card == _feel else PAIR_BUTTON.y)
 
 
 # A row's name and note, on the left of the card.
 func _row_text(card: Panel, row: int, name: String, note: String) -> void:
-	var y := _row_y(row)
+	var y := _row_y(card, row)
 	_text(card, name, Rect2(CARD_PADDING, y - 2.0, 300.0, 32.0), NAME_SIZE, GarageArt.TEXT)
 	var width := card.size.x - 2.0 * CARD_PADDING - 2.0 * PAIR_BUTTON.x - PAIR_GAP - 16.0
-	var label := _text(card, "", Rect2(CARD_PADDING, y + 30.0, width, 40.0), NOTE_SIZE,
+	var label := _text(card, "", Rect2(CARD_PADDING, y + 28.0, width,
+			24.0 if card == _feel else 40.0), NOTE_SIZE,
 			GarageArt.DIM)
 	# The text after the wrapping: before it, the label grows as wide as the
 	# text is long.
@@ -282,10 +305,10 @@ func _row(card: Panel, row: int, name: String, note: String, first: String,
 		second: String) -> Array[TouchButton]:
 	_row_text(card, row, name, note)
 	var right := card.size.x - CARD_PADDING
-	var y := _row_y(row)
+	var y := _row_y(card, row)
 	var a := _button(card, first, Rect2(Vector2(right - 2.0 * PAIR_BUTTON.x - PAIR_GAP, y),
-			PAIR_BUTTON))
-	var b := _button(card, second, Rect2(Vector2(right - PAIR_BUTTON.x, y), PAIR_BUTTON))
+			_button_size(card)))
+	var b := _button(card, second, Rect2(Vector2(right - PAIR_BUTTON.x, y), _button_size(card)))
 	return [a, b]
 
 
@@ -297,8 +320,8 @@ func _row_of_three(card: Panel, row: int, name: String, note: String, first: Str
 	var x := card.size.x - CARD_PADDING - 2.0 * PAIR_BUTTON.x - PAIR_GAP
 	var buttons: Array[TouchButton] = []
 	for text: String in [first, second, third]:
-		buttons.append(_button(card, text, Rect2(Vector2(x, _row_y(row)),
-				Vector2(width, PAIR_BUTTON.y))))
+		buttons.append(_button(card, text, Rect2(Vector2(x, _row_y(card, row)),
+				Vector2(width, _button_size(card).y))))
 		x += width + PAIR_GAP
 	return buttons
 
@@ -333,7 +356,9 @@ func _button(parent: Control, text: String, rect: Rect2, icon: String = "") -> T
 func show_settings(pro: bool, tilt: bool, tilt_available: bool, guidance: bool = true,
 		rungs := PackedStringArray(), sound: bool = true, debug: bool = false,
 		graphics := Graphics.Level.HIGH, fps: bool = false, guide: bool = false,
-		language: String = Texts.ENGLISH) -> void:
+		language: String = Texts.ENGLISH,
+		frame_rate: int = Graphics.DEFAULT_FRAME_RATE) -> void:
+	_frame_rate = frame_rate
 	_language = language
 	_guide = guide
 	_sound = sound
@@ -461,6 +486,16 @@ func _pick_fps(on: bool) -> void:
 	fps_changed.emit(on)
 
 
+func _pick_frame_rate(rate: int) -> void:
+	_frame_rate = rate
+	_career_asked = false
+	_start_shown = false
+	_money_shown_eur = -1
+	_keep_shown = false
+	_show()
+	frame_rate_changed.emit(rate)
+
+
 func _pick_graphics(level: Graphics.Level) -> void:
 	_graphics = level
 	_career_asked = false
@@ -490,6 +525,8 @@ func _show() -> void:
 	graphics_low_button.selected = _graphics == Graphics.Level.LOW
 	graphics_medium_button.selected = _graphics == Graphics.Level.MEDIUM
 	graphics_high_button.selected = _graphics == Graphics.Level.HIGH
+	for i in frame_rate_buttons.size():
+		frame_rate_buttons[i].selected = Graphics.FRAME_RATES[i] == _frame_rate
 	new_career_button.text = "Sure? Tap again" if _career_asked else "New career"
 	start_button.text = Texts.t("Start: %d") % (_start_rung + 1)
 	keep_money_button.text = "Money: keep" if _keep_money else "Money: start"

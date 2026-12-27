@@ -3,9 +3,10 @@
 # the phone), whether the HUD says what to do next in a turn, whether the
 # engine is heard, which haptics the phone gives (by Haptics.KEYS), and
 # whether the HUD shows the debug line (the wheels' speed and slip, for
-# testing) and the frame rate, and the language. A missing or unreadable file gives the
+# testing) and the frame rate, the cap on the frame rate, and the language. A missing or unreadable file gives the
 # defaults: easy, with the slider, guided, with sound and every haptic, no
-# debug line and no frame rate, in the device's language.
+# debug line and no frame rate shown, at most 60 frames a second, in the
+# device's language.
 class_name GameSettings
 extends RefCounted
 
@@ -28,6 +29,8 @@ var language := Texts.AUTO
 # The graphics level (Graphics.Level): by default high on a computer, low
 # on a phone, where the frame time is tight.
 var graphics := Graphics.default_level()
+# At most this many frames a second, one of Graphics.FRAME_RATES.
+var frame_rate := Graphics.DEFAULT_FRAME_RATE
 # Haptics.KEYS's names: on or off; a name missing is on.
 var haptics := {}
 
@@ -51,6 +54,8 @@ static func read(path: String) -> GameSettings:
 			# Kept before there were three levels: high or low.
 			settings.graphics = Graphics.Level.HIGH \
 					if bool(file.get_value(GRAPHICS_SECTION, "high")) else Graphics.Level.LOW
+		settings.frame_rate = Graphics.frame_rate_from(int(file.get_value(GRAPHICS_SECTION,
+				"frame_rate", settings.frame_rate)))
 		if file.has_section(HAPTICS_SECTION):
 			for key in file.get_section_keys(HAPTICS_SECTION):
 				settings.haptics[key] = bool(file.get_value(HAPTICS_SECTION, key, true))
@@ -67,6 +72,7 @@ func write(path: String) -> Error:
 	file.set_value(HUD_SECTION, "debug", debug)
 	file.set_value(HUD_SECTION, "fps", fps)
 	file.set_value(GRAPHICS_SECTION, "level", Graphics.NAMES[graphics])
+	file.set_value(GRAPHICS_SECTION, "frame_rate", frame_rate)
 	file.set_value(LANGUAGE_SECTION, "choice", language)
 	for key: String in haptics:
 		file.set_value(HAPTICS_SECTION, key, bool(haptics[key]))

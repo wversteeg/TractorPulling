@@ -616,6 +616,28 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	_tap(settings.fps_off_button)
 	_expect(not hud.show_fps and hud.fps_shown().is_empty()
 			and not GameSettings.read(SETTINGS_PATH).fps, "the frame rate off again")
+	# The frame rate's cap: 60 at first and in a file without it, or with a
+	# rate it does not know; 30 and 120 each at once and kept in the file.
+	var odd := ConfigFile.new()
+	odd.set_value(GameSettings.GRAPHICS_SECTION, "frame_rate", 0)
+	odd.save("user://touch_test_odd_rate.cfg")
+	_expect(Engine.max_fps == 60 and settings.frame_rate_buttons[1].selected
+			and GameSettings.read("user://touch_test_old_settings.cfg").frame_rate == 60
+			and GameSettings.read("user://touch_test_odd_rate.cfg").frame_rate == 60,
+			"at most 60 fps at first: %d" % Engine.max_fps)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://touch_test_odd_rate.cfg"))
+	for i: int in [0, 2, 1]:
+		var button := settings.frame_rate_buttons[i]
+		_expect(root.get_visible_rect().encloses(button.get_global_rect())
+				and not button.get_global_rect().intersects(
+					settings.fps_on_button.get_global_rect()),
+				"the %s fps button on the panel, clear of the row below" % button.text)
+		_tap(button)
+		_expect(button.selected and Engine.max_fps == Graphics.FRAME_RATES[i]
+				and GameSettings.read(SETTINGS_PATH).frame_rate == Graphics.FRAME_RATES[i]
+				and settings.frame_rate_buttons.filter(func(b: TouchButton) -> bool:
+					return b.selected).size() == 1,
+				"at most %d fps, kept: %d" % [Graphics.FRAME_RATES[i], Engine.max_fps])
 	# Sound off: the engine falls silent, kept in the file; on again. A
 	# file without it reads on.
 	var sound: EngineSound = _pull.get("engine_sound")

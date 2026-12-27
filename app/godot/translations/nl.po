@@ -758,7 +758,7 @@ msgid "Controls"
 msgstr "Bediening"
 
 msgid "Easy works the clutch for you"
-msgstr "Makkelijk: de koppeling gaat vanzelf"
+msgstr "Makkelijk: koppelt vanzelf"
 
 msgid "Easy"
 msgstr "Makkelijk"
@@ -823,8 +823,14 @@ msgstr "Hoog"
 msgid "Frame rate"
 msgstr "Beelden/s"
 
+msgid "Lower keeps the phone cooler"
+msgstr "Lager: telefoon blijft koeler"
+
+msgid "Show it"
+msgstr "Tonen"
+
 msgid "Frames a second, top right"
-msgstr "Rechtsboven"
+msgstr "Rechtsboven in beeld"
 
 msgid "Start: 1"
 msgstr "Start: 1"
