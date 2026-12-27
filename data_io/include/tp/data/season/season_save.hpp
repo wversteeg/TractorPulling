@@ -1,6 +1,7 @@
 #pragma once
 
 #include "tp/core/event/event.hpp"
+#include "tp/core/field/play.hpp"
 #include "tp/core/vehicle/tuning.hpp"
 #include "tp/data/result.hpp"
 
@@ -111,12 +112,29 @@ struct SavedCareer {
     bool sponsored = false;
 };
 
-/// A season saved between events, to pick up on the next launch: which
+/// The event under way, for field::LiveEvent::restore(): the player's
+/// tractor as it was when the event started (the operator's trials saw it,
+/// and what it can set decides the draws), and what has happened since.
+struct SavedEvent {
+    std::vector<SavedUpgrade> upgrades;
+    std::vector<SavedChoice> choices;
+    vehicle::Tuning tuning;
+    /// Where the player puts the sled across the lane [m].
+    double start_y_m = 0.0;
+    /// field::LiveEvent::trials().
+    std::vector<double> trials;
+    /// field::LiveEvent::log(), of each line only what restore() reads: the
+    /// rest is worked out again and reads as its default.
+    std::vector<field::LogEntry> log;
+};
+
+/// A saved season, to pick up on the next launch: which
 /// season file, the seed its field and draws came from, the player's
 /// tuning and career, and each event pulled so far, by its final standings.
 /// Starting the same season with the same seed and scoring those events
-/// (field::LiveSeason::add_pulled_event) gives the season as it was; an
-/// event left halfway is not saved, and starts again from its beginning.
+/// (field::LiveSeason::add_pulled_event) gives the season as it was, and
+/// restoring the event under way (field::LiveEvent::restore) that event as it
+/// stood.
 struct SeasonSave {
     /// The season file, as the game names it (e.g. res://data/seasons/...).
     std::string season;
@@ -133,6 +151,9 @@ struct SeasonSave {
     /// Their lasting wear (field::LiveSeason::lasting), by index, at most
     /// as many as `wear`, each 0 to its wear; none before version 10.
     std::vector<double> lasting;
+    /// The event under way, started and not yet scored; none between
+    /// events, or in a save from before it was kept (it starts again).
+    std::optional<SavedEvent> started;
 };
 
 /// The save as TOML text. The tuning must be finite (as parse_season_save

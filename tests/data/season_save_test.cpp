@@ -147,6 +147,88 @@ TEST(SeasonSave, ReadsBackWhatItWrote) {
     }
 }
 
+// The event under way: every kind of line, each number to the last bit.
+TEST(SeasonSave, KeepsTheEventUnderWay) {
+    SeasonSave save = example();
+    using event::PullKind;
+    save.started =
+        SavedEvent{.upgrades = {{.name = "Injection pump", .level = 1}},
+                   .choices = {{.name = "Turbo", .fitted = "Stock", .owned = {"68 mm turbo"}}},
+                   .tuning = {.ballast_position = 0.1 + 0.2,
+                              .rear_tire_pressure_bar = 0.9,
+                              .hitch_height_m = 0.4,
+                              .fuel_curve = 0.25,
+                              .map = 0.5},
+                   .start_y_m = -0.7,
+                   .trials = {0.1 + 0.2, 100.0, 0.0},
+                   .log = {{.pull = {.puller = 3, .kind = PullKind::kTest},
+                            .reached_m = 87.1 + 0.2,
+                            .gear = 6,
+                            .wear_after = 0.1 + 0.2},
+                           {.deciding = 3, .keep = true},
+                           {.pull = {.puller = 0}, .moved_back = 6},
+                           {.pull = {.puller = 1}, .disqualified = true, .gear = 5},
+                           {.pull = {.puller = 2, .kind = PullKind::kRepull},
+                            .reached_m = 60.0,
+                            .gear = 4,
+                            .breakage = engine::Breakage::kHeadGasket},
+                           {.pull = {.puller = 0, .kind = PullKind::kPullOff, .pull_off_round = 2},
+                            .withdrew = true,
+                            .hooked_on = true,
+                            .left_mid_pull = true,
+                            .wear_after = 0.5}}};
+    const Result<SeasonSave> read = parse_season_save(write_season_save(save), "season.toml");
+    ASSERT_TRUE(read) << read.error().message;
+    ASSERT_TRUE(read.value().started.has_value());
+    const SavedEvent back = read.value().started.value_or(SavedEvent{});
+    const SavedEvent was = save.started.value_or(SavedEvent{});
+    EXPECT_EQ(back.start_y_m, was.start_y_m);
+    EXPECT_EQ(back.trials, was.trials);
+    EXPECT_EQ(back.tuning.ballast_position, was.tuning.ballast_position);
+    EXPECT_EQ(back.tuning.fuel_curve, was.tuning.fuel_curve);
+    EXPECT_EQ(back.tuning.map, was.tuning.map);
+    ASSERT_EQ(back.upgrades.size(), 1U);
+    EXPECT_EQ(back.upgrades[0].level, 1);
+    ASSERT_EQ(back.choices.size(), 1U);
+    EXPECT_EQ(back.choices[0].owned, was.choices[0].owned);
+    ASSERT_EQ(back.log.size(), was.log.size());
+    EXPECT_EQ(field::log_hash(back.log), field::log_hash(was.log));
+    for (std::size_t i = 0; i < was.log.size(); ++i) {
+        EXPECT_EQ(back.log[i].hooked_on, was.log[i].hooked_on) << i;
+        EXPECT_EQ(back.log[i].left_mid_pull, was.log[i].left_mid_pull) << i;
+    }
+    // The season before it stays as it was, and without one there is none.
+    EXPECT_EQ(read.value().events.size(), save.events.size());
+    const Result<SeasonSave> between = parse_season_save(write_season_save(example()), "s.toml");
+    ASSERT_TRUE(between);
+    EXPECT_FALSE(between.value().started.has_value());
+}
+
+TEST(SeasonSave, RefusesABrokenEventUnderWay) {
+    SeasonSave save = example();
+    save.started = SavedEvent{.upgrades = {},
+                              .choices = {},
+                              .tuning = {.rear_tire_pressure_bar = 0.9},
+                              .trials = {12.5},
+                              .log = {{.pull = {.puller = 1}, .reached_m = 20.0, .gear = 5},
+                                      {.deciding = 1, .keep = true}}};
+    const std::string text = write_season_save(save);
+    ASSERT_TRUE(parse_season_save(text, "s.toml"));
+    const std::initializer_list<std::pair<std::string, std::string>> breaks = {
+        {"kind = \"competition\"", "kind = \"sprint\""}, {"puller = 1, kind", "puller = 99, kind"},
+        {"reached_m = 20.0", "reached_m = nan"},         {"deciding = 1", "deciding = 99"},
+        {"trials = [12.5]", "trials = [\"far\"]"},       {"trials = [12.5]", "trials = 12.5"},
+        {"start_y_m = 0.0", "start_y_m = inf"}};
+    for (const auto& [was, broken] : breaks) {
+        SCOPED_TRACE(broken);
+        std::string bad = text;
+        const std::size_t at = bad.find(was);
+        ASSERT_NE(at, std::string::npos);
+        bad.replace(at, was.size(), broken);
+        EXPECT_FALSE(parse_season_save(bad, "s.toml"));
+    }
+}
+
 // Quotes and backslashes in the season's name, and a tuning value with
 // every digit, read back as written.
 TEST(SeasonSave, KeepsAwkwardTextAndExactNumbers) {

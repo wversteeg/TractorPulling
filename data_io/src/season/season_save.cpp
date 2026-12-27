@@ -1,8 +1,13 @@
 #include "tp/data/season/season_save.hpp"
 
 #include "tp/core/career/career.hpp"
+#include "tp/core/engine/wear.hpp"
+#include "tp/core/event/event.hpp"
+#include "tp/core/field/live.hpp"
+#include "tp/core/field/play.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <iomanip>
@@ -398,57 +403,188 @@ std::optional<LoadError> read_field_wear(const toml::table& root, std::string_vi
 
 // The tuning is the tractor's to hold to its ranges; a save only needs to
 // hold numbers that can be tuning at all.
-std::optional<LoadError> tuning_error(const vehicle::Tuning& tuning, std::string_view source) {
+std::optional<LoadError> tuning_error(const vehicle::Tuning& tuning, std::string_view source,
+                                      const std::string& table) {
     if (!std::isfinite(tuning.ballast_position) || tuning.ballast_position < 0.0 ||
         tuning.ballast_position > 1.0) {
-        return detail::make_error(source, "tuning.ballast_position", "must be from 0 to 1");
+        return detail::make_error(source, table + ".ballast_position", "must be from 0 to 1");
     }
     if (!std::isfinite(tuning.rear_tire_pressure_bar) || tuning.rear_tire_pressure_bar < 0.0) {
-        return detail::make_error(source, "tuning.rear_tire_pressure_bar",
+        return detail::make_error(source, table + ".rear_tire_pressure_bar",
                                   "must be a finite number of 0 or more");
     }
     if (!std::isfinite(tuning.hitch_height_m) || tuning.hitch_height_m < 0.0) {
-        return detail::make_error(source, "tuning.hitch_height_m",
+        return detail::make_error(source, table + ".hitch_height_m",
                                   "must be a finite number of 0 or more");
     }
     if (!std::isfinite(tuning.fuel_curve) || tuning.fuel_curve < -1.0 || tuning.fuel_curve > 1.0) {
-        return detail::make_error(source, "tuning.fuel_curve", "must be from -1 to 1");
+        return detail::make_error(source, table + ".fuel_curve", "must be from -1 to 1");
     }
     if (!std::isfinite(tuning.wastegate) || tuning.wastegate < 0.0 || tuning.wastegate > 1.0) {
-        return detail::make_error(source, "tuning.wastegate", "must be from 0 to 1");
+        return detail::make_error(source, table + ".wastegate", "must be from 0 to 1");
     }
     if (!std::isfinite(tuning.water) || tuning.water < 0.0 || tuning.water > 1.0) {
-        return detail::make_error(source, "tuning.water", "must be from 0 to 1");
+        return detail::make_error(source, table + ".water", "must be from 0 to 1");
     }
     if (!std::isfinite(tuning.map) || tuning.map < 0.0 || tuning.map > 1.0) {
-        return detail::make_error(source, "tuning.map", "must be from 0 to 1");
+        return detail::make_error(source, table + ".map", "must be from 0 to 1");
     }
     if (!std::isfinite(tuning.mixture) || tuning.mixture < 0.0 || tuning.mixture > 1.0) {
-        return detail::make_error(source, "tuning.mixture", "must be from 0 to 1");
+        return detail::make_error(source, table + ".mixture", "must be from 0 to 1");
     }
     return std::nullopt;
 }
 
-// The tuning later versions added into `tuning`: the hitch's height
-// (version 5 on; before, the hitch in its top hole) and the engine's
+// The tuning later versions added at `table` into `tuning`: the hitch's
+// height (version 5 on; before, the hitch in its top hole) and the engine's
 // settings (version 9 on; before, the engine as it comes). The error if
 // one is missing.
 std::optional<LoadError> read_later_tuning(detail::Reader& reader, std::int64_t version,
-                                           vehicle::Tuning& tuning) {
+                                           const std::string& table, vehicle::Tuning& tuning) {
     if (version > kBeforeTheChoices) {
-        tuning.hitch_height_m = reader.number("tuning.hitch_height_m");
+        tuning.hitch_height_m = reader.number(table + ".hitch_height_m");
     }
     if (version <= kBeforeTheEngineSettings) {
         return reader.error();
     }
-    tuning.fuel_curve = reader.number("tuning.fuel_curve");
-    tuning.wastegate = reader.number("tuning.wastegate");
-    tuning.water = reader.number("tuning.water");
+    tuning.fuel_curve = reader.number(table + ".fuel_curve");
+    tuning.wastegate = reader.number(table + ".wastegate");
+    tuning.water = reader.number(table + ".water");
     // The custom map: optional, a save from before it on the soft map.
-    tuning.map = reader.optional_number("tuning.map").value_or(0.0);
+    tuning.map = reader.optional_number(table + ".map").value_or(0.0);
     // The mixture likewise: a save from before methanol on the engine's own.
-    tuning.mixture = reader.optional_number("tuning.mixture").value_or(0.0);
+    tuning.mixture = reader.optional_number(table + ".mixture").value_or(0.0);
     return reader.error();
+}
+
+// The kinds of pull and what breaks, by the names a save has them by, in
+// their enums' order.
+constexpr std::array<std::string_view, 4> kPullKinds = {"test", "competition", "repull",
+                                                        "pull_off"};
+static_assert(static_cast<std::size_t>(event::PullKind::kPullOff) + 1 == kPullKinds.size());
+constexpr std::array<std::string_view, 5> kBreakages = {"", "bearings", "rod", "head_gasket",
+                                                        "piston"};
+static_assert(static_cast<std::size_t>(engine::Breakage::kPiston) + 1 == kBreakages.size());
+
+// The enumerator `names` has `name` for; nothing for another name.
+template <typename Enum, std::size_t Count>
+std::optional<Enum> named(const std::array<std::string_view, Count>& names, std::string_view name) {
+    const auto at = std::ranges::find(names, name);
+    if (at == names.end()) {
+        return std::nullopt;
+    }
+    return static_cast<Enum>(at - names.begin());
+}
+
+// A line of the event under way; nothing if it is broken.
+std::optional<field::LogEntry> read_line(const toml::node& node) {
+    const toml::table* line = node.as_table();
+    if (line == nullptr) {
+        return std::nullopt;
+    }
+    field::LogEntry entry;
+    if (const std::optional<std::int64_t> deciding =
+            line->at_path("deciding").value<std::int64_t>()) {
+        const std::optional<bool> keep = line->at_path("keep").value<bool>();
+        if (!keep || *deciding < 0 || *deciding >= event::kMaxPullers) {
+            return std::nullopt;
+        }
+        entry.deciding = static_cast<int>(*deciding);
+        entry.keep = *keep;
+        return entry;
+    }
+    const auto integer = [&](std::string_view key, std::int64_t missing) {
+        return line->at_path(key).value<std::int64_t>().value_or(missing);
+    };
+    const auto flag = [&](std::string_view key) {
+        return line->at_path(key).value<bool>().value_or(false);
+    };
+    const std::int64_t puller = integer("puller", -1);
+    const auto kind = named<event::PullKind>(
+        kPullKinds, line->at_path("kind").value<std::string_view>().value_or("none"));
+    const auto breakage = named<engine::Breakage>(
+        kBreakages, line->at_path("breakage").value<std::string_view>().value_or(""));
+    const std::int64_t round = integer("round", 0);
+    const std::int64_t gear = integer("gear", 0);
+    const std::int64_t moved_back = integer("moved_back", 0);
+    entry.reached_m = line->at_path("reached_m").value<double>().value_or(0.0);
+    entry.wear_after = line->at_path("wear").value<double>().value_or(0.0);
+    constexpr std::int64_t kMost = 1000;
+    if (puller < 0 || puller >= event::kMaxPullers || !kind || !breakage || round < 0 ||
+        round > kMost || gear < -kMost || gear > kMost || moved_back < 0 || moved_back > kMost ||
+        !std::isfinite(entry.reached_m) || !std::isfinite(entry.wear_after) ||
+        entry.wear_after < 0.0) {
+        return std::nullopt;
+    }
+    entry.pull = {.puller = static_cast<int>(puller),
+                  .kind = *kind,
+                  .pull_off_round = static_cast<int>(round)};
+    entry.breakage = *breakage;
+    entry.gear = static_cast<int>(gear);
+    entry.moved_back = static_cast<int>(moved_back);
+    entry.disqualified = flag("disqualified");
+    entry.withdrew = flag("withdrew");
+    entry.hooked_on = flag("hooked_on");
+    entry.left_mid_pull = flag("left_mid_pull");
+    return entry;
+}
+
+// The event under way (none if it is not there) into `save.started`; the
+// error if it is broken.
+std::optional<LoadError> read_started(const toml::table& root, std::string_view source,
+                                      std::int64_t version, SeasonSave& save) {
+    if (!root.at_path("started")) {
+        return std::nullopt;
+    }
+    SavedEvent started;
+    detail::Reader reader{root, source};
+    started.start_y_m = reader.number("started.start_y_m");
+    started.tuning.ballast_position = reader.number("started.tuning.ballast_position");
+    started.tuning.rear_tire_pressure_bar = reader.number("started.tuning.rear_tire_pressure_bar");
+    if (std::optional<LoadError> error =
+            read_later_tuning(reader, version, "started.tuning", started.tuning)) {
+        return error;
+    }
+    if (!std::isfinite(started.start_y_m)) {
+        return detail::make_error(source, "started.start_y_m", "must be a finite number");
+    }
+    if (std::optional<LoadError> error = tuning_error(started.tuning, source, "started.tuning")) {
+        return error;
+    }
+    if (std::optional<LoadError> error =
+            read_upgrades(root, source, "started.upgrades", started.upgrades)) {
+        return error;
+    }
+    if (std::optional<LoadError> error =
+            read_choices(root, source, "started.choices", started.choices)) {
+        return error;
+    }
+    const toml::array* trials = root.at_path("started.trials").as_array();
+    if (trials == nullptr || trials->size() > field::kMaxTrials) {
+        return detail::make_error(source, "started.trials", "must list the trial pulls' distances");
+    }
+    for (const toml::node& node : *trials) {
+        const std::optional<double> reached_m = node.value<double>();
+        if (!reached_m || !std::isfinite(*reached_m)) {
+            return detail::make_error(source, "started.trials", "every distance must be a number");
+        }
+        started.trials.push_back(*reached_m);
+    }
+    const toml::array* log = root.at_path("started.log").as_array();
+    if (log == nullptr || log->size() > field::kMaxLog) {
+        return detail::make_error(source, "started.log", "must list the event's pulls");
+    }
+    for (const toml::node& node : *log) {
+        const std::optional<field::LogEntry> entry = read_line(node);
+        if (!entry) {
+            return detail::make_error(source, "started.log",
+                                      "every line needs a puller and the kind of pull, or who "
+                                      "decides and whether they keep");
+        }
+        started.log.push_back(*entry);
+    }
+    save.started = std::move(started);
+    return std::nullopt;
 }
 
 Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
@@ -467,7 +603,8 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
                                   "must be from " + std::to_string(kBeforeTheGarage) + " to " +
                                       std::to_string(kSeasonSaveVersion));
     }
-    if (std::optional<LoadError> error = read_later_tuning(reader, version, save.tuning)) {
+    if (std::optional<LoadError> error =
+            read_later_tuning(reader, version, "tuning", save.tuning)) {
         return *error;
     }
     if (version > kBeforeTheGarage) {
@@ -477,7 +614,7 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
         }
         save.career = std::move(career);
     }
-    if (std::optional<LoadError> error = tuning_error(save.tuning, source)) {
+    if (std::optional<LoadError> error = tuning_error(save.tuning, source, "tuning")) {
         return *error;
     }
     const std::optional<std::uint64_t> parsed = parse_seed(seed);
@@ -486,6 +623,9 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
     }
     save.seed = *parsed;
     if (std::optional<LoadError> error = read_field_wear(root, source, save)) {
+        return *error;
+    }
+    if (std::optional<LoadError> error = read_started(root, source, version, save)) {
         return *error;
     }
 
@@ -518,16 +658,10 @@ Result<SeasonSave> read_save(const toml::table& root, std::string_view source) {
     return save;
 }
 
-// A tractor's model, paint, upgrades and choices, by name, as TOML keys.
-std::string parts(const std::optional<SavedLook>& look, const std::vector<SavedUpgrade>& upgrades,
-                  const std::vector<SavedChoice>& choices, const std::vector<SavedWear>& wear) {
-    // Neither for a tractor from before the dealers: the dealer's first model
-    // (data::career_from_names), not one still to buy (a model of "").
+// What is bought and fitted on a tractor, by name, as TOML keys.
+std::string bought(const std::vector<SavedUpgrade>& upgrades,
+                   const std::vector<SavedChoice>& choices) {
     std::string out;
-    if (look) {
-        out += "model = " + toml_string(look->model) + "\n";
-        out += "paint = " + toml_string(look->paint) + "\n";
-    }
     out += "upgrades = [\n";
     for (const SavedUpgrade& upgrade : upgrades) {
         out += "    { name = " + toml_string(upgrade.name) +
@@ -544,6 +678,20 @@ std::string parts(const std::optional<SavedLook>& look, const std::vector<SavedU
         out += "] },\n";
     }
     out += "]\n";
+    return out;
+}
+
+// A tractor's model, paint, upgrades and choices, by name, as TOML keys.
+std::string parts(const std::optional<SavedLook>& look, const std::vector<SavedUpgrade>& upgrades,
+                  const std::vector<SavedChoice>& choices, const std::vector<SavedWear>& wear) {
+    // Neither for a tractor from before the dealers: the dealer's first model
+    // (data::career_from_names), not one still to buy (a model of "").
+    std::string out;
+    if (look) {
+        out += "model = " + toml_string(look->model) + "\n";
+        out += "paint = " + toml_string(look->paint) + "\n";
+    }
+    out += bought(upgrades, choices);
     out += "engine_wear = [\n";
     for (const SavedWear& engine : wear) {
         out += "    { engine = " + toml_string(engine.engine) + ", wear = " + exact(engine.wear) +
@@ -551,6 +699,73 @@ std::string parts(const std::optional<SavedLook>& look, const std::vector<SavedU
     }
     out += "]\n";
     return out;
+}
+
+// A tuning as TOML keys.
+std::string tuning_keys(const vehicle::Tuning& tuning) {
+    std::string out;
+    out += "ballast_position = " + exact(tuning.ballast_position) + "\n";
+    out += "rear_tire_pressure_bar = " + exact(tuning.rear_tire_pressure_bar) + "\n";
+    out += "hitch_height_m = " + exact(tuning.hitch_height_m) + "\n";
+    out += "fuel_curve = " + exact(tuning.fuel_curve) + "\n";
+    out += "wastegate = " + exact(tuning.wastegate) + "\n";
+    out += "water = " + exact(tuning.water) + "\n";
+    out += "map = " + exact(tuning.map) + "\n";
+    out += "mixture = " + exact(tuning.mixture) + "\n";
+    return out;
+}
+
+// Each scored event's standings.
+std::string scored_events(const std::vector<std::vector<event::Standing>>& events) {
+    std::string out;
+    for (const std::vector<event::Standing>& standings : events) {
+        out += "\n[[events]]\nstandings = [\n";
+        for (const event::Standing& s : standings) {
+            out += "    { puller = " + std::to_string(s.puller) +
+                   ", place = " + std::to_string(s.place) +
+                   ", disqualified = " + (s.disqualified ? "true" : "false") +
+                   (s.guest ? ", guest = true" : "") + (s.withdrawn ? ", withdrawn = true" : "") +
+                   (s.did_not_start ? ", did_not_start = true" : "") + " },\n";
+        }
+        out += "]\n";
+    }
+    return out;
+}
+
+// The event under way, as read_started() reads it.
+std::string started_event(const SavedEvent& started) {
+    std::string out = "\n[started]\n";
+    out += "start_y_m = " + exact(started.start_y_m) + "\n";
+    out += bought(started.upgrades, started.choices);
+    out += "trials = [";
+    for (std::size_t i = 0; i < started.trials.size(); ++i) {
+        out += (i == 0 ? "" : ", ") + exact(started.trials[i]);
+    }
+    out += "]\nlog = [\n";
+    for (const field::LogEntry& e : started.log) {
+        if (e.deciding >= 0) {
+            out += "    { deciding = " + std::to_string(e.deciding) +
+                   ", keep = " + (e.keep ? "true" : "false") + " },\n";
+            continue;
+        }
+        out += "    { puller = " + std::to_string(e.pull.puller) +
+               ", kind = " + toml_string(kPullKinds.at(static_cast<std::size_t>(e.pull.kind))) +
+               ", round = " + std::to_string(e.pull.pull_off_round) +
+               ", reached_m = " + exact(e.reached_m) + ", gear = " + std::to_string(e.gear) +
+               ", wear = " + exact(e.wear_after);
+        if (e.breakage != engine::Breakage::kNone) {
+            out +=
+                ", breakage = " + toml_string(kBreakages.at(static_cast<std::size_t>(e.breakage)));
+        }
+        if (e.moved_back != 0) {
+            out += ", moved_back = " + std::to_string(e.moved_back);
+        }
+        out += std::string{e.disqualified ? ", disqualified = true" : ""} +
+               (e.withdrew ? ", withdrew = true" : "") + (e.hooked_on ? ", hooked_on = true" : "") +
+               (e.left_mid_pull ? ", left_mid_pull = true" : "") + " },\n";
+    }
+    out += "]\n\n[started.tuning]\n";
+    return out + tuning_keys(started.tuning);
 }
 
 }  // namespace
@@ -571,14 +786,7 @@ std::string write_season_save(const SeasonSave& save) {
     }
     out += "]\n";
     out += "\n[tuning]\n";
-    out += "ballast_position = " + exact(save.tuning.ballast_position) + "\n";
-    out += "rear_tire_pressure_bar = " + exact(save.tuning.rear_tire_pressure_bar) + "\n";
-    out += "hitch_height_m = " + exact(save.tuning.hitch_height_m) + "\n";
-    out += "fuel_curve = " + exact(save.tuning.fuel_curve) + "\n";
-    out += "wastegate = " + exact(save.tuning.wastegate) + "\n";
-    out += "water = " + exact(save.tuning.water) + "\n";
-    out += "map = " + exact(save.tuning.map) + "\n";
-    out += "mixture = " + exact(save.tuning.mixture) + "\n";
+    out += tuning_keys(save.tuning);
     const SavedCareer career = save.career.value_or(SavedCareer{});
     out += "\n[career]\n";
     out += "money_eur = " + std::to_string(career.money_eur) + "\n";
@@ -596,16 +804,9 @@ std::string write_season_save(const SeasonSave& save) {
         out += "class = " + toml_string(tractor.class_name) + "\n";
         out += parts(tractor.look, tractor.upgrades, tractor.choices, tractor.engine_wear);
     }
-    for (const std::vector<event::Standing>& standings : save.events) {
-        out += "\n[[events]]\nstandings = [\n";
-        for (const event::Standing& s : standings) {
-            out += "    { puller = " + std::to_string(s.puller) +
-                   ", place = " + std::to_string(s.place) +
-                   ", disqualified = " + (s.disqualified ? "true" : "false") +
-                   (s.guest ? ", guest = true" : "") + (s.withdrawn ? ", withdrawn = true" : "") +
-                   (s.did_not_start ? ", did_not_start = true" : "") + " },\n";
-        }
-        out += "]\n";
+    out += scored_events(save.events);
+    if (save.started) {
+        out += started_event(*save.started);
     }
     return out;
 }

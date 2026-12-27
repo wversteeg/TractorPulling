@@ -18,11 +18,11 @@ namespace tp::field {
 /// operator's verdict, or a test puller's decision.
 struct LogEntry {
     /// A pull; unused for a decision.
-    event::Pull pull;
+    event::Pull pull{};
     double reached_m = 0.0;
     /// A tractor tire touched a chalk line: the pull counts 0 m.
     bool disqualified = false;
-    event::Outcome outcome;
+    event::Outcome outcome{};
     /// The gear pulled in.
     int gear = 0;
     /// After the pull: the full-pull line and the sled's setting.
@@ -42,6 +42,11 @@ struct LogEntry {
     /// The puller of `pull` withdrew from the event instead of a pull
     /// (LiveEvent::withdraw_player).
     bool withdrew = false;
+    /// For a withdrawal: the chain had been on, and the engine ran in the
+    /// pull they left (LiveEvent::withdraw_player's `so_far`). What
+    /// LiveEvent::restore() needs to withdraw them again; not in log_hash().
+    bool hooked_on = false;
+    bool left_mid_pull = false;
     /// The puller's engine wear after the pull (0 to 1; 0 for an engine
     /// without a durability), and what broke in it, if anything: a broken
     /// engine is rebuilt after the event, its wear back to 0, and its

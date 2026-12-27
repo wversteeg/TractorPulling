@@ -41,4 +41,12 @@ loop until turn() is kFinished
   end
 end
 Game -> Live : standings(), log()
+== Left halfway: saved, and picked up at the next launch ==
+Game -> Live : trials(), log() : into data::SavedEvent
+Game -> Live : create(the same), restore(trials, log)
+loop the trials and the log's lines
+  Live -> Live : as advance(), record_player(), ...: the same draws,\nthe distance read instead of a run simulated
+  Live -> Event : record, decide, defer, withdraw
+end
+Live --> Game : false if they do not fit: the event starts again
 @enduml

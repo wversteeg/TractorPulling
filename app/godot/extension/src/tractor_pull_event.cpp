@@ -32,6 +32,7 @@
 #include <godot_cpp/variant/char_string.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 
 namespace tp::godot_binding {
 
@@ -538,7 +539,8 @@ godot::String TractorPullEvent::get_save() const {
                           .career = {},
                           .events = {},
                           .wear = {},
-                          .lasting = {}};
+                          .lasting = {},
+                          .started = {}};
     if (career_ && definition_) {
         data::SavedCareer career{.money_eur = career_->money_eur,
                                  .upgrades = {},
@@ -578,6 +580,7 @@ godot::String TractorPullEvent::get_save() const {
     save.wear.assign(wear.begin(), wear.begin() + season_->puller_count());
     const field::Wear& lasting = season_->lasting();
     save.lasting.assign(lasting.begin(), lasting.begin() + season_->puller_count());
+    save.started = saved_event();
     return to_godot(data::write_season_save(save));
 }
 
@@ -622,7 +625,47 @@ godot::String TractorPullEvent::resume_season(const godot::String& season_path,
                saved.tuning.hitch_height_m);
     set_engine_tuning(saved.tuning.fuel_curve, saved.tuning.wastegate, saved.tuning.water,
                       saved.tuning.map, saved.tuning.mixture);
+    if (saved.started && !resume_event(*saved.started)) {
+        godot::UtilityFunctions::push_warning(
+            "the event under way does not fit the season: it starts again");
+    }
     return {};
+}
+
+std::optional<data::SavedEvent> TractorPullEvent::saved_event() const {
+    if (season_->between_events() || season_->event() == nullptr || !started_career_ ||
+        !definition_ || !season_->event()->restorable()) {
+        return std::nullopt;
+    }
+    const field::LiveEvent& event = *season_->event();
+    // The parts by name, as the career's.
+    data::SavedCareer named;
+    data::name_career(*started_career_, definition_->garage, named);
+    return data::SavedEvent{.upgrades = std::move(named.upgrades),
+                            .choices = std::move(named.choices),
+                            .tuning = started_tuning_,
+                            .start_y_m = start_y_m_,
+                            .trials = {event.trials().begin(), event.trials().end()},
+                            .log = {event.log().begin(), event.log().end()}};
+}
+
+bool TractorPullEvent::resume_event(const data::SavedEvent& saved) {
+    if (!definition_ || season_->over()) {
+        return false;
+    }
+    // On the heap: a season is large.
+    const auto before = std::make_unique<field::LiveSeason>(*season_);
+    data::SavedCareer named;
+    named.upgrades = saved.upgrades;
+    named.choices = saved.choices;
+    if (start_next_event(data::career_from_names(named, definition_->garage), saved.tuning) &&
+        season_->event()->restore(saved.trials, saved.log)) {
+        start_y_m_ = saved.start_y_m;
+        return true;
+    }
+    *season_ = *before;
+    started_career_.reset();
+    return false;
 }
 
 godot::Dictionary TractorPullEvent::get_season() const {
@@ -650,19 +693,33 @@ godot::String TractorPullEvent::start_event() {
     if (season_->over()) {
         return "the season is over";
     }
+    if (!career_ || !start_next_event(*career_, tuning_)) {
+        const auto index = static_cast<std::size_t>(season_->events_started());
+        return godot::vformat("cannot start %s", to_godot(definition_->rounds.at(index).name));
+    }
+    return {};
+}
+
+bool TractorPullEvent::start_next_event(const garage::Career& career,
+                                        const vehicle::Tuning& tuning) {
+    if (!definition_) {
+        return false;
+    }
     const auto index = static_cast<std::size_t>(season_->events_started());
-    const data::SeasonRound& round = definition_->rounds.at(index);
     // The sled operator's trials see the player's own tractor, tuned.
     // The player's engine as the career left it (garage maintenance).
     const double wear =
         career_ ? garage::engine_wear(definition_->garage.catalogue, *career_) : 0.0;
-    if (!season_->start_event(data::venue(definition_->event.sled, round.track),
-                              vehicle::tuned(player_tractor(), tuning_), wear)) {
-        return godot::vformat("cannot start %s", to_godot(round.name));
+    if (!season_->start_event(
+            data::venue(definition_->event.sled, definition_->rounds.at(index).track),
+            vehicle::tuned(tractor_of(career), tuning), wear)) {
+        return false;
     }
+    started_career_ = career;
+    started_tuning_ = tuning;
     start_y_m_ = 0.0;
     practice_sled_steps_ = 0;
-    return {};
+    return true;
 }
 
 // A track as the pit board and its track screen show it: the ground as
@@ -737,6 +794,9 @@ godot::Dictionary TractorPullEvent::get_event() const {
     out["track"] = track_info(round.track, event.full_pull_m());
     out["engine_wear"] = event.wear().at(static_cast<std::size_t>(field::LiveSeason::kPlayer));
     out["engine_wears"] = player_tractor().engine.durability.has_value();
+    out["under_way"] = std::ranges::any_of(event.log(), [&](const field::LogEntry& e) {
+        return (e.deciding >= 0 ? e.deciding : e.pull.puller) == event.player();
+    });
     return out;
 }
 
@@ -1298,16 +1358,19 @@ std::int64_t TractorPullEvent::get_sponsor_money() const {
 }
 
 vehicle::Params TractorPullEvent::player_tractor() const {
+    return career_ ? tractor_of(*career_) : season_->player().tractor;
+}
+
+vehicle::Params TractorPullEvent::tractor_of(const garage::Career& career) const {
     const vehicle::Params& reference = season_->player().tractor;
-    if (!career_ || !definition_) {
+    if (!definition_) {
         return reference;
     }
     const garage::Catalogue& catalogue = definition_->garage.catalogue;
     // The season loader checked every level against the class, so this
     // holds; were it ever refused, the tractor the career starts with is the
     // honest fallback, not the rivals' reference.
-    const std::optional<vehicle::Params> equipped =
-        garage::equipped(reference, catalogue, *career_);
+    const std::optional<vehicle::Params> equipped = garage::equipped(reference, catalogue, career);
     if (equipped) {
         return *equipped;
     }
