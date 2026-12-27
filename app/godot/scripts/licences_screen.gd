@@ -23,6 +23,10 @@ const FRAME_CHARACTERS := 4000
 const LABEL_CHARACTERS := 150
 # In the game from Google Play, for the shop.
 const BILLING := "Google Play Billing Library and Google Play services, copyright Google LLC, under the Android Software Development Kit License: developer.android.com/studio/terms" # not a text
+# With the ads in it (Ads).
+const GOOGLE_ADS := "Google Mobile Ads SDK and User Messaging Platform, copyright Google LLC, under Google's terms: developers.google.com/admob/terms. With them, under the Apache License 2.0: Guava, Gson, Tink, Error Prone and J2ObjC annotations, copyright Google LLC; OkHttp and Okio, copyright Square, Inc.; JSR 305, copyright FindBugs." # not a text
+const BSD_PARTS := "Protocol Buffers, copyright Google Inc., and Cronet, copyright The Chromium Authors, under the 3-clause BSD licence; the Checker Framework's annotations, copyright the Checker Framework developers, under the MIT licence." # not a text
+const BSD := "BSD-3-clause" # not a text
 const PAGES: Array[String] = ["The game", "Libraries", "Godot", "Licence texts"]
 const FILES := "res://licences/LICENSE-%s.txt" # not a text
 const SOUNDS_FILE := "res://assets/sounds/LICENSE-engine-sim.txt"
@@ -103,8 +107,9 @@ func _add_some() -> void:
 
 
 # What page `index` shows: each a name and its text. Only the `android` game
-# has Android's libraries in it.
-static func sections(index: int, android := OS.has_feature("android")) -> Array[PackedStringArray]:
+# has Android's libraries in it, and only one `with_ads` those.
+static func sections(index: int, android := OS.has_feature("android"),
+		with_ads := Engine.has_singleton(Ads.PLUGIN)) -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	match index:
 		0:
@@ -114,6 +119,11 @@ static func sections(index: int, android := OS.has_feature("android")) -> Array[
 		1:
 			out.append(_section("godot-cpp", _file(FILES % "godot-cpp")))
 			out.append(_section("toml++", _file(FILES % "tomlplusplus")))
+			if with_ads:
+				out.append(_section("Godot AdMob", _file(FILES % "godot-admob"))) # not a text
+				out.append(_section("Google Mobile Ads", GOOGLE_ADS)) # not a text
+				out.append(_section("Protocol Buffers, Cronet, Checker Framework", BSD_PARTS # not a text
+						+ "\n\n" + String(Engine.get_license_info().get(BSD, ""))))
 			if android:
 				out.append(_section("Godot Google Play Billing", _file(FILES % "godot-google-play-billing"))) # not a text
 				out.append(_section("Google Play Billing Library", BILLING)) # not a text

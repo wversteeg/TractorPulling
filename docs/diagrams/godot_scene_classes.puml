@@ -398,6 +398,18 @@ package "GDScript (app/godot/scripts)" {
     State: unavailable, connecting, ready,
     pending, owned, included
   }
+  class Ads {
+    +events, events_since : int
+    +{static} for_this_build() : Ads
+    +available(), has_privacy_choice() : bool
+    +count_event()
+    +due(first_class, ahead) : bool
+    +prepare(first_class, at_start), leave_start()
+    +show(first_class) : bool
+    +show_privacy_choice()
+    ..signals..
+    changed
+  }
   class LicencesScreen {
     +page_buttons : Array[TouchButton]
     +back_button : TouchButton
@@ -934,6 +946,7 @@ Pull *-- ShopScreen : from the start screen
 MenuPanel <|-- ShopScreen
 Pull *-- Purchases : the game without ads,\nfrom Google Play
 ShopScreen ..> Purchases : shows
+Pull *-- Ads : after an event,\nunless ad_free()
 StartScreen *-- ShopButton : a shopping bag
 TouchButton <|-- ShopButton
 HapticsScreen ..> Haptics : its kinds

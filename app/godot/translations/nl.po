@@ -1156,6 +1156,9 @@ msgstr "Turbo grote zescilinder"
 msgid "Governor"
 msgstr "Regulateur"
 
+msgid "Ad privacy  ›"
+msgstr "Reclamekeuze  ›"
+
 msgid "Shop"
 msgstr "Winkel"
 

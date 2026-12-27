@@ -221,6 +221,8 @@ var shop_screen := ShopScreen.new()
 # What the player bought, and whether this game has a shop at all (Android,
 # where the game comes from Google Play); the tests stand in for both.
 var purchases := Purchases.for_this_build()
+# The advertising after an event, for who has not bought the game without.
+var ads := Ads.for_this_build()
 var has_shop := OS.has_feature("android") # not a text
 # Opens a page outside the game, for the tests to stand in for.
 var open_page := func(url: String) -> Error: return OS.shell_open(url)
@@ -442,6 +444,8 @@ func _ready() -> void:
 	purchases.changed.connect(func() -> void:
 		if screen == Screen.SHOP:
 			shop_screen.show_shop(purchases))
+	settings_screen.privacy_requested.connect(func() -> void: ads.show_privacy_choice())
+	ads.changed.connect(_show_privacy_choice)
 	# Back to the exit menu over the pull it was opened from, else to
 	# the start screen.
 	settings_screen.done.connect(func() -> void:
@@ -801,6 +805,32 @@ func show_start(error: String = "") -> void:
 	_garage = event.get_garage()
 	start_screen.show_event(event.get_event(), error, event.get_career())
 	_set_screen(Screen.START)
+	_prepare_ad()
+
+
+# The class at the bottom of the career, where ads come less often.
+func _in_first_class() -> bool:
+	var career := event.get_career()
+	var choices: Array = career.get("choices", [])
+	return not choices.is_empty() and choices[0]["class_name"] == career.get("class_name")
+
+
+# An ad ready for the event's end; the start screen, where this is called
+# too, is where Google's consent form may ask.
+func _prepare_ad() -> void:
+	if not purchases.ad_free():
+		ads.prepare(_in_first_class(), screen == Screen.START)
+
+
+# Between an event's last board and what comes next; never over a pull.
+# `first_class` as the event was: what comes next may be another class.
+func _show_ad(first_class: bool) -> void:
+	if not purchases.ad_free():
+		ads.show(first_class)
+
+
+func _show_privacy_choice() -> void:
+	settings_screen.privacy_button.visible = ads.has_privacy_choice() and not purchases.ad_free()
 
 
 # The garage's workshop as it is now, with the paint shop if the class's
@@ -1113,6 +1143,8 @@ func _build_turn(dimensions: Dictionary) -> void:
 
 
 func _set_screen(next: Screen) -> void:
+	if next != Screen.START:
+		ads.leave_start()
 	screen = next
 	menu_backdrop.visible = screen in MENU_BACKDROP_SCREENS
 	get_viewport().disable_3d = menu_backdrop.visible
@@ -1543,6 +1575,7 @@ func _show_settings() -> void:
 			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
 			engine_sound.enabled, hud.debug, Graphics.level, hud.show_fps, guide.on,
 			language, Graphics.frame_rate)
+	_show_privacy_choice()
 	_set_screen(Screen.SETTINGS)
 
 
@@ -1766,11 +1799,16 @@ func _show_event_end() -> void:
 			placed += Texts.t(" and won %s") % GarageScreen.euros(prize)
 		board.set_status(placed + ".")
 	board.set_buttons("Season")
+	# Again: there may have been no internet at the event's start.
+	_prepare_ad()
 
 
 func _show_season() -> void:
 	event.score_event()
 	_save_season()
+	# Once an event, also when the board is come back to.
+	if _event_ready and not autoplay:
+		ads.count_event()
 	_event_ready = false
 	var season := event.get_season()
 	var over: bool = season.get("over", false)
@@ -1846,12 +1884,14 @@ func _on_board_first() -> void:
 		Screen.EVENT_END:
 			_set_screen(Screen.SEASON)
 		Screen.SEASON:
+			var first_class := _in_first_class()
 			if not event.get_season().get("over", false):
 				show_start()
 			elif event.get_career().get("can_move_up", false):
 				_choose_season(int(event.get_career().get("rung", 0)) + 1)
 			else:
 				_choose_season()
+			_show_ad(first_class)
 
 
 func _on_board_second() -> void:
@@ -1861,6 +1901,7 @@ func _on_board_second() -> void:
 	elif screen == Screen.SEASON and event.get_season().get("over", false):
 		# Staying to defend the title: the class above stays open.
 		_choose_season(int(event.get_career().get("rung", 0)))
+		_show_ad(_in_first_class())
 
 
 func _read_controls() -> void:

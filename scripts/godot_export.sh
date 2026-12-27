@@ -40,6 +40,10 @@
 #   version below, checked against its SHA-512, and switched on for this
 #   export only, as only a Gradle build can hold it. Gradle fetches
 #   Google's billing library, at the version the plugin pins;
+# - in a build that sells the game without ads (ad_free_included=false in
+#   project.godot), the ads: Poing Studios' AdMob library, fetched and
+#   checked the same way, put in by our own tools/godot/ads_export. A build
+#   that includes the game without ads carries nothing of AdMob;
 # - the upload key, in Godot's variables GODOT_ANDROID_KEYSTORE_RELEASE_PATH,
 #   _USER and _PASSWORD (one password for the keystore and its key). Google
 #   signs what players install with a key of its own. Without the variables the debug
@@ -97,21 +101,39 @@ if [[ "${play}" == true && -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; the
 fi
 readonly bundle
 
-# The Play Billing plugin into the project, for as long as the export takes.
+# The Play Billing plugin, and the ads', into the project, for as long as the export takes.
 readonly billing_version=3.3.0
 readonly billing_sha512=68bfe3f4bc438a2b774615d6e7bf29d742b6867c1c88d9a7720bffd24eefe54288f15276bbe507dec2f363c3398a15ad5003d19fa53dcb8b8e8daf8d34fe60d8
+# Built for Godot 4.7.2, as the file's name says: another Godot, another file.
+readonly admob_version=v5.1.0
+readonly admob_sha512=d45bbfb804658da9edeecd901cb21cd774bfb4cfbe818cb9897b2e708adb5b623e582841ca7be6dc240991f99d0f87cf1525b1694788d585fe66890abe034ed1
+with_ads=false
 if [[ "${play}" == true ]]; then
     scratch="$(mktemp -d)"
     cp "${project}/project.godot" "${project}/export_presets.cfg" "${scratch}/"
     trap 'cp "${scratch}/project.godot" "${scratch}/export_presets.cfg" "${project}/"
-        rm -rf "${scratch}" "${project}/addons/GodotGooglePlayBilling" "${project}/build_info.cfg"' EXIT
+        rm -rf "${scratch}" "${project}/addons/GodotGooglePlayBilling" "${project}/addons/admob" \
+            "${project}/addons/ads_export" "${project}/build_info.cfg"' EXIT
     curl -fsSL -o "${scratch}/billing.zip" \
         "https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/download/${billing_version}/godot-google-play-billing.zip"
     echo "${billing_sha512}  ${scratch}/billing.zip" | sha512sum --check --quiet
     rm -rf "${project}/addons/GodotGooglePlayBilling"
     unzip -q "${scratch}/billing.zip" -d "${project}/addons"
-    printf '\n[editor_plugins]\n\nenabled=PackedStringArray("%s")\n' \
-        "res://addons/GodotGooglePlayBilling/plugin.cfg" >>"${project}/project.godot"
+    plugins='"res://addons/GodotGooglePlayBilling/plugin.cfg"'
+    if grep -q '^ad_free_included=false$' "${project}/project.godot"; then
+        with_ads=true
+        curl -fsSL -o "${scratch}/admob.zip" \
+            "https://github.com/poingstudios/godot-admob-plugin/releases/download/${admob_version}/android-template-v4.7.2.zip"
+        echo "${admob_sha512}  ${scratch}/admob.zip" | sha512sum --check --quiet
+        rm -rf "${project}/addons/admob" "${project}/addons/ads_export"
+        mkdir -p "${project}/addons/admob/android/bin"
+        # Its own part only: the rest is for other advertisers' networks.
+        unzip -q "${scratch}/admob.zip" 'ads/*' -d "${project}/addons/admob/android/bin"
+        cp -r "${root}/tools/godot/ads_export" "${project}/addons/"
+        plugins+=', "res://addons/ads_export/plugin.cfg"'
+    fi
+    printf '\n[editor_plugins]\n\nenabled=PackedStringArray(%s)\n' "${plugins}" \
+        >>"${project}/project.godot"
 fi
 
 readonly timeout_s=600
@@ -197,7 +219,7 @@ if [[ "${play}" == true ]]; then
     rm -rf "${project}/android"
     export_preset "Android Play" "${bundle}" --install-android-build-template --export-release
     "${root}/scripts/check_play_bundle.py" "${bundle}" --version-code "${build_number}" \
-        --data "${project}/data"
+        --data "${project}/data" --ads "${with_ads}"
     exit 0
 fi
 

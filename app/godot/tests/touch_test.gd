@@ -337,6 +337,10 @@ func _check_licences(settings: SettingsScreen) -> void:
 	_expect(libraries.size() == LicencesScreen.sections(1, false).size() + 3
 			and libraries.back()[1].contains("TERMS AND CONDITIONS FOR USE"),
 			"Android's libraries with the Apache licence, in the Android game only")
+	var ads := LicencesScreen.sections(1, true, true)
+	_expect(ads.size() == libraries.size() + 3
+			and ads.all(func(section: PackedStringArray) -> bool: return section[1].length() > 100)
+			and ads[4][1].contains("Redistribution"), "the ads' libraries in a game with ads only")
 	# Every licence a part of Godot names has its text on the last page.
 	var known := Engine.get_license_info()
 	for part: Dictionary in Engine.get_copyright_info():

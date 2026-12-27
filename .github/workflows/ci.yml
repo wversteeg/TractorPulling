@@ -658,15 +658,16 @@ jobs:
           retention-days: 7
 
       # Gradle and the libraries the bundle's build downloads, all at versions
-      # Godot's release and the billing plugin's pin; what is not cached comes
-      # from Google's mirror of Maven Central, which turns busy runners away.
+      # Godot's release, the billing plugin's and the ads' pin; what is not
+      # cached comes from Google's mirror of Maven Central, which turns busy
+      # runners away.
       - name: Cache Gradle's downloads
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
-          key: godot-gradle-${{ env.GODOT_VERSION }}-v2
+          key: godot-gradle-${{ env.GODOT_VERSION }}-v3
 
       - name: Use the Maven Central mirror
         run: |
@@ -698,6 +699,20 @@ jobs:
             export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${UPLOAD_KEY_PASSWORD}"
           fi
           scripts/godot_export.sh --play "./Godot_v${GODOT_VERSION}_linux.x86_64" build/export
+
+      # The other build: the shop open and the ads in (Google's test ads), to
+      # know it builds while project.godot includes the game without ads.
+      # Always with the debug key.
+      - name: Export the Google Play bundle with the shop and the ads
+        env:
+          TP_PR_NUMBER: ${{ github.event.pull_request.number }}
+          TP_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export ANDROID_HOME="${ANDROID_SDK_ROOT}"
+          export JAVA_HOME="${JAVA_HOME_17_X64}"
+          sed -i 's/^ad_free_included=true$/ad_free_included=false/' app/godot/project.godot
+          scripts/godot_export.sh --play "./Godot_v${GODOT_VERSION}_linux.x86_64" build/export/ads
+          git checkout -- app/godot/project.godot
 
       - name: Upload the Google Play bundle
         uses: actions/upload-artifact@v4

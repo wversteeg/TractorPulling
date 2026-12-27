@@ -1,0 +1,43 @@
+@startuml godot_ads_sequence
+title An ad after an event: consent, the ad fetched ahead, and shown
+autonumber
+actor Player
+participant "pull.gd" as Pull
+participant "Purchases" as Purchases
+participant "Ads" as Ads
+participant "AdMob's library\n(four plugins)" as AdMob
+
+Pull -> Purchases : ad_free()
+note right of Purchases : bought or included: Ads is never asked
+Pull -> Ads : prepare(first class, on the start screen)
+opt an ad is due after the event to come
+  Ads -> AdMob : update(): does consent apply here?
+  AdMob --> Ads : on_consent_info_updated_success
+  opt consent to be asked
+    Ads -> AdMob : load_consent_form(), show()
+    note right of Ads : on the start screen only:\nelse it waits for the next time
+    Player -> AdMob : chooses
+    AdMob --> Ads : on_consent_form_dismissed
+  end
+  Ads -> AdMob : initialize() once, load(the ad)
+  AdMob --> Ads : on_interstitial_ad_loaded
+end
+Player -> Pull : pulls the event to its end
+Pull -> Ads : prepare() again, at the results
+Pull -> Ads : count_event(), at the season's board
+Player -> Pull : Next event
+Pull -> Pull : the start screen, or the career's
+Pull -> Ads : show(the event's class was the first)
+alt due, and fetched within the hour
+  Ads -> AdMob : show()
+  AdMob --> Ads : on_interstitial_ad_showed_full_screen_content
+  Ads -> Ads : counts from none again, kept in user://ads.cfg
+else none there (no internet)
+  Ads --> Pull : the game goes on; still due after the next event
+end
+opt the settings' "Ad privacy", where the law asks for it
+  Player -> Pull : taps it
+  Pull -> Ads : show_privacy_choice()
+  Ads -> AdMob : show_privacy_options_form()
+end
+@enduml

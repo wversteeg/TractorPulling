@@ -146,6 +146,9 @@ func _check_menus() -> void:
 	(_pull.get("licences_screen") as LicencesScreen).show_page(0)
 	_pull.call("_set_screen", screens.LICENCES)
 	await _look("licences")
+	_pull.call("_show_settings")
+	(_pull.get("settings_screen") as SettingsScreen).privacy_button.visible = true
+	await _look("settings with the ads' privacy choice")
 	# The shop as it stands with Google Play, with each message it can give.
 	var shop: ShopScreen = _pull.get("shop_screen")
 	var google := Object.new()
