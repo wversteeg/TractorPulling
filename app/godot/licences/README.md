@@ -8,6 +8,8 @@ shows and every exported copy carries, as they ask:
 - `LICENSE-godot-cpp.txt` and `LICENSE-tomlplusplus.txt`: the libraries in the
   extension, from their repositories at the versions in
   `cmake/Dependencies.cmake`. Copy them again when those move.
+- `LICENSE-godot-google-play-billing.txt`: the shop's plugin, in the build for
+  Google Play, from its release (`scripts/godot_export.sh`).
 
 The engine sounds' is beside them (`assets/sounds/LICENSE-engine-sim.txt`);
 Godot's and its parts' come from the engine itself.

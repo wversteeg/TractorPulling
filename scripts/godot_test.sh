@@ -6,7 +6,7 @@
 # GDScript also checks the binding's edges (run_test.gd), and the pull
 # scene draws the run where it is (scene_test.gd), takes the touch controls
 # (touch_test.gd), plays an event's flow (flow_test.gd), sells the class's
-# tractor (dealer_test.gd) and offers a short pull's restart
+# tractor (dealer_test.gd), sells the game without ads (shop_test.gd) and offers a short pull's restart
 # (restart_test.gd), and speaks Dutch where it fits (language_test.gd; that
 # no text is missing, scripts/check_translations.py). The tests check what the scene holds, not how it is
 # drawn, so they run headless, without a renderer (seconds, where a
@@ -126,6 +126,8 @@ play --fixed-fps 60 --script res://tests/touch_test.gd
 play --fixed-fps 60 --script res://tests/flow_test.gd
 # The tractor dealer on the shipped career: buying, the paint shop.
 play --fixed-fps 60 --script res://tests/dealer_test.gd
+# The shop, with a stand-in for Google Play.
+play --fixed-fps 60 --script res://tests/shop_test.gd
 # A whole turn, a scripted driver from the parking to the sled and back
 # (15 fps: its thousands of frames).
 play --fixed-fps 15 --script res://tests/turn_test.gd

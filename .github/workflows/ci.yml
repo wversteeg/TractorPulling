@@ -658,15 +658,15 @@ jobs:
           retention-days: 7
 
       # Gradle and the libraries the bundle's build downloads, all at versions
-      # Godot's release pins; what is not cached comes from Google's mirror of
-      # Maven Central, which turns busy runners away.
+      # Godot's release and the billing plugin's pin; what is not cached comes
+      # from Google's mirror of Maven Central, which turns busy runners away.
       - name: Cache Gradle's downloads
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
-          key: godot-gradle-${{ env.GODOT_VERSION }}-v1
+          key: godot-gradle-${{ env.GODOT_VERSION }}-v2
 
       - name: Use the Maven Central mirror
         run: |

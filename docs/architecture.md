@@ -486,3 +486,13 @@ The exit button on the start screen and the boards ends the game itself,
 saved first.
 
 ![Leaving a pull](diagrams/svg/godot_exit_sequence.svg)
+
+### The shop
+
+The game without ads, on Android: `Purchases` asks the Google Play Billing
+plugin, which only the build for Google Play carries, what the player owns,
+at launch and on every return to the game. So a voucher redeemed in Google
+Play is found by the same question as a purchase. The last answer is kept on
+the device for a launch without internet.
+
+![The shop](diagrams/svg/godot_shop_sequence.svg)

@@ -5,8 +5,8 @@
 
 What Play, or the game on a phone, would trip over later:
 - the manifest: the version code asked for, the target API Play requires, the
-  oldest Android we support, not debuggable, and no permission Play refuses
-  a game;
+  oldest Android we support, not debuggable, no permission Play refuses
+  a game, and the billing plugin the shop needs;
 - every native library is for arm64-v8a, with its segments aligned for 16 KB
   memory pages, and Godot's and the extension's release libraries are there
   but no debug one;
@@ -36,9 +36,13 @@ GODOT = f"base/lib/{ABI}/libgodot_android.so"
 GODOT_RELEASE = b"\0template_release\0"
 # All files access, which Play keeps for file managers, backup tools and the like.
 REFUSED_PERMISSION = "android.permission.MANAGE_EXTERNAL_STORAGE"
+# The shop: the billing plugin where Godot looks for it, and Google's library.
+BILLING_PLUGIN = "org.godotengine.plugin.v2.GodotGooglePlayBilling"
+BILLING_PERMISSION = "com.android.vending.BILLING"
 LICENCES = [
     "assets/assets/sounds/LICENSE-engine-sim.txt",
     "assets/licences/LICENSE-godot-cpp.txt",
+    "assets/licences/LICENSE-godot-google-play-billing.txt",
     "assets/licences/LICENSE-tomlplusplus.txt",
     "assets/licences/LICENSE-tractor-pulling.txt",
 ]
@@ -116,8 +120,10 @@ def load_alignments(library: bytes) -> list[int]:
 def manifest_problems(manifest: bytes, version_code: int) -> list[str]:
     found = {}
     problems = []
+    named = set()
     for name, attributes in elements(manifest):
         found.setdefault(name, attributes)
+        named.add((name, attributes.get("name")))
         if name.startswith("uses-permission") and attributes.get("name") == REFUSED_PERMISSION:
             problems.append(f"the manifest asks for {REFUSED_PERMISSION}")
     for element, attribute, wanted in (
@@ -129,6 +135,9 @@ def manifest_problems(manifest: bytes, version_code: int) -> list[str]:
         value = found.get(element, {}).get(attribute)
         if value != wanted:
             problems.append(f"the manifest's {attribute} is {value}, not {wanted}")
+    for wanted in (("uses-permission", BILLING_PERMISSION), ("meta-data", BILLING_PLUGIN)):
+        if wanted not in named:
+            problems.append(f"the manifest has no {wanted[1]}: nothing can be bought")
     if found.get("application", {}).get("debuggable", "false") != "false":
         problems.append("the manifest says debuggable")
     return problems

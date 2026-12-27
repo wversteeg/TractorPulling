@@ -2,7 +2,7 @@
 # "Event" to go to it, "Practice" for a free pull on its track first (the
 # setup screen comes before every pull), or "Garage" to spend the prize
 # money on the tractor. The gear in the top right
-# corner opens the settings. At launch, with a season saved, it first asks
+# corner opens the settings, the bag under it the shop (has_shop). At launch, with a season saved, it first asks
 # whether to continue it, start a new season (the career, money and
 # upgrades, carries over) or a new career (show_choice), which starts over
 # on a second tap: the first asks to be sure. With a class above opened by
@@ -15,6 +15,7 @@ signal practice_requested
 signal event_requested
 signal garage_requested
 signal settings_requested
+signal shop_requested
 signal continue_requested
 signal new_season_requested
 signal new_career_requested
@@ -26,6 +27,8 @@ const LINE_SIZE := 28
 # the 1280×720 base layout.
 const GEAR_SIZE := 96.0
 const GEAR_MARGIN := 24.0
+# Between the gear and the shop's button under it.
+const SHOP_GAP := 16.0
 # Wider than the panel's other buttons: "New season" fits on one line;
 # the panel is wider too, for three of them in a row: 3 × 280 + 2 gaps of
 # MenuPanel.GAP + 2 × MenuPanel.PADDING = 960, so a wider button needs a
@@ -41,6 +44,9 @@ var new_season_button: TouchButton
 var new_career_button: TouchButton
 var move_up_button: TouchButton
 var settings_button := GearButton.new()
+var shop_button := ShopButton.new()
+# Where the game can be bought anything in: on Android.
+var has_shop := false
 var _event: Label
 var _name: Label
 var _error: Label
@@ -89,12 +95,23 @@ func _ready() -> void:
 	settings_button.offset_top = GEAR_MARGIN
 	settings_button.offset_bottom = GEAR_MARGIN + GEAR_SIZE
 	add_child(settings_button)
+	shop_button.fires_on_release = true
+	shop_button.rounded = true
+	shop_button.anchor_left = 1.0
+	shop_button.anchor_right = 1.0
+	shop_button.offset_left = settings_button.offset_left
+	shop_button.offset_right = settings_button.offset_right
+	shop_button.offset_top = settings_button.offset_bottom + SHOP_GAP
+	shop_button.offset_bottom = shop_button.offset_top + GEAR_SIZE
+	add_child(shop_button)
+	shop_button.tapped.connect(func() -> void: shop_requested.emit())
 	settings_button.tapped.connect(func() -> void: settings_requested.emit())
 
 
 func release_buttons() -> void:
 	super()
 	settings_button.release()
+	shop_button.release()
 
 
 # `event` is TractorPullEvent.get_event() for the event to come; `error`
@@ -120,6 +137,7 @@ func show_event(event: Dictionary, error: String, career: Dictionary = {}) -> vo
 	new_season_button.visible = false
 	new_career_button.visible = false
 	settings_button.visible = true
+	shop_button.visible = has_shop
 	_error.text = error
 
 
@@ -138,8 +156,9 @@ func show_choice(season: Dictionary) -> void:
 	move_up_button.visible = false
 	_career_asked = false
 	new_career_button.text = "New career"
-	# The settings wait for the choice.
+	# The settings and the shop wait for the choice.
 	settings_button.visible = false
+	shop_button.visible = false
 	_error.text = ""
 
 

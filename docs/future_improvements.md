@@ -1000,3 +1000,14 @@ once the sled moves (stick-slip).
 
 - A part's lesson comes once in a career, at its first stage: a bigger
   stage, or the same part in another class, has none of its own.
+
+## The shop (U-65)
+
+- **Ads.** What the shop takes away is still to come: one after an event,
+  none in a player's first three events, then every second event in the
+  career's first class and after every event above it; never for who has the
+  game without ads.
+- **Purchases are not checked by a server.** The game takes Google Play's
+  answer on the phone; a player who changes the game or its file could have
+  it without ads for free. A server of our own could check Google's
+  signature, at the cost of running one.
