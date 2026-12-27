@@ -24,15 +24,16 @@ const TAP_FINGER := 1
 # The easy layout turns the wheels fully at this share of the steering's
 # travel (data/controls/easy.toml).
 const STEER_SHARE := 0.6
-const PULLING_GEAR := 4
-const SPORT_GEAR := 5
+const PULLING_GEAR := 5
+# Fully built, in a gear tall enough to bog the engine.
+const BUILT_GEAR := 7
 const EXPECTED: Array[String] = ["welcome", "dealer_pick", "dealer_buy", "start_event",
 	"event_rivals", "event_pull", "setup_track", "setup_pressure", "setup_gear", "setup_pull",
 	"run_steer", "run_gears", "run_gas", "run_past", "run_reverse", "run_slack", "run_flag",
 	"hint_go", "hint_steer", "hint_weight", "hint_stop", "run_release", "run_home", "result",
 	"event_finished", "event_end", "sponsor", "season", "garage_go", "garage_pump", "pump_dyno",
 	"pump_buy", "pump_fitted", "tilt_offer", "lesson_engine_torque", "run_tilt", "tour_go",
-	"tour_tires", "tour_weight", "tour_drawbar", "tour_powershift", "tour_end",
+	"tour_tires", "tour_weight", "tour_drawbar", "tour_revs", "tour_powershift", "tour_end",
 	"third_event", "pro_offer", "pro_clutch", "pro_gears", "pro_brakes", "pro_slack", "pro_flag",
 	"hint_pro_go", "pro_release"]
 # The events the guide leads through.
@@ -43,14 +44,13 @@ const SOMETIMES: Array[String] = ["hint_go", "hint_steer", "hint_weight", "hint_
 	"pro_release"]
 const GARAGES := "res://data/garages"
 # The career's rungs whose garages the lessons are walked through on: the
-# Standard 3.5 t's, the Sport 2.5 t's, the Supersport 4.5 t's, Pro Stock's
-# and Super Stock's.
-const LESSON_RUNGS: Array[int] = [0, 2, 7, 9, 11]
+# Sport 2.5 t's, the Supersport 4.5 t's, Pro Stock's and Super Stock's.
+const LESSON_RUNGS: Array[int] = [0, 6, 8, 10]
 const TEST_MONEY_EUR := 10_000_000
 # The hints that wait for their moment in the pull, by the rung they are
 # pulled for on: the engine bogs, the tractor sits on its wheelie bar.
-const HINTS_IN_A_PULL := {0: ["hint_load_downshift_gears"],
-	2: ["hint_ballast_kg", "hint_hitch_height_m"]}
+const HINTS_IN_A_PULL := {
+	0: ["hint_load_downshift_gears", "hint_ballast_kg", "hint_hitch_height_m"]}
 
 var _shots := ""
 var _card: GuideCard
@@ -87,7 +87,7 @@ func _launch() -> void:
 		return Vector3(0.0, -9.81, 0.0)
 
 
-# turn_test.gd's driver on the easy layout, in a farm tractor's gear.
+# turn_test.gd's driver on the easy layout, in the first class's gear.
 func _drive_easy(s: Dictionary) -> Array:
 	var c := _drive(s)
 	c[3] = float(c[3]) * STEER_SHARE
@@ -385,7 +385,7 @@ func _check_hints(rung: int, hints: Array) -> void:
 	var tuning := event.get_tuning()
 	event.set_tuning(0.0, float(tuning["pressure_bar"]),
 			float(tuning["max_hitch_m"]))
-	_gear = SPORT_GEAR if rung == 2 else PULLING_GEAR
+	_gear = BUILT_GEAR
 	_pull.set("pro", false)
 	_pull.set("whole_turn", false)
 	_pull.call("_start_practice")

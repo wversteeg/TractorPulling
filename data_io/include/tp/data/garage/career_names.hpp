@@ -53,4 +53,13 @@ struct ClassTractors {
                                          std::vector<SavedTractor> parked,
                                          const GarageDefinition& to, const std::string& to_class);
 
+/// A saved career in class `to_class` (garage `to`). Saved in that class (or
+/// before saves named one), it is `saved` by name (career_from_names). Saved
+/// in a class the career no longer has, the player moves as switch_class()
+/// moves them: that class's tractor is parked, the new class's comes back or
+/// is still to buy, and the wallet goes along, filled up to the garage's
+/// start money: there is no class below to earn it in.
+[[nodiscard]] ClassTractors career_in_class(const SavedCareer& saved, const GarageDefinition& to,
+                                            const std::string& to_class);
+
 }  // namespace tp::data

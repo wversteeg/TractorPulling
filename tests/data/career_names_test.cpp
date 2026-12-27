@@ -254,6 +254,46 @@ levels = [{ value = 0.5, cost_eur = 0, label = "a" }, { value = 0.6, cost_eur = 
     EXPECT_EQ(back.parked[0].upgrades[0].level, 0) << "B's tractor parked as it was left";
 }
 
+// A career saved in a class the ladder no longer has goes on in the class it
+// is given: its tractor still to buy, money enough for it, the old class's
+// tractor kept parked. Saved in the class itself it is as it was.
+TEST(CareerNames, ACareerFromAClassGoneStartsInTheNewOne) {
+    GarageDefinition a = garage_of(std::string{kWeightsAndPump} + std::string{kDealer}, kTwoTurbos);
+    a.catalogue.start_money_eur = 900;
+    SavedCareer saved;
+    saved.money_eur = 50;
+    saved.class_name = "Gone";
+    saved.upgrades = {{.name = "Pump", .level = 1}};
+    saved.look = SavedLook{.model = "Classic", .paint = ""};
+    saved.sponsored = true;
+    const ClassTractors moved = career_in_class(saved, a, "A");
+    EXPECT_TRUE(garage::needs_tractor(a.catalogue, moved.career));
+    EXPECT_EQ(moved.career.money_eur, 900) << "enough for the dealer";
+    EXPECT_EQ(moved.career.levels, garage::new_career(a.catalogue).levels);
+    EXPECT_TRUE(moved.career.sponsored) << "one sponsor";
+    ASSERT_EQ(moved.parked.size(), 1U);
+    EXPECT_EQ(moved.parked[0].class_name, "Gone");
+    saved.money_eur = 2000;
+    EXPECT_EQ(career_in_class(saved, a, "A").career.money_eur, 2000) << "never less than it had";
+
+    // The class's own tractor, parked there earlier, comes back.
+    saved.money_eur = 50;
+    saved.other_tractors = {{.class_name = "A",
+                             .upgrades = {{.name = "Weights", .level = 1}},
+                             .choices = {},
+                             .look = SavedLook{.model = "Classic", .paint = ""},
+                             .engine_wear = {}}};
+    const ClassTractors back = career_in_class(saved, a, "A");
+    EXPECT_FALSE(garage::needs_tractor(a.catalogue, back.career));
+    EXPECT_EQ(back.career.money_eur, 50);
+    EXPECT_EQ(back.career.levels.at(0), 1);
+
+    saved.class_name = "A";
+    const ClassTractors same = career_in_class(saved, a, "A");
+    EXPECT_EQ(same.career.levels.at(1), 1) << "as it was";
+    EXPECT_EQ(same.career.money_eur, 50);
+}
+
 // A class's dealer: a class not pulled in yet starts without its tractor;
 // one parked comes back as the model and paint it was bought in.
 TEST(CareerNames, EachClassKeepsItsOwnModel) {

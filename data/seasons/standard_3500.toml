@@ -1,5 +1,5 @@
-# The NTTO standard class, 3.5 t, the career's first class and its only
-# level (careers/tractor_path.toml): ten events, each on its own track, as
+# The NTTO standard class, 3.5 t, one level ("Club"), left out of
+# the career for now (careers/tractor_path.toml): ten events, each on its own track, as
 # the club season. The pullers stay the same all season.
 
 [season]

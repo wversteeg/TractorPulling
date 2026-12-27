@@ -1,6 +1,6 @@
 # The tractor dealer (DealerScreen), played with simulated fingers on the
 # shipped career (data/careers/tractor_path.toml): a new career opens on
-# the Standard 3.5 t dealer, with no way past it; a model and a colour
+# the Sport 2.5 t dealer, with no way past it; a model and a colour
 # picked turn on the turntable, bought they come off the money, go in the
 # save and onto the tractor the game draws, the rivals in the dealer's
 # other models. The garage's paint shop paints it another colour for the
@@ -17,22 +17,22 @@ const SEED := 2026
 const SETTINGS_PATH := "user://dealer_test_settings.cfg"
 const SAVE_PATH := "user://dealer_test_season.toml"
 const TAP_FINGER := 1
-# data/garages/standard_3500.toml: the start money, the third model and
+# data/garages/sport_2500.toml: the start money, the third model and
 # the fourth paint, and a paint job.
-const START_MONEY_EUR := 2500
+const START_MONEY_EUR := 41000
 const MODEL := 2
-const MODEL_NAME := "Laagland 70"
-const MODEL_STYLE := "farm_low"
-const MODEL_COST_EUR := 1500
+const MODEL_NAME := "Sprint High"
+const MODEL_STYLE := "pull_high"
+const MODEL_COST_EUR := 40000
 const PAINT := 3
 const PAINT_COLOUR := "#e3741c"
 # How far a finger swipes the career's cards [px].
 const SWIPE_PX := 400.0
 # The career's classes.
-const CLASSES := 7
+const CLASSES := 6
 # Enough for every part in the first class's garage.
 const PARTS_MONEY_EUR := 1000000
-const PAINT_COST_EUR := 300
+const PAINT_COST_EUR := 500
 
 var _pull: Node
 var _failures := 0
@@ -146,6 +146,7 @@ func _play() -> void:
 			"launched again, the tractor as it was: %s" % dealer)
 	await _check_pit_board_tractor(event)
 	await _check_career_cards(event)
+	await _check_class_gone()
 	print("dealer test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -182,6 +183,29 @@ func _paint_shop(event: TractorPullEvent, dealer_screen: DealerScreen) -> void:
 	_tap(dealer_screen.back_button)
 	await _frames(2)
 	_expect(garage.visible, "back from the paint shop to the garage")
+
+
+# A save from the Standard 3.5 t, which the career no longer has: its first
+# class's dealer, with enough money to buy there.
+func _check_class_gone() -> void:
+	var save := FileAccess.get_file_as_string(SAVE_PATH)
+	_expect(save.contains("class = \"Sport 2.5 t\"") and save.contains("sport_2500_promo.toml"),
+			"a save in the first class")
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	file.store_string(save.replace("Sport 2.5 t", "Standard 3.5 t")
+			.replace("sport_2500_promo.toml", "standard_3500.toml"))
+	file.close()
+	_pull.queue_free()
+	await _frames(2)
+	_launch()
+	await _frames(3)
+	var event: TractorPullEvent = _pull.get("event")
+	var dealer := event.get_dealer()
+	_expect((_pull.get("dealer_screen") as DealerScreen).visible
+			and event.get_career()["class_name"] == "Sport 2.5 t"
+			and dealer.get("needs_tractor", false)
+			and int(dealer["money_eur"]) == START_MONEY_EUR,
+			"at the first class's dealer, able to buy: %s" % dealer)
 
 
 # On the career screen every word stays on its class's card, whatever the

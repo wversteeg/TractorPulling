@@ -31,8 +31,15 @@
 # The two levels of the class (promo, top; seasons/sport_2500_*.toml)
 # share this garage.
 
+# The class is the career's first (careers/tractor_path.toml): the start
+# money is the dealer's tractor and € 1,000 over.
+
 [garage]
-start_money_eur = 45000
+start_money_eur = 41000
+# After a career's first event a sponsor tops its money up to this, once: the
+# engine build's first two stages, whatever the event paid (the first is the
+# guide's first upgrade).
+sponsor_up_to_eur = 3100
 
 [[garage.upgrades]]
 part = "engine_torque"
@@ -112,10 +119,9 @@ levels = [
 # The dealer: a new class is a new tractor, bought when the class opens, as
 # one of these models (the game draws each its own way; all pull alike).
 # Every model costs the same (they differ only in looks): about what such
-# a tractor costs, more than a career brings up from the class below, so
-# the dealer takes it all and the class starts from nothing (owner: not
-# with ten upgrades bought at once); it never asks more than the money
-# there is.
+# a tractor costs, nearly all of the start money, so the class starts from
+# next to nothing (owner: not with ten upgrades bought at once); it never
+# asks more than the money there is.
 # Painting it later costs paint_cost_eur.
 [garage.dealer]
 paint_cost_eur = 500

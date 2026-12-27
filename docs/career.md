@@ -1,6 +1,7 @@
 # Career: the tractor path
 
-The career's classes, from a farm tractor in the standard class to a Super
+The career's classes, from a Sport tractor (the standard class's farm
+tractor is left out for now) to a Super
 Stock, with the rules each class sets. Every class on this path is
 two-wheel drive: a front-wheel-steered farm tractor pulling on its rear
 axle (`tp::vehicle` as it is).
@@ -46,12 +47,17 @@ here were checked by eye.
 | 8 | Limited Super Stock | Grand National | 3500 kg |
 | 9 | Super Stock | Grand National | 3500 kg |
 
+**The game starts at the Sport 2.5 t for now (owner):** the Standard 3.5 t
+made a slow start, so the career leaves it out. Its files, tests and the
+notes on it below are kept: as the first class in
+`data/careers/tractor_path.toml` it is back.
+
 Every Farmstock class the NTTO pulls in 2026 above the standard class, in
 order of the engine each allows, then the Grand National classes that
 still pull a farm tractor.
 
 **Each class's tractor is bought from its dealer (game choice).** A new
-career starts at the Standard 3.5 t dealer, and a class the player has
+career starts at the Sport 2.5 t dealer, and a class the player has
 not pulled in yet at its own: the season waits for the tractor. The
 dealer sells five models of the class's tractor and eight colours
 (`[garage.dealer]` in each class's garage file); for now the models only
@@ -70,9 +76,10 @@ tires are drawn as fitted: the modified farm tires' tall lugs or the
 puller tires' many low bars. The prices are a part of the money a
 class's player has: the Standard 3.5 t's models cost € 1,500, with €
 2,500 to start, so they leave the € 1,000 the garage was balanced for
-(after the first event a sponsor tops the money up to € 2,400, once, so
-that every new player can buy the pump's first stage);
-the Sport 2.5 t's € 40,000, the Sport 4.5 t's € 60,000, the Supersport
+(with its own sponsor);
+the Sport 2.5 t's € 40,000, with € 41,000 to start (after the career's
+first event a sponsor tops the money up to € 3,100, once, so that every
+new player can buy the engine build's first two stages), the Sport 4.5 t's € 60,000, the Supersport
 3.6 t's € 120,000, the Supersport 4.5 t's € 250,000 (the same rebuilt
 farm tractors as the 3.6 t's, the class's biggest), Pro Stock's €
 400,000 and Super Stock's € 500,000 (three models of their own: long,
@@ -95,7 +102,7 @@ class's tractor comes as its dealer sells it and only the money carries
 over. Within a class, from promo to top, the tractor stays as it is.
 
 Each class is pulled at two levels, promo and top; the standard class,
-the warming-up, at one level (see "Levels within a class"): a season finished
+the warming-up while it is in the career, at one level (see "Levels within a class"): a season finished
 first or second opens the next level at once, and a class's last level
 the next class (`tp::career`, `promotion_place = 2`, `min_seasons = 1`);
 the player chooses to move up or stay.
@@ -602,9 +609,9 @@ each a season with its own field of rivals, on the class's one tractor:
   Supersport 3.6 t). At the season's end the championship pays too, every place
   (`season_prize_eur`: about one and a half event wins for the champion
   down to a quarter of a win for 12th), on top of the events. Every place pays, so a new tractor at the back still
-  climbs: in the standard class, the career's start, the last (14th) earns the
-  garage's cheapest upgrade every event, in the Sport classes one every
-  two events. Within a class each level pays every place at least about
+  climbs: the last (14th) earns the
+  garage's cheapest upgrade every two events (in the standard class every
+  event), and the sponsor pays the career's first. Within a class each level pays every place at least about
   10 % more than the level below (the Sport 2.5 t's top the same, the
   Pro Stock's about 5 to 9 % more), so moving up never cuts a back-marker's
   income. The standard class pays the most for its garage, so the first
@@ -616,7 +623,7 @@ each a season with its own field of rivals, on the class's one tractor:
   at the back, but within about half a season the player is off the bottom
   and ends it about mid-field in the event results. The dealer takes
   all the money a career brings up (its tractors cost more than that), so
-  every class above the standard starts from nothing.
+  every class above the first starts from nothing.
 - **The standard class has one level**, the career's warming-up for the
   controls: its few parts (pump, tires, weights, drawbar, powershift;
   the governor stays stock) are too few for three levels of good play.
@@ -794,15 +801,14 @@ are in the tool's output):
 
 | Class | Promo | Top |
 |---|---|---|
-| Standard 3.5 t (one level) | 5, 6, 1 | |
-| Sport 2.5 t | 10, 2 | 7, 2, 1 |
+| Sport 2.5 t | 7, 1 | 3, 1, 1 |
 | Sport 4.5 t | 8, 1 | 6, 3, 1 |
 | Supersport 3.6 t | 10, 1 | 8, 1, 1 |
 | Supersport 4.5 t (played alone, from € 141,910) | 6, 1 | 11, 8, 1 |
 | Pro Stock | 9, 2 | 10, 5, 1 |
 | Super Stock (played alone, from € 90,000) | 11, 6 | 12, 11, 2 |
 
-Every class above the standard starts from nothing (the dealer takes
+Every class above the first starts from nothing (the dealer takes
 all the money), so these are each class's own. Its first season in a
 class the player is last at the first two or three events and about
 mid-field (5th to 10th) at the last ones; its second promo season ends
