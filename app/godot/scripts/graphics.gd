@@ -42,6 +42,8 @@ const DEFAULT_FRAME_RATE := 60
 # The device's default until the settings are read, so a phone never draws
 # a frame at a level above its own.
 static var level := default_level()
+# The cap on the frame rate the player chose (cap_frame_rate).
+static var frame_rate := DEFAULT_FRAME_RATE
 
 
 # A phone low, a computer high.
@@ -85,6 +87,7 @@ static func frame_rate_from(rate: int) -> int:
 # Draws at most `rate` frames a second (one of FRAME_RATES); the screen's
 # own rate caps it too. The simulation's steps do not change with it.
 static func cap_frame_rate(rate: int) -> void:
+	frame_rate = rate
 	Engine.max_fps = rate
 
 

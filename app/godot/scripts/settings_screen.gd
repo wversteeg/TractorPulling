@@ -50,20 +50,18 @@ const BUILD_SIZE := 15
 const SETTING_FONT_SIZE := 24
 # Where the title starts, clear of the way back.
 const TITLE_X := 132.0
-const DRIVING_RECT := Rect2(0.0, 88.0, 560.0, 344.0)
+const DRIVING_RECT := Rect2(0.0, 88.0, 560.0, 356.0)
 # The guide's note and its pair of buttons, beside the title.
 const GUIDE_NOTE_RECT := Rect2(560.0, 6.0, 270.0, 60.0)
 # The language's heading and its button, between the title and the guide.
 const LANGUAGE_RECT := Rect2(340.0, 6.0, 190.0, 58.0)
-const FEEL_RECT := Rect2(580.0, 88.0, 528.0, 344.0)
-const HINT_RECT := Rect2(0.0, 440.0, 1108.0, 52.0)
+const FEEL_RECT := Rect2(580.0, 88.0, 528.0, 356.0)
+const HINT_RECT := Rect2(0.0, 446.0, 1108.0, 52.0)
 const CAREER_RECT := Rect2(0.0, 502.0, 1108.0, 112.0)
 const CARD_PADDING := 24.0
 const CARD_HEADING_M := 46.0
-const ROW_HEIGHT := 72.0
-# The feel card's rows, five in the height of the driving card's four.
-const FEEL_ROW_HEIGHT := 59.0
-const FEEL_BUTTON_HEIGHT := 51.0
+# Five rows of the feel card fit.
+const ROW_HEIGHT := 62.0
 const PAIR_BUTTON := Vector2(120.0, 58.0)
 const PAIR_GAP := 8.0
 const CAREER_GAP := 16.0
@@ -101,7 +99,6 @@ var back_button: TouchButton
 # The build, in the panel's bottom padding, below the last row.
 var build_label := Label.new()
 var _hint: Label
-var _feel: Panel
 var _pro := false
 var _tilt := false
 var _guidance := true
@@ -169,15 +166,14 @@ func _ready() -> void:
 	debug_on_button = pair[0]
 	debug_off_button = pair[1]
 	var feel := _card(layout, FEEL_RECT, "Sound, look and feel")
-	_feel = feel
 	pair = _row(feel, 0, "Engine", "Heard on the track", "On", "Off")
 	sound_on_button = pair[0]
 	sound_off_button = pair[1]
 	_row_text(feel, 1, "Haptics", "Vibrations in the pull")
 	var inner := FEEL_RECT.size.x - 2.0 * CARD_PADDING
 	haptics_button = _button(feel, "Choose  ›", Rect2(
-			Vector2(CARD_PADDING + inner - 2.0 * PAIR_BUTTON.x - PAIR_GAP, _row_y(feel, 1)),
-			Vector2(2.0 * PAIR_BUTTON.x + PAIR_GAP, _button_size(feel).y)))
+			Vector2(CARD_PADDING + inner - 2.0 * PAIR_BUTTON.x - PAIR_GAP, _row_y(1)),
+			Vector2(2.0 * PAIR_BUTTON.x + PAIR_GAP, PAIR_BUTTON.y)))
 	var three := _row_of_three(feel, 2, "Graphics", "Low for a slower phone", "Low", "Mid",
 			"High")
 	graphics_low_button = three[0]
@@ -278,21 +274,17 @@ func _card(parent: Control, rect: Rect2, heading: String) -> Panel:
 	return card
 
 
-func _row_y(card: Panel, row: int) -> float:
-	return CARD_HEADING_M + row * (FEEL_ROW_HEIGHT if card == _feel else ROW_HEIGHT)
-
-
-func _button_size(card: Panel) -> Vector2:
-	return Vector2(PAIR_BUTTON.x, FEEL_BUTTON_HEIGHT if card == _feel else PAIR_BUTTON.y)
+func _row_y(row: int) -> float:
+	return CARD_HEADING_M + row * ROW_HEIGHT
 
 
 # A row's name and note, on the left of the card.
 func _row_text(card: Panel, row: int, name: String, note: String) -> void:
-	var y := _row_y(card, row)
+	var y := _row_y(row)
 	_text(card, name, Rect2(CARD_PADDING, y - 2.0, 300.0, 32.0), NAME_SIZE, GarageArt.TEXT)
 	var width := card.size.x - 2.0 * CARD_PADDING - 2.0 * PAIR_BUTTON.x - PAIR_GAP - 16.0
 	var label := _text(card, "", Rect2(CARD_PADDING, y + 28.0, width,
-			24.0 if card == _feel else 40.0), NOTE_SIZE,
+			24.0), NOTE_SIZE,
 			GarageArt.DIM)
 	# The text after the wrapping: before it, the label grows as wide as the
 	# text is long.
@@ -305,10 +297,10 @@ func _row(card: Panel, row: int, name: String, note: String, first: String,
 		second: String) -> Array[TouchButton]:
 	_row_text(card, row, name, note)
 	var right := card.size.x - CARD_PADDING
-	var y := _row_y(card, row)
+	var y := _row_y(row)
 	var a := _button(card, first, Rect2(Vector2(right - 2.0 * PAIR_BUTTON.x - PAIR_GAP, y),
-			_button_size(card)))
-	var b := _button(card, second, Rect2(Vector2(right - PAIR_BUTTON.x, y), _button_size(card)))
+			PAIR_BUTTON))
+	var b := _button(card, second, Rect2(Vector2(right - PAIR_BUTTON.x, y), PAIR_BUTTON))
 	return [a, b]
 
 
@@ -320,8 +312,8 @@ func _row_of_three(card: Panel, row: int, name: String, note: String, first: Str
 	var x := card.size.x - CARD_PADDING - 2.0 * PAIR_BUTTON.x - PAIR_GAP
 	var buttons: Array[TouchButton] = []
 	for text: String in [first, second, third]:
-		buttons.append(_button(card, text, Rect2(Vector2(x, _row_y(card, row)),
-				Vector2(width, _button_size(card).y))))
+		buttons.append(_button(card, text, Rect2(Vector2(x, _row_y(row)),
+				Vector2(width, PAIR_BUTTON.y))))
 		x += width + PAIR_GAP
 	return buttons
 

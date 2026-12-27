@@ -3,10 +3,10 @@
 # the phone), whether the HUD says what to do next in a turn, whether the
 # engine is heard, which haptics the phone gives (by Haptics.KEYS), and
 # whether the HUD shows the debug line (the wheels' speed and slip, for
-# testing) and the frame rate, the cap on the frame rate, and the language. A missing or unreadable file gives the
-# defaults: easy, with the slider, guided, with sound and every haptic, no
-# debug line and no frame rate shown, at most 60 frames a second, in the
-# device's language.
+# testing) and the frame rate, the cap on the frame rate, and the language.
+# A missing or unreadable file gives the defaults: easy, with the slider,
+# guided, with sound and every haptic, no debug line and no frame rate
+# shown, at most 60 frames a second, in the device's language.
 class_name GameSettings
 extends RefCounted
 

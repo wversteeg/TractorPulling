@@ -591,7 +591,7 @@ func _keep_settings() -> void:
 	settings.debug = hud.debug
 	settings.fps = hud.show_fps
 	settings.graphics = Graphics.level
-	settings.frame_rate = Graphics.frame_rate_from(Engine.max_fps)
+	settings.frame_rate = Graphics.frame_rate
 	settings.language = language
 	settings.haptics = haptics.enabled_by_key()
 	var error := settings.write(settings_path)
@@ -1477,7 +1477,7 @@ func _show_settings() -> void:
 	settings_screen.show_settings(pro, tilt, controls.tilt_steering.available(),
 			hud.guidance, event.get_career().get("rungs", PackedStringArray()),
 			engine_sound.enabled, hud.debug, Graphics.level, hud.show_fps, guide.on,
-			language, Graphics.frame_rate_from(Engine.max_fps))
+			language, Graphics.frame_rate)
 	_set_screen(Screen.SETTINGS)
 
 
