@@ -53,4 +53,8 @@ else Exit
     Pull -> Pull : the event's board: the rivals\npull the event to its end
   end
 end
+== Ending the game: the start screen or a board, not in a browser ==
+Player -> Pull : the exit button (top left)
+Pull -> Event : get_save()
+Pull -> Pull : the save written; the game quits
 @enduml

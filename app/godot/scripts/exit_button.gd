@@ -23,7 +23,10 @@ const KNOB_COLOUR := Color(0.15, 0.15, 0.18)
 
 
 func _draw() -> void:
-	draw_key()
+	if rounded:
+		draw_card()
+	else:
+		draw_key()
 	var side := minf(size.x, size.y)
 	var colour := icon_colour(ICON_COLOUR)
 	var frame_size := FRAME_SHARE * side

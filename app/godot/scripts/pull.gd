@@ -54,6 +54,8 @@ extends Node3D
 
 enum Screen { START, SETTINGS, HAPTICS, GARAGE, EVENT, SETUP, PULLING, RESULT, EVENT_END,
 		SEASON, CAREER, DEALER, REPLAY, LOG, STANDINGS, LICENCES }
+# The screens the game can be ended from (quit_button).
+const QUIT_SCREENS: Array[Screen] = [Screen.START, Screen.EVENT, Screen.EVENT_END, Screen.SEASON]
 # The menus drawn over the backdrop (MenuBackdrop), not over the venue;
 # the 3D world is not drawn behind it.
 # A whole turn's stages up to and through the pull: no result yet.
@@ -239,6 +241,13 @@ var _logs_by_track := {}
 var restart_screen := RestartScreen.new()
 # The exit button's menu over the pull: settings, exit or cancel.
 var exit_screen := ExitScreen.new()
+# Ends the game, in the top left corner of the start screen and the event's
+# and season's boards (QUIT_SCREENS). A page of a browser cannot end itself:
+# none there.
+var quit_button := ExitButton.new()
+var can_quit := not OS.has_feature("web") # not a text
+# What ends the game, for the tests to stand in for.
+var end_game := func() -> void: get_tree().quit()
 # The guide for a new player, and the card it shows over any screen.
 var guide := Guide.new()
 var guide_card := GuideCard.new()
@@ -343,8 +352,14 @@ func _ready() -> void:
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
 			licences_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
-			log_screen, standings_board, restart_screen, exit_screen, replay_overlay, guide_card]:
+			log_screen, standings_board, restart_screen, exit_screen, replay_overlay, quit_button,
+			guide_card]:
 		layer.add_child(node)
+	quit_button.fires_on_release = true
+	quit_button.rounded = true
+	quit_button.position = Vector2.ONE * StartScreen.GEAR_MARGIN
+	quit_button.size = Vector2.ONE * StartScreen.GEAR_SIZE
+	quit_button.tapped.connect(_quit)
 	add_child(layer)
 	add_child(_replay_camera)
 	_replay_camera.far = REPLAY_CAMERA_FAR_M
@@ -1102,6 +1117,7 @@ func _set_screen(next: Screen) -> void:
 	guide_card.show_step({}, {}, Rect2())
 	_choosing = false
 	exit_screen.visible = false
+	quit_button.visible = can_quit and not autoplay and screen in QUIT_SCREENS
 	_paused = false
 	controls.visible = screen == Screen.PULLING
 	# Not beside the result's panel at the left, with the tow in view.
@@ -1126,6 +1142,7 @@ func _set_screen(next: Screen) -> void:
 	standings_board.release_buttons()
 	restart_screen.release_buttons()
 	exit_screen.release_buttons()
+	quit_button.release()
 	replay_overlay.release_buttons()
 	controls.reset_fingers()
 	_ended_s = 0.0
@@ -1559,6 +1576,13 @@ func _to_background() -> void:
 	if Engine.has_singleton("AndroidRuntime"): # not a text
 		var android: Object = Engine.get_singleton("AndroidRuntime") # not a text
 		android.call("getActivity").call("moveTaskToBack", true) # not a text
+
+
+# The game ended by the player, saved first: the next launch goes on here.
+func _quit() -> void:
+	if _event_ready:
+		_save_season()
+	end_game.call()
 
 
 # The exit menu over the pull; the run stands still. At an event Exit asks
