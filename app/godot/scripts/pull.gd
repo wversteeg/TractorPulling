@@ -1481,6 +1481,50 @@ func _show_settings() -> void:
 	_set_screen(Screen.SETTINGS)
 
 
+# The phone's back button or gesture (Godot would quit the game on it:
+# quit_on_go_back is off in project.godot).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not go_back():
+		_to_background()
+
+
+# One step back, as the player would tap it: what the screen's "‹ Back" does,
+# and in a pull the exit menu up or down again. False if there is no way
+# back from here (the start screen, the event's boards, a choice to make).
+func go_back() -> bool:
+	if screen == Screen.PULLING:
+		if autoplay or _choosing:
+			return false
+		# From "Leave the event?" to the menu, from the menu to the pull.
+		if _paused and not exit_screen.confirming:
+			_close_exit()
+		else:
+			_open_exit()
+		return true
+	if screen == Screen.STANDINGS:
+		standings_board.first_tapped.emit()
+		return true
+	if screen == Screen.RESULT:
+		var on := result_screen.menu_button if practice else result_screen.continue_button
+		on.tapped.emit()
+		return true
+	# In the tree's order: the last is on top (the track over the pit board).
+	var ways_back := get_tree().get_nodes_in_group(BackButton.GROUP).filter(
+			func(button: BackButton) -> bool: return button.is_visible_in_tree())
+	if ways_back.is_empty():
+		return false
+	(ways_back.back() as BackButton).tapped.emit()
+	return true
+
+
+# The game leaves the screen but stays as it is, as Android's own back does
+# from an app's first screen. Nothing to do elsewhere: only Android asks.
+func _to_background() -> void:
+	if Engine.has_singleton("AndroidRuntime"): # not a text
+		var android: Object = Engine.get_singleton("AndroidRuntime") # not a text
+		android.call("getActivity").call("moveTaskToBack", true) # not a text
+
+
 # The exit menu over the pull; the run stands still. At an event Exit asks
 # first, saying what leaving makes of the player (ExitScreen).
 func _open_exit() -> void:
