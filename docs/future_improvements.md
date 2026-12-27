@@ -643,9 +643,10 @@ for the big features; they are repeated at the end for completeness.
 - **The Google Play bundle is checked, not started.** CI builds it and
   reads its contents (`scripts/check_play_bundle.py`); nothing runs the
   release library before a phone does.
-- **The Google Play bundle asks for storage access.** "Save" in the data
-  log writes to Downloads with `MANAGE_EXTERNAL_STORAGE`, which Play allows
-  only for file managers and the like: it must go before the game is published.
+- **Saving a pull from the Google Play build.** Play refuses a game all
+  files access, so from Android 11 "Save" writes to Downloads as any app
+  may, which is not tried on a phone (it failed before the APK asked for
+  that access). If it fails, Android's share sheet or file picker is the way.
 - **No frame cap.** The game draws as fast as the screen allows: on a
   Galaxy S26 (high quality) about 80 fps in a pull, and the phone grows
   hot. A cap (60 fps by default on a phone) is to come.

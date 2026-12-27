@@ -86,7 +86,8 @@ static func file_name() -> String:
 # written. On Android the game's own folder is out of the player's reach,
 # so a Downloads folder it may not write asks for the storage permission
 # instead (all files access from Android 11, which opens the system's
-# setting; the storage permission before) and the player saves again.
+# setting; the storage permission before) and the player saves again; not
+# in the Google Play build from Android 11, which may not ask for it.
 # Returns where it went (a path, or DOWNLOADED), PERMISSION_ASKED, or ""
 # if nowhere.
 static func write(text: String, name: String) -> String:
@@ -104,8 +105,9 @@ static func write(text: String, name: String) -> String:
 		file.store_string(text)
 		file.close()
 		return ProjectSettings.globalize_path(path)
-	if android and not storage_granted():
-		OS.request_permissions()
+	# request_permissions() is true when there is nothing left to ask for: the
+	# Google Play build has no all files access to give (export_presets.cfg).
+	if android and not storage_granted() and not OS.request_permissions():
 		return PERMISSION_ASKED
 	return ""
 

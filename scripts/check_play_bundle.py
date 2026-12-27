@@ -5,9 +5,11 @@
 
 What Play, or the game on a phone, would trip over later:
 - the manifest: the version code asked for, the target API Play requires, the
-  oldest Android we support, and not debuggable;
+  oldest Android we support, not debuggable, and no permission Play refuses
+  a game;
 - every native library is for arm64-v8a, with its segments aligned for 16 KB
-  memory pages, and the extension's release library is there but no debug one;
+  memory pages, and Godot's and the extension's release libraries are there
+  but no debug one;
 - the bundle carries every data file in DIR, the build's number and the
   licences that must go with every copy;
 - it is signed (by which key, only the uploader knows).
@@ -29,6 +31,11 @@ TARGET_SDK = 36
 PAGE_BYTES = 16 * 1024
 ABI = "arm64-v8a"
 EXTENSION = f"base/lib/{ABI}/libtp_godot.android.template_release.arm64.so"
+GODOT = f"base/lib/{ABI}/libgodot_android.so"
+# Godot's library holds the name of its build target as a string of its own.
+GODOT_RELEASE = b"\0template_release\0"
+# All files access, which Play keeps for file managers, backup tools and the like.
+REFUSED_PERMISSION = "android.permission.MANAGE_EXTERNAL_STORAGE"
 LICENCE = "assets/assets/sounds/LICENSE-engine-sim.txt"
 BUILD_INFO = "assets/build_info.cfg"
 
@@ -103,9 +110,11 @@ def load_alignments(library: bytes) -> list[int]:
 
 def manifest_problems(manifest: bytes, version_code: int) -> list[str]:
     found = {}
+    problems = []
     for name, attributes in elements(manifest):
         found.setdefault(name, attributes)
-    problems = []
+        if name.startswith("uses-permission") and attributes.get("name") == REFUSED_PERMISSION:
+            problems.append(f"the manifest asks for {REFUSED_PERMISSION}")
     for element, attribute, wanted in (
         ("manifest", "package", PACKAGE),
         ("manifest", "versionCode", str(version_code)),
@@ -123,8 +132,9 @@ def manifest_problems(manifest: bytes, version_code: int) -> list[str]:
 def library_problems(bundle: zipfile.ZipFile, names: list[str]) -> list[str]:
     problems = []
     libraries = [name for name in names if name.endswith(".so")]
-    if EXTENSION not in libraries:
-        problems.append(f"no {EXTENSION}")
+    problems += [f"no {name}" for name in (EXTENSION, GODOT) if name not in libraries]
+    if GODOT in libraries and GODOT_RELEASE not in bundle.read(GODOT):
+        problems.append(f"{GODOT} is not Godot's release build")
     for name in libraries:
         if f"/lib/{ABI}/" not in name:
             problems.append(f"{name} is not for {ABI}")

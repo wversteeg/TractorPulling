@@ -172,7 +172,7 @@ if [[ "${play}" == true ]]; then
     saved_presets="$(mktemp)"
     cp "${presets}" "${saved_presets}"
     trap 'rm -f "${project}/build_info.cfg"; cp "${saved_presets}" "${presets}"; rm -f "${saved_presets}"' EXIT
-    sed -i "/^name=\"Android Play\"/,\$ s|^version/code=.*|version/code=${build_number}|" "${presets}"
+    sed -i -E "/^name=\"Android Play\"/,/^\[preset\.[0-9]+\]/ s|^version/code=.*|version/code=${build_number}|" "${presets}"
     # Godot's Gradle project afresh: it would keep one of another version.
     rm -rf "${project}/android"
     export_preset "Android Play" "${bundle}" --install-android-build-template --export-release

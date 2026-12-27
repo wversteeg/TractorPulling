@@ -681,8 +681,8 @@ jobs:
           TP_PR_NUMBER: ${{ github.event.pull_request.number }}
           TP_PR_HEAD: ${{ github.event.pull_request.head.sha }}
           UPLOAD_KEYSTORE_BASE64: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' && secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
-          UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' && secrets.ANDROID_UPLOAD_KEY_ALIAS || '' }}
+          UPLOAD_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' && secrets.ANDROID_UPLOAD_KEY_PASSWORD || '' }}
         run: |
           export ANDROID_HOME="${ANDROID_SDK_ROOT}"
           export JAVA_HOME="${JAVA_HOME_17_X64}"
