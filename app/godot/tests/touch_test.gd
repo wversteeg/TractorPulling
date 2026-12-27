@@ -333,6 +333,15 @@ func _check_licences(settings: SettingsScreen) -> void:
 		var scroll: ScrollContainer = screen.get("_scroll")
 		_expect(scroll.get_v_scroll_bar().max_value > scroll.size.y
 				and scroll.scroll_vertical == 0, "page %d scrolls, from its top" % i)
+	# The privacy policy in both languages, section for section.
+	var privacy := LicencesScreen.sections(LicencesScreen.PAGES.find("Privacy"))
+	Texts.apply("nl")
+	var dutch := LicencesScreen.sections(LicencesScreen.PAGES.find("Privacy"))
+	Texts.apply(Texts.ENGLISH)
+	_expect(privacy.size() == dutch.size() and privacy.size() > 10
+			and privacy[0][0] == "Privacy policy of Tractor Pulling"
+			and dutch[0][0] == "Privacybeleid van Tractor Pulling",
+			"the privacy policy in the player's language")
 	var libraries := LicencesScreen.sections(1, true)
 	_expect(libraries.size() == LicencesScreen.sections(1, false).size() + 3
 			and libraries.back()[1].contains("TERMS AND CONDITIONS FOR USE"),

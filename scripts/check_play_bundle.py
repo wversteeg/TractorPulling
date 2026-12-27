@@ -15,7 +15,7 @@ What Play, or the game on a phone, would trip over later:
   memory pages, and Godot's and the extension's release libraries are there
   but no debug one;
 - the bundle carries every data file in DIR, the build's number and the
-  licences that must go with every copy;
+  licences and privacy policy that must go with every copy;
 - it is signed (by which key, only the uploader knows).
 
 Only Python's own library: the bundle is a zip, its manifest a protocol
@@ -59,6 +59,8 @@ LICENCES = [
     "assets/licences/LICENSE-godot-google-play-billing.txt",
     "assets/licences/LICENSE-tomlplusplus.txt",
     "assets/licences/LICENSE-tractor-pulling.txt",
+    "assets/licences/PRIVACY-en.txt",
+    "assets/licences/PRIVACY-nl.txt",
 ]
 BUILD_INFO = "assets/build_info.cfg"
 

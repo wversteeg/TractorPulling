@@ -4,7 +4,8 @@
 # scroll with a finger; "Back" returns to the settings. Licences are shown as
 # written, in no language but their own. A page fills over a few frames, a
 # paragraph a label: laying out all of Godot's at once would stop a phone
-# for a second.
+# for a second. The last page is the privacy policy, in the player's
+# language; the web has the same text (scripts/privacy_page.py).
 class_name LicencesScreen
 extends MenuPanel
 
@@ -14,7 +15,7 @@ const LICENCES_SIZE := Vector2(1180.0, 690.0)
 const TITLE_SIZE := 34
 const NAME_SIZE := 20
 const TEXT_SIZE := 15
-const PAGE_BUTTON_SIZE := Vector2(250.0, 60.0)
+const PAGE_BUTTON_SIZE := Vector2(200.0, 60.0)
 const PAGE_FONT_SIZE := 24
 const SECTION_GAP := 10
 # How much of a page is added in a frame [characters], and what a label costs
@@ -27,8 +28,9 @@ const BILLING := "Google Play Billing Library and Google Play services, copyrigh
 const GOOGLE_ADS := "Google Mobile Ads SDK and User Messaging Platform, copyright Google LLC, under Google's terms: developers.google.com/admob/terms. With them, under the Apache License 2.0: Guava, Gson, Tink, Error Prone and J2ObjC annotations, copyright Google LLC; OkHttp and Okio, copyright Square, Inc.; JSR 305, copyright FindBugs." # not a text
 const BSD_PARTS := "Protocol Buffers, copyright Google Inc., and Cronet, copyright The Chromium Authors, under the 3-clause BSD licence; the Checker Framework's annotations, copyright the Checker Framework developers, under the MIT licence." # not a text
 const BSD := "BSD-3-clause" # not a text
-const PAGES: Array[String] = ["The game", "Libraries", "Godot", "Licence texts"]
+const PAGES: Array[String] = ["The game", "Libraries", "Godot", "Licence texts", "Privacy"]
 const FILES := "res://licences/LICENSE-%s.txt" # not a text
+const PRIVACY_FILE := "res://licences/PRIVACY-%s.txt" # not a text
 const SOUNDS_FILE := "res://assets/sounds/LICENSE-engine-sim.txt"
 const APACHE := "Apache-2.0" # not a text
 const KENNEY := "Models by Kenney (kenney.nl): the tents, the clouds and the garage. CC0 1.0, public domain." # not a text
@@ -49,7 +51,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
-	add_title("Licences", TITLE_SIZE, "Settings")
+	add_title("Privacy and licences", TITLE_SIZE, "Settings")
 	var row := add_button_row()
 	for i in PAGES.size():
 		var button := add_button(row, PAGES[i])
@@ -138,6 +140,22 @@ static func sections(index: int, android := OS.has_feature("android"),
 			var texts := Engine.get_license_info()
 			for licence: String in texts:
 				out.append(_section(licence, texts[licence]))
+		4:
+			out = _privacy(TranslationServer.get_locale().left(2))
+	return out
+
+
+# The policy in `language`, else in English. A paragraph that does not end
+# like a sentence is a heading.
+static func _privacy(language: String) -> Array[PackedStringArray]:
+	var path := PRIVACY_FILE % language
+	var text := _file(path if FileAccess.file_exists(path) else PRIVACY_FILE % Texts.ENGLISH).strip_edges()
+	var out: Array[PackedStringArray] = []
+	for paragraph in text.split("\n\n", false):
+		if paragraph.right(1) not in [".", ":"]:
+			out.append(PackedStringArray([paragraph, ""]))
+		else:
+			out[-1][1] += ("" if out[-1][1].is_empty() else "\n\n") + paragraph
 	return out
 
 

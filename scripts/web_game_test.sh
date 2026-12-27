@@ -49,6 +49,11 @@ done
 
 timeout $((seconds + 60)) node "${root}/scripts/web_console.mjs" "${chrome}" \
     "http://127.0.0.1:${port}/index.html" "${seconds}" "${screenshot}" | tee "${log}"
+# The privacy policy's page, which Google Play links to, goes with the game.
+if ! curl -fs "http://127.0.0.1:${port}/privacy.html" | grep 'id="nl"' >/dev/null; then
+    echo "no privacy policy at privacy.html" >&2
+    exit 1
+fi
 
 # The export carries its build's number (scripts/godot_export.sh).
 if ! grep -qE '^log: Tractor Pulling, Build [0-9]+( \+ PR [0-9]+)? · [0-9a-f]+$' "${log}"; then

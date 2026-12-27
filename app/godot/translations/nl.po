@@ -3003,11 +3003,14 @@ msgstr "Blijf makkelijk"
 msgid "Green flag: gas open, then slide the clutch down"
 msgstr "Groene vlag: gas open, dan de koppeling omlaag"
 
-msgid "Licences"
-msgstr "Licenties"
+msgid "Privacy and licences"
+msgstr "Privacy en licenties"
 
-msgid "Licences  ›"
-msgstr "Licenties  ›"
+msgid "Privacy"
+msgstr "Privacy"
+
+msgid "Privacy, licences  ›"
+msgstr "Privacy, licenties  ›"
 
 msgid "The game"
 msgstr "Het spel"

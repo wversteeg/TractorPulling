@@ -415,7 +415,7 @@ package "GDScript (app/godot/scripts)" {
     +back_button : TouchButton
     +show_page(index) : filled over a few frames
     +filled() : bool
-    +{static} sections(index, android) : Array[PackedStringArray]
+    +{static} sections(index, android, with_ads) : Array[PackedStringArray]
     ..signals..
     done
   }

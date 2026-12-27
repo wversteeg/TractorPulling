@@ -5,7 +5,8 @@
 # build/export): tractor_pulling.apk, windows/ (TractorPulling.exe, its
 # console wrapper and the extension's DLL) and web/ (index.html and the
 # files it loads, the extension's .wasm among them; serve the directory
-# over HTTP, and see scripts/web_game_test.sh).
+# over HTTP, and see scripts/web_game_test.sh; with the privacy policy's page,
+# privacy.html).
 #
 #   scripts/godot_export.sh [--play] <godot binary> [output directory]
 #
@@ -240,9 +241,10 @@ if [[ "${apk_data_files}" -ne "${data_files}" ]]; then
     echo "the APK has ${apk_data_files} of the ${data_files} data files" >&2
     exit 1
 fi
-# The licences that ask to go with every copy.
+# The licences that ask to go with every copy, and the privacy policy.
 for licence in assets/sounds licences; do
-    for file in "${project}/${licence}"/LICENSE*.txt; do
+    for file in "${project}/${licence}"/{LICENSE,PRIVACY}*.txt; do
+        [[ -f "${file}" ]] || continue
         if ! grep -q " assets/${licence}/${file##*/}\$" <<<"${apk_files}"; then
             echo "the APK has no ${file##*/}" >&2
             exit 1
@@ -259,8 +261,10 @@ if [[ ! -f "${output}/web/libtp_godot.web.template_debug.wasm32.nothreads.wasm" 
     echo "the web export has no extension next to it" >&2
     exit 1
 fi
+# The privacy policy's public page, at the game's address + privacy.html.
+"${root}/scripts/privacy_page.py" "${output}/web/privacy.html"
 # The two carry the licences too: a pack names its files in plain text.
-for licence in "${project}"/assets/sounds/LICENSE*.txt "${project}"/licences/LICENSE*.txt; do
+for licence in "${project}"/assets/sounds/LICENSE*.txt "${project}"/licences/*.txt; do
     for pack in "${output}/windows/TractorPulling.exe" "${output}/web/index.pck"; do
         if ! grep -qaF "${licence#"${project}/"}" "${pack}"; then
             echo "${pack##*/} has no ${licence##*/}" >&2

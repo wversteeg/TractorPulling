@@ -60,9 +60,9 @@ const LANGUAGE_RECT := Rect2(340.0, 6.0, 190.0, 58.0)
 const FEEL_RECT := Rect2(580.0, 88.0, 528.0, 356.0)
 # The hint in the middle, the licences' button at its right and the ads'
 # privacy choice, where there is one, at its left.
-const HINT_RECT := Rect2(208.0, 446.0, 692.0, 52.0)
+const HINT_RECT := Rect2(208.0, 446.0, 622.0, 52.0)
 const PRIVACY_RECT := Rect2(0.0, 449.0, 188.0, 48.0)
-const LICENCES_RECT := Rect2(920.0, 449.0, 188.0, 48.0)
+const LICENCES_RECT := Rect2(850.0, 449.0, 258.0, 48.0)
 const CAREER_RECT := Rect2(0.0, 502.0, 1108.0, 112.0)
 const CARD_PADDING := 24.0
 const CARD_HEADING_M := 46.0
@@ -193,7 +193,7 @@ func _ready() -> void:
 	pair = _row(feel, 4, "Show it", "Frames a second, top right", "On", "Off")
 	fps_on_button = pair[0]
 	fps_off_button = pair[1]
-	licences_button = _button(layout, "Licences  ›", LICENCES_RECT)
+	licences_button = _button(layout, "Privacy, licences  ›", LICENCES_RECT)
 	privacy_button = _button(layout, "Ad privacy  ›", PRIVACY_RECT)
 	privacy_button.visible = false
 	_hint = _text(layout, "", HINT_RECT, HINT_SIZE, GarageArt.DIM)
