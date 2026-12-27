@@ -382,8 +382,9 @@ package "GDScript (app/godot/scripts)" {
   class LicencesScreen {
     +page_buttons : Array[TouchButton]
     +back_button : TouchButton
-    +show_page(index)
-    +{static} sections(index) : Array[PackedStringArray]
+    +show_page(index) : filled over a few frames
+    +filled() : bool
+    +{static} sections(index, android) : Array[PackedStringArray]
     ..signals..
     done
   }

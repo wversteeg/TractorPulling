@@ -2,7 +2,9 @@
 # with its sounds and models, the libraries in it, Godot with the parts it
 # is built from, and the texts of those parts' licences. A page a button, to
 # scroll with a finger; "Back" returns to the settings. Licences are shown as
-# written, in no language but their own.
+# written, in no language but their own. A page fills over a few frames, a
+# paragraph a label: laying out all of Godot's at once would stop a phone
+# for a second.
 class_name LicencesScreen
 extends MenuPanel
 
@@ -15,18 +17,24 @@ const TEXT_SIZE := 15
 const PAGE_BUTTON_SIZE := Vector2(250.0, 60.0)
 const PAGE_FONT_SIZE := 24
 const SECTION_GAP := 10
+# How much of a page is added in a frame [characters], and what a label costs
+# besides its own.
+const FRAME_CHARACTERS := 4000
+const LABEL_CHARACTERS := 150
 const PAGES: Array[String] = ["The game", "Libraries", "Godot", "Licence texts"]
 const FILES := "res://licences/LICENSE-%s.txt" # not a text
 const SOUNDS_FILE := "res://assets/sounds/LICENSE-engine-sim.txt"
 const APACHE := "Apache-2.0" # not a text
 const KENNEY := "Models by Kenney (kenney.nl): the tents, the clouds and the garage. CC0 1.0, public domain." # not a text
-const ANDROID := "In the Android game: AndroidX, copyright The Android Open Source Project, and Kotlin's standard library, copyright JetBrains s.r.o. and Kotlin Programming Language contributors." # not a text
+const ANDROID := "AndroidX, copyright The Android Open Source Project, and Kotlin's standard library, copyright JetBrains s.r.o. and Kotlin Programming Language contributors." # not a text
 
 var page_buttons: Array[TouchButton] = []
 var back_button: TouchButton
 var page := -1
 var _scroll := ScrollContainer.new()
 var _sections := VBoxContainer.new()
+# What the page still has to add: a text, its font size and its colour each.
+var _to_add: Array[Array] = []
 
 
 func _init() -> void:
@@ -64,14 +72,37 @@ func show_page(index: int) -> void:
 	for old in _sections.get_children():
 		_sections.remove_child(old)
 		old.queue_free()
+	_to_add.clear()
 	for section: PackedStringArray in sections(index):
-		_add(section[0], NAME_SIZE, GarageArt.TEXT)
-		_add(section[1], TEXT_SIZE, GarageArt.DIM)
+		_to_add.append([section[0], NAME_SIZE, GarageArt.TEXT])
+		for paragraph in section[1].split("\n\n", false):
+			_to_add.append([paragraph, TEXT_SIZE, GarageArt.DIM])
+	_to_add.reverse()
+	_add_some()
 	_scroll.scroll_vertical = 0
 
 
-# What page `index` shows: each a name and its text.
-static func sections(index: int) -> Array[PackedStringArray]:
+# Whether the whole page is there.
+func filled() -> bool:
+	return _to_add.is_empty()
+
+
+func _process(_delta: float) -> void:
+	if visible and not filled():
+		_add_some()
+
+
+func _add_some() -> void:
+	var added := 0
+	while not filled() and added < FRAME_CHARACTERS:
+		var next: Array = _to_add.pop_back()
+		_add(next[0], next[1], next[2])
+		added += (next[0] as String).length() + LABEL_CHARACTERS
+
+
+# What page `index` shows: each a name and its text. Only the `android` game
+# has Android's libraries in it.
+static func sections(index: int, android := OS.has_feature("android")) -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	match index:
 		0:
@@ -81,8 +112,9 @@ static func sections(index: int) -> Array[PackedStringArray]:
 		1:
 			out.append(_section("godot-cpp", _file(FILES % "godot-cpp")))
 			out.append(_section("toml++", _file(FILES % "tomlplusplus")))
-			out.append(_section("AndroidX, Kotlin", ANDROID + "\n\n" # not a text
-					+ String(Engine.get_license_info().get(APACHE, ""))))
+			if android:
+				out.append(_section("AndroidX, Kotlin", ANDROID + "\n\n" # not a text
+						+ String(Engine.get_license_info().get(APACHE, ""))))
 		2:
 			out.append(_section("Godot Engine", Engine.get_license_text())) # not a text
 			# The first is Godot itself.

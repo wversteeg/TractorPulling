@@ -299,8 +299,6 @@ func _play() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-# Every control in `list` is on the screen, where a thumb can reach it, and
-# no two overlap.
 # The licences from the settings: every page full of text, the game's own as
 # the repository has it, a long page to scroll, and Back to the settings.
 func _check_licences(settings: SettingsScreen) -> void:
@@ -318,13 +316,27 @@ func _check_licences(settings: SettingsScreen) -> void:
 	for i in LicencesScreen.PAGES.size():
 		_tap(screen.page_buttons[i])
 		await _frames(2)
+		var frames := 0
+		while not screen.filled() and frames < 600:
+			await process_frame
+			frames += 1
+		await _frames(2)
 		var texts := LicencesScreen.sections(i)
-		_expect(screen.page == i and texts.size() >= 3 and texts.all(
+		var shown := "".join((screen.get("_sections") as Node).get_children().map(
+				func(l: Label) -> String: return l.text)).replace("\n", "")
+		_expect(screen.filled() and texts.all(func(s: PackedStringArray) -> bool:
+				return shown.contains((s[0] + s[1]).replace("\n", ""))),
+				"page %d whole after %d frames" % [i, frames])
+		_expect(screen.page == i and texts.size() >= 2 and texts.all(
 				func(s: PackedStringArray) -> bool: return not s[0].is_empty() and s[1].length() > 10),
 				"page %d, every licence with its text" % i)
 		var scroll: ScrollContainer = screen.get("_scroll")
 		_expect(scroll.get_v_scroll_bar().max_value > scroll.size.y
 				and scroll.scroll_vertical == 0, "page %d scrolls, from its top" % i)
+	var libraries := LicencesScreen.sections(1, true)
+	_expect(libraries.size() == LicencesScreen.sections(1, false).size() + 1
+			and libraries.back()[1].contains("TERMS AND CONDITIONS FOR USE"),
+			"Android's libraries with the Apache licence, in the Android game only")
 	# Every licence a part of Godot names has its text on the last page.
 	var known := Engine.get_license_info()
 	for part: Dictionary in Engine.get_copyright_info():
@@ -470,6 +482,8 @@ func _check_exit_menu(controls: DriveControls, run: TractorPullRun) -> void:
 			and float(run.get_snapshot().get("time_s", 0.0)) > time, "Cancel: the run goes on")
 
 
+# Every control in `list` is on the screen, where a thumb can reach it, and
+# no two overlap.
 func _expect_on_screen(list: Array) -> void:
 	var screen := root.get_visible_rect()
 	for i in list.size():
