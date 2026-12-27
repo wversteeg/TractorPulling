@@ -1491,6 +1491,7 @@ func _notification(what: int) -> void:
 # One step back, as the player would tap it: what the screen's "‹ Back" does,
 # and in a pull the exit menu up or down again. False if there is no way
 # back from here (the start screen, the event's boards, a choice to make).
+# A guide's card does not change it: the screen under one keeps working.
 func go_back() -> bool:
 	if screen == Screen.PULLING:
 		if autoplay or _choosing:
@@ -1508,9 +1509,11 @@ func go_back() -> bool:
 		var on := result_screen.menu_button if practice else result_screen.continue_button
 		on.tapped.emit()
 		return true
-	# In the tree's order: the last is on top (the track over the pit board).
+	# In the tree's order: the last is on top (the track over the pit board),
+	# as every screen is on the one CanvasLayer.
 	var ways_back := get_tree().get_nodes_in_group(BackButton.GROUP).filter(
-			func(button: BackButton) -> bool: return button.is_visible_in_tree())
+			func(button: BackButton) -> bool:
+				return button.is_visible_in_tree() and not button.disabled)
 	if ways_back.is_empty():
 		return false
 	(ways_back.back() as BackButton).tapped.emit()
@@ -1542,6 +1545,8 @@ func _close_exit() -> void:
 	exit_screen.visible = false
 	exit_screen.release_buttons()
 	controls.visible = screen == Screen.PULLING
+	# A guide's card comes back at once, or the run would move on for a frame.
+	_show_guide(0.0)
 
 
 # Exit: practice back to the start screen; an event's pull leaves the
