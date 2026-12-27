@@ -647,9 +647,6 @@ for the big features; they are repeated at the end for completeness.
   files access, so from Android 11 "Save" writes to Downloads as any app
   may, which is not tried on a phone (it failed before the APK asked for
   that access). If it fails, Android's share sheet or file picker is the way.
-- **No frame cap.** The game draws as fast as the screen allows: on a
-  Galaxy S26 (high quality) about 80 fps in a pull, and the phone grows
-  hot. A cap (60 fps by default on a phone) is to come.
 - **The web game is only started in CI, in Chrome.** The export job
   serves it and starts it in headless Chrome (scripts/web_game_test.sh:
   its season loaded through the extension, no console errors); no

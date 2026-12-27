@@ -280,6 +280,9 @@ package "GDScript (app/godot/scripts)" {
     +{static} sky_octaves() : int : the clouds' detail, none on low
     +{static} reflections() : bool
     +{static} apply(level, viewport, sun)
+    +{static} frame_rate_from(rate) : int, 30, 60 or 120
+    +{static} cap_frame_rate(rate)
+    +{static} frame_rate : int, as capped
   }
   class People <<static>> {
     the Blender models, one surface each
@@ -505,13 +508,14 @@ package "GDScript (app/godot/scripts)" {
     +build_label : Label, the build at the bottom
     +graphics_high_button, graphics_low_button : TouchButton
     +fps_on_button, fps_off_button : TouchButton
-    +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, graphics, fps, guide, language)
+    +frame_rate_buttons : Array[TouchButton]
+    +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, graphics, fps, guide, language, frame_rate)
     +language_button : TouchButton
     +show_money(money_eur)
     +start_rung() : int
     +release_buttons()
     ..signals..
-    changed(pro, tilt, guidance), sound_changed(on), graphics_changed(high),\n    fps_changed(on),\n    haptics_requested,
+    changed(pro, tilt, guidance), sound_changed(on), graphics_changed(high),\n    fps_changed(on), frame_rate_changed(rate),\n    haptics_requested,
     language_changed(choice)
     done, new_career_requested(rung, keep_money),
     money_requested(amount_eur)
@@ -614,6 +618,7 @@ package "GDScript (app/godot/scripts)" {
   class GameSettings {
     +pro, tilt, guidance, sound, debug, fps : bool
     +graphics : Graphics.Level
+    +frame_rate : int
     +haptics : Dictionary
     +language : String
     +{static} read(path) : GameSettings

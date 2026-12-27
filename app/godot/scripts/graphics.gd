@@ -33,9 +33,17 @@ const PARTICLE_SHARE: Array[float] = [0.5, 1.0, 1.0]
 # sky's gradient greyed by the weather, at 0 (shaders/sky.gdshader).
 const SKY_OCTAVES: Array[int] = [0, 4, 5]
 
+# The frame rates the player may cap the game at [frames/s]. Without a cap
+# it draws as many as the screen shows, 120 a second on many phones, which
+# runs them hot; at 60 it looks as smooth on most and costs half.
+const FRAME_RATES: Array[int] = [30, 60, 120]
+const DEFAULT_FRAME_RATE := 60
+
 # The device's default until the settings are read, so a phone never draws
 # a frame at a level above its own.
 static var level := default_level()
+# The cap on the frame rate the player chose (cap_frame_rate).
+static var frame_rate := DEFAULT_FRAME_RATE
 
 
 # A phone low, a computer high.
@@ -68,6 +76,19 @@ static func reflections() -> bool:
 # How many of `full` particles to emit; at least one.
 static func particles(full: int) -> int:
 	return maxi(1, roundi(full * PARTICLE_SHARE[level]))
+
+
+# `rate` if it is one of FRAME_RATES, else the default: what a settings
+# file holds.
+static func frame_rate_from(rate: int) -> int:
+	return rate if rate in FRAME_RATES else DEFAULT_FRAME_RATE
+
+
+# Draws at most `rate` frames a second (one of FRAME_RATES); the screen's
+# own rate caps it too. The simulation's steps do not change with it.
+static func cap_frame_rate(rate: int) -> void:
+	frame_rate = rate
+	Engine.max_fps = rate
 
 
 # Sets the level and draws the scene in `viewport`, lit by `sun`, at it.
