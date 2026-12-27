@@ -195,6 +195,22 @@ func _check_card(id: String, run: TractorPullRun) -> void:
 		var before := run.get_state_hash()
 		await _frames(3)
 		_expect(run.get_state_hash() == before, "the run waits for %s" % id)
+		if id == "run_steer":
+			await _check_back_over_a_card(id, run)
+
+
+# The phone's back button over a card in a pull: the exit menu without the
+# card, and back again to the card, which the run still waits for.
+func _check_back_over_a_card(id: String, run: TractorPullRun) -> void:
+	var before := run.get_state_hash()
+	var exit: ExitScreen = _pull.get("exit_screen")
+	_expect(_pull.call("go_back"), "a step back over a card")
+	await _frames(3)
+	_expect(exit.visible and not _card.visible, "the exit menu, without the card")
+	_pull.call("go_back")
+	await _frames(3)
+	_expect(not exit.visible and _card.shows_card() and _card.step_shown() == id
+			and run.get_state_hash() == before, "the card again, the run waiting for it")
 
 
 # As the player answers a card: does what it asks, or "Got it".

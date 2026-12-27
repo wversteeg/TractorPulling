@@ -36,6 +36,7 @@ package "GDScript (app/godot/scripts)" {
     +driver : Callable, a scripted driver for tests
     +screen : Screen {START, SETTINGS, GARAGE, EVENT,\n  SETUP, PULLING, RESULT, LOG, STANDINGS, REPLAY,\n  EVENT_END, SEASON, ...}
     +show_start(error)
+    +go_back() : bool, the phone's back button
     -_new_season(new_career)
     -_move_up()
     -_resume_season() : bool
@@ -579,7 +580,9 @@ package "GDScript (app/godot/scripts)" {
   }
   class BackButton {
     "‹ Back", top left on every screen
-    with a way back
+    with a way back; in the group the
+    phone's back button looks in
+    +{static} GROUP : StringName
   }
   class PartPin {
     a part's pin: progress ring, icon, € badge

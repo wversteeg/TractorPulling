@@ -8,6 +8,7 @@ config/name="Tractor Pulling"
 run/main_scene="res://scenes/pull.tscn"
 config/icon="res://icons/icon.png"
 config/features=PackedStringArray("4.7", "Mobile")
+config/quit_on_go_back=false
 
 [internationalization]
 

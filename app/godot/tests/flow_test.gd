@@ -893,6 +893,7 @@ func _play() -> void:
 
 	await _relaunch(event.get_season_standings(), event.get_tuning(), event.get_garage())
 	await _check_move_up()
+	await _check_phone_back()
 	await _check_leaving()
 
 	print("flow test: %d failure(s)" % _failures)
@@ -1392,6 +1393,81 @@ func _check_move_up() -> void:
 			"a new career a class up: %s" % career)
 	await _check_keep_money(pull)
 	await _check_class_round_trip(pull)
+
+
+# The phone's back button, as Godot reports it.
+func _phone_back() -> void:
+	_pull.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _frames(2)
+
+
+# The phone's back button goes one step back wherever the screen does, opens
+# and closes the exit menu in a pull (never ending it), and otherwise leaves
+# the game as it is: Godot does not quit on it.
+func _check_phone_back() -> void:
+	_expect(not quit_on_go_back, "Godot does not quit on the back button")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	var pull := await _launch()
+	var event: TractorPullEvent = pull.get("event")
+	var start: StartScreen = pull.get("start_screen")
+	var board: BoardScreen = pull.get("board")
+	var setup: SetupScreen = pull.get("setup_screen")
+	var controls: DriveControls = pull.get("controls")
+	var exit: ExitScreen = pull.get("exit_screen")
+	var settings: SettingsScreen = pull.get("settings_screen")
+	var haptics: HapticsScreen = pull.get("haptics_screen")
+	var garage: GarageScreen = pull.get("garage_screen")
+	_expect(start.visible and not pull.call("go_back"), "no way back from the start screen")
+	_tap(start.settings_button)
+	await _frames(2)
+	settings.haptics_requested.emit()
+	await _phone_back()
+	_expect(settings.visible and not haptics.visible, "from the vibration to the settings")
+	await _phone_back()
+	_expect(start.visible and not settings.visible, "from the settings to the start screen")
+	_tap(start.garage_button)
+	await _frames(2)
+	garage.open_upgrade(0)
+	await _phone_back()
+	_expect(garage.visible and garage.view == GarageScreen.View.WORKSHOP,
+			"from a part to the workshop")
+	await _phone_back()
+	_expect(start.visible, "from the workshop to the start screen")
+	_tap(start.event_button)
+	await _frames(2)
+	var frames := 0
+	while event.get_event()["turn"] != "player_pull" and frames < MAX_EVENT_FRAMES:
+		await process_frame
+		frames += 1
+	await _phone_back()
+	_expect(board.visible, "the event's board stays")
+	_tap(board.first_button)
+	await _frames(2)
+	setup.open_track()
+	await _frames(1)
+	_expect(setup.track_screen.visible, "the track over the pit board")
+	await _phone_back()
+	_expect(setup.visible and not setup.track_screen.visible, "from the track to the pit board")
+	await _phone_back()
+	_expect(board.visible and not setup.visible, "from the pit board to the event's board")
+	_tap(board.first_button)
+	await _frames(2)
+	_tap(setup.pull_button)
+	await _frames(2)
+	await _phone_back()
+	_expect(exit.visible and not exit.confirming and pull.get("_paused"),
+			"in a pull: the exit menu, the pull standing still")
+	_tap(exit.exit_button)
+	await _frames(1)
+	await _phone_back()
+	_expect(exit.visible and not exit.confirming, "from the question to the menu")
+	_tap(exit.settings_button)
+	await _frames(2)
+	await _phone_back()
+	_expect(exit.visible and not settings.visible, "from the settings to the menu over the pull")
+	await _phone_back()
+	_expect(controls.visible and not exit.visible and not pull.get("_paused")
+			and event.get_event()["turn"] == "player_pull", "from the menu on with the pull")
 
 
 # Leaving an event in the player's pull: the exit button's menu, Exit asks

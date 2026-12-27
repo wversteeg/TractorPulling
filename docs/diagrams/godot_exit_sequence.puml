@@ -9,8 +9,13 @@ participant "TractorPullEvent" as Event
 participant "field::LiveEvent" as Live
 participant "event::Event" as Core
 
-Player -> Controls : exit button (top right)
-Controls -> Pull : exit_requested
+alt the exit button (top right)
+  Player -> Controls : tap
+  Controls -> Pull : exit_requested
+else the phone's back button
+  Player -> Pull : NOTIFICATION_WM_GO_BACK_REQUEST
+  note right of Pull : go_back(): again closes the menu,\nor goes from the question to the menu
+end
 Pull -> Pull : the run stands still (no advance)
 alt an event's pull
   Pull -> Event : get_withdrawal(run, hooked_on, moved_back)
