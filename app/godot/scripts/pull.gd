@@ -19,10 +19,11 @@
 # at top, the next class) once the level has had the career's minimum
 # seasons: the season's board then asks whether to move up or stay and
 # defend the title (and the start screen offers it until the next season's
-# first pull). The season is saved after every event (and the
-# tuning on every pull): at the next launch the start screen offers to
-# continue it, at the next event (an event left halfway starts again), or
-# to start a new one.
+# first pull). The season is saved after every event, and in one after each
+# of the player's pulls and decisions (and the tuning on every pull): at the
+# next launch the start screen offers to continue it, at the next event or
+# in the middle of the one left (a pull not finished starts over), or to
+# start a new one.
 #
 # A pull is the player's whole turn (`whole_turn`): from their bay in the
 # parking beside the track, past the sled and back up to it in reverse,
@@ -320,6 +321,8 @@ var _paused := false
 var _settings_from_pull := false
 # The chain has been on in this pull: leaving the event now is no DNS.
 var _hooked_on := false
+# The event's turn when it was last looked at for saving.
+var _saved_turn := ""
 
 
 func _ready() -> void:
@@ -499,7 +502,12 @@ func _ready() -> void:
 		else:
 			_set_screen(Screen.EVENT))
 	start_screen.event_requested.connect(func() -> void: _set_screen(Screen.EVENT))
-	start_screen.continue_requested.connect(show_start)
+	# The event the player had begun: back to its board.
+	start_screen.continue_requested.connect(func() -> void:
+		if event.get_event().get("under_way", false):
+			_set_screen(Screen.EVENT)
+		else:
+			show_start())
 	start_screen.new_season_requested.connect(func() -> void: _choose_season())
 	career_screen.start_requested.connect(func(rung: int) -> void:
 		var seed := _seed()
@@ -695,8 +703,8 @@ static func _count_data_files(directory: String) -> int:
 
 # The season saved at `save_path`, picked up again and offered on the start
 # screen; false if there is none (or it cannot be read, or it is over, or
-# it has no event pulled yet: nothing to lose then). Its career carries
-# into a new season either way.
+# nothing is pulled in it yet: nothing to lose then). Its career carries
+# into a new season either way. The event under way goes on where it was.
 func _resume_season() -> bool:
 	if save_path.is_empty() or not FileAccess.file_exists(save_path):
 		return false
@@ -705,12 +713,25 @@ func _resume_season() -> bool:
 		push_warning("cannot continue the saved season: " + error)
 		return false
 	var season := event.get_season()
-	if season.get("over", true) or int(season.get("scored", 0)) == 0:
+	var info := event.get_event()
+	if season.get("over", true) or (int(season.get("scored", 0)) == 0
+			and not info.get("under_way", false)):
 		return false
-	_event_ready = false
+	_event_ready = not info.is_empty()
+	_saved_turn = info.get("turn", "")
 	start_screen.show_choice(season)
 	_set_screen(Screen.START)
 	return true
+
+
+# The event so far is saved whenever its turn passes to or from the player,
+# and at its end: what the rivals pull in between comes out the same again.
+func _save_event_turn() -> void:
+	var turn := event.get_turn()
+	if turn != _saved_turn:
+		_saved_turn = turn
+		if turn != "rivals":
+			_save_season()
 
 
 # Saves the season so far, with the career, for the next launch. A season
@@ -1139,6 +1160,7 @@ func _process(delta: float) -> void:
 		# The rivals get on with their work (their gears first) while the
 		# player reads the start screen too.
 		_advance_rivals()
+		_save_event_turn()
 		if screen == Screen.EVENT:
 			_show_event()
 	_show(delta)
@@ -1359,7 +1381,7 @@ func _guide_flags() -> Dictionary:
 		Screen.SEASON:
 			flags["sponsored"] = event.get_sponsor_money() > 0
 		Screen.EVENT:
-			flags[String(event.get_event().get("turn", ""))] = true
+			flags[event.get_turn()] = true
 			flags["easy_set"] = not pro
 			flags["can_tilt"] = not tilt and controls.tilt_steering.available()
 		Screen.SETUP:
@@ -1489,11 +1511,14 @@ func _show_settings() -> void:
 	_set_screen(Screen.SETTINGS)
 
 
-# The phone's back button or gesture (Godot would quit the game on it:
+# The phone's back button or gesture, and the game leaving the screen (Godot would quit the game on it:
 # quit_on_go_back is off in project.godot).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not go_back():
 		_to_background()
+	# Android may end a game in the background without a word.
+	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and _event_ready:
+		_save_season()
 
 
 # One step back, as the player would tap it: what the screen's "‹ Back" does,
@@ -1568,6 +1593,7 @@ func _leave() -> void:
 		show_start()
 		return
 	event.withdraw(run, _hooked_on, _moved_back)
+	_save_season()
 	_set_screen(Screen.EVENT)
 
 
@@ -1607,6 +1633,8 @@ func _show_result() -> void:
 		# Towed back, the turn still goes on: the pull's result and its wear
 		# are settled since the pull ended.
 		entry = event.record_pull(run)
+	if not practice:
+		_save_season()
 	_keep_pull_log()
 	_towed = _snapshot.get("stage", "") in TOW_STAGES
 	result_screen.show_result(_title, run.get_result(), entry, replay.has_pull(),
@@ -1756,6 +1784,7 @@ func _on_board_first() -> void:
 					_show_setup(false)
 				"player_decision":
 					event.decide(true)
+					_save_season()
 				"finished":
 					_set_screen(Screen.EVENT_END)
 				"failed":
@@ -1774,6 +1803,7 @@ func _on_board_first() -> void:
 func _on_board_second() -> void:
 	if screen == Screen.EVENT and event.get_event().get("turn", "") == "player_decision":
 		event.decide(false)
+		_save_season()
 	elif screen == Screen.SEASON and event.get_season().get("over", false):
 		# Staying to defend the title: the class above stays open.
 		_choose_season(int(event.get_career().get("rung", 0)))

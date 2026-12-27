@@ -103,15 +103,18 @@ public:
     /// started, the career so far stays.
     godot::String start_career(const godot::String& season_path, std::int64_t seed);
     /// The season so far as save text (data::SeasonSave): the season file,
-    /// its seed, the player's tuning and career and every event scored. An event being
-    /// pulled is not in it: picked up again, it starts from its beginning.
+    /// its seed, the player's tuning and career, every event scored, and
+    /// the event being pulled up to its last finished pull or decision
+    /// (data::SavedEvent): a pull in progress starts over.
     /// "" before a season.
     [[nodiscard]] godot::String get_save() const;
     /// Picks up a season saved by get_save() for `season_path`: the season
     /// drawn again for the saved seed, each saved event scored as it was
     /// (field::LiveSeason::add_pulled_event), and the tuning and career
     /// set (a save from before the garage keeps the career); the next
-    /// event is the one after them. Returns "" or what is wrong (a broken
+    /// event is the one after them, or the one that was being pulled, already
+    /// started, as it stood (field::LiveEvent::restore; get_event()). One that
+    /// no longer fits is dropped, to start again. Returns "" or what is wrong (a broken
     /// save, another season's, or events that no longer fit it), leaving no
     /// season; the save's career is kept even then, for the new season that
     /// follows, as it outlives seasons.
@@ -136,8 +139,11 @@ public:
     /// `pull_off_round` the player's pull, while it is due; `track` {grip,
     /// cone_index_kpa, tip} the track at the start line and how to set up
     /// for it; `engine_wear` the player's engine's wear so far (0 to 1) and
-    /// `engine_wears` whether it wears at all. {} before one.
+    /// `engine_wears` whether it wears at all; `under_way` whether the player
+    /// has pulled, decided or left in it. {} before one.
     [[nodiscard]] godot::Dictionary get_event() const;
+    /// get_event()'s `turn` alone, for a look at it every frame; "" before one.
+    [[nodiscard]] godot::String get_turn() const;
 
     /// Runs the rivals' work for at most `max_steps` 1 ms steps; the steps
     /// run (0 while the player is due).
@@ -405,6 +411,15 @@ protected:
     static void _bind_methods();
 
 private:
+    /// Starts the season's next event with the player's tractor of `career`
+    /// tuned as `tuning`, its engine worn as the career's is now; false if it
+    /// is refused.
+    bool start_next_event(const garage::Career& career, const vehicle::Tuning& tuning);
+    /// Picks up the event `saved` was under way; false, the season as it
+    /// was before it, if it does not fit.
+    bool resume_event(const data::SavedEvent& saved);
+    /// The event under way for get_save(); nothing between events.
+    [[nodiscard]] std::optional<data::SavedEvent> saved_event() const;
     [[nodiscard]] godot::String name_of(int puller) const;
     /// Whether the player may maintain their engine: between events, and
     /// in an event until their first pull (field::LiveSeason::
@@ -430,6 +445,8 @@ private:
     /// The player's tractor as their career has it (garage::equipped),
     /// before the tuning.
     [[nodiscard]] vehicle::Params player_tractor() const;
+    /// The same for another career's.
+    [[nodiscard]] vehicle::Params tractor_of(const garage::Career& career) const;
 
     /// The season of the player's rung in the loaded career; "" without
     /// one.
@@ -451,6 +468,10 @@ private:
     std::uint64_t seed_ = 0;
     std::vector<std::string> names_;
     vehicle::Tuning tuning_;
+    /// The player's career and tuning when the event under way started:
+    /// its trials saw that tractor, whatever was bought since.
+    std::optional<garage::Career> started_career_;
+    vehicle::Tuning started_tuning_;
     double start_y_m_ = 0.0;
     /// A practice sled's steps from its operator's setting; 0 as set.
     int practice_sled_steps_ = 0;

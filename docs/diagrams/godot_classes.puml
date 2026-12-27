@@ -73,6 +73,7 @@ package "tp::godot_binding" {
     +get_season() : Dictionary
     +start_event() : String
     +get_event() : Dictionary
+    +get_turn() : String
     +advance(max_steps) : int
     +get_log(from) : Array
     +get_log_size() : int

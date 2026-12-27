@@ -70,7 +70,7 @@ struct Guests {
 /// the first would have: the field and every event's draws come from the
 /// seed alone.
 ///
-/// Plain data, no allocation. Large (about 145 KB, a LiveEvent inside):
+/// Plain data, no allocation. Large (about 165 KB, a LiveEvent inside):
 /// create() returns it on the stack, so keep the long-lived copy on the
 /// heap.
 class LiveSeason {

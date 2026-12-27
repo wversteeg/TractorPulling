@@ -550,14 +550,16 @@ The game plays a career (`data/careers/tractor_path.toml`, see "The
 career") of seasons; the first is `data/seasons/standard_3500.toml`,
 the standard class on ten tracks, against nine scripted
 rivals, named in `club_pull.toml`'s
-`[event.game]`. The season is saved after every event, with your tuning
+`[event.game]`. The season is saved as you play it, with your tuning
 and your career, its class too (`user://season.toml`, `tp::data::SeasonSave`): at the
 next launch the start screen asks whether to continue it, at the next
 event, to start a new season (your career carries over) or a new career
 (the garage's start money, nothing bought; on a second tap, here or in
-the settings). An event left halfway is not saved:
-continued, it starts again from its beginning, and the rivals pull as they
-did, since the field and every event's draws come from the season's seed.
+the settings). An event is saved too, after each of your pulls and
+decisions: continued, it goes on where you left it, the rivals' pulls as they
+were (`field::LiveEvent::restore`: the draws come from the season's seed,
+the distances from the save, so nothing is simulated again). A pull you did
+not finish is yours to pull again.
 A finished season is kept for its career, which the next season starts
 with. You pull the class's reference tractor as your garage has it (see
 "The garage"). The start screen shows the next event and its track.

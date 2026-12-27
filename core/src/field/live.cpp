@@ -4,6 +4,7 @@
 #include "tp/core/vehicle/tuning.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace tp::field {
 
@@ -123,6 +124,7 @@ std::int64_t LiveEvent::advance(std::int64_t max_steps) noexcept {
         const run::Result result = *job.state.result;
         job_.reset();
         if (choosing_ || regearing_) {
+            note_trial(result.distance_m);
             finish_trial(result.distance_m);
         } else {
             finish_pull(result);
@@ -504,6 +506,7 @@ bool LiveEvent::withdraw_player(bool hooked_on, const std::optional<run::Result>
     if (entry != nullptr) {
         entry->pull = pull.value_or(event::Pull{.puller = player_});
         entry->withdrew = true;
+        entry->hooked_on = hooked_on;
         if (pull && so_far) {
             // The draws a recorded pull takes (record_player), so the
             // rivals' draws stay play_event's; and the pull's wear.
@@ -512,6 +515,7 @@ bool LiveEvent::withdraw_player(bool hooked_on, const std::optional<run::Result>
             static_cast<void>(breakdown_for(
                 me.tractor.engine, wear_.at(static_cast<std::size_t>(player_)), breakages_));
             wear_engine(player_, *so_far, *entry);
+            entry->left_mid_pull = true;
         }
         entry->full_pull_m = event_.full_pull_m();
         entry->knives = event_.sled().knives.count;
@@ -554,6 +558,117 @@ void LiveEvent::decide_player(bool keep) noexcept {
     entry->keep = keep;
     event_.decide(keep);
     settle();
+}
+
+void LiveEvent::note_trial(double reached_m) noexcept {
+    if (trial_count_ >= trials_.size()) {
+        trials_complete_ = false;
+        return;
+    }
+    trials_.at(trial_count_++) = reached_m;
+}
+
+namespace {
+
+// What a pull can come to. An engine worn to 1 always breaks in the pull
+// (engine::break_chance) and is rebuilt; the sled never goes back. Written so
+// that NaN is refused too.
+bool possible_distance(double reached_m) noexcept {
+    return reached_m >= 0.0 && std::isfinite(reached_m);
+}
+
+bool possible_line(const LogEntry& line) noexcept {
+    return possible_distance(line.reached_m) && line.wear_after >= 0.0 && line.wear_after < 1.0;
+}
+
+// The same pull or decision, whatever it came to.
+bool same_line(const LogEntry& a, const LogEntry& b) noexcept {
+    return a.deciding == b.deciding && a.keep == b.keep && a.moved_back == b.moved_back &&
+           a.withdrew == b.withdrew && a.pull.puller == b.pull.puller &&
+           a.pull.kind == b.pull.kind && a.pull.pull_off_round == b.pull.pull_off_round;
+}
+
+}  // namespace
+
+bool LiveEvent::restore(std::span<const double> trials, std::span<const LogEntry> log) noexcept {
+    if (!std::ranges::all_of(trials, possible_distance) ||
+        !std::ranges::all_of(log, possible_line)) {
+        return false;
+    }
+    if (job_.has_value() || trial_count_ != 0 || log_size_ != 0 || trials.size() > kMaxTrials ||
+        log.size() > kMaxLog) {
+        return false;
+    }
+    // As advance(), with each pull's outcome read instead of simulated.
+    while (trial_count_ < trials.size() || log_size_ < log.size()) {
+        if (turn() == Turn::kRivals && !job_.has_value()) {
+            // Takes the draws for the next trial or pull; the scripted
+            // decisions are settled after the pull they follow.
+            start_next();
+            if (failed_) {
+                return false;
+            }
+            continue;
+        }
+        if (turn() == Turn::kRivals && (choosing_ || regearing_)) {
+            if (trial_count_ >= trials.size()) {
+                return false;
+            }
+            const double reached_m = trials[trial_count_];
+            job_.reset();
+            note_trial(reached_m);
+            finish_trial(reached_m);
+            continue;
+        }
+        if (log_size_ >= log.size() || !restore_line(log[log_size_])) {
+            return false;
+        }
+    }
+    // The scripted decisions after the last pull are lines of the log too.
+    if (log_size_ != log.size()) {
+        return false;
+    }
+    return std::ranges::equal(this->log(), log, same_line);
+}
+
+bool LiveEvent::restore_line(const LogEntry& saved) noexcept {
+    const std::size_t at = log_size_;
+    if (saved.deciding >= 0) {
+        decide_player(saved.keep);
+        return log_size_ > at;
+    }
+    if (saved.moved_back != 0) {
+        return defer_player() == saved.moved_back;
+    }
+    // The wear is the saved one, not worked out from the stress again: only
+    // whether the engine broke comes from the result.
+    const run::Result result{
+        .ending = saved.disqualified ? run::Ending::kOutOfBounds : run::Ending::kStopped,
+        .distance_m = saved.reached_m,
+        .breakage = saved.breakage};
+    if (saved.withdrew) {
+        if (!withdraw_player(saved.hooked_on,
+                             saved.left_mid_pull ? std::optional{result} : std::nullopt)) {
+            return false;
+        }
+        if (!saved.left_mid_pull) {
+            return true;
+        }
+    } else if (turn() == Turn::kPlayerPull) {
+        record_player(result, saved.gear);
+    } else if (job_.has_value() && job_gear_ == saved.gear) {
+        job_.reset();
+        finish_pull(result);
+    } else {
+        return false;
+    }
+    if (log_size_ <= at) {
+        return false;
+    }
+    LogEntry& entry = log_.at(at);
+    entry.wear_after = saved.wear_after;
+    wear_.at(static_cast<std::size_t>(entry.pull.puller)) = saved.wear_after;
+    return true;
 }
 
 void LiveEvent::settle() noexcept {

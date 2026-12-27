@@ -11,10 +11,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
 #include <stdexcept>
+#include <vector>
 
 namespace tp::field {
 namespace {
@@ -490,6 +492,159 @@ TEST(LiveEvent, LeavingAfterAnEndedPull) {
     EXPECT_FALSE(left.disqualified);
     EXPECT_FALSE(left.did_not_start);
     EXPECT_EQ(moved->leave_player(LiveEvent::Leaving{}), LiveEvent::Left::kNothing) << "once";
+}
+
+std::unique_ptr<LiveEvent> live_event(const EventSetup& s, int player) {
+    std::optional<LiveEvent> created = LiveEvent::create(
+        s.rules, s.venue, s.field, s.variation, s.pull_to_pull, s.running_order(), player, kSeed);
+    if (!created.has_value()) {
+        throw std::runtime_error("the live event refused the setup");
+    }
+    return std::make_unique<LiveEvent>(*created);
+}
+
+// What a player does at an event, one thing after another: their first pull
+// moved back, then pulls to the line and a re-pull, and with `leaves` they
+// leave in the first pull-off, partway through the pull.
+void play_on(LiveEvent& live, bool leaves, std::int64_t slice) {
+    switch (live.turn()) {
+        case LiveEvent::Turn::kRivals:
+            live.advance(slice);
+            break;
+        case LiveEvent::Turn::kPlayerPull:
+            if (!live.player_started() && live.may_defer_player() &&
+                std::ranges::none_of(live.log(), [](const LogEntry& e) { return e.moved_back; })) {
+                live.defer_player();
+            } else if (leaves && live.pending_pull().value_or(event::Pull{}).kind ==
+                                     event::PullKind::kPullOff) {
+                live.withdraw_player(true, run::Result{.stress = {.full_load_s = 7.0}});
+            } else {
+                live.record_player({.ending = run::Ending::kFullPull,
+                                    .distance_m = live.full_pull_m() + 1.0,
+                                    .stress = {.full_load_s = 9.0}},
+                                   6);
+            }
+            break;
+        case LiveEvent::Turn::kPlayerDecision:
+            live.decide_player(false);
+            break;
+        case LiveEvent::Turn::kFinished:
+        case LiveEvent::Turn::kFailed:
+            break;
+    }
+}
+
+// An event left halfway, wherever it was left, goes on from its trials and
+// log as if it never stopped: in the rivals' gear trials, in a rival's pull
+// (which starts over), before the player's pull or decision, and finished;
+// every pull after it, the wear and the standings bit for bit the same.
+TEST(LiveEvent, IsRestoredWhereverItWasLeft) {
+    EventSetup s = shipped();
+    // Engines that wear and may break, so their draws and wear count too.
+    for (Puller& puller : s.field.pullers) {
+        puller.tractor.engine.durability = engine::Durability{.wear_per_full_load_s = 0.02,
+                                                              .rev_limit_rad_s = 1.0e3,
+                                                              .wear_per_rev_share_s = 0.0,
+                                                              .boost_limit_pa = 5.0e5,
+                                                              .wear_per_bar_s = 0.0,
+                                                              .heat_limit_k = 333.15,
+                                                              .wear_per_k_s = 0.0,
+                                                              .break_per_wear = 0.3};
+    }
+    const int player = s.order[1];
+    for (const bool leaves : {false, true}) {
+        SCOPED_TRACE(leaves ? "leaving in the pull-off" : "to the end");
+        const auto live = live_event(s, player);
+        std::vector<std::unique_ptr<LiveEvent>> left;
+        std::size_t lines = 0;
+        std::size_t trials = 0;
+        const auto restored = [&]() {
+            auto again = live_event(s, player);
+            EXPECT_TRUE(live->restorable());
+            EXPECT_TRUE(again->restore(live->trials(), live->log()));
+            EXPECT_EQ(again->turn(), live->turn());
+            EXPECT_EQ(log_hash(again->log()), log_hash(live->log()));
+            EXPECT_EQ(again->wear(), live->wear());
+            return again;
+        };
+        bool moved_back = false;
+        bool left_event = false;
+        for (int guard = 0; guard < 100'000 && live->turn() != LiveEvent::Turn::kFinished;
+             ++guard) {
+            ASSERT_NE(live->turn(), LiveEvent::Turn::kFailed);
+            play_on(*live, leaves, kSlice);
+            // At every line of the log and some way into the gear trials.
+            if (live->log().size() != lines || live->trials().size() > trials + 9) {
+                lines = live->log().size();
+                trials = live->trials().size();
+                left.push_back(restored());
+            }
+        }
+        for (const LogEntry& e : live->log()) {
+            moved_back = moved_back || e.moved_back != 0;
+            left_event = left_event || e.withdrew;
+        }
+        EXPECT_TRUE(moved_back);
+        EXPECT_EQ(left_event, leaves);
+        ASSERT_GT(left.size(), 8U);
+        // Played on, two of them come to the same end: left in the gear
+        // trials, and in the middle of the event.
+        for (const std::size_t i : {std::size_t{1}, left.size() / 2}) {
+            SCOPED_TRACE(i);
+            LiveEvent& again = *left[i];
+            for (int guard = 0; guard < 100'000 && again.turn() != LiveEvent::Turn::kFinished;
+                 ++guard) {
+                play_on(again, leaves, 4 * kSlice);
+            }
+            EXPECT_EQ(log_hash(again.log()), log_hash(live->log()));
+            EXPECT_EQ(again.wear(), live->wear());
+            const auto a = again.standings();
+            const auto b = live->standings();
+            ASSERT_EQ(a.size(), b.size());
+            for (std::size_t p = 0; p < a.size(); ++p) {
+                EXPECT_EQ(a[p].puller, b[p].puller) << p;
+                EXPECT_EQ(a[p].withdrawn, b[p].withdrawn) << p;
+            }
+        }
+    }
+}
+
+// What does not fit the event is refused: a line missing or another
+// puller's, trials missing or too many, or an event already under way.
+TEST(LiveEvent, RefusesToRestoreWhatDoesNotFit) {
+    const EventSetup s = shipped();
+    const int player = s.order[2];
+    const auto live = live_event(s, player);
+    while (live->turn() == LiveEvent::Turn::kRivals) {
+        live->advance(kSlice);
+    }
+    const auto log = live->log();
+    const auto trials = live->trials();
+    ASSERT_GE(log.size(), 2U);
+    EXPECT_FALSE(live_event(s, player)->restore(trials, log.subspan(1)));
+    EXPECT_FALSE(live_event(s, player)->restore(trials.first(trials.size() / 2), log));
+    std::vector<double> more{trials.begin(), trials.end()};
+    more.push_back(50.0);
+    EXPECT_FALSE(live_event(s, player)->restore(more, log));
+    std::vector<LogEntry> swapped{log.begin(), log.end()};
+    swapped.front().pull.puller = player;
+    EXPECT_FALSE(live_event(s, player)->restore(trials, swapped));
+    // What no pull comes to: from a save that was damaged or edited.
+    for (const double wear : {-0.1, 1.0, std::numeric_limits<double>::quiet_NaN()}) {
+        std::vector<LogEntry> worn{log.begin(), log.end()};
+        worn.front().wear_after = wear;
+        EXPECT_FALSE(live_event(s, player)->restore(trials, worn)) << wear;
+    }
+    for (const double reached_m : {-1.0, std::numeric_limits<double>::infinity()}) {
+        std::vector<LogEntry> pulled{log.begin(), log.end()};
+        pulled.front().reached_m = reached_m;
+        EXPECT_FALSE(live_event(s, player)->restore(trials, pulled)) << reached_m;
+        std::vector<double> tried{trials.begin(), trials.end()};
+        tried.front() = reached_m;
+        EXPECT_FALSE(live_event(s, player)->restore(tried, log)) << reached_m;
+    }
+    EXPECT_FALSE(live->restore(trials, log)) << "under way";
+    EXPECT_TRUE(live_event(s, player)->restore({}, {})) << "nothing yet: from the beginning";
 }
 
 TEST(LiveEvent, RefusesWhatPlayEventWould) {

@@ -894,6 +894,7 @@ func _play() -> void:
 	await _relaunch(event.get_season_standings(), event.get_tuning(), event.get_garage())
 	await _check_move_up()
 	await _check_phone_back()
+	await _check_event_kept()
 	await _check_leaving()
 
 	print("flow test: %d failure(s)" % _failures)
@@ -1468,6 +1469,109 @@ func _check_phone_back() -> void:
 	await _phone_back()
 	_expect(controls.visible and not exit.visible and not pull.get("_paused")
 			and event.get_event()["turn"] == "player_pull", "from the menu on with the pull")
+
+
+# The game closed in the middle of an event: launched again, Continue goes to
+# the event's board as it stood, the player's pull in it and nothing asked
+# twice, and the event goes on to its end; a pull that was not finished is
+# still to be pulled. After the results there is no event under way.
+func _check_event_kept() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	var pull := await _launch()
+	var event: TractorPullEvent = pull.get("event")
+	await _to_players_turn()
+	_tap((pull.get("board") as BoardScreen).first_button)
+	await _frames(2)
+	_tap((pull.get("setup_screen") as SetupScreen).pull_button)
+	await _frames(2)
+	_expect(not event.get_event()["under_way"], "nothing pulled yet")
+	_expect(await _drive_to_result(pull.get("controls"), pull.get("result_screen")), "a result")
+	var log := event.get_log(0)
+	var standings := event.get_standings()
+	var turn: String = event.get_event()["turn"]
+	_expect(event.get_event()["under_way"] and int(event.get_season()["scored"]) == 0,
+			"the first event under way")
+
+	pull = await _launch()
+	event = pull.get("event")
+	var start: StartScreen = pull.get("start_screen")
+	var board: BoardScreen = pull.get("board")
+	_expect(start.visible and start.continue_button.visible,
+			"the first event's pull is worth continuing")
+	var kept := event.get_log(0)
+	_expect(kept.slice(0, log.size()) == log, "the event's log as it was:\n%s\n%s" % [kept, log])
+	_expect(kept.size() > log.size() or event.get_standings() == standings
+			and event.get_event()["turn"] == turn, "and its standings: %s" % [event.get_standings()])
+	_tap(start.continue_button)
+	await _frames(2)
+	_expect(board.visible and not start.visible, "back on the event's board")
+
+	# On to the player's next pull, if there is one: closed in the middle of
+	# it, it is due again.
+	var frames := 0
+	while event.get_event()["turn"] in ["rivals", "player_decision"] and frames < MAX_EVENT_FRAMES:
+		if event.get_event()["turn"] == "player_decision":
+			_pull.call("_on_board_second")
+		await process_frame
+		frames += 1
+	if event.get_event()["turn"] == "player_pull":
+		_tap(board.first_button)
+		await _frames(2)
+		_tap((pull.get("setup_screen") as SetupScreen).pull_button)
+		await _frames(30)
+		log = event.get_log(0)
+		pull = await _launch()
+		event = pull.get("event")
+		_expect(event.get_event()["turn"] == "player_pull" and event.get_log(0) == log,
+				"the pull not finished is due again")
+		_tap((pull.get("start_screen") as StartScreen).continue_button)
+		await _frames(2)
+		event.withdraw(null, true, false)
+	frames = 0
+	while event.get_event()["turn"] != "finished" and frames < MAX_EVENT_FRAMES:
+		await process_frame
+		frames += 1
+	log = event.get_log(0)
+	pull = await _launch()
+	event = pull.get("event")
+	_expect(event.get_event()["turn"] == "finished" and event.get_log(0) == log,
+			"closed before the results: finished, still to score")
+	pull.call("_set_screen", pull.Screen.SEASON)
+	_expect(int(event.get_season()["scored"]) == 1
+			and not FileAccess.get_file_as_string(SAVE_PATH).contains("[started]"),
+			"scored: no event under way in the save")
+
+	# One that no longer fits (a rival's trial missing) starts again, the
+	# season kept.
+	await _launch()
+	await _to_players_turn()
+	_pull.call("_save_season")
+	var saved := FileAccess.get_file_as_string(SAVE_PATH)
+	_expect(saved.contains("[started]"), "an event under way in the save")
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	file.store_string(saved.replace("trials = [", "trials = [1.0, "))
+	file.close()
+	pull = await _launch()
+	event = pull.get("event")
+	_expect(event.get_event().is_empty() and int(event.get_season()["scored"]) == 1
+			and (pull.get("start_screen") as StartScreen).continue_button.visible,
+			"an event that does not fit is dropped, the season kept")
+
+
+# From the start screen (or its Continue) to the event's board, until the
+# player is due.
+func _to_players_turn() -> void:
+	var start: StartScreen = _pull.get("start_screen")
+	if start.continue_button.is_visible_in_tree():
+		_tap(start.continue_button)
+		await _frames(2)
+	_tap(start.event_button)
+	await _frames(2)
+	var event: TractorPullEvent = _pull.get("event")
+	var frames := 0
+	while event.get_event()["turn"] != "player_pull" and frames < MAX_EVENT_FRAMES:
+		await process_frame
+		frames += 1
 
 
 # Leaving an event in the player's pull: the exit button's menu, Exit asks

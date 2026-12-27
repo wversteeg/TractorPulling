@@ -130,6 +130,7 @@ package "tp::data" {
     +events : vector<vector<event::Standing>>
     +wear : vector<double> (the competitors' engines)
     +lasting : vector<double> (their lasting wear)
+    +started : optional<SavedEvent{upgrades, choices, tuning, start_y_m,\n trials : vector<double>, log : vector<field::LogEntry>}> (the event under way)
   }
   class GarageDefinition <<struct>> {
     +catalogue : garage::Catalogue

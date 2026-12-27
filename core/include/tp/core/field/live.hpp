@@ -16,6 +16,11 @@
 
 namespace tp::field {
 
+/// The most trial pulls an event remembers (LiveEvent::trials): a full field
+/// trying a dozen gears, the weights and every engine setting, and the gears
+/// again for a pull-off.
+inline constexpr std::size_t kMaxTrials = 2048;
+
 /// One class's event as a game plays it: scripted pullers and one player.
 /// The program is play_event's, draw for draw (the same seed gives the
 /// rivals the same gears, timing and grip), except that the player's pulls
@@ -28,7 +33,11 @@ namespace tp::field {
 /// the player's pull on sled() by pull_rules() and hands the result to
 /// record_player(), or their decision to decide_player().
 ///
-/// Plain data, no allocation. Large (about 100 KB: every puller and a pull
+/// An event left halfway can be picked up again: log() and trials() are all
+/// that came out of a simulation, and restore() plays a new LiveEvent of the
+/// same seed up to there from them, without simulating anything again.
+///
+/// Plain data, no allocation. Large (about 120 KB: every puller and a pull
 /// in progress): create() returns it on the stack, so keep the long-lived
 /// copy on the heap.
 class LiveEvent {
@@ -151,6 +160,24 @@ public:
     [[nodiscard]] bool suggested_keep() const noexcept { return event_.suggested_keep(); }
     void decide_player(bool keep) noexcept;
 
+    /// How far each trial pull so far went (the gears', the weights', the
+    /// engines' and those before a pull-off), in order [m]; for restore().
+    [[nodiscard]] std::span<const double> trials() const noexcept {
+        return {trials_.data(), trial_count_};
+    }
+    /// Whether trials() has them all: false once there were more than
+    /// kMaxTrials, and the event cannot be restored.
+    [[nodiscard]] bool restorable() const noexcept { return trials_complete_; }
+    /// Plays this event, just created and with nothing advanced yet, up to
+    /// where another of the same seed and field stood: its trials() and its
+    /// log(), of which only what a pull or the player decided is read (the
+    /// pull, its distance, disqualification, gear, breakage and wear; the
+    /// decision; the move back; the withdrawal), the rest worked out again.
+    /// A pull that was in progress starts over. The draws, the sled and the
+    /// standings are then as they were, bit for bit. False if they do not
+    /// fit the event (another seed, field or rules); it is then of no use.
+    bool restore(std::span<const double> trials, std::span<const LogEntry> log) noexcept;
+
     [[nodiscard]] int player() const noexcept { return player_; }
     /// The pulls pulled so far at the event, the player's too.
     [[nodiscard]] int pulls_done() const noexcept { return event_.pulls_done(); }
@@ -228,6 +255,11 @@ private:
     /// Settles what needs no steps: the rivals' decisions.
     void settle() noexcept;
     LogEntry* next_entry() noexcept;
+    /// Notes how far a trial pull went, for trials().
+    void note_trial(double reached_m) noexcept;
+    /// restore(): the next line of the log as `saved` has it, by whoever's
+    /// turn it is; false if it does not fit.
+    bool restore_line(const LogEntry& saved) noexcept;
     /// Wears `puller`'s engine by a pull's `stress` into `entry`.
     void wear_engine(int puller, const run::Result& result, LogEntry& entry) noexcept;
 
@@ -286,6 +318,9 @@ private:
     bool failed_ = false;
     std::array<LogEntry, kMaxLog> log_{};
     std::size_t log_size_ = 0;
+    std::array<double, kMaxTrials> trials_{};
+    std::size_t trial_count_ = 0;
+    bool trials_complete_ = true;
 };
 
 }  // namespace tp::field

@@ -577,10 +577,9 @@ for the big features; they are repeated at the end for completeness.
 - **The chain is straight.** `ChainView` draws its links on a straight
   line from hitch to hook, darker as the tension rises, even when the
   chain is slack and should sag.
-- **The game's season.** The season is saved between events only: an
-  event left halfway starts again from its beginning when continued (the
-  rivals pull the same, from the seed, but the player's pulls in it are
-  gone), and a practice pull is never kept. One season is saved at a time;
+- **The game's season.** An event under way is saved between pulls, not in
+  one: closing the game in the middle of a pull lets the player pull it
+  again, which the Exit menu does not. A practice pull is never kept. One season is saved at a time;
   a save of another version or season, or one the shipped data no longer
   fits, gives way to a new season with only a warning on the console (a
   line on the start screen would be kinder). The
