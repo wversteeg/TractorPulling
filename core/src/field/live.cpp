@@ -4,6 +4,7 @@
 #include "tp/core/vehicle/tuning.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace tp::field {
 
@@ -567,7 +568,33 @@ void LiveEvent::note_trial(double reached_m) noexcept {
     trials_.at(trial_count_++) = reached_m;
 }
 
+namespace {
+
+// What a pull can come to. An engine worn to 1 always breaks in the pull
+// (engine::break_chance) and is rebuilt; the sled never goes back. Written so
+// that NaN is refused too.
+bool possible_distance(double reached_m) noexcept {
+    return reached_m >= 0.0 && std::isfinite(reached_m);
+}
+
+bool possible_line(const LogEntry& line) noexcept {
+    return possible_distance(line.reached_m) && line.wear_after >= 0.0 && line.wear_after < 1.0;
+}
+
+// The same pull or decision, whatever it came to.
+bool same_line(const LogEntry& a, const LogEntry& b) noexcept {
+    return a.deciding == b.deciding && a.keep == b.keep && a.moved_back == b.moved_back &&
+           a.withdrew == b.withdrew && a.pull.puller == b.pull.puller &&
+           a.pull.kind == b.pull.kind && a.pull.pull_off_round == b.pull.pull_off_round;
+}
+
+}  // namespace
+
 bool LiveEvent::restore(std::span<const double> trials, std::span<const LogEntry> log) noexcept {
+    if (!std::ranges::all_of(trials, possible_distance) ||
+        !std::ranges::all_of(log, possible_line)) {
+        return false;
+    }
     if (job_.has_value() || trial_count_ != 0 || log_size_ != 0 || trials.size() > kMaxTrials ||
         log.size() > kMaxLog) {
         return false;
@@ -601,17 +628,7 @@ bool LiveEvent::restore(std::span<const double> trials, std::span<const LogEntry
     if (log_size_ != log.size()) {
         return false;
     }
-    for (std::size_t i = 0; i < log.size(); ++i) {
-        const LogEntry& now = log_.at(i);
-        const LogEntry& saved = log[i];
-        if (now.deciding != saved.deciding || now.keep != saved.keep ||
-            now.moved_back != saved.moved_back || now.withdrew != saved.withdrew ||
-            now.pull.puller != saved.pull.puller || now.pull.kind != saved.pull.kind ||
-            now.pull.pull_off_round != saved.pull.pull_off_round) {
-            return false;
-        }
-    }
-    return true;
+    return std::ranges::equal(this->log(), log, same_line);
 }
 
 bool LiveEvent::restore_line(const LogEntry& saved) noexcept {

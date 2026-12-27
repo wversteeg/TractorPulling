@@ -142,6 +142,8 @@ public:
     /// `engine_wears` whether it wears at all; `under_way` whether the player
     /// has pulled, decided or left in it. {} before one.
     [[nodiscard]] godot::Dictionary get_event() const;
+    /// get_event()'s `turn` alone, for a look at it every frame; "" before one.
+    [[nodiscard]] godot::String get_turn() const;
 
     /// Runs the rivals' work for at most `max_steps` 1 ms steps; the steps
     /// run (0 while the player is due).
@@ -410,7 +412,8 @@ protected:
 
 private:
     /// Starts the season's next event with the player's tractor of `career`
-    /// tuned as `tuning`; false if it is refused.
+    /// tuned as `tuning`, its engine worn as the career's is now; false if it
+    /// is refused.
     bool start_next_event(const garage::Career& career, const vehicle::Tuning& tuning);
     /// Picks up the event `saved` was under way; false, the season as it
     /// was before it, if it does not fit.

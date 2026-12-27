@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -628,6 +629,20 @@ TEST(LiveEvent, RefusesToRestoreWhatDoesNotFit) {
     std::vector<LogEntry> swapped{log.begin(), log.end()};
     swapped.front().pull.puller = player;
     EXPECT_FALSE(live_event(s, player)->restore(trials, swapped));
+    // What no pull comes to: from a save that was damaged or edited.
+    for (const double wear : {-0.1, 1.0, std::numeric_limits<double>::quiet_NaN()}) {
+        std::vector<LogEntry> worn{log.begin(), log.end()};
+        worn.front().wear_after = wear;
+        EXPECT_FALSE(live_event(s, player)->restore(trials, worn)) << wear;
+    }
+    for (const double reached_m : {-1.0, std::numeric_limits<double>::infinity()}) {
+        std::vector<LogEntry> pulled{log.begin(), log.end()};
+        pulled.front().reached_m = reached_m;
+        EXPECT_FALSE(live_event(s, player)->restore(trials, pulled)) << reached_m;
+        std::vector<double> tried{trials.begin(), trials.end()};
+        tried.front() = reached_m;
+        EXPECT_FALSE(live_event(s, player)->restore(tried, log)) << reached_m;
+    }
     EXPECT_FALSE(live->restore(trials, log)) << "under way";
     EXPECT_TRUE(live_event(s, player)->restore({}, {})) << "nothing yet: from the beginning";
 }

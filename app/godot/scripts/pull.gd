@@ -727,7 +727,7 @@ func _resume_season() -> bool:
 # The event so far is saved whenever its turn passes to or from the player,
 # and at its end: what the rivals pull in between comes out the same again.
 func _save_event_turn() -> void:
-	var turn: String = event.get_event().get("turn", "")
+	var turn := event.get_turn()
 	if turn != _saved_turn:
 		_saved_turn = turn
 		if turn != "rivals":
@@ -1381,7 +1381,7 @@ func _guide_flags() -> Dictionary:
 		Screen.SEASON:
 			flags["sponsored"] = event.get_sponsor_money() > 0
 		Screen.EVENT:
-			flags[String(event.get_event().get("turn", ""))] = true
+			flags[event.get_turn()] = true
 			flags["easy_set"] = not pro
 			flags["can_tilt"] = not tilt and controls.tilt_steering.available()
 		Screen.SETUP:

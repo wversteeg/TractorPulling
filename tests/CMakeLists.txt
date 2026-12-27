@@ -118,6 +118,7 @@ if(TP_BUILD_DATA_IO)
     # in CI shared out between the release jobs.
     add_executable(tp_balance_tests
         data/career_sim_test.cpp
+        data/event_trials_test.cpp
         data/field_spread_test.cpp
         data/rival_difficulty_test.cpp
         data/track_setup_test.cpp)

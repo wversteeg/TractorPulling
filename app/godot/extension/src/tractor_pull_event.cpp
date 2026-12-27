@@ -760,6 +760,11 @@ godot::Dictionary track_info(const data::Track& track, double full_pull_m) {
     return ground;
 }
 
+godot::String TractorPullEvent::get_turn() const {
+    const field::LiveEvent* event = season_ ? season_->event() : nullptr;
+    return event != nullptr ? godot::String{turn_name(event->turn())} : godot::String{};
+}
+
 godot::Dictionary TractorPullEvent::get_event() const {
     godot::Dictionary out;
     if (!season_ || !definition_ || season_->event() == nullptr) {
@@ -1844,6 +1849,7 @@ void TractorPullEvent::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_season"), &TractorPullEvent::get_season);
     ClassDB::bind_method(D_METHOD("start_event"), &TractorPullEvent::start_event);
     ClassDB::bind_method(D_METHOD("get_event"), &TractorPullEvent::get_event);
+    ClassDB::bind_method(D_METHOD("get_turn"), &TractorPullEvent::get_turn);
     ClassDB::bind_method(D_METHOD("advance", "max_steps"), &TractorPullEvent::advance);
     ClassDB::bind_method(D_METHOD("get_log", "from"), &TractorPullEvent::get_log);
     ClassDB::bind_method(D_METHOD("get_log_size"), &TractorPullEvent::get_log_size);
