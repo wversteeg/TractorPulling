@@ -2945,3 +2945,18 @@ msgstr "Blijf makkelijk"
 
 msgid "Green flag: gas open, then slide the clutch down"
 msgstr "Groene vlag: gas open, dan de koppeling omlaag"
+
+msgid "Licences"
+msgstr "Licenties"
+
+msgid "Licences  ›"
+msgstr "Licenties  ›"
+
+msgid "The game"
+msgstr "Het spel"
+
+msgid "Libraries"
+msgstr "Bibliotheken"
+
+msgid "Licence texts"
+msgstr "Licentieteksten"

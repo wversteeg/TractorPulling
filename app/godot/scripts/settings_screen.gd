@@ -35,6 +35,7 @@ signal guide_changed(on: bool)
 signal haptics_requested
 signal done
 signal new_career_requested(rung: int, keep_money: bool)
+signal licences_requested
 signal money_requested(amount_eur: int)
 
 # Laid out as the pit board: the title beside the way back, a card of the
@@ -56,7 +57,9 @@ const GUIDE_NOTE_RECT := Rect2(560.0, 6.0, 270.0, 60.0)
 # The language's heading and its button, between the title and the guide.
 const LANGUAGE_RECT := Rect2(340.0, 6.0, 190.0, 58.0)
 const FEEL_RECT := Rect2(580.0, 88.0, 528.0, 356.0)
-const HINT_RECT := Rect2(0.0, 446.0, 1108.0, 52.0)
+# The hint in the middle, the licences' button at its right.
+const HINT_RECT := Rect2(208.0, 446.0, 692.0, 52.0)
+const LICENCES_RECT := Rect2(920.0, 449.0, 188.0, 48.0)
 const CAREER_RECT := Rect2(0.0, 502.0, 1108.0, 112.0)
 const CARD_PADDING := 24.0
 const CARD_HEADING_M := 46.0
@@ -82,6 +85,7 @@ var language_button: TouchButton
 var sound_on_button: TouchButton
 var sound_off_button: TouchButton
 var haptics_button: TouchButton
+var licences_button: TouchButton
 var debug_on_button: TouchButton
 var debug_off_button: TouchButton
 var fps_on_button: TouchButton
@@ -185,6 +189,7 @@ func _ready() -> void:
 	pair = _row(feel, 4, "Show it", "Frames a second, top right", "On", "Off")
 	fps_on_button = pair[0]
 	fps_off_button = pair[1]
+	licences_button = _button(layout, "Licences  ›", LICENCES_RECT)
 	_hint = _text(layout, "", HINT_RECT, HINT_SIZE, GarageArt.DIM)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -214,6 +219,7 @@ func _ready() -> void:
 	sound_on_button.tapped.connect(func() -> void: _pick_sound(true))
 	sound_off_button.tapped.connect(func() -> void: _pick_sound(false))
 	haptics_button.tapped.connect(func() -> void: haptics_requested.emit())
+	licences_button.tapped.connect(func() -> void: licences_requested.emit())
 	debug_on_button.tapped.connect(func() -> void: _pick_debug(true))
 	debug_off_button.tapped.connect(func() -> void: _pick_debug(false))
 	fps_on_button.tapped.connect(func() -> void: _pick_fps(true))
@@ -247,7 +253,7 @@ func release_buttons() -> void:
 	for button: TouchButton in [easy_button, pro_button, slider_button, tilt_button,
 			guidance_on_button, guidance_off_button, guide_on_button, guide_off_button,
 			language_button, sound_on_button, sound_off_button,
-			haptics_button, debug_on_button, debug_off_button, fps_on_button, fps_off_button,
+			haptics_button, licences_button, debug_on_button, debug_off_button, fps_on_button, fps_off_button,
 			graphics_low_button,
 			graphics_medium_button, graphics_high_button, new_career_button, start_button,
 			money_button, keep_money_button, back_button]:

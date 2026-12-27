@@ -1,0 +1,13 @@
+# Licences
+
+The licence texts the game's licences screen (`scripts/licences_screen.gd`)
+shows and every exported copy carries, as they ask:
+
+- `LICENSE-tractor-pulling.txt`: the game's own, the same as `LICENSE` at the
+  top of the repository (`touch_test.gd` compares them);
+- `LICENSE-godot-cpp.txt` and `LICENSE-tomlplusplus.txt`: the libraries in the
+  extension, from their repositories at the versions in
+  `cmake/Dependencies.cmake`. Copy them again when those move.
+
+The engine sounds' is beside them (`assets/sounds/LICENSE-engine-sim.txt`);
+Godot's and its parts' come from the engine itself.

@@ -301,6 +301,41 @@ func _play() -> void:
 
 # Every control in `list` is on the screen, where a thumb can reach it, and
 # no two overlap.
+# The licences from the settings: every page full of text, the game's own as
+# the repository has it, a long page to scroll, and Back to the settings.
+func _check_licences(settings: SettingsScreen) -> void:
+	var screen: LicencesScreen = _pull.get("licences_screen")
+	_expect_on_screen([settings.licences_button, settings.back_button])
+	_tap(settings.licences_button)
+	await _frames(2)
+	_expect(screen.visible and not settings.visible and screen.page == 0,
+			"the licences from the settings")
+	_expect_on_screen(screen.page_buttons + [screen.back_button])
+	var own := FileAccess.get_file_as_string(
+			ProjectSettings.globalize_path("res://").path_join("../../LICENSE"))
+	_expect(not own.is_empty() and LicencesScreen.sections(0)[0][1] == own.strip_edges(),
+			"the game's own licence, as the repository has it")
+	for i in LicencesScreen.PAGES.size():
+		_tap(screen.page_buttons[i])
+		await _frames(2)
+		var texts := LicencesScreen.sections(i)
+		_expect(screen.page == i and texts.size() >= 3 and texts.all(
+				func(s: PackedStringArray) -> bool: return not s[0].is_empty() and s[1].length() > 10),
+				"page %d, every licence with its text" % i)
+		var scroll: ScrollContainer = screen.get("_scroll")
+		_expect(scroll.get_v_scroll_bar().max_value > scroll.size.y
+				and scroll.scroll_vertical == 0, "page %d scrolls, from its top" % i)
+	# Every licence a part of Godot names has its text on the last page.
+	var known := Engine.get_license_info()
+	for part: Dictionary in Engine.get_copyright_info():
+		for piece: Dictionary in part["parts"]:
+			for licence: String in String(piece["license"]).replace(" or ", " and ").split(" and "):
+				_expect(known.has(licence), "%s's licence has a text: %s" % [part["name"], licence])
+	_tap(screen.back_button)
+	await _frames(2)
+	_expect(settings.visible and not screen.visible, "back to the settings")
+
+
 # The Haptics menu from the settings: a kind switched off and on again,
 # all off, all on, kept in the settings file; Back to the settings.
 func _check_haptics_menu(settings: SettingsScreen) -> void:
@@ -653,6 +688,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	_expect(GameSettings.read("user://touch_test_old_settings.cfg").sound,
 			"a settings file without the sound reads it on")
 	await _check_haptics_menu(settings)
+	await _check_licences(settings)
 	_check_haptics()
 	_tap(settings.back_button)
 	await _frames(2)
