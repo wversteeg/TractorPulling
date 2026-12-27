@@ -379,6 +379,15 @@ package "GDScript (app/godot/scripts)" {
     ..signals..
     changed(by_key), done
   }
+  class LicencesScreen {
+    +page_buttons : Array[TouchButton]
+    +back_button : TouchButton
+    +show_page(index) : filled over a few frames
+    +filled() : bool
+    +{static} sections(index, android) : Array[PackedStringArray]
+    ..signals..
+    done
+  }
   class EngineLoops {
     loops made ahead (tools/sounds), all
     at one pitch and one crank angle: one
@@ -519,7 +528,7 @@ package "GDScript (app/godot/scripts)" {
     changed(pro, tilt, guidance), sound_changed(on), graphics_changed(high),\n    fps_changed(on), frame_rate_changed(rate),\n    haptics_requested,
     language_changed(choice)
     done, new_career_requested(rung, keep_money),
-    money_requested(amount_eur)
+    licences_requested, money_requested(amount_eur)
   }
   class MenuBackdrop {
     a tractor pulling the sled at sunset,
@@ -897,6 +906,8 @@ EngineSound *-- EngineLoops : a Super Stock's,\nSupersport's or Pro Stock's soun
 Pull *-- Haptics : the phone vibrates in the pull
 Pull *-- HapticsScreen : from the settings
 MenuPanel <|-- HapticsScreen
+Pull *-- LicencesScreen : from the settings
+MenuPanel <|-- LicencesScreen
 HapticsScreen ..> Haptics : its kinds
 Pull *-- StartScreen
 Pull *-- CareerScreen : a new season, the class\nand level picked

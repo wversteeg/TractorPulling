@@ -52,7 +52,7 @@
 extends Node3D
 
 enum Screen { START, SETTINGS, HAPTICS, GARAGE, EVENT, SETUP, PULLING, RESULT, EVENT_END,
-		SEASON, CAREER, DEALER, REPLAY, LOG, STANDINGS }
+		SEASON, CAREER, DEALER, REPLAY, LOG, STANDINGS, LICENCES }
 # The menus drawn over the backdrop (MenuBackdrop), not over the venue;
 # the 3D world is not drawn behind it.
 # A whole turn's stages up to and through the pull: no result yet.
@@ -65,7 +65,7 @@ const TOW_STAGES := ["picked_up", "towed_back"]
 const TOW_SCREENS: Array[Screen] = [Screen.RESULT, Screen.LOG, Screen.STANDINGS]
 const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Screen.HAPTICS,
 		Screen.GARAGE, Screen.EVENT, Screen.SETUP, Screen.EVENT_END, Screen.SEASON, Screen.CAREER,
-		Screen.DEALER]
+		Screen.DEALER, Screen.LICENCES]
 
 @export var career_path := "res://data/careers/tractor_path.toml"
 # The season's draws: the rivals, the running orders and their pulls; -1
@@ -213,6 +213,7 @@ var board := BoardScreen.new()
 var setup_screen := SetupScreen.new()
 var settings_screen := SettingsScreen.new()
 var haptics_screen := HapticsScreen.new()
+var licences_screen := LicencesScreen.new()
 var haptics := Haptics.new()
 var menu_backdrop := MenuBackdrop.new()
 var garage_screen := GarageScreen.new()
@@ -337,6 +338,7 @@ func _ready() -> void:
 	hitch_marker.material_override = Art.material(Color(0.95, 0.95, 0.9), 0.9)
 	var layer := CanvasLayer.new()
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
+			licences_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
 			log_screen, standings_board, restart_screen, exit_screen, replay_overlay, guide_card]:
 		layer.add_child(node)
@@ -402,6 +404,10 @@ func _ready() -> void:
 		haptics.set_enabled_by_key(by_key)
 		_keep_settings())
 	haptics_screen.done.connect(func() -> void: _set_screen(Screen.SETTINGS))
+	settings_screen.licences_requested.connect(func() -> void:
+		licences_screen.show_page(0)
+		_set_screen(Screen.LICENCES))
+	licences_screen.done.connect(func() -> void: _set_screen(Screen.SETTINGS))
 	# Back to the exit menu over the pull it was opened from, else to
 	# the start screen.
 	settings_screen.done.connect(func() -> void:
@@ -1061,6 +1067,7 @@ func _set_screen(next: Screen) -> void:
 	start_screen.visible = screen == Screen.START
 	settings_screen.visible = screen == Screen.SETTINGS
 	haptics_screen.visible = screen == Screen.HAPTICS
+	licences_screen.visible = screen == Screen.LICENCES
 	garage_screen.visible = screen == Screen.GARAGE
 	dealer_screen.visible = screen == Screen.DEALER
 	career_screen.visible = screen == Screen.CAREER
@@ -1086,6 +1093,7 @@ func _set_screen(next: Screen) -> void:
 	start_screen.release_buttons()
 	settings_screen.release_buttons()
 	haptics_screen.release_buttons()
+	licences_screen.release_buttons()
 	garage_screen.release_buttons()
 	career_screen.release_buttons()
 	dealer_screen.release_buttons()

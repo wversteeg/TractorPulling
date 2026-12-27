@@ -143,6 +143,9 @@ func _check_menus() -> void:
 	await _look("settings_sure")
 	_pull.call("_set_screen", screens.HAPTICS)
 	await _look("haptics")
+	(_pull.get("licences_screen") as LicencesScreen).show_page(0)
+	_pull.call("_set_screen", screens.LICENCES)
+	await _look("licences")
 	# Every class's dealer: its models, bought and painted.
 	for rung in TOP_RUNG + 1:
 		if not event.new_career_at(rung, SEED).is_empty():

@@ -36,7 +36,12 @@ GODOT = f"base/lib/{ABI}/libgodot_android.so"
 GODOT_RELEASE = b"\0template_release\0"
 # All files access, which Play keeps for file managers, backup tools and the like.
 REFUSED_PERMISSION = "android.permission.MANAGE_EXTERNAL_STORAGE"
-LICENCE = "assets/assets/sounds/LICENSE-engine-sim.txt"
+LICENCES = [
+    "assets/assets/sounds/LICENSE-engine-sim.txt",
+    "assets/licences/LICENSE-godot-cpp.txt",
+    "assets/licences/LICENSE-tomlplusplus.txt",
+    "assets/licences/LICENSE-tractor-pulling.txt",
+]
 BUILD_INFO = "assets/build_info.cfg"
 
 ELF_LOAD_SEGMENT = 1
@@ -157,7 +162,7 @@ def check(path: pathlib.Path, version_code: int, data: pathlib.Path) -> list[str
     wanted = [f"assets/data/{f.relative_to(data).as_posix()}" for f in data.rglob("*.toml")]
     if not wanted:
         problems.append(f"no data files in {data} to look for")
-    problems += [f"no {name}" for name in [*wanted, LICENCE, BUILD_INFO] if name not in assets]
+    problems += [f"no {name}" for name in [*wanted, *LICENCES, BUILD_INFO] if name not in assets]
     if not any(n.startswith("META-INF/") and n.endswith((".RSA", ".EC", ".DSA")) for n in names):
         problems.append("it is not signed")
     return problems

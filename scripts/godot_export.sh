@@ -199,10 +199,14 @@ if [[ "${apk_data_files}" -ne "${data_files}" ]]; then
     exit 1
 fi
 # The licences that ask to go with every copy.
-if ! grep -q ' assets/assets/sounds/LICENSE-engine-sim.txt$' <<<"${apk_files}"; then
-    echo "the APK has no LICENSE-engine-sim.txt" >&2
-    exit 1
-fi
+for licence in assets/sounds licences; do
+    for file in "${project}/${licence}"/LICENSE*.txt; do
+        if ! grep -q " assets/${licence}/${file##*/}\$" <<<"${apk_files}"; then
+            echo "the APK has no ${file##*/}" >&2
+            exit 1
+        fi
+    done
+done
 export_preset "Windows Desktop" "${output}/windows/TractorPulling.exe"
 if [[ ! -f "${output}/windows/libtp_godot.windows.template_debug.x86_64.dll" ]]; then
     echo "the Windows export has no extension DLL next to it" >&2
@@ -213,5 +217,14 @@ if [[ ! -f "${output}/web/libtp_godot.web.template_debug.wasm32.nothreads.wasm" 
     echo "the web export has no extension next to it" >&2
     exit 1
 fi
+# The two carry the licences too: a pack names its files in plain text.
+for licence in "${project}"/assets/sounds/LICENSE*.txt "${project}"/licences/LICENSE*.txt; do
+    for pack in "${output}/windows/TractorPulling.exe" "${output}/web/index.pck"; do
+        if ! grep -qaF "${licence#"${project}/"}" "${pack}"; then
+            echo "${pack##*/} has no ${licence##*/}" >&2
+            exit 1
+        fi
+    done
+done
 # The web game itself reports the data files it carries:
 # scripts/web_game_test.sh checks them.

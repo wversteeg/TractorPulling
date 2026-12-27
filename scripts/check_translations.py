@@ -39,8 +39,8 @@ ASKED = [
 # scoreboard's number is written as the language writes it.
 WORLD = {"art", "people", "pickup_view", "sled_view", "track_marks", "tractor_view",
          "venue_view"}
-# Names that stay as they are: the languages' own, and a unit.
-OWN_NAMES = {"English", "Nederlands", "Tractor Pulling", "kW"}
+# Names that stay as they are: the languages' own, the engine's, and a unit.
+OWN_NAMES = {"English", "Nederlands", "Tractor Pulling", "Godot", "kW"}
 DEVELOPERS = re.compile(r"\b(print|printerr|push_error|push_warning|assert)\(")
 NOT_A_TEXT = "# not a text"
 LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
