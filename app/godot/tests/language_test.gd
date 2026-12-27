@@ -146,6 +146,21 @@ func _check_menus() -> void:
 	(_pull.get("licences_screen") as LicencesScreen).show_page(0)
 	_pull.call("_set_screen", screens.LICENCES)
 	await _look("licences")
+	# The shop as it stands with Google Play, with each message it can give.
+	var shop: ShopScreen = _pull.get("shop_screen")
+	var google := Object.new()
+	for state: Purchases.State in Purchases.State.values():
+		var purchases := Purchases.new(null, false, "")
+		purchases.state = state
+		purchases.price = "€ 15,00"
+		purchases.set("_billing", google)
+		_pull.call("_set_screen", screens.SHOP)
+		for message: String in ["", "Type the voucher's code first.", Purchases.NO_ANSWER,
+				"Redeem it in Google Play, then come back here."]:
+			purchases.message = message
+			shop.show_shop(purchases)
+			await _look("shop_%d" % state)
+	google.free()
 	# Every class's dealer: its models, bought and painted.
 	for rung in TOP_RUNG + 1:
 		if not event.new_career_at(rung, SEED).is_empty():

@@ -53,7 +53,7 @@
 extends Node3D
 
 enum Screen { START, SETTINGS, HAPTICS, GARAGE, EVENT, SETUP, PULLING, RESULT, EVENT_END,
-		SEASON, CAREER, DEALER, REPLAY, LOG, STANDINGS, LICENCES }
+		SEASON, CAREER, DEALER, REPLAY, LOG, STANDINGS, LICENCES, SHOP }
 # The screens the game can be ended from (quit_button).
 const QUIT_SCREENS: Array[Screen] = [Screen.START, Screen.EVENT, Screen.EVENT_END, Screen.SEASON]
 # The menus drawn over the backdrop (MenuBackdrop), not over the venue;
@@ -68,7 +68,7 @@ const TOW_STAGES := ["picked_up", "towed_back"]
 const TOW_SCREENS: Array[Screen] = [Screen.RESULT, Screen.LOG, Screen.STANDINGS]
 const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Screen.HAPTICS,
 		Screen.GARAGE, Screen.EVENT, Screen.SETUP, Screen.EVENT_END, Screen.SEASON, Screen.CAREER,
-		Screen.DEALER, Screen.LICENCES]
+		Screen.DEALER, Screen.LICENCES, Screen.SHOP]
 
 @export var career_path := "res://data/careers/tractor_path.toml"
 # The season's draws: the rivals, the running orders and their pulls; -1
@@ -217,6 +217,13 @@ var setup_screen := SetupScreen.new()
 var settings_screen := SettingsScreen.new()
 var haptics_screen := HapticsScreen.new()
 var licences_screen := LicencesScreen.new()
+var shop_screen := ShopScreen.new()
+# What the player bought, and whether this game has a shop at all (Android,
+# where the game comes from Google Play); the tests stand in for both.
+var purchases := Purchases.for_this_build()
+var has_shop := OS.has_feature("android") # not a text
+# Opens a page outside the game, for the tests to stand in for.
+var open_page := func(url: String) -> Error: return OS.shell_open(url)
 var haptics := Haptics.new()
 var menu_backdrop := MenuBackdrop.new()
 var garage_screen := GarageScreen.new()
@@ -350,7 +357,7 @@ func _ready() -> void:
 	hitch_marker.material_override = Art.material(Color(0.95, 0.95, 0.9), 0.9)
 	var layer := CanvasLayer.new()
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
-			licences_screen,
+			licences_screen, shop_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
 			log_screen, standings_board, restart_screen, exit_screen, replay_overlay, quit_button,
 			guide_card]:
@@ -426,6 +433,15 @@ func _ready() -> void:
 		licences_screen.show_page(0)
 		_set_screen(Screen.LICENCES))
 	licences_screen.done.connect(func() -> void: _set_screen(Screen.SETTINGS))
+	start_screen.has_shop = has_shop
+	start_screen.shop_requested.connect(_show_shop)
+	shop_screen.buy_requested.connect(func() -> void: purchases.buy())
+	shop_screen.redeem_requested.connect(func(code: String) -> void:
+		purchases.redeem(code, open_page))
+	shop_screen.done.connect(func() -> void: show_start())
+	purchases.changed.connect(func() -> void:
+		if screen == Screen.SHOP:
+			shop_screen.show_shop(purchases))
 	# Back to the exit menu over the pull it was opened from, else to
 	# the start screen.
 	settings_screen.done.connect(func() -> void:
@@ -1104,6 +1120,7 @@ func _set_screen(next: Screen) -> void:
 	settings_screen.visible = screen == Screen.SETTINGS
 	haptics_screen.visible = screen == Screen.HAPTICS
 	licences_screen.visible = screen == Screen.LICENCES
+	shop_screen.visible = screen == Screen.SHOP
 	garage_screen.visible = screen == Screen.GARAGE
 	dealer_screen.visible = screen == Screen.DEALER
 	career_screen.visible = screen == Screen.CAREER
@@ -1131,6 +1148,7 @@ func _set_screen(next: Screen) -> void:
 	settings_screen.release_buttons()
 	haptics_screen.release_buttons()
 	licences_screen.release_buttons()
+	shop_screen.release_buttons()
 	garage_screen.release_buttons()
 	career_screen.release_buttons()
 	dealer_screen.release_buttons()
@@ -1528,6 +1546,15 @@ func _show_settings() -> void:
 	_set_screen(Screen.SETTINGS)
 
 
+# The shop, with what Google Play says now.
+func _show_shop() -> void:
+	purchases.message = ""
+	purchases.refresh()
+	shop_screen.code_field.clear()
+	shop_screen.show_shop(purchases)
+	_set_screen(Screen.SHOP)
+
+
 # The phone's back button or gesture, and the game leaving the screen (Godot would quit the game on it:
 # quit_on_go_back is off in project.godot).
 func _notification(what: int) -> void:
@@ -1536,6 +1563,9 @@ func _notification(what: int) -> void:
 	# Android may end a game in the background without a word.
 	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and _event_ready:
 		_save_season()
+	# A voucher redeemed in Google Play meanwhile, or a payment come through.
+	if what == NOTIFICATION_APPLICATION_RESUMED and is_node_ready():
+		purchases.refresh()
 
 
 # One step back, as the player would tap it: what the screen's "‹ Back" does,

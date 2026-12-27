@@ -334,7 +334,7 @@ func _check_licences(settings: SettingsScreen) -> void:
 		_expect(scroll.get_v_scroll_bar().max_value > scroll.size.y
 				and scroll.scroll_vertical == 0, "page %d scrolls, from its top" % i)
 	var libraries := LicencesScreen.sections(1, true)
-	_expect(libraries.size() == LicencesScreen.sections(1, false).size() + 1
+	_expect(libraries.size() == LicencesScreen.sections(1, false).size() + 3
 			and libraries.back()[1].contains("TERMS AND CONDITIONS FOR USE"),
 			"Android's libraries with the Apache licence, in the Android game only")
 	# Every licence a part of Godot names has its text on the last page.

@@ -1156,6 +1156,60 @@ msgstr "Turbo grote zescilinder"
 msgid "Governor"
 msgstr "Regulateur"
 
+msgid "Shop"
+msgstr "Winkel"
+
+msgid "Tractor Pulling without ads"
+msgstr "Tractor Pulling zonder reclame"
+
+msgid "Pay once, for good: on every phone with your Google account."
+msgstr "Eén keer betalen, voorgoed: op elke telefoon met jouw Google-account."
+
+msgid "Buy: %s"
+msgstr "Kopen: %s"
+
+msgid "Your payment is on its way. The ads go once it is in."
+msgstr "Je betaling is onderweg. De reclame verdwijnt zodra die binnen is."
+
+msgid "Waiting"
+msgstr "Wachten"
+
+msgid "Thank you for supporting the game!"
+msgstr "Bedankt voor je steun aan het spel!"
+
+msgid "Yours"
+msgstr "Van jou"
+
+msgid "Included in this test version: there is nothing to pay."
+msgstr "Zit bij deze testversie: je hoeft niets te betalen."
+
+msgid "Included"
+msgstr "Inbegrepen"
+
+msgid "Asking Google Play for the price…"
+msgstr "Google Play om de prijs vragen…"
+
+msgid "The shop needs Google Play and the internet."
+msgstr "De winkel heeft Google Play en internet nodig."
+
+msgid "A voucher"
+msgstr "Een tegoedbon"
+
+msgid "Voucher code"
+msgstr "Code van de tegoedbon"
+
+msgid "Redeem"
+msgstr "Verzilveren"
+
+msgid "Type the voucher's code first."
+msgstr "Typ eerst de code van de tegoedbon."
+
+msgid "Redeem it in Google Play, then come back here."
+msgstr "Verzilver hem in Google Play en kom daarna hier terug."
+
+msgid "Google Play does not answer. Try again later."
+msgstr "Google Play antwoordt niet. Probeer het later opnieuw."
+
 msgid "Rev limit"
 msgstr "Toerenlimiet"
 

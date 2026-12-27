@@ -14,6 +14,10 @@ config/quit_on_go_back=false
 
 locale/translations=PackedStringArray("res://translations/nl.po")
 
+[shop]
+
+ad_free_included=true
+
 [rendering]
 
 renderer/rendering_method="mobile"

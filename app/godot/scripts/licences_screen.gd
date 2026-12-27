@@ -21,12 +21,14 @@ const SECTION_GAP := 10
 # besides its own.
 const FRAME_CHARACTERS := 4000
 const LABEL_CHARACTERS := 150
+# In the game from Google Play, for the shop.
+const BILLING := "Google Play Billing Library and Google Play services, copyright Google LLC, under the Android Software Development Kit License: developer.android.com/studio/terms" # not a text
 const PAGES: Array[String] = ["The game", "Libraries", "Godot", "Licence texts"]
 const FILES := "res://licences/LICENSE-%s.txt" # not a text
 const SOUNDS_FILE := "res://assets/sounds/LICENSE-engine-sim.txt"
 const APACHE := "Apache-2.0" # not a text
 const KENNEY := "Models by Kenney (kenney.nl): the tents, the clouds and the garage. CC0 1.0, public domain." # not a text
-const ANDROID := "AndroidX, copyright The Android Open Source Project, and Kotlin's standard library, copyright JetBrains s.r.o. and Kotlin Programming Language contributors." # not a text
+const ANDROID := "AndroidX, copyright The Android Open Source Project, Google's data transport and Firebase encoders, copyright Google LLC, and Kotlin's standard library and coroutines, copyright JetBrains s.r.o. and Kotlin Programming Language contributors." # not a text
 
 var page_buttons: Array[TouchButton] = []
 var back_button: TouchButton
@@ -113,6 +115,8 @@ static func sections(index: int, android := OS.has_feature("android")) -> Array[
 			out.append(_section("godot-cpp", _file(FILES % "godot-cpp")))
 			out.append(_section("toml++", _file(FILES % "tomlplusplus")))
 			if android:
+				out.append(_section("Godot Google Play Billing", _file(FILES % "godot-google-play-billing"))) # not a text
+				out.append(_section("Google Play Billing Library", BILLING)) # not a text
 				out.append(_section("AndroidX, Kotlin", ANDROID + "\n\n" # not a text
 						+ String(Engine.get_license_info().get(APACHE, ""))))
 		2:

@@ -782,6 +782,20 @@ debug key: a check that it builds, which Play refuses. A phone with the debug
 APK must uninstall it (its save goes too) before it can install the game from Play:
 the keys differ.
 
+The bundle carries the shop's plugin, [Godot Google Play
+Billing](https://github.com/godot-sdk-integrations/godot-google-play-billing),
+fetched by the script at a pinned version; the debug APK has none, so nothing
+can be bought in it. Google's billing library brings the internet
+permission along, which Play's data safety form asks about. For now every build includes the game without ads
+(`shop/ad_free_included` in `project.godot`) and sells nothing. To sell it:
+
+1. In the Play Console make a one-time product `ad_free` at € 15, with one "Buy" option, and activate it.
+   It needs a payments profile and a bundle with the billing plugin uploaded.
+2. Set `ad_free_included=false`, and upload that build. Add the testers as
+   licence testers in the Play Console: they buy without paying.
+3. Vouchers are the product's promo codes, for one use each: one code a player, at most 500 a quarter, each valid
+   until the date you set, a year at most.
+
 Each export carries its build: "Build N · commit" at the bottom of the
 settings and first in the game's log. N counts the commits along the
 first parents, so every merge commit on `develop` adds one; the script

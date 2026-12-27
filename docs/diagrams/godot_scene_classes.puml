@@ -379,6 +379,25 @@ package "GDScript (app/godot/scripts)" {
     ..signals..
     changed(by_key), done
   }
+  class ShopScreen {
+    +buy_button, redeem_button, back_button : TouchButton
+    +code_field : LineEdit
+    +show_shop(purchases)
+    ..signals..
+    buy_requested, redeem_requested(code), done
+  }
+  class Purchases {
+    +state : State, price, message : String
+    +{static} for_this_build() : Purchases
+    +ad_free(), can_redeem() : bool
+    +refresh(), buy(), redeem(code, open)
+    +{static} redeem_url(code) : String
+    ..signals..
+    changed
+    --
+    State: unavailable, connecting, ready,
+    pending, owned, included
+  }
   class LicencesScreen {
     +page_buttons : Array[TouchButton]
     +back_button : TouchButton
@@ -500,11 +519,13 @@ package "GDScript (app/godot/scripts)" {
     +continue_button, new_season_button, new_career_button : TouchButton
     +move_up_button : TouchButton
     +settings_button : GearButton
+    +shop_button : ShopButton
+    +has_shop : bool
     +show_event(event, error, career)
     +show_choice(season)
     ..signals..
     practice_requested, event_requested, garage_requested,
-    settings_requested, continue_requested,
+    settings_requested, shop_requested, continue_requested,
     new_season_requested, new_career_requested, move_up_requested
   }
   class SettingsScreen {
@@ -909,6 +930,12 @@ Pull *-- HapticsScreen : from the settings
 MenuPanel <|-- HapticsScreen
 Pull *-- LicencesScreen : from the settings
 MenuPanel <|-- LicencesScreen
+Pull *-- ShopScreen : from the start screen
+MenuPanel <|-- ShopScreen
+Pull *-- Purchases : the game without ads,\nfrom Google Play
+ShopScreen ..> Purchases : shows
+StartScreen *-- ShopButton : a shopping bag
+TouchButton <|-- ShopButton
 HapticsScreen ..> Haptics : its kinds
 Pull *-- StartScreen
 Pull *-- CareerScreen : a new season, the class\nand level picked

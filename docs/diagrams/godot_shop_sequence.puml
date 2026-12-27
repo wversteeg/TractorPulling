@@ -1,0 +1,40 @@
+@startuml godot_shop_sequence
+title The shop: the game without ads, bought or by voucher
+autonumber
+actor Player
+participant "ShopScreen" as Shop
+participant "pull.gd" as Pull
+participant "Purchases" as Purchases
+participant "GodotGooglePlayBilling\n(the plugin)" as Billing
+participant "Google Play" as Play
+
+Pull -> Purchases : for_this_build() at launch
+note right of Purchases : INCLUDED in project.godot: ad-free,\nnothing asked. No plugin: UNAVAILABLE.
+Purchases -> Billing : startConnection()
+Billing --> Purchases : connected
+Purchases -> Billing : queryProductDetails(), queryPurchases()
+Billing --> Purchases : the price; what is owned
+alt bought
+  Player -> Shop : Buy
+  Shop -> Pull : buy_requested
+  Pull -> Purchases : buy()
+  Purchases -> Billing : purchase("ad_free")
+  Billing -> Play : the payment, over the game
+  Billing --> Purchases : on_purchase_updated
+else a voucher
+  Player -> Shop : the code, Redeem
+  Shop -> Pull : redeem_requested(code)
+  Pull -> Purchases : redeem(code, open_page)
+  Purchases -> Play : play.google.com/redeem?code=...
+  Player -> Play : redeems it, comes back
+  Pull -> Purchases : refresh() on\nNOTIFICATION_APPLICATION_RESUMED
+  Purchases -> Billing : queryPurchases()
+  Billing --> Purchases : what is owned
+end
+opt paid
+  Purchases -> Billing : acknowledgePurchase(), once
+  Purchases -> Purchases : kept in user://purchases.cfg
+end
+Purchases -> Pull : changed
+Pull -> Shop : show_shop(purchases)
+@enduml

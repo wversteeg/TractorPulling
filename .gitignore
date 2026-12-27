@@ -80,6 +80,9 @@ CMakeUserPresets.json
 .venv-sounds/
 __pycache__/
 
+# Fetched for the Google Play export only (scripts/godot_export.sh).
+/app/godot/addons/
+
 # Signing keys: only the debug key, which is no secret, is committed.
 *.jks
 *.keystore

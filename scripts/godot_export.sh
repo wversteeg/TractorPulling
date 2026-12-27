@@ -36,6 +36,10 @@
 # - Godot's android_source.zip template, its Gradle project, which is
 #   installed in app/godot/android. Gradle fetches itself, Android's Gradle
 #   plugin and the AndroidX libraries at the versions Godot pins there;
+# - the Google Play Billing plugin (the shop's purchase): fetched at the
+#   version below, checked against its SHA-512, and switched on for this
+#   export only, as only a Gradle build can hold it. Gradle fetches
+#   Google's billing library, at the version the plugin pins;
 # - the upload key, in Godot's variables GODOT_ANDROID_KEYSTORE_RELEASE_PATH,
 #   _USER and _PASSWORD (one password for the keystore and its key). Google
 #   signs what players install with a key of its own. Without the variables the debug
@@ -93,6 +97,23 @@ if [[ "${play}" == true && -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; the
 fi
 readonly bundle
 
+# The Play Billing plugin into the project, for as long as the export takes.
+readonly billing_version=3.3.0
+readonly billing_sha512=68bfe3f4bc438a2b774615d6e7bf29d742b6867c1c88d9a7720bffd24eefe54288f15276bbe507dec2f363c3398a15ad5003d19fa53dcb8b8e8daf8d34fe60d8
+if [[ "${play}" == true ]]; then
+    scratch="$(mktemp -d)"
+    cp "${project}/project.godot" "${project}/export_presets.cfg" "${scratch}/"
+    trap 'cp "${scratch}/project.godot" "${scratch}/export_presets.cfg" "${project}/"
+        rm -rf "${scratch}" "${project}/addons/GodotGooglePlayBilling" "${project}/build_info.cfg"' EXIT
+    curl -fsSL -o "${scratch}/billing.zip" \
+        "https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/download/${billing_version}/godot-google-play-billing.zip"
+    echo "${billing_sha512}  ${scratch}/billing.zip" | sha512sum --check --quiet
+    rm -rf "${project}/addons/GodotGooglePlayBilling"
+    unzip -q "${scratch}/billing.zip" -d "${project}/addons"
+    printf '\n[editor_plugins]\n\nenabled=PackedStringArray("%s")\n' \
+        "res://addons/GodotGooglePlayBilling/plugin.cfg" >>"${project}/project.godot"
+fi
+
 readonly timeout_s=600
 # The import builds the cache of the scripts' class names first, and makes
 # the editor settings if there are none yet.
@@ -143,7 +164,9 @@ fi
 readonly build_pr build_number build_commit
 printf '[build]\nnumber=%d\ncommit="%s"\npr=%d\n' "${build_number}" "${build_commit}" \
     "${build_pr}" >"${project}/build_info.cfg"
-trap 'rm -f "${project}/build_info.cfg"' EXIT
+if [[ "${play}" == false ]]; then
+    trap 'rm -f "${project}/build_info.cfg"' EXIT
+fi
 echo "build ${build_number} (${build_commit}), PR ${build_pr}"
 
 # Exports one preset to `path`, as a debug export unless given another
@@ -169,9 +192,6 @@ if [[ "${play}" == true ]]; then
     # as the export takes: Godot reads it from there only. The debug APK
     # keeps 1, so that any build installs over any other.
     presets="${project}/export_presets.cfg"
-    saved_presets="$(mktemp)"
-    cp "${presets}" "${saved_presets}"
-    trap 'rm -f "${project}/build_info.cfg"; cp "${saved_presets}" "${presets}"; rm -f "${saved_presets}"' EXIT
     sed -i -E "/^name=\"Android Play\"/,/^\[preset\.[0-9]+\]/ s|^version/code=.*|version/code=${build_number}|" "${presets}"
     # Godot's Gradle project afresh: it would keep one of another version.
     rm -rf "${project}/android"
