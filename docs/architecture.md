@@ -496,3 +496,13 @@ Play is found by the same question as a purchase. The last answer is kept on
 the device for a launch without internet.
 
 ![The shop](diagrams/svg/godot_shop_sequence.svg)
+
+### An ad after an event
+
+`Ads` counts the player's events and talks to AdMob's Android library, which
+only a Google Play build that sells the game without ads carries. The ad is
+fetched before the event it may follow, consent first, and shown over the
+screen that comes after the season's board: if there is none, nothing waits
+for it.
+
+![An ad after an event](diagrams/svg/godot_ads_sequence.svg)

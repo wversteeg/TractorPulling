@@ -18,6 +18,11 @@ locale/translations=PackedStringArray("res://translations/nl.po")
 
 ad_free_included=true
 
+[ads]
+
+app_id="ca-app-pub-3940256099942544~3347511713"
+after_event_unit="ca-app-pub-3940256099942544/1033173712"
+
 [rendering]
 
 renderer/rendering_method="mobile"

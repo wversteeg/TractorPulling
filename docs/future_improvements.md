@@ -1003,11 +1003,14 @@ once the sled moves (stick-slip).
 
 ## The shop (U-65)
 
-- **Ads.** What the shop takes away is still to come: one after an event,
-  none in a player's first three events, then every second event in the
-  career's first class and after every event above it; never for who has the
-  game without ads.
 - **Purchases are not checked by a server.** The game takes Google Play's
   answer on the phone; a player who changes the game or its file could have
   it without ads for free. A server of our own could check Google's
   signature, at the cost of running one.
+
+## The ads (U-66)
+
+- **The player's age is not asked.** The game is for 13 and up; every
+  player gets the same consent form, and no ad above teens. Asking the age
+  would let players under their country's age of consent get ads that use
+  nothing about them, at the cost of a question at the start.

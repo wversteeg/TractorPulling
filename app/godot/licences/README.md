@@ -10,6 +10,8 @@ shows and every exported copy carries, as they ask:
   `cmake/Dependencies.cmake`. Copy them again when those move.
 - `LICENSE-godot-google-play-billing.txt`: the shop's plugin, in the build for
   Google Play, from its release (`scripts/godot_export.sh`).
+- `LICENSE-godot-admob.txt`: the ads' library, in a build for Google Play
+  that has them, from its release too.
 
 The engine sounds' is beside them (`assets/sounds/LICENSE-engine-sim.txt`);
 Godot's and its parts' come from the engine itself.

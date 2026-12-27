@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Checks an Android app bundle (.aab) before it goes to Google Play.
 
-    scripts/check_play_bundle.py <bundle.aab> --version-code N --data DIR
+    scripts/check_play_bundle.py <bundle.aab> --version-code N --data DIR \
+        --ads true|false
 
 What Play, or the game on a phone, would trip over later:
 - the manifest: the version code asked for, the target API Play requires, the
   oldest Android we support, not debuggable, no permission Play refuses
   a game, and the billing plugin the shop needs;
+- the ads: their library and AdMob's number for the app in a build that has
+  them, and nothing of them (the advertising ID above all, which Play asks
+  about) in one that has not;
 - every native library is for arm64-v8a, with its segments aligned for 16 KB
   memory pages, and Godot's and the extension's release libraries are there
   but no debug one;
@@ -39,8 +43,18 @@ REFUSED_PERMISSION = "android.permission.MANAGE_EXTERNAL_STORAGE"
 # The shop: the billing plugin where Godot looks for it, and Google's library.
 BILLING_PLUGIN = "org.godotengine.plugin.v2.GodotGooglePlayBilling"
 BILLING_PERMISSION = "com.android.vending.BILLING"
+# The ads: the parts of AdMob's library the game talks to (Ads.PLUGINS), the
+# app's number, and Google's test number, which pays nothing.
+ADS_PLUGINS = [
+    f"org.godotengine.plugin.v2.PoingGodotAdMob{part}"
+    for part in ("", "InterstitialAd", "ConsentInformation", "UserMessagingPlatform")
+]
+ADS_APP_ID = "com.google.android.gms.ads.APPLICATION_ID"
+ADS_TEST_ID = "ca-app-pub-3940256099942544~3347511713"
+ADS_PERMISSION = "com.google.android.gms.permission.AD_ID"
 LICENCES = [
     "assets/assets/sounds/LICENSE-engine-sim.txt",
+    "assets/licences/LICENSE-godot-admob.txt",
     "assets/licences/LICENSE-godot-cpp.txt",
     "assets/licences/LICENSE-godot-google-play-billing.txt",
     "assets/licences/LICENSE-tomlplusplus.txt",
@@ -143,6 +157,16 @@ def manifest_problems(manifest: bytes, version_code: int) -> list[str]:
     return problems
 
 
+def ads_problems(manifest: bytes, ads: bool) -> list[str]:
+    named = {a["name"]: a.get("value") for _, a in elements(manifest) if "name" in a}
+    parts = [*ADS_PLUGINS, ADS_APP_ID, ADS_PERMISSION]
+    if not ads:
+        return [f"the manifest has {part}, in a build without ads" for part in parts if part in named]
+    if named.get(ADS_APP_ID) == ADS_TEST_ID:
+        print("the ads are Google's test ads: ads/app_id in project.godot is its test number")
+    return [f"the manifest has no {part}: no ads" for part in parts if part not in named]
+
+
 def library_problems(bundle: zipfile.ZipFile, names: list[str]) -> list[str]:
     problems = []
     libraries = [name for name in names if name.endswith(".so")]
@@ -159,12 +183,13 @@ def library_problems(bundle: zipfile.ZipFile, names: list[str]) -> list[str]:
     return problems
 
 
-def check(path: pathlib.Path, version_code: int, data: pathlib.Path) -> list[str]:
+def check(
+    path: pathlib.Path, version_code: int, data: pathlib.Path, ads: bool
+) -> list[str]:
     with zipfile.ZipFile(path) as bundle:
         names = bundle.namelist()
-        problems = manifest_problems(
-            bundle.read("base/manifest/AndroidManifest.xml"), version_code
-        )
+        manifest = bundle.read("base/manifest/AndroidManifest.xml")
+        problems = manifest_problems(manifest, version_code) + ads_problems(manifest, ads)
         problems += library_problems(bundle, names)
     # The project's files are in an asset pack of their own: <pack>/assets/...
     assets = {name.partition("/")[2] for name in names}
@@ -182,8 +207,11 @@ def main() -> int:
     parser.add_argument("bundle", type=pathlib.Path)
     parser.add_argument("--version-code", type=int, required=True)
     parser.add_argument("--data", type=pathlib.Path, required=True)
+    parser.add_argument("--ads", choices=("true", "false"), required=True)
     arguments = parser.parse_args()
-    problems = check(arguments.bundle, arguments.version_code, arguments.data)
+    problems = check(
+        arguments.bundle, arguments.version_code, arguments.data, arguments.ads == "true"
+    )
     for problem in problems:
         print(f"{arguments.bundle.name}: {problem}", file=sys.stderr)
     if not problems:

@@ -786,15 +786,35 @@ The bundle carries the shop's plugin, [Godot Google Play
 Billing](https://github.com/godot-sdk-integrations/godot-google-play-billing),
 fetched by the script at a pinned version; the debug APK has none, so nothing
 can be bought in it. Google's billing library brings the internet
-permission along, which Play's data safety form asks about. For now every build includes the game without ads
-(`shop/ad_free_included` in `project.godot`) and sells nothing. To sell it:
+permission along, which Play's data safety form asks about. For now every
+build includes the game without ads (`shop/ad_free_included` in
+`project.godot`) and sells nothing. To sell it:
 
-1. In the Play Console make a one-time product `ad_free` at € 15, with one "Buy" option, and activate it.
-   It needs a payments profile and a bundle with the billing plugin uploaded.
+1. In the Play Console make a one-time product `ad_free` at € 15, with one
+   "Buy" option, and activate it. It needs a payments profile and a bundle with
+   the billing plugin uploaded.
 2. Set `ad_free_included=false`, and upload that build. Add the testers as
    licence testers in the Play Console: they buy without paying.
-3. Vouchers are the product's promo codes, for one use each: one code a player, at most 500 a quarter, each valid
-   until the date you set, a year at most.
+3. Vouchers are the product's promo codes, for one use each: one code a
+   player, at most 500 a quarter, each valid until the date you set, a year at
+   most.
+
+With `ad_free_included=false` the bundle also carries the ads (U-66):
+[Poing Studios' AdMob library](https://github.com/poingstudios/godot-admob-plugin),
+fetched and checked by the script, and put in by `tools/godot/ads_export`.
+Until our own numbers are in `project.godot` they are Google's test ads,
+which pay nothing.
+Never tap a real ad of your own; Google closes accounts for it. To earn from them:
+
+1. At AdMob add the app, and an ad unit of the kind "Interstitial". Put the
+   app's number (with a `~`) in `ads/app_id` and the unit's (with a `/`) in
+   `ads/after_event_unit`. They are no secrets: every copy of the game holds
+   them.
+2. Under Privacy & messaging make and publish the message for European
+   regulations. Without it players in Europe get no ads at all.
+3. In the Play Console say that the app contains ads and uses the
+   advertising ID, for 13 and up, and fill in the data safety form with what
+   Google lists for its Mobile Ads SDK. It needs the address of a privacy policy.
 
 Each export carries its build: "Build N · commit" at the bottom of the
 settings and first in the game's log. N counts the commits along the
