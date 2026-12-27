@@ -482,5 +482,7 @@ The exit button opens a menu over the pull, which stands still: the
 settings, cancel, or exit. At an event exit first says what leaving makes
 of the player (a DNS before they ever hooked on, else a DNF, or last in the
 pull-off); leaving drops their pulls, and the rivals pull the event to its end.
+The exit button on the start screen and the boards ends the game itself,
+saved first.
 
 ![Leaving a pull](diagrams/svg/godot_exit_sequence.svg)

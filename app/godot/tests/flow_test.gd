@@ -895,6 +895,7 @@ func _play() -> void:
 	await _check_move_up()
 	await _check_phone_back()
 	await _check_event_kept()
+	await _check_quitting()
 	await _check_leaving()
 
 	print("flow test: %d failure(s)" % _failures)
@@ -1469,6 +1470,46 @@ func _check_phone_back() -> void:
 	await _phone_back()
 	_expect(controls.visible and not exit.visible and not pull.get("_paused")
 			and event.get_event()["turn"] == "player_pull", "from the menu on with the pull")
+
+
+# The exit button, top left on the start screen and the event's board and not
+# in a pull or a menu: it saves and ends the game, and the next launch goes on
+# in the event. A browser's game has none.
+func _check_quitting() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	var pull := await _launch()
+	var ended := [0]
+	pull.set("end_game", func() -> void: ended[0] += 1)
+	var start: StartScreen = pull.get("start_screen")
+	var board: BoardScreen = pull.get("board")
+	var setup: SetupScreen = pull.get("setup_screen")
+	var quit_button: ExitButton = pull.get("quit_button")
+	var corner := quit_button.get_global_rect()
+	var screen := root.get_visible_rect()
+	_expect(start.visible and quit_button.is_visible_in_tree()
+			and corner.end.x < screen.size.x * 0.1 and corner.end.y < screen.size.y * 0.2
+			and screen.encloses(corner), "the exit button top left: %s" % corner)
+	_tap(start.settings_button)
+	await _frames(2)
+	_expect(not quit_button.visible, "none in the settings")
+	await _phone_back()
+	await _to_players_turn()
+	_expect(board.visible and quit_button.visible
+			and not corner.intersects(board._panel.get_global_rect()),
+			"beside the event's board")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	_tap(quit_button)
+	await _frames(2)
+	_expect(ended[0] == 1 and FileAccess.file_exists(SAVE_PATH), "saved, and the game ended")
+	_tap(board.first_button)
+	await _frames(2)
+	_expect(not quit_button.visible, "none at the pit board")
+	_tap(setup.pull_button)
+	await _frames(2)
+	_expect(not quit_button.visible, "none in a pull")
+	pull.set("can_quit", false)
+	pull.call("show_start")
+	_expect(start.visible and not quit_button.visible, "none in a browser")
 
 
 # The game closed in the middle of an event: launched again, Continue goes to

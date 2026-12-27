@@ -894,6 +894,7 @@ DriveControls *-- "5" TouchSlider : steering (slider steering), hand throttle;\n
 DriveControls *-- "4" TouchButton : gear +/- (R below N), N, again
 DriveControls *-- CameraButton : a video camera on a tripod
 DriveControls *-- ExitButton : an open door, top right
+Pull *-- ExitButton : ends the game, saved first
 TouchButton <|-- CameraButton
 TouchButton <|-- ExitButton
 Pull *-- ExitScreen : over the pull, from the exit button:\nsettings, exit (DNF / DNS asked), cancel
