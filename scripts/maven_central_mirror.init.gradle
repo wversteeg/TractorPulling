@@ -1,0 +1,17 @@
+// A Gradle init script for CI (copied to ~/.gradle/init.d): fetches Maven
+// Central's files from Google's mirror of it, as Maven Central itself turns
+// GitHub's shared runners away when they ask too much (HTTP 429). Godot's
+// Gradle project (scripts/godot_export.sh --play) stays as Godot ships it.
+def useMirror = { repositories ->
+    repositories.withType(MavenArtifactRepository).configureEach { repository ->
+        if (repository.url.host == 'repo.maven.apache.org') {
+            repository.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+        }
+    }
+}
+
+settingsEvaluated { settings -> useMirror(settings.pluginManagement.repositories) }
+allprojects {
+    useMirror(buildscript.repositories)
+    useMirror(repositories)
+}

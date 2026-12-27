@@ -657,6 +657,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # Gradle and the libraries the bundle's build downloads, all at versions
+      # Godot's release pins; what is not cached comes from Google's mirror of
+      # Maven Central, which turns busy runners away.
+      - name: Cache Gradle's downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: godot-gradle-${{ env.GODOT_VERSION }}-v1
+
+      - name: Use the Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp scripts/maven_central_mirror.init.gradle ~/.gradle/init.d/
+
       # The upload key, from the repository's secrets, signs develop's builds
       # only. Without it (a pull request, or the secrets not set) the bundle
       # is signed with the debug key: a check that it builds.
