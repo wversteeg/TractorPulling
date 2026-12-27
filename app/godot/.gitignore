@@ -6,3 +6,6 @@
 /data/
 # Written by scripts/godot_export.sh for the export, and removed after it.
 /build_info.cfg
+# Godot's Gradle project for the Google Play bundle, installed by
+# scripts/godot_export.sh --play.
+/android/

@@ -94,6 +94,12 @@
       "cacheVariables": { "ANDROID_ABI": "x86_64" }
     },
     {
+      "name": "godot-android-release-arm64",
+      "displayName": "Godot extension for Android arm64-v8a, Godot's release build (Google Play)",
+      "inherits": "godot-android-arm64",
+      "cacheVariables": { "GODOTCPP_TARGET": "template_release" }
+    },
+    {
       "name": "godot-windows",
       "displayName": "Godot extension and tp_pull for Windows x86-64 (MinGW-w64, from Linux)",
       "inherits": "base",
@@ -141,6 +147,7 @@
     { "name": "godot", "configurePreset": "godot" },
     { "name": "godot-android-arm64", "configurePreset": "godot-android-arm64" },
     { "name": "godot-android-x86_64", "configurePreset": "godot-android-x86_64" },
+    { "name": "godot-android-release-arm64", "configurePreset": "godot-android-release-arm64" },
     { "name": "godot-windows", "configurePreset": "godot-windows" },
     { "name": "web", "configurePreset": "web" },
     { "name": "godot-web", "configurePreset": "godot-web" }
