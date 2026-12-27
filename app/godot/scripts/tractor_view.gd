@@ -107,6 +107,11 @@ const CAB_NEAR_M := 0.05
 # The eyes look a little down, at the road ahead over the dashboard, so the
 # wheel and the gauges sit in the bottom of the view [rad].
 const EYES_DOWN_RAD := 0.2
+# The render layer the driver's seat and the cage's head rest are drawn on,
+# so the cab camera can leave them out looking back (CameraRig): a pulling
+# tractor's high back would stand right before the eyes. (People.HELMET_LAYER is
+# the driver's head.)
+const SEAT_LAYER := 3
 # The molded fender's model and the tire it was built for (radius and
 # width, tools/models/rear_fender.py) [m]: it is scaled to this tractor's.
 const MOLDED_FENDER := "res://assets/models/rear_fender.glb"
@@ -155,8 +160,10 @@ const WIDE_BOX_END_WIDTH_M := 0.17
 # the tractor's [m].
 const PAIR_STACK_WIDTH_M := 0.2
 const PAIR_STACK_ASIDE_M := 0.14
-# How far a slant-cut pipe's flame starts below its top [m].
-const PAIR_SLANT_SINK_M := 0.09
+# A slant-cut pipe's top falls from front to back by this share of the
+# pipe's length (tools/models/super_stock_parts.py: STACK_SLANT_M of
+# STACK_HEIGHT_M).
+const PAIR_SLANT_SHARE := 0.13 / 0.6
 # The plate behind a Pro Stock's seat (tools/models/rear_plate.py).
 const REAR_PLATE := "res://assets/models/rear_plate.glb"
 const MOLDED_FENDER_TIRE_RADIUS_M := 0.8
@@ -666,6 +673,8 @@ var _stack_out := Vector3.ZERO
 # The flame at the stack's top, shown while the engine pulls hard enough
 # (_show_flame()); and whether this engine can make one.
 var _flame := Node3D.new()
+# How steeply the pipe's cut under it falls towards the back (_add_flame()).
+var _flame_slope := 0.0
 var _flame_outer := StandardMaterial3D.new()
 var _flame_inner := StandardMaterial3D.new()
 var _flaming_engine := false
@@ -1115,6 +1124,7 @@ func _add_model_cage() -> void:
 	cage.name = "Cell"
 	cage.position = TrackSpace.point(CELL_HOOPS_M[0] + PRO_CAGE_MIDDLE_AHEAD_M, 0.0,
 			CAB_FLOOR_M + PRO_CAGE_HEIGHT_M / 2.0)
+	_hide_head_rest(cage)
 	_cockpit.add_child(cage)
 
 
@@ -1333,6 +1343,7 @@ func _add_sport_cage(bar: bool) -> void:
 	# The roll bar's posts stand at its front, its braces behind them.
 	var middle_m := -(ROLL_BAR_BEHIND_M + size.x / 2.0) if bar else 0.0
 	model.position = TrackSpace.point(middle_m, 0.0, (top_m + CAB_FLOOR_M) / 2.0)
+	_hide_head_rest(model)
 	_cockpit.add_child(model)
 
 
@@ -1412,6 +1423,20 @@ static func _lamp(colour: Color, energy: float) -> StandardMaterial3D:
 	return lit
 
 
+# Everything of `part` on the layer the cab camera leaves out looking back.
+func _unseen_looking_back(part: Node) -> void:
+	for mesh: Node in [part] + part.find_children("*", "VisualInstance3D", true, false):
+		if mesh is VisualInstance3D:
+			(mesh as VisualInstance3D).layers = 1 << (SEAT_LAYER - 1)
+
+
+# A cage's or a roll bar's head rest, where it has one.
+func _hide_head_rest(cage: Node3D) -> void:
+	var rest := cage.find_child("HeadRest", true, false)
+	if rest != null:
+		_unseen_looking_back(rest)
+
+
 func _add_seat_and_driver(racing: bool) -> void:
 	# A Pro Stock's driver drawn bigger, about his feet; the seat under him.
 	var grow := PRO_DRIVER_SCALE if _pro_stock else 1.0
@@ -1419,6 +1444,7 @@ func _add_seat_and_driver(racing: bool) -> void:
 	# A pulling tractor's seat: a high back with side wings.
 	var seat := _as_made(SEAT % ("racing" if racing else "farm"))
 	seat.name = "Seat"
+	_unseen_looking_back(seat)
 	seat.position = TrackSpace.point(-0.05, 0.0, seat_z_m)
 	_cockpit.add_child(seat)
 	_add_dashboard()
@@ -2086,12 +2112,13 @@ func _add_stack_pair() -> void:
 				(top_m + bottom_m) / 2.0)
 		_body.add_child(stack)
 		outlets.append(TrackSpace.point(0.0, side * PAIR_STACK_ASIDE_M, 0.0))
-	_smoke.position = TrackSpace.point(x_m, 0.0, top_m)
+	# Out of the middle of the pipes' mouths, a slanted one's below its top.
+	var fall_m := PAIR_SLANT_SHARE * (top_m - bottom_m) if _style["stack_cut"] == "slant" else 0.0
+	var mouth := TrackSpace.point(x_m, 0.0, top_m - fall_m / 2.0)
+	_smoke.position = mouth
 	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	_smoke.emission_points = outlets
-	# From inside a slanted pipe, its back edge lower.
-	var sunk_m := PAIR_SLANT_SINK_M if _style["stack_cut"] == "slant" else 0.0
-	_add_flame(TrackSpace.point(x_m, 0.0, top_m - sunk_m), PAIR_STACK_WIDTH_M / 2.0, outlets)
+	_add_flame(mouth, PAIR_STACK_WIDTH_M / 2.0, outlets, fall_m / PAIR_STACK_WIDTH_M)
 
 
 # The smoke's puffs, wherever the stack has put them.
@@ -2258,9 +2285,11 @@ static func flame_strength(fuel: float, boost: float, flaming_engine: bool) -> f
 # stack (`radius_m`; FLAME_OUTER_WIDTH, FLAME_INNER_WIDTH of it): an outer
 # tongue round a core, in the fuel's colours (_colour_flame()), both lit
 # by themselves, pointing up; hidden until the engine pulls hard.
-# One tongue at each of the `outlets`, from `at`.
+# One tongue at each of the `outlets`, from `at`; its base on the pipe's
+# cut, which falls `slope` metres per metre towards the back.
 func _add_flame(at: Vector3, radius_m: float,
-		outlets := PackedVector3Array([Vector3.ZERO])) -> void:
+		outlets := PackedVector3Array([Vector3.ZERO]), slope := 0.0) -> void:
+	_flame_slope = slope
 	_flame.name = "Flame"
 	_flame.position = at
 	_flame.visible = false
@@ -2295,7 +2324,10 @@ func _show_flame(fuel: float, boost: float, running: bool) -> void:
 	_flame.visible = strength > 0.0
 	if _flame.visible:
 		var length_m := FLAME_LENGTH_M * lerpf(FLAME_SHORTEST, 1.0, _flicker.randf() * strength)
-		_flame.scale = Vector3(1.0, length_m, 1.0)
+		# Sheared, not turned: the base lies on the cut, the tip stays over
+		# the pipe's middle. (The back is +z.)
+		_flame.basis = Basis(Vector3.RIGHT, Vector3.UP * length_m,
+				Vector3(0.0, -_flame_slope, 1.0))
 
 
 # Where the stack's top is, in the tractor's body (for the tests).
