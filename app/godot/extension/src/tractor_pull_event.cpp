@@ -391,7 +391,8 @@ godot::String TractorPullEvent::resume_career(const godot::String& save) {
     }
     // By name; a class the career no longer has is its first rung, a level
     // its class's first (or a save from before the levels), so the save's
-    // money still carries into a new season there.
+    // money still carries into a new season there (topped up to the start
+    // money where the tractor is still to buy: data::career_in_class).
     const auto index_of = [&](const std::string& class_name, const std::string& level_name) {
         const std::vector<data::CareerRung>& rungs = career_definition_->rungs;
         int first_of_class = -1;

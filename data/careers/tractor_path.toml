@@ -21,7 +21,8 @@
 # The Standard 3.5 t (seasons/standard_3500.toml, one level, "Club") is left
 # out for now: it made a slow start (owner). Its files are kept and tested;
 # as the first class here it is back in the game, with the career's sponsor
-# and start money in its garage as they were.
+# and start money in its garage as they were; its level's name then needs its
+# Dutch again (app/godot/translations/nl.po).
 
 [career]
 name = "Tractor path"
