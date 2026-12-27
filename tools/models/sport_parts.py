@@ -188,7 +188,8 @@ def sport_fender() -> None:
 def sport_roll_bar() -> None:
     """The hoop behind the seat, 0.9 m wide and 1.27 m high from the floor,
     x = 0 its posts: leaning in at the shoulders, braced back to the
-    fenders, a bar and a pad behind the driver's back."""
+    fenders, a bar behind the driver's back. The head rest is a mesh of its
+    own: the driver looking back does not see it (TractorView.SEAT_LAYER)."""
     r, half, top = 0.035, 0.415, 1.235
     hoop = [(0.0, -half, 0.0), (0.0, -half, 0.72), (0.0, -half + 0.12, top - 0.1)]
     hoop += arc((0.0, -half + 0.22, top - 0.1), 0.1, math.pi, math.pi / 2, 5)[1:]
@@ -200,9 +201,10 @@ def sport_roll_bar() -> None:
         box("foot", (0.0, side * half, 0.01), (0.12, 0.1, 0.02), cage(), 0.004, 1)
         box("foot", (-0.44, side * half, 0.04), (0.1, 0.1, 0.02), cage(), 0.004, 1)
     tube("bar", [(0.0, -half, 0.66), (0.0, half, 0.66)], r * 0.8, cage(), 10)
-    box("pad", (0.03, 0.0, 0.98), (0.05, 0.26, 0.16), frame(), 0.02, 2)
-    tube("pad_bar", [(0.0, -0.345, 0.98), (0.0, 0.345, 0.98)], r * 0.6, cage(), 8)
     join("roll_bar")
+    join("HeadRest", [
+        box("pad", (0.03, 0.0, 0.98), (0.05, 0.26, 0.16), frame(), 0.02, 2),
+        tube("pad_bar", [(0.0, -0.345, 0.98), (0.0, 0.345, 0.98)], r * 0.6, cage(), 8)])
     socket_box((-0.44, -0.45, 0.0), (0.0, 0.45, 1.27))
     export("sport_roll_bar", (2.4, -2.2, 1.9), (-0.15, 0.0, 0.62), 60.0)
 
@@ -210,7 +212,8 @@ def sport_roll_bar() -> None:
 def sport_cage() -> None:
     """A narrow cage round the seat, 0.72 m wide, 0.72 m long and 1.5 m high
     over its tubes, x = 0 its middle: two hoops with rounded shoulders, bars
-    along the top and the sides, close behind the back, open ahead."""
+    along the top and the sides, close behind the back, open ahead. The head
+    rest is a mesh of its own, as the roll bar's."""
     r, half, long, top = 0.03, 0.33, 0.33, 1.47
     for x in (-long, long):
         # The front hoop's posts lean forward to their feet.
@@ -227,10 +230,12 @@ def sport_cage() -> None:
             tube("side", [(-long, side * half, z), (ahead, side * half, z)], r * 0.85, cage(), 8)
         tube("sill", [(-long, side * half, 0.03), (long * 0.4, side * half, 0.03),
                       (long + 0.12, side * half, 0.42)], r * 0.85, cage(), 8)
-    for z in (0.45, 0.8, 1.15):
+    for z in (0.45, 0.8):
         tube("back", [(-long, -half, z), (-long, half, z)], r * 0.85, cage(), 8)
-    box("pad", (-long + 0.04, 0.0, 1.15), (0.05, 0.28, 0.16), frame(), 0.02, 2)
     join("cage")
+    join("HeadRest", [
+        box("pad", (-long + 0.04, 0.0, 1.15), (0.05, 0.28, 0.16), frame(), 0.02, 2),
+        tube("back", [(-long, -half, 1.15), (-long, half, 1.15)], r * 0.85, cage(), 8)])
     socket_box((-0.36, -0.36, 0.0), (0.36, 0.36, 1.5))
     export("sport_cage", (2.9, -2.9, 2.2), (0.0, 0.0, 0.72), 50.0)
 

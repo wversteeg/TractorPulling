@@ -673,6 +673,9 @@ func _check_crowd() -> void:
 # the section width), and how far clear of them the hook-man stands [m].
 const WIDEST_TIRES_M := 2.35
 const CLEAR_OF_TIRES_M := 0.3
+# About where the sled's front stands, hooked on: this far behind the rear
+# axle (_check_sight_behind()).
+const SLED_FRONT_BEHIND_M := 3.0
 
 
 func _check_helpers() -> void:
@@ -2071,6 +2074,111 @@ func _check_super_stock(view: TractorView, d: Dictionary) -> void:
 	_expect(pale.b > pale.r and red.r > red.b,
 			"methanol's flame pale blue, diesel's red: %s, %s" % [pale, red])
 	_expect(view._flame.get_child_count() == 4, "a flame out of both stacks")
+	for id: String in styles:
+		view.look.style_id = id
+		view.build(d)
+		view._show_flame(1.0, 1.0, true)
+		_check_flame_on_cut(view, id)
+
+
+# The left stack's flame stands on the pipe's mouth all round, flat or cut at
+# a slant: over the rim's front and back the flame's foot is as high as the
+# line between them.
+func _check_flame_on_cut(view: TractorView, id: String) -> void:
+	var rim := {}
+	for at: Vector3 in _corners(view.find_child("StackLeft", true, false)):
+		# The highest corner at the pipe's front and at its back (+z).
+		for end: float in [-1.0, 1.0]:
+			if not rim.has(end) or at.z * end > rim[end].z * end + 0.001 \
+					or (at.z * end > rim[end].z * end - 0.001 and at.y > rim[end].y):
+				rim[end] = at
+	var slanted: bool = TractorModels.STYLES[id]["stack_cut"] == "slant"
+	_expect((rim[-1.0].y - rim[1.0].y > 0.1) == slanted,
+			"%s: its stacks cut %s: %s" % [id, "at a slant" if slanted else "flat", rim])
+	# The foot: the lowest ring of the cone as it is made, upright.
+	var tongue := view._flame.get_child(0) as MeshInstance3D
+	var foot_y := tongue.mesh.get_aabb().position.y
+	var off_m := 0.0
+	var feet := 0
+	for made: Vector3 in tongue.mesh.get_faces():
+		if not is_equal_approx(made.y, foot_y):
+			continue
+		var at := tongue.global_transform * made
+		var share := inverse_lerp(rim[-1.0].z, rim[1.0].z, at.z)
+		off_m = maxf(off_m, absf(at.y - lerpf(rim[-1.0].y, rim[1.0].y, share)))
+		feet += 1
+	_expect(feet > 0 and off_m < 0.01,
+			"%s: the flame stands on the pipe's mouth, %.3f m off it" % [id, off_m])
+
+
+# Every corner of the meshes under `node`, in the world.
+func _corners(node: Node) -> PackedVector3Array:
+	var corners := PackedVector3Array()
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		corners.append_array(mesh.global_transform * mesh.mesh.get_faces())
+	return corners
+
+
+# In reverse the driver of every dealer model sees the hook and the sled's
+# front: nothing the cab camera draws stands before them, no seat back, head
+# rest or tube. Ahead the camera draws the seat and the head rest again.
+func _check_sight_behind() -> void:
+	var tractors := {"farm_": "farm_stock_light", "pull_": "sport_2500",
+			"ss_": "supersport_4500", "ps_": "pro_stock", "st_": "super_stock"}
+	var models := 0
+	for prefix: String in tractors:
+		var run := TractorPullRun.new()
+		var error := run.setup("res://data/tractors/%s.toml" % tractors[prefix],
+				"res://data/sleds/light_class.toml", "res://data/tracks/ideal_clay_sand.toml", "")
+		_expect(error.is_empty(), "%s set up: %s" % [tractors[prefix], error])
+		var d := run.get_dimensions()
+		for id: String in TractorModels.STYLES:
+			if not id.begins_with(prefix):
+				continue
+			models += 1
+			var view := TractorView.new()
+			root.add_child(view)
+			view.look.style_id = id
+			view.build(d)
+			var rig := CameraRig.new()
+			root.add_child(rig)
+			rig.cab = view.cab_camera()
+			rig.set_reversing(true)
+			rig.follow(Vector3.ZERO, 0.0, false)
+			var hidden := _hidden_behind(view, rig.cab)
+			_expect(hidden.is_empty(), "%s: in reverse the sled in sight: %s" % [id, hidden])
+			rig.set_reversing(false)
+			rig.follow(Vector3.ZERO, 0.0, false)
+			_expect(rig.cab.get_cull_mask_value(TractorView.SEAT_LAYER),
+					"%s: looking ahead the seat drawn" % id)
+			rig.free()
+			view.free()
+	_expect(models == TractorModels.STYLES.size(), "every model looked back from: %d" % models)
+
+
+# What `eye` draws of the tractor before the front of a sled on its chain, as
+# wide as the hook and from it up over the front: by the mesh's name, once.
+func _hidden_behind(view: TractorView, eye: Camera3D) -> Array[String]:
+	var hidden: Array[String] = []
+	for mesh: MeshInstance3D in view.find_children("*", "MeshInstance3D", true, false):
+		if not mesh.is_visible_in_tree() or mesh.layers & eye.cull_mask == 0:
+			continue
+		# A cab's panes are seen through.
+		if mesh.name.begins_with("CabGlass"):
+			continue
+		var to_mesh := mesh.global_transform.affine_inverse()
+		var triangles := mesh.mesh.generate_triangle_mesh()
+		if triangles == null:
+			continue
+		for across_m: float in [-0.6, -0.3, 0.0, 0.3, 0.6]:
+			for up_m: float in [0.9, 1.2, 1.5]:
+				var sled := view.global_transform * TrackSpace.point(
+						-SLED_FRONT_BEHIND_M, across_m, up_m)
+				if triangles.intersect_segment(to_mesh * eye.global_position,
+						to_mesh * sled).is_empty():
+					continue
+				hidden.append("%s before %.1f m across, %.1f m up" % [mesh.name, across_m, up_m])
+	return hidden
 
 
 # A Pro Stock's or a Super Stock's bonnet low, for the track: about as high
@@ -2185,6 +2293,7 @@ func _check_class_looks(dimensions: Dictionary) -> void:
 	_check_farm_models(dimensions)
 	_check_sport_models(dimensions)
 	_check_supersport_models()
+	_check_sight_behind()
 	_check_headroom(dimensions)
 
 	# One view, built as one class and then another.

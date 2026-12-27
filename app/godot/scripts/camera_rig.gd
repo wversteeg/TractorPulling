@@ -46,6 +46,9 @@ const CAB_BACK_SHIFT := Vector3(-0.3, -0.12, 0.22)
 # The tilt comes on top of the eyes' own look down ahead
 # (TractorView.EYES_DOWN_RAD): together 0.62 rad down.
 const CAB_BACK_PITCH_RAD := -0.62 + TractorView.EYES_DOWN_RAD
+# From this share of the turn on the driver's own seat is not drawn: before
+# its high back comes into view, so it never flashes past.
+const CAB_SEAT_GONE_AT := 0.1
 # The close camera: this far behind the tractor's rear axle along its
 # heading and this high, looking at a point this far ahead of the axle
 # and this high, with a narrower view than the others [m, degrees]: the
@@ -254,3 +257,5 @@ func _turn_cab() -> void:
 			CAB_BACK_SHIFT.z) * _cab_turn
 	cab.rotation = _cab_ahead_rotation + Vector3(CAB_BACK_PITCH_RAD * _cab_turn, PI * _cab_turn,
 			0.0)
+	# Looking back over the seat, not into it.
+	cab.set_cull_mask_value(TractorView.SEAT_LAYER, _cab_turn < CAB_SEAT_GONE_AT)

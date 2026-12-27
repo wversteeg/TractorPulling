@@ -83,7 +83,9 @@ def open_cage() -> None:
     """The cage, in the Pro Stock's cage's box (roll_cage.py), so that the
     game fits either: three hoops, their sides leaning in to flat tops, the
     front one raked back, bars over the top and rails down the sides that
-    run out behind the back hoop, clear above the fenders."""
+    run out behind the back hoop, clear above the fenders. The head rest is
+    a mesh of its own: the driver looking back does not see it
+    (TractorView.SEAT_LAYER)."""
     r, top, foot_half, top_half, corner = 0.028, 1.42, 0.4, 0.29, 0.14
     # Each hoop's x at the foot and at the top.
     hoops = ((0.0, 0.0), (0.38, 0.27), (0.72, 0.53))
@@ -110,10 +112,14 @@ def open_cage() -> None:
                  r * 0.9, cage())
         tube("floor_rail", [(0.0, side * foot_half, 0.06), (0.72, side * foot_half, 0.06)], r,
              cage())
-    for z in (0.5, 0.82, 1.12):
-        tube("back_bar", [(0.0, -half_at(z), z), (0.0, half_at(z), z)], r * 0.8, cage())
-    box("pad", (0.04, 0.0, 1.12), (0.05, 0.26, 0.15), frame(), 0.02, 2)
+    def back_bar(z: float) -> bpy.types.Object:
+        return tube("back_bar", [(0.0, -half_at(z), z), (0.0, half_at(z), z)], r * 0.8, cage())
+
+    for z in (0.5, 0.82):
+        back_bar(z)
     join("cage")
+    join("HeadRest", [box("pad", (0.04, 0.0, 1.12), (0.05, 0.26, 0.15), frame(), 0.02, 2),
+                      back_bar(1.12)])
     socket_box((-r, -foot_half - r, 0.0), (0.72 + r, foot_half + r, top + r))
     export("ss_cage", (2.7, -2.4, 1.9), (0.36, 0.0, 0.72))
 
