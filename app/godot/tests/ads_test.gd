@@ -36,11 +36,16 @@ class FakeInterstitial:
 	signal on_interstitial_ad_loaded(uid: int)
 	signal on_interstitial_ad_failed_to_load(uid: int, error: Dictionary)
 	signal on_interstitial_ad_showed_full_screen_content(uid: int)
+	signal on_interstitial_ad_dismissed_full_screen_content(uid: int)
+	signal on_interstitial_ad_failed_to_show_full_screen_content(uid: int, error: Dictionary)
 
 	var online := true
 	var created := 0
 	var units: Array[String] = []
 	var shown: Array[int] = []
+	# Whether an ad can be shown, and the ads let go of.
+	var shows := true
+	var destroyed: Array[int] = []
 
 	func create() -> int:
 		created += 1
@@ -54,8 +59,15 @@ class FakeInterstitial:
 			on_interstitial_ad_failed_to_load.emit(uid, {})
 
 	func show(uid: int) -> void:
+		if not shows:
+			on_interstitial_ad_failed_to_show_full_screen_content.emit(uid, {})
+			return
 		shown.append(uid)
 		on_interstitial_ad_showed_full_screen_content.emit(uid)
+		on_interstitial_ad_dismissed_full_screen_content.emit(uid)
+
+	func destroy(uid: int) -> void:
+		destroyed.append(uid)
 
 
 class FakeConsent:
@@ -144,6 +156,7 @@ func _play() -> void:
 	_check_kept()
 	_check_offline()
 	_check_old()
+	_check_next()
 	_check_consent()
 	_check_privacy()
 	await _check_event(false)
@@ -246,7 +259,34 @@ func _check_old() -> void:
 	now[0] = HOUR_S
 	_expect(not ads.show(true), "an ad an hour old is not shown")
 	ads.prepare(true, true)
-	_expect(google.interstitial.created == 2 and ads.show(true), "but a new one")
+	_expect(google.interstitial.destroyed == [0], "but let go of")
+	_expect(google.interstitial.created == 2 and ads.show(true), "and a new one is")
+	google.done()
+
+
+# The game goes to the start screen, then shows the ad over it: the ad after
+# the event to come is fetched once that one is closed, not at its end.
+func _check_next() -> void:
+	for first_class: bool in [false, true]:
+		var google := Google.new()
+		var ads := Ads.new(google.plugins(), UNIT, "")
+		ads.events = 5
+		ads.events_since = 2
+		ads.prepare(first_class, true)
+		_expect(ads.show(first_class), "an ad")
+		_expect(google.interstitial.created == (1 if first_class else 2),
+				"the next one fetched at once, if the next event has one: %d made"
+				% google.interstitial.created)
+		google.done()
+	# One that would not show: another for the next time, still due.
+	var google := Google.new()
+	google.interstitial.shows = false
+	var ads := Ads.new(google.plugins(), UNIT, "")
+	ads.events = 5
+	ads.events_since = 2
+	ads.prepare(true, true)
+	ads.show(true)
+	_expect(google.interstitial.created == 2 and ads.due(true), "another after one that failed")
 	google.done()
 
 
@@ -298,7 +338,11 @@ func _check_privacy() -> void:
 	ads.show_privacy_choice()
 	_expect(google.forms.privacy_shown == 1, "Google's form again")
 	google.forms.on_privacy_options_form_dismissed_listener.emit({})
-	_expect(google.interstitial.created == 2, "the ad fetched under the old choice dropped")
+	_expect(google.interstitial.created == 2 and google.interstitial.destroyed == [0],
+			"the ad fetched under the old choice dropped")
+	# One still on its way then is let go of as it comes.
+	google.interstitial.on_interstitial_ad_loaded.emit(0)
+	_expect(google.interstitial.destroyed == [0, 0], "also one that comes later")
 	google.done()
 
 

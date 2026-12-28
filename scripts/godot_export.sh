@@ -17,8 +17,8 @@
 # Needs:
 # - the extension built for each platform: the godot preset (the editor
 #   loads it to export), godot-android-arm64, godot-android-x86_64,
-#   godot-android-release-arm64, godot-windows (MinGW-w64, g++-mingw-w64-x86-64-posix) and godot-web
-#   (Emscripten);
+#   godot-android-release-arm64, godot-windows (MinGW-w64,
+#   g++-mingw-w64-x86-64-posix) and godot-web (Emscripten);
 # - Godot's export templates for its version, at least android_debug.apk,
 #   android_release.apk, windows_debug_x86_64.exe (and its _console) and
 #   web_dlink_nothreads_debug.zip, in Godot's
@@ -95,6 +95,8 @@ export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="${root}/app/android/debug.keystore"
 export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
 export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
 bundle="${output}/play/tractor_pulling.aab"
+# Only a bundle for Play takes an upload key: the release APK always has the
+# debug key, also where one is set, to install over the debug APK.
 if [[ "${play}" == false || -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; then
     if [[ "${play}" == true ]]; then
         echo "no upload key (GODOT_ANDROID_KEYSTORE_RELEASE_PATH): signing with the debug key"

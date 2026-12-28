@@ -32,6 +32,9 @@ alt due, and fetched within the hour
   Ads -> AdMob : show()
   AdMob --> Ads : on_interstitial_ad_showed_full_screen_content
   Ads -> Ads : counts from none again, kept in user://ads.cfg
+  Player -> AdMob : closes it
+  AdMob --> Ads : on_interstitial_ad_dismissed_full_screen_content
+  Ads -> AdMob : load(the next ad), if one is due after the event to come
 else none there (no internet)
   Ads --> Pull : the game goes on; still due after the next event
 end
