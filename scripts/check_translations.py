@@ -37,8 +37,8 @@ ASKED = [
 # The scripts that build the 3D world: their literals are the models' and
 # nodes' names. The words on its boards and flags stay as they are; the
 # scoreboard's number is written as the language writes it.
-WORLD = {"art", "people", "pickup_view", "sled_view", "track_marks", "tractor_view",
-         "venue_view"}
+WORLD = {"art", "people", "pickup_view", "sled_view", "sponsors", "track_marks",
+         "tractor_view", "venue_view"}
 # Names that stay as they are: the languages' own, the engine's, and a unit.
 OWN_NAMES = {"English", "Nederlands", "Tractor Pulling", "Godot", "kW"}
 DEVELOPERS = re.compile(r"\b(print|printerr|push_error|push_warning|assert)\(")

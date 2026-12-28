@@ -825,6 +825,11 @@ Never tap a real ad of your own; Google closes accounts for it. To earn from the
    https://wversteeg.github.io/TractorPulling/privacy.html (U-67); keep its
    text true when the game changes what it does with data.
 
+Our own sponsors (U-71) need none of this: a logo and a few lines in
+`app/godot/assets/sponsors` put a company along the track and on the sled for
+every player; see the [README there](app/godot/assets/sponsors/README.md).
+With one listed, say in the Play Console that the app contains ads.
+
 Each export carries its build: "Build N · commit" at the bottom of the
 settings and first in the game's log. N counts the commits along the
 first parents, so every merge commit on `develop` adds one; the script

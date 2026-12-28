@@ -207,6 +207,17 @@ func _check_screen() -> void:
 				"%s on the panel" % control)
 	_expect(not shop.buy_button.disabled and shop.buy_button.text.contains(PRICE),
 			"for sale at Google's price: %s" % shop.buy_button.text)
+	# What stays is said before they pay, and still fits.
+	_expect(not shop._about.text.contains("sponsors") or not Sponsors.all().is_empty(),
+			"no word of sponsors without any")
+	Sponsors.use("res://tests/data/sponsors/sponsors.cfg")
+	shop.show_shop(purchases)
+	await _frames(2)
+	_expect(shop._about.text.contains("sponsors along the track and on the sled stay")
+			and root.get_visible_rect().encloses(shop._panel.get_global_rect())
+			and shop._panel.get_global_rect().encloses(shop.redeem_button.get_global_rect()),
+			"the sponsors stay, said before buying: %s" % shop._about.text)
+	Sponsors.use(Sponsors.LIST)
 	_tap(shop.buy_button)
 	_expect(google.bought.size() == 1, "bought by a tap")
 	_tap(shop.redeem_button)

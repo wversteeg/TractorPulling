@@ -21,6 +21,7 @@
 #   time, size, weather    the venue: "day", "sunset" or "evening";
 #                          "club" and the bigger events' sizes; "sunny",
 #                          "cloudy" or "overcast"
+#   sponsors               another list of sponsors than the game's (Sponsors.LIST)
 #   cheer_s                the crowd this long into a full pull's cheer [s]
 #   layout                 "easy" or "pro" controls; gear the scripted gear
 #   ballast                the weights drawn at a position, 0 rearmost to 1
@@ -133,6 +134,7 @@ func _take(shot: String, keys: Dictionary, out_dir: String) -> bool:
 func _set_up(keys: Dictionary) -> void:
 	if _pull != null:
 		_pull.free()
+	Sponsors.use(str(keys.get("sponsors", Sponsors.LIST)))
 	_pull = (load("res://scenes/pull.tscn") as PackedScene).instantiate()
 	_pull.set("autoplay", true)
 	_pull.set("pro", keys.get("layout", "easy") == "pro")

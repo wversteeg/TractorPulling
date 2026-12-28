@@ -32,6 +32,7 @@
 #
 # Dressed in the class's colours (set_look()'s "dress", dress()): bunting
 # along the fences and across the grandstand's front, the stand's flags.
+# The sponsors' banners, if there are any, hang on the bales (Sponsors).
 # In the evening the haze shows the floodlights' beams (from the medium
 # graphics level: set_haze()); at sunset and in the evening cameras flash
 # in the crowd at a full pull. People walk about the pits and the tents,
@@ -185,6 +186,12 @@ const FENCE_OUT_M := 6.5
 const BALES_OUT_M := 5.5
 const POST_EVERY_M := 2.5
 const BALE_SIZE_M := Vector3(1.2, 0.5, 0.45)
+# The sponsors' banners on the bales' lane side, one between every two
+# distance boards: their width and height, the middle's height, and how far
+# they hang before the bales' middle, clear of the askew ones [m].
+const SPONSOR_SIZE_M := Vector2(4.5, 0.86)
+const SPONSOR_Z_M := 0.5
+const SPONSOR_BEFORE_BALES_M := 0.3
 # The grandstand: from the fence back, rows rising like steps [m].
 const STAND_FROM_M := 9.5
 const ROW_DEPTH_M := 0.9
@@ -437,6 +444,7 @@ var _parking_built := -1
 var _track_end: TrackEnd = null
 # Where the floodlight masts stand (x down the track, y to the left) [m].
 var _masts: Array[Vector2] = []
+var _sponsor_banners: Dictionary[String, Array] = {}
 var _parking_masts: Array[Vector2] = []
 # The field's grass, and its plane's corner (Godot's x and z) the texture
 # starts from: the parking's grass pieces carry it on [m].
@@ -477,6 +485,7 @@ func build(d: Dictionary) -> void:
 		_line = null
 		_show.clear()
 		_masts.clear()
+		_sponsor_banners.clear()
 		_crowd_at.clear()
 		_track_end = TrackEnd.new()
 		_sizes = sizes
@@ -494,6 +503,7 @@ func build(d: Dictionary) -> void:
 		for side: float in [-1.0, 1.0]:
 			_add_fence(length_m, lane_m, side)
 			_add_boards(length_m, lane_m, side)
+		_add_sponsors(length_m, lane_m)
 		if int(_size()["stand_rows"]) > 0:
 			_add_grandstand(lane_m)
 		_add_standing_crowd(length_m, lane_m, -1.0)
@@ -1104,6 +1114,40 @@ func _add_boards(length_m: float, lane_m: float, side: float) -> void:
 		number.position = at + Vector3(0.0, 1.6, 0.03)
 		add_child(number)
 		x_m += BOARD_EVERY_M
+
+
+# The sponsors' banners along both sides, taking turns, so each gets as
+# many (one more or less); the right side starts halfway down the list, so
+# the lane is not between twice the same.
+func _add_sponsors(length_m: float, lane_m: float) -> void:
+	var sponsors := Sponsors.at(Sponsors.TRACK)
+	if sponsors.is_empty():
+		return
+	var banners: Array[Array] = []
+	for i in sponsors.size():
+		banners.append([] as Array[Transform3D])
+	for side: float in [1.0, -1.0]:
+		var along_m := _fence_along_m(length_m, side)
+		var y_m := side * (lane_m / 2.0 + BALES_OUT_M + past_lane_m(side) - SPONSOR_BEFORE_BALES_M)
+		# Facing the lane: a board's face is +z, the left side's lane +x.
+		var facing := Basis(Vector3.UP, side * PI / 2.0)
+		var turn := 0 if side > 0.0 else sponsors.size() / 2
+		var x_m := (ceilf(along_m.x / BOARD_EVERY_M) + 0.5) * BOARD_EVERY_M
+		while x_m + SPONSOR_SIZE_M.x / 2.0 <= along_m.y:
+			banners[turn % sponsors.size()].append(
+					Transform3D(facing, TrackSpace.point(x_m, y_m, SPONSOR_Z_M)))
+			turn += 1
+			x_m += BOARD_EVERY_M
+	for i in sponsors.size():
+		var mesh := Sponsors.board_mesh(sponsors[i], SPONSOR_SIZE_M)
+		add_child(quiet(Art.many(mesh, banners[i], mesh.material)))
+		_sponsor_banners[sponsors[i].name] = banners[i]
+
+
+# Where each sponsor's banners hang, by its name: an Array[Transform3D],
+# their faces +z.
+func sponsor_banners() -> Dictionary[String, Array]:
+	return _sponsor_banners
 
 
 func _add_grandstand(lane_m: float) -> void:

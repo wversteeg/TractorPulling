@@ -63,6 +63,7 @@ LICENCES = [
     "assets/licences/PRIVACY-nl.txt",
 ]
 BUILD_INFO = "assets/build_info.cfg"
+SPONSORS = "assets/assets/sponsors/sponsors.cfg"
 
 ELF_LOAD_SEGMENT = 1
 # Field numbers in aapt2's Resources.proto.
@@ -198,7 +199,7 @@ def check(
     wanted = [f"assets/data/{f.relative_to(data).as_posix()}" for f in data.rglob("*.toml")]
     if not wanted:
         problems.append(f"no data files in {data} to look for")
-    problems += [f"no {name}" for name in [*wanted, *LICENCES, BUILD_INFO] if name not in assets]
+    problems += [f"no {name}" for name in [*wanted, *LICENCES, BUILD_INFO, SPONSORS] if name not in assets]
     if not any(n.startswith("META-INF/") and n.endswith((".RSA", ".EC", ".DSA")) for n in names):
         problems.append("it is not signed")
     return problems
