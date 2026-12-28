@@ -1156,6 +1156,9 @@ msgstr "Winkel"
 msgid "Tractor Pulling without ads"
 msgstr "Tractor Pulling zonder reclame"
 
+msgid "The sponsors along the track and on the sled stay."
+msgstr "De sponsors langs de baan en op de slee blijven."
+
 msgid "Pay once, for good: on every phone with your Google account."
 msgstr "Eén keer betalen, voorgoed: op elke telefoon met jouw Google-account."
 

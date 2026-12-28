@@ -762,6 +762,9 @@ for the big features; they are repeated at the end for completeness.
 
 ## The venue
 
+- **Sponsors in more places** (U-71): the big screen between pulls, a line
+  "sponsored by" on an event's board, an event of a sponsor's own, and the
+  dates a sponsor runs from and to, so one ends without a new version.
 - **A replay on the big screen.** After a run the screen shows the day's
   standings; a real event often replays the run first. That needs the
   run's snapshots kept and played back through a second tractor and sled

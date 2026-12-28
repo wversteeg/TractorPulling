@@ -86,6 +86,10 @@ func show_shop(purchases: Purchases) -> void:
 	match purchases.state:
 		Purchases.State.READY:
 			_about.text = "Pay once, for good: on every phone with your Google account."
+			if not Sponsors.all().is_empty():
+				# What stays: say so before they pay.
+				_about.text = Texts.t(_about.text) + " " \
+						+ Texts.t("The sponsors along the track and on the sled stay.")
 			buy_button.text = Texts.t("Buy: %s") % purchases.price
 		Purchases.State.PENDING:
 			_about.text = "Your payment is on its way. The ads go once it is in."

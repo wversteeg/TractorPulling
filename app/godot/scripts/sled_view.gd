@@ -21,7 +21,7 @@
 # higher than the few centimetres a real sled lifts them, to be seen from
 # the tractor's seat). The lamp is green while the chain pulls on the hook,
 # red once the sled has stopped after the pull (until it drives back), and
-# off otherwise.
+# off otherwise. The sponsors, if there are any, have boards on it (Sponsors).
 #
 # Two transport wheels stand either side of the pan, near its front, on
 # arms hinged off the body. Driving back the sled rides on them, swung
@@ -210,6 +210,23 @@ const BLOCK_KG := 500.0
 const SLAB_THICK_M := 0.06
 const SLAB_GAP_M := 0.004
 const BOX_SLABS := 28
+# The sponsors' boards [m]. On the weight box's sides, over its ribs: their
+# length and height, and how far off the ribs.
+const SPONSOR_ON_BOX_M := Vector2(1.84, 0.6)
+const SPONSOR_OFF_M := 0.006
+# The rear section's sizes as modelled (REAR_M, BACK_M, REAR_BOTTOM_M and
+# WALL_TOP_M in tools/models/sled_body.py): along from, to; and up from, to.
+# The places on it below are in the same axes, and move with it as it is
+# fitted to the run's sizes.
+const REAR_MODEL_ALONG_M := Vector2(-4.0, -1.67)
+const REAR_MODEL_UP_M := Vector2(0.3, 2.57)
+# The light panel on its side walls, inside the frame: along and up.
+const SPONSOR_PANEL := Rect2(-3.865, 1.515, 1.73, 0.93)
+# Across its back, beside the ladder, between the lamps and the radiator's
+# grille: left of the middle from, to, and up from, to; and how far off the back.
+const SPONSOR_BACK_LEFT_M := Vector2(-0.58, 1.14)
+const SPONSOR_BACK_UP_M := Vector2(0.86, 1.74)
+const SPONSOR_OFF_BACK_M := 0.012
 
 var _box := Node3D.new()
 # Where the rails end behind the wheels [m, negative: behind].
@@ -217,6 +234,7 @@ var _rear_m := -1.0
 # The rails' top over the track [m].
 var _rail_z_m := 1.6
 var _box_weights: MultiMeshInstance3D = null
+var _sponsor_boards: Array[MeshInstance3D] = []
 # The slabs as shown, kept here too: a renderer keeps a MultiMesh's
 # transforms, a headless run's does not.
 var _slabs: Array[Transform3D] = []
@@ -347,6 +365,7 @@ func build(d: Dictionary) -> void:
 	add_child(_berm)
 	_build_box()
 	_build_cab(rail_z_m, float(d.get("box_start_ahead_of_wheels_m", 0.0)) - BOX_SIZE_M.z / 2.0)
+	_add_sponsors(rail_z_m)
 	_show_pushdown(0.0)
 	_show_transport()
 	_show_lamp(LAMP_DARK)
@@ -714,6 +733,50 @@ func _build_cab(rail_z_m: float, box_rear_m: float) -> void:
 	_lamp.material_override = _lamp_material
 	_lamp.position = TrackSpace.point(cab_back_m + 0.2, corner_y_m, deck_z_m + CANOPY_M + 0.6)
 	add_child(_lamp)
+
+
+# The sponsors' boards, the first listed where it shows most: on the back,
+# the next on the weight box's sides, then on the rear section's; fewer
+# sponsors fill the rest in turn.
+func _add_sponsors(rail_z_m: float) -> void:
+	var sponsors := Sponsors.at(Sponsors.SLED)
+	if sponsors.is_empty():
+		return
+	# From the rear section's model to where it is drawn.
+	var along := func(x_m: float) -> float: return remap(x_m, REAR_MODEL_ALONG_M.x,
+			REAR_MODEL_ALONG_M.y, _rear_m,
+			-(_tandem_half_m + _wheel_height_m + WHEEL_FENDER_CLEAR_M))
+	var up := func(z_m: float) -> float: return remap(z_m, REAR_MODEL_UP_M.x,
+			REAR_MODEL_UP_M.y, COVER_GROUND_M, _cab_floor_z(rail_z_m))
+	var low_m: float = up.call(SPONSOR_BACK_UP_M.x)
+	var high_m: float = up.call(SPONSOR_BACK_UP_M.y)
+	var back := Sponsors.board(sponsors[0],
+			Vector2(SPONSOR_BACK_LEFT_M.y - SPONSOR_BACK_LEFT_M.x, high_m - low_m))
+	back.position = TrackSpace.point(_rear_m - SPONSOR_OFF_BACK_M,
+			(SPONSOR_BACK_LEFT_M.x + SPONSOR_BACK_LEFT_M.y) / 2.0, (low_m + high_m) / 2.0)
+	add_child(back)
+	_sponsor_boards.append(back)
+	var from := Vector2(along.call(SPONSOR_PANEL.position.x), up.call(SPONSOR_PANEL.position.y))
+	var to := Vector2(along.call(SPONSOR_PANEL.end.x), up.call(SPONSOR_PANEL.end.y))
+	for side: float in [1.0, -1.0]:
+		# Facing out: a board's face is +z, the sled's left -x.
+		var facing := -side * PI / 2.0
+		var on_box := Sponsors.board(sponsors[1 % sponsors.size()], SPONSOR_ON_BOX_M)
+		on_box.position = TrackSpace.point(0.0, side * (BOX_SIZE_M.x / 2.0 + SPONSOR_OFF_M), 0.0)
+		on_box.rotation.y = facing
+		_box.add_child(on_box)
+		var panel := Sponsors.board(sponsors[2 % sponsors.size()], to - from)
+		panel.position = TrackSpace.point((from.x + to.x) / 2.0,
+				side * (WIDTH_M / 2.0 + SPONSOR_OFF_M), (from.y + to.y) / 2.0)
+		panel.rotation.y = facing
+		add_child(panel)
+		_sponsor_boards.append_array([on_box, panel])
+
+
+# The sponsors' boards: the back's, then per side the weight box's and the
+# rear section's.
+func sponsor_boards() -> Array[MeshInstance3D]:
+	return _sponsor_boards
 
 
 # A part in the sled's glossy paint.

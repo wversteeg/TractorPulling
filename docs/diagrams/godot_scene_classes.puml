@@ -171,6 +171,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} pan_back_of(dimensions) : float : the sled's middle
     +set_soil(dimensions)
     +face_position() : Vector3
+    +sponsor_boards() : Array[MeshInstance3D]
   }
   class VenueView {
     +RETURN_LANE_M, PARKING_RIGHT_OF_LANE_M
@@ -203,12 +204,30 @@ package "GDScript (app/godot/scripts)" {
     +{static} dress_for(own) : Array[Color]
     +set_haze(on)
     +pennants() : Array[Color]
+    +sponsor_banners() : Dictionary[String, Array] : by sponsor
     +flash_spots() : Array[Vector3]
     +beams() : Array[MeshInstance3D]
     +life() : VenueLife
     +show_screen_standings(rows)
     +cheering_s() : float : since a full pull, INF after
     +{static} jacket_share(look) : float
+  }
+  class Sponsors {
+    the companies in assets/sponsors/sponsors.cfg
+    +{static} all() : Array[Sponsor]
+    +{static} at(place) : Array[Sponsor]
+    +{static} use(path) : another list, for tests
+    +{static} read(path) : Array[Sponsor]
+    +{static} problem_with(list, name, dir) : String
+    +{static} logo_share(logo_px, size_m) : Vector2
+    +{static} board_mesh(sponsor, size_m) : QuadMesh
+    +{static} board(sponsor, size_m) : MeshInstance3D
+  }
+  class Sponsor {
+    +name : String
+    +logo : Texture2D
+    +background : Color
+    +places : Array[String]
   }
   class VenueLife {
     +build(size, pits, tents, quad_ends, quad_y_m)
@@ -972,6 +991,7 @@ Pull *-- ShopScreen : from the start screen
 MenuPanel <|-- ShopScreen
 Pull *-- Purchases : the game without ads,\nfrom Google Play
 ShopScreen ..> Purchases : shows
+ShopScreen ..> Sponsors : says they stay
 Pull *-- Ads : after an event,\nunless ad_free()
 StartScreen *-- ShopButton : a shopping bag
 TouchButton <|-- ShopButton
@@ -1074,6 +1094,9 @@ Pull ..> TractorLook : the class's, and the rivals'
 CameraRig ..> TractorView : the cab camera, at the driver's eyes
 Flagman ..> People : the official
 SledView ..> People : the operator
+Sponsors *-- Sponsor
+VenueView ..> Sponsors : banners on the bales
+SledView ..> Sponsors : boards on the back,\nthe box and the sides
 TrackMarks ..> TrackSpace
 TrackMarks ..> SledView : where the pan's back edge is
 SceneTree <|-- SceneTest

@@ -237,6 +237,8 @@ if [[ "${#data_files[@]}" -eq 0 ]]; then
     echo "no data files in ${root}/data" >&2
     exit 1
 fi
+# And the sponsors' list, a file Godot packs only because the presets name it.
+data_files+=(assets/sponsors/sponsors.cfg)
 
 # A half-made export can still be a file: an APK must carry the extension's
 # libraries given after its path, every data file, the licences that ask to

@@ -16,6 +16,8 @@ const FIELDS_AT_LEAST := 8
 const VENUE_PAST_LANE_M := 24.0 + VenueView.RETURN_LANE_M
 const FRAMES := 600
 const TOLERANCE_M := 1e-4
+# Companies that do not exist, and lists of them.
+const SPONSORS_DIR := "res://tests/data/sponsors"
 # How far ahead at most the track first shows over a Pro or Super Stock's bonnet [m].
 const TRACK_IN_SIGHT_M := 20.0
 # Their rear tires' heights, unloaded (data/tires/
@@ -574,6 +576,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 	_check_joined(dimensions)
 	_check_crowd_sound()
 	_check_dressing(venue, dimensions)
+	_check_sponsors(dimensions)
 	_check_life(venue, dimensions)
 	var sand := VenueView.track_colours(0.1, 0.1)
 	var clay := VenueView.track_colours(0.8, 0.1)
@@ -627,6 +630,77 @@ func _check_life(venue: VenueView, dimensions: Dictionary) -> void:
 			and quad.position.distance_to(from) > 1.0 and walker.position != walker_from,
 			"the quad rides between the masts and the grandstand: %.2f m out (masts %.2f, poles %.2f)"
 			% [quad_y_m, masts_m, poles_m])
+
+
+# The sponsors: the game's own list can be shown as it is; what is wrong in a
+# list is turned down, naming it; the banners share the track between them,
+# clear of the bales and the distance boards and facing the lane; the sled
+# has boards on its back and sides; and with no sponsors there is nothing.
+func _check_sponsors(dimensions: Dictionary) -> void:
+	var shipped := ConfigFile.new()
+	_expect(shipped.load(Sponsors.LIST) == OK, "the game's list of sponsors reads")
+	for name: String in shipped.get_sections():
+		var dir := Sponsors.LIST.get_base_dir()
+		var problem := Sponsors.problem_with(shipped, name, dir)
+		_expect(problem.is_empty(), "the sponsor %s can be shown: %s" % [name, problem])
+		var imported := ConfigFile.new()
+		imported.load(dir.path_join(str(shipped.get_value(name, "logo", ""))) + ".import")
+		_expect(imported.get_value("params", "mipmaps/generate", false),
+				"the logo of %s is imported with mipmaps (assets/sponsors/README.md)" % name)
+
+	var wrong := ConfigFile.new()
+	wrong.load(SPONSORS_DIR + "/wrong.cfg")
+	for name: String in wrong.get_sections():
+		var problem := Sponsors.problem_with(wrong, name, SPONSORS_DIR)
+		_expect(problem.is_empty() == (name == "Right"),
+				"a sponsor with \"%s\": %s" % [name, problem if problem else "shown"])
+
+	var share := Sponsors.logo_share(Vector2(512, 128), Vector2(4.5, 0.9))
+	_expect(is_equal_approx(share.x * 4.5, 4.0 * share.y * 0.9)
+			and share.x <= Sponsors.LOGO_FILL.x + 1e-6 and share.y <= Sponsors.LOGO_FILL.y + 1e-6,
+			"a logo keeps its shape inside its board: %s of it" % share)
+
+	Sponsors.use(SPONSORS_DIR + "/sponsors.cfg")
+	var venue := VenueView.new()
+	root.add_child(venue)
+	venue.build(dimensions)
+	var lane_m: float = dimensions["lane_width_m"]
+	var counts: Array[int] = []
+	var well_hung := true
+	for hung: Array in venue.sponsor_banners().values():
+		counts.append(hung.size())
+		for at: Transform3D in hung:
+			var side := -signf(at.origin.x)
+			var out_m := absf(at.origin.x) - lane_m / 2.0 - VenueView.past_lane_m(side)
+			var past_board_m := fposmod(-at.origin.z, VenueView.BOARD_EVERY_M)
+			well_hung = well_hung and at.basis.z.is_equal_approx(Vector3(side, 0.0, 0.0)) \
+					and out_m < VenueView.BALES_OUT_M - VenueView.BALE_SIZE_M.z / 2.0 \
+					and is_equal_approx(past_board_m, VenueView.BOARD_EVERY_M / 2.0)
+	_expect(counts.size() == 3 and counts.min() >= 6 and counts.max() - counts.min() <= 2,
+			"three sponsors share the banners along the track: %s" % [counts])
+	_expect(well_hung, "every banner faces the lane before the bales, between two distance boards")
+	venue.free()
+
+	var sled := SledView.new()
+	sled.build(dimensions)
+	var boards := sled.sponsor_boards()
+	_expect(boards.size() == 5 and boards[0].position.z > -SledView.rear_of(dimensions)
+			and boards[1].get_parent() == boards[3].get_parent() and boards[1].get_parent() != sled,
+			"boards on the sled's back, its rear sides and the weight box they ride on: %d"
+			% boards.size())
+	sled.free()
+
+	Sponsors.use(SPONSORS_DIR + "/none.cfg")
+	venue = VenueView.new()
+	root.add_child(venue)
+	venue.build(dimensions)
+	sled = SledView.new()
+	sled.build(dimensions)
+	_expect(venue.sponsor_banners().is_empty() and sled.sponsor_boards().is_empty(),
+			"no sponsors, no boards")
+	venue.free()
+	sled.free()
+	Sponsors.use(Sponsors.LIST)
 
 
 # The venue dressed: bunting in the class's colours along the fences and
