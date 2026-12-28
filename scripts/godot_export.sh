@@ -21,7 +21,7 @@
 #   g++-mingw-w64-x86-64-posix) and godot-web (Emscripten);
 # - Godot's export templates for its version, at least android_debug.apk,
 #   android_release.apk, windows_debug_x86_64.exe (and its _console) and
-#   web_dlink_nothreads_debug.zip, in Godot's
+#   web_dlink_nothreads_release.zip, in Godot's
 #   export_templates directory (~/.local/share/godot/export_templates/<version>);
 # - ANDROID_HOME, an Android SDK with platform-tools and build-tools
 #   (apksigner), and JAVA_HOME, a JDK 17 or later: the script writes them
@@ -78,7 +78,7 @@ else
     libraries=(linux.template_debug.x86_64.so android.template_debug.arm64.so
         android.template_debug.x86_64.so android.template_release.arm64.so
         windows.template_debug.x86_64.dll
-        web.template_debug.wasm32.nothreads.wasm)
+        web.template_release.wasm32.nothreads.wasm)
 fi
 for library in "${libraries[@]}"; do
     if [[ ! -f "${project}/bin/libtp_godot.${library}" ]]; then
@@ -230,11 +230,19 @@ if [[ "${play}" == true ]]; then
     exit 0
 fi
 
+# The data files every export must carry: the repository's own, as the
+# project's copy may be an old one.
+mapfile -t data_files < <(cd "${root}" && find data -name '*.toml')
+if [[ "${#data_files[@]}" -eq 0 ]]; then
+    echo "no data files in ${root}/data" >&2
+    exit 1
+fi
+
 # A half-made export can still be a file: an APK must carry the extension's
 # libraries given after its path, every data file, the licences that ask to
 # go with every copy, and the privacy policy.
 check_apk() {
-    local apk="$1" library licence file files data_files apk_data_files
+    local apk="$1" library licence file files
     shift
     files="$(unzip -l "${apk}")"
     for library in "$@"; do
@@ -243,12 +251,12 @@ check_apk() {
             exit 1
         fi
     done
-    data_files="$(cd "${project}" && find data -name '*.toml' | wc -l)"
-    apk_data_files="$(grep -cE ' assets/data/.*\.toml$' <<<"${files}" || true)"
-    if [[ "${apk_data_files}" -ne "${data_files}" ]]; then
-        echo "${apk##*/} has ${apk_data_files} of the ${data_files} data files" >&2
-        exit 1
-    fi
+    for file in "${data_files[@]}"; do
+        if ! grep -q " assets/${file}\$" <<<"${files}"; then
+            echo "${apk##*/} has no ${file}" >&2
+            exit 1
+        fi
+    done
     for licence in assets/sounds licences; do
         for file in "${project}/${licence}"/{LICENSE,PRIVACY}*.txt; do
             [[ -f "${file}" ]] || continue
@@ -272,21 +280,21 @@ if [[ ! -f "${output}/windows/libtp_godot.windows.template_debug.x86_64.dll" ]];
     echo "the Windows export has no extension DLL next to it" >&2
     exit 1
 fi
-export_preset Web "${output}/web/index.html"
-if [[ ! -f "${output}/web/libtp_godot.web.template_debug.wasm32.nothreads.wasm" ]]; then
+export_preset Web "${output}/web/index.html" --export-release
+if [[ ! -f "${output}/web/libtp_godot.web.template_release.wasm32.nothreads.wasm" ]]; then
     echo "the web export has no extension next to it" >&2
     exit 1
 fi
 # The privacy policy's public page, at the game's address + privacy.html.
 "${root}/scripts/privacy_page.py" "${output}/web/privacy.html"
-# The two carry the licences too: a pack names its files in plain text.
-for licence in "${project}"/assets/sounds/LICENSE*.txt "${project}"/licences/*.txt; do
+# The two carry the licences and the data files too: a pack names its files
+# in plain text.
+for file in "${project}"/assets/sounds/LICENSE*.txt "${project}"/licences/*.txt \
+    "${data_files[@]/#/${project}/}"; do
     for pack in "${output}/windows/TractorPulling.exe" "${output}/web/index.pck"; do
-        if ! grep -qaF "${licence#"${project}/"}" "${pack}"; then
-            echo "${pack##*/} has no ${licence##*/}" >&2
+        if ! grep -qaF "${file#"${project}/"}" "${pack}"; then
+            echo "${pack##*/} has no ${file#"${project}/"}" >&2
             exit 1
         fi
     done
 done
-# The web game itself reports the data files it carries:
-# scripts/web_game_test.sh checks them.

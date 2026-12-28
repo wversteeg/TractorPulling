@@ -1,8 +1,8 @@
 # The advertising between events: none in a player's first three events, then
 # one after every second event in the career's first class and after every
 # event above it. Counted per player, over all their careers, and kept on
-# the device; also for who has the game without ads, whose events count if
-# they ever have ads again. An ad is fetched before the event it may follow; without one
+# the device. The events of a player who has the game without ads count too:
+# with a purchase refunded, the ads start where they would have been. An ad is fetched before the event it may follow; without one
 # (no internet, none on offer) the game goes on, and the next event's end
 # tries again.
 #

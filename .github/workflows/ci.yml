@@ -482,7 +482,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: extension-web
-          path: app/godot/bin/libtp_godot.web.template_debug.wasm32.nothreads.wasm
+          path: app/godot/bin/libtp_godot.web.template_release.wasm32.nothreads.wasm
           # Kept a few days, for re-running the jobs that use it.
           retention-days: 3
 
@@ -590,7 +590,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.TEMPLATES_DIR }}
-          key: godot-export-templates-${{ env.GODOT_VERSION }}-v4
+          key: godot-export-templates-${{ env.GODOT_VERSION }}-v5
 
       - name: Download the export templates
         if: steps.templates.outputs.cache-hit != 'true'
@@ -601,7 +601,7 @@ jobs:
           unzip -q templates.tpz templates/version.txt templates/android_debug.apk \
             templates/android_release.apk templates/android_source.zip \
             templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe \
-            templates/web_dlink_nothreads_debug.zip
+            templates/web_dlink_nothreads_release.zip
           mkdir -p "${TEMPLATES_DIR}"
           mv templates/* "${TEMPLATES_DIR}/"
           rm templates.tpz
