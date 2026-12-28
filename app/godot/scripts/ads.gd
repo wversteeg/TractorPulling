@@ -1,7 +1,8 @@
 # The advertising between events: none in a player's first three events, then
 # one after every second event in the career's first class and after every
 # event above it. Counted per player, over all their careers, and kept on
-# the device. An ad is fetched before the event it may follow; without one
+# the device; also for who has the game without ads, whose events count if
+# they ever have ads again. An ad is fetched before the event it may follow; without one
 # (no internet, none on offer) the game goes on, and the next event's end
 # tries again.
 #
@@ -64,6 +65,8 @@ var _loaded := NO_AD
 var _loaded_s := 0.0
 # Where the player is: a form shows on the start screen only.
 var _at_start := false
+# The class of the event to come, as last prepared for.
+var _first_class := true
 
 
 # `plugins` are the library's singletons by name, {} for no ads; `path` the
@@ -98,6 +101,11 @@ func _init(plugins: Dictionary, unit: String, path: String = DEFAULT_PATH) -> vo
 			func(_uid: int) -> void:
 				events_since = 0
 				_write())
+	# The start screen came before the ad, so the next one is prepared here.
+	_connect(INTERSTITIAL, "on_interstitial_ad_dismissed_full_screen_content",
+			func(_uid: int) -> void: prepare(_first_class, _at_start))
+	_connect(INTERSTITIAL, "on_interstitial_ad_failed_to_show_full_screen_content",
+			func(_uid: int, _error: Dictionary) -> void: prepare(_first_class, _at_start))
 
 
 # As this build has it: the library if it is there.
@@ -134,6 +142,7 @@ func due(first_class: bool, ahead: int = 0) -> bool:
 # start screen, where the consent form may show.
 func prepare(first_class: bool, at_start: bool) -> void:
 	_at_start = at_start
+	_first_class = first_class
 	if not available() or not due(first_class, 1):
 		return
 	if not _consent_known:
@@ -227,6 +236,7 @@ func _fetch() -> void:
 		return
 	if _loading != NO_AD or _has_fresh():
 		return
+	_drop()
 	_loading = int(_plugins[INTERSTITIAL].call("create"))
 	_plugins[INTERSTITIAL].call("load", _unit, {"extras": {}, "mediation_extras": {}},
 			PackedStringArray(), _loading)
@@ -234,10 +244,18 @@ func _fetch() -> void:
 
 func _on_loaded(uid: int) -> void:
 	if uid != _loading:
+		_plugins[INTERSTITIAL].call("destroy", uid)
 		return
 	_loading = NO_AD
 	_loaded = uid
 	_loaded_s = clock.call()
+
+
+# Lets go of the ad that is there: the library keeps one until it is shown.
+func _drop() -> void:
+	if _loaded != NO_AD:
+		_plugins[INTERSTITIAL].call("destroy", _loaded)
+		_loaded = NO_AD
 
 
 func _has_fresh() -> bool:
@@ -247,7 +265,7 @@ func _has_fresh() -> bool:
 # An ad fetched under the old choice is not shown.
 func _on_privacy_changed(_error: Dictionary) -> void:
 	_loading = NO_AD
-	_loaded = NO_AD
+	_drop()
 	changed.emit()
 	_fetch()
 
