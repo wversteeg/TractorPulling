@@ -11,8 +11,21 @@ const RIM_PROUD_M := 0.012
 # The angles Godot's import makes a model's coarser versions with [deg].
 const LOD_NORMAL_MERGE_DEG := 60.0
 const LOD_NORMAL_SPLIT_DEG := 25.0
+# The coarsest a joined mesh is drawn, as a share of its triangles: with
+# fewer its small parts would go altogether.
+const JOINED_FEWEST_SHARE := 0.25
 # Marks a part drawn as part of a joined mesh (join()).
 const JOINED_META := "joined"
+
+
+# The parts of one paint, gathered to be one mesh (join()).
+class JoinedParts:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var surface: Material = null
+	var cast_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
 
 # Shared materials by colour, roughness and metalness.
 static var _materials := {}
@@ -397,21 +410,20 @@ static func mesh_with_lods(arrays: Array, fewest: int = 0) -> ArrayMesh:
 # material instead of one a part (a browser pays most for those). The parts
 # themselves stay, on no render layer; separate() brings them back.
 static func join(root: Node3D) -> Node3D:
-	# By the material's look and whether it casts a shadow: [vertices,
-	# normals, indices, material, shadow].
-	var groups := {}
+	# By the material's look and whether it casts a shadow.
+	var groups: Dictionary[String, JoinedParts] = {}
 	_collect_parts(root, Transform3D.IDENTITY, groups)
 	var joined := Node3D.new()
 	joined.name = "Joined"
-	for key: String in groups:
-		var group: Array = groups[key]
+	for group: JoinedParts in groups.values():
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = group[0]
-		arrays[Mesh.ARRAY_NORMAL] = group[1]
-		arrays[Mesh.ARRAY_INDEX] = group[2]
-		var part := instance(mesh_with_lods(arrays), group[3] as Material)
-		part.cast_shadow = group[4]
+		arrays[Mesh.ARRAY_VERTEX] = group.points
+		arrays[Mesh.ARRAY_NORMAL] = group.normals
+		arrays[Mesh.ARRAY_INDEX] = group.indices
+		var fewest := int(group.indices.size() / 3.0 * JOINED_FEWEST_SHARE)
+		var part := instance(mesh_with_lods(arrays, fewest), group.surface)
+		part.cast_shadow = group.cast_shadow
 		joined.add_child(part)
 	root.add_child(joined)
 	return joined
@@ -426,7 +438,8 @@ static func separate(root: Node3D, joined: Node3D) -> void:
 			node.remove_meta(JOINED_META)
 
 
-static func _collect_parts(node: Node3D, at: Transform3D, groups: Dictionary) -> void:
+static func _collect_parts(node: Node3D, at: Transform3D,
+		groups: Dictionary[String, JoinedParts]) -> void:
 	if not node.visible or node.is_queued_for_deletion():
 		return
 	var part := node as MeshInstance3D
@@ -435,8 +448,9 @@ static func _collect_parts(node: Node3D, at: Transform3D, groups: Dictionary) ->
 			var surface := part.get_active_material(i)
 			var key := "%d/%s" % [part.cast_shadow, _look_of(surface)]
 			if not groups.has(key):
-				groups[key] = [PackedVector3Array(), PackedVector3Array(), PackedInt32Array(),
-						surface, part.cast_shadow]
+				groups[key] = JoinedParts.new()
+				groups[key].surface = surface
+				groups[key].cast_shadow = part.cast_shadow
 			_append_surface(part.mesh.surface_get_arrays(i), at, groups[key])
 		part.layers = 0
 		part.set_meta(JOINED_META, true)
@@ -458,18 +472,20 @@ static func _look_of(surface: Material) -> String:
 
 # Whether a part can be joined: drawn for every camera, in plain colours
 # (its vertices and normals say it all: no texture, no shader of its own).
+# Not glass: its panes are drawn from far to near, each by itself.
 static func _joins(part: MeshInstance3D) -> bool:
 	if part.mesh == null or part.layers != 1:
 		return false
 	for i in part.mesh.get_surface_count():
 		var m := part.get_active_material(i) as StandardMaterial3D
 		if m == null or m.albedo_texture != null or m.normal_texture != null \
-				or m.vertex_color_use_as_albedo:
+				or m.vertex_color_use_as_albedo \
+				or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			return false
 	return part.mesh.get_surface_count() > 0
 
 
-static func _append_surface(arrays: Array, at: Transform3D, group: Array) -> void:
+static func _append_surface(arrays: Array, at: Transform3D, group: JoinedParts) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var indices := PackedInt32Array()
@@ -480,16 +496,15 @@ static func _append_surface(arrays: Array, at: Transform3D, group: Array) -> voi
 	# A mirrored part's triangles wind the other way round.
 	if at.basis.determinant() < 0.0:
 		indices.reverse()
-	var vertices: PackedVector3Array = group[0]
-	var from := vertices.size()
+	var from := group.points.size()
 	for i in indices.size():
 		indices[i] += from
 	# Normals turn with the inverse transpose, as a part may be stretched;
 	# the mesh stores them by direction only.
 	var turn := Transform3D(at.basis.inverse().transposed(), Vector3.ZERO)
-	group[0] = vertices + at * points
-	group[1] = (group[1] as PackedVector3Array) + turn * normals
-	group[2] = (group[2] as PackedInt32Array) + indices
+	group.points.append_array(at * points)
+	group.normals.append_array(turn * normals)
+	group.indices.append_array(indices)
 
 
 # A tractor's metallic paint in `colour` (paint() is the plain gloss).

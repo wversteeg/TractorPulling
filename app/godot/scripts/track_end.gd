@@ -431,21 +431,21 @@ func _redraw_due() -> bool:
 			and _since_frames >= SCREEN_FRAMES_APART and _screen_in_view()
 
 
-# Whether any of the screen (its middle or a corner) is in the camera's
-# view, from its front; yes without a camera.
+# Whether any of the screen is in the camera's view, from its front: not
+# with all its corners outside one side of the view; yes without a camera.
 func _screen_in_view() -> bool:
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if camera == null:
 		return true
-	var half := SCREEN_SIZE_M / 2.0
 	if _face.to_local(camera.global_position).z <= 0.0:
 		return false
-	for corner: Vector2 in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1),
-			Vector2(1, 1)]:
-		if camera.is_position_in_frustum(_face.to_global(Vector3(corner.x * half.x,
-				corner.y * half.y, 0.0))):
-			return true
-	return false
+	var corners: Array[Vector3] = []
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		corners.append(_face.to_global(Vector3(corner.x * SCREEN_SIZE_M.x / 2.0,
+				corner.y * SCREEN_SIZE_M.y / 2.0, 0.0)))
+	# The planes of the view face outward.
+	return not camera.get_frustum().any(func(side: Plane) -> bool:
+			return corners.all(func(at: Vector3) -> bool: return side.is_point_over(at)))
 
 
 # How often the live picture has been drawn (for the tests).

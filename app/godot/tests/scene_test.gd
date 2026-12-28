@@ -299,15 +299,23 @@ func _check_joined(dimensions: Dictionary) -> void:
 	var rival := TractorView.new()
 	root.add_child(rival)
 	rival.build(dimensions)
-	var box := rival.extent()
 	var loose := _drawn_meshes(rival)
 	rival.join_parts(dimensions)
 	var joined := _drawn_meshes(rival)
 	var first := rival.find_child("Joined", true, false)
 	_expect(joined * 2 < loose and first != null, "a rival drawn in %d meshes, not %d"
 			% [joined, loose])
-	_expect(rival.extent().is_equal_approx(box), "the same shape joined: %s, not %s"
-			% [rival.extent(), box])
+	# The joined meshes alone, against the parts they stand for.
+	var body := first.get_parent() as Node3D
+	var parts: Array[Node] = body.find_children("*", "MeshInstance3D", true, false).filter(
+			func(part: Node) -> bool: return part.has_meta(Art.JOINED_META))
+	var box := _box_within(body, parts)
+	var joined_box := _box_within(body, first.get_children())
+	_expect(joined_box.position.distance_to(box.position) < 0.001
+			and joined_box.end.distance_to(box.end) < 0.001 and box.size.z > 2.0
+			and _triangles(first.get_children()) == _triangles(parts),
+			"the same shape joined: %s, not %s, %d triangles of %d" % [joined_box, box,
+			_triangles(first.get_children()), _triangles(parts)])
 	rival.build(dimensions)
 	rival.join_parts(dimensions)
 	_expect(_drawn_meshes(rival) == joined and rival.find_child("Joined", true, false) == first,
@@ -338,6 +346,31 @@ func _check_joined(dimensions: Dictionary) -> void:
 	_expect(indices.size() == 36 and inside_out == 0,
 			"a mirrored part joined faces outward: %d triangles do not" % inside_out)
 	holder.free()
+
+
+# The box round `parts`' own points, in `space`.
+static func _box_within(space: Node3D, parts: Array[Node]) -> AABB:
+	var box := AABB()
+	var begun := false
+	for part: MeshInstance3D in parts:
+		var at := space.global_transform.affine_inverse() * part.global_transform
+		for i in part.mesh.get_surface_count():
+			for point: Vector3 in part.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				box = box.expand(at * point) if begun else AABB(at * point, Vector3.ZERO)
+				begun = true
+	return box
+
+
+static func _triangles(parts: Array[Node]) -> int:
+	var count := 0
+	for part: MeshInstance3D in parts:
+		for i in part.mesh.get_surface_count():
+			var arrays := part.mesh.surface_get_arrays(i)
+			var corners: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() \
+					if arrays[Mesh.ARRAY_INDEX] == null \
+					else (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+			count += corners / 3
+	return count
 
 
 static func _drawn_meshes(node: Node3D) -> int:

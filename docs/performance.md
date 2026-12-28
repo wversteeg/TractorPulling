@@ -97,9 +97,9 @@ the three rivals in view; on medium with the browser's renderer
 
 | In the parking | Before | Now |
 |---|---|---|
-| Draw calls | 1,653 | 965 |
-| of them the rivals' | 938 | 249 |
-| Shadow triangles | 218,000 | 113,000 |
+| Draw calls | 1,653 | 974 |
+| of them the rivals' | 938 | 258 |
+| Shadow triangles | 218,000 | 119,000 |
 
 These are counts, not frame times: those are still to be measured on a
 phone and in a browser.
