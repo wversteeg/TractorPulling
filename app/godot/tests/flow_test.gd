@@ -1181,6 +1181,19 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	_expect(setup.visible and not setup.fuel_curve_slider.is_visible_in_tree()
 			and setup._view.is_visible_in_tree() and setup.engine_button.visible,
 			"Back: the pit board again, one step")
+	# "Done" there, where "Pull ›" is on the pit board, goes back too: no pull.
+	var pulls := [0]
+	var count := func() -> void: pulls[0] += 1
+	setup.pull_requested.connect(count)
+	_expect(setup.pull_button.text == SetupScreen.PULL, "Pull on the pit board")
+	_tap(setup.engine_button)
+	await _frames(2)
+	_expect(setup.pull_button.text == SetupScreen.DONE, "Done on the engine's screen")
+	_tap(setup.pull_button)
+	await _frames(2)
+	_expect(pulls[0] == 0 and setup.visible and setup._view.is_visible_in_tree()
+			and setup.pull_button.text == SetupScreen.PULL, "Done: the pit board, not the pull")
+	setup.pull_requested.disconnect(count)
 	# A setting saved off the steps (a pump changed since): the slider goes
 	# to the nearest step, and the session hears of it.
 	event.set_engine_tuning(0.48, 0.0, 0.0)

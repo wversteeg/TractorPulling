@@ -3074,3 +3074,6 @@ msgstr "Geld"
 
 msgid "Into the bank"
 msgstr "Op de bank"
+
+msgid "Done"
+msgstr "Klaar"
