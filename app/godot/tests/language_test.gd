@@ -137,18 +137,28 @@ func _check_menus() -> void:
 	await _look("settings")
 	var settings: SettingsScreen = _pull.get("settings_screen")
 	settings.tilt_button.tapped.emit()
-	settings.new_career_button.tapped.emit()
+	await _look("settings_tilt")
+	settings.privacy_button.visible = true
+	for page: int in SettingsScreen.Page.values():
+		settings.show_page(page)
+		await _look("settings_%d" % page)
+	settings.keep_money_button.tapped.emit()
+	await _look("settings_keep")
 	settings.start_button.tapped.emit()
+	await _look("settings_start")
+	settings.show_page(SettingsScreen.Page.GAME)
 	settings.new_career_button.tapped.emit()
 	await _look("settings_sure")
+	settings.privacy_button.visible = false
+	for outcome: ProblemReport.Outcome in [ProblemReport.Outcome.OPENED,
+			ProblemReport.Outcome.NO_MAIL_APP]:
+		settings.show_words(ProblemReport.describe(outcome))
+		await _look("settings_report")
 	_pull.call("_set_screen", screens.HAPTICS)
 	await _look("haptics")
 	(_pull.get("licences_screen") as LicencesScreen).show_page(LicencesScreen.PAGES.size() - 1)
 	_pull.call("_set_screen", screens.LICENCES)
 	await _look("licences")
-	_pull.call("_show_settings")
-	(_pull.get("settings_screen") as SettingsScreen).privacy_button.visible = true
-	await _look("settings with the ads' privacy choice")
 	# The shop as it stands with Google Play, with each message it can give.
 	var shop: ShopScreen = _pull.get("shop_screen")
 	var google := Object.new()
@@ -407,6 +417,13 @@ func _look_at_log(screens: Dictionary) -> void:
 			log_screen.show_log(LONG_NAME, data, data, [{"sight": sight, "advice": advice,
 					"from_m": 60.0, "to_m": 90.0}])
 			await _look("log_%s_%s" % [sight, advice])
+	var file := RunSave.file_name()
+	for words: String in [ProblemReport.describe(ProblemReport.Outcome.OPENED),
+			ProblemReport.describe_saved("", file),
+			ProblemReport.describe_saved(RunSave.PERMISSION_ASKED, file), ProblemReport.describe_saved(
+			"/home/me/Downloads/TractorPulling".path_join(file), file)]:
+		log_screen.show_words(words)
+		await _look("log_report")
 	var chart := log_screen.chart
 	var font := chart.get_theme_default_font()
 	for page in LogChart.PAGES.size():

@@ -17,6 +17,7 @@ signal replay_requested
 signal log_requested
 signal standings_requested
 signal save_requested
+signal report_requested
 
 const LINE_SIZE := 28
 const DISTANCE_SIZE := 64
@@ -59,6 +60,8 @@ var standings_button: TouchButton
 # A floppy disk: the pull saved for diagnosis (RunSave), where the tractor
 # has no data logger (with one, the log screen saves it).
 var save_button: TouchButton
+# An envelope beside it: a problem with the pull reported, the file with it.
+var report_button: TouchButton
 var _pull: Label
 var _distance: Label
 var _ending: Label
@@ -118,6 +121,10 @@ func _ready() -> void:
 	save_button.custom_minimum_size = SAVE_SIZE
 	# An icon alone: drawn as big as the other buttons' words and icons.
 	save_button.font_size = SAVE_ICON_FONT_SIZE
+	report_button = add_button(row, "", "mail")
+	report_button.custom_minimum_size = SAVE_SIZE
+	report_button.font_size = SAVE_ICON_FONT_SIZE
+	report_button.tapped.connect(func() -> void: report_requested.emit())
 	again_button.tapped.connect(func() -> void: again_requested.emit())
 	menu_button.tapped.connect(func() -> void: menu_requested.emit())
 	continue_button.tapped.connect(func() -> void: continue_requested.emit())
@@ -163,6 +170,7 @@ func show_result(title: String, result: Dictionary, entry: Dictionary,
 	replay_button.visible = can_replay
 	log_button.visible = can_log
 	save_button.visible = not can_log
+	report_button.visible = not can_log
 	_saved.text = ""
 
 
@@ -218,3 +226,8 @@ static func ending_text(result: Dictionary) -> String:
 # Where the save went (RunSave.write()).
 func show_saved(where: String) -> void:
 	_saved.text = RunSave.describe(where)
+
+
+# A line under the result, as show_saved()'s.
+func show_words(words: String) -> void:
+	_saved.text = words

@@ -2,7 +2,8 @@
 # a data logger): its chart (LogChart) with a button per page, the axis
 # (distance or time) and whether the pull before shows beside the crew
 # chief's words, "Back" to the result in the top left and the save icon
-# (the whole pull to a file, RunSave, for diagnosis) in the top right. The
+# (the whole pull to a file, RunSave, for diagnosis) in the top right, an
+# envelope beside it to report a problem with that file (ProblemReport). The
 # last pull on this track is laid under it, dashed; the crew chief's
 # reading (TractorPullRun.read_log()) shades the chart where they see
 # something, and says it in words under it: what to try too, at a level
@@ -12,6 +13,7 @@ extends MenuPanel
 
 signal back_requested
 signal save_requested
+signal report_requested
 
 const LOG_SIZE := Vector2(1220.0, 660.0)
 const CHART_HEIGHT := 350.0
@@ -52,6 +54,7 @@ var chart := LogChart.new()
 var back_button: TouchButton
 var axis_button: TouchButton
 var save_button: TouchButton
+var report_button: TouchButton
 var previous_button: TouchButton
 var page_buttons: Array[TouchButton] = []
 var _title: Label
@@ -98,6 +101,9 @@ func _ready() -> void:
 	save_button.position = Vector2(panel_size.x - BackButton.PANEL_AT.x - SAVE_SIZE.x,
 			BackButton.PANEL_AT.y)
 	save_button.tapped.connect(func() -> void: save_requested.emit())
+	report_button = _corner_button("", "mail", SAVE_SIZE, SAVE_ICON_FONT_SIZE)
+	report_button.position = save_button.position - Vector2(SAVE_SIZE.x + ROW_GAP, 0.0)
+	report_button.tapped.connect(func() -> void: report_requested.emit())
 	_saved = add_line(SAVED_SIZE, GarageArt.DIM)
 	show_page(0)
 	set_by_time(false)
@@ -178,6 +184,11 @@ static func crew_words(marks: Array, advise: bool) -> String:
 # nowhere.
 func show_saved(where: String) -> void:
 	_saved.text = RunSave.describe(where)
+
+
+# A line under the buttons, as show_saved()'s.
+func show_words(words: String) -> void:
+	_saved.text = words
 
 
 func show_page(index: int) -> void:

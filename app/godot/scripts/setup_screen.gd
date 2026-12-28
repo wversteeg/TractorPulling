@@ -29,7 +29,8 @@
 # card, a slider for each: the fuel curve from the low end to the top end,
 # the wastegate from open to its lowest cap, the water from the engine's
 # own flow to the pump's most, or on methanol, in the water's place, the
-# mixture from rich to lean.
+# mixture from rich to lean. "Done" there, in the place of "Pull ›", goes
+# back to the pit board, as "‹ Back" does.
 #
 # For a practice pull a strip along the bottom sets how heavy the sled
 # is, in the sled operator's steps (show_sled(), event::practice_sled()):
@@ -77,6 +78,9 @@ const HITCH_COLOUR := Color(0.35, 0.55, 0.85, 0.9)
 const ENGINE_COLOUR := Color(0.88, 0.5, 0.2, 0.9)
 # The engine block (GarageArt.draw_icon()), on the button to its card.
 const ENGINE_ICON := "engine_torque"
+# The button at the top right: on the pit board, and on the engine's screen.
+const PULL := "Pull ›"
+const DONE := "Done"
 # The tractor on the pit board, its right side to the player, turned to
 # show its hitch and the weights behind it; the share of its view it fills,
 # the floor showing round it [rad, deg].
@@ -223,9 +227,9 @@ func _ready() -> void:
 	_title = make_label(_stage, Rect2(BackButton.TITLE_X, 12, 900, 40), 26, GarageArt.TEXT)
 	back_button = BackButton.new()
 	_stage.add_child(back_button)
-	pull_button = make_button(_stage, "Pull ›", Rect2(1100, 8, 156, 48), 26)
+	pull_button = make_button(_stage, PULL, Rect2(1100, 8, 156, 48), 26)
 	pull_button.primary = true
-	pull_button.tapped.connect(func() -> void: pull_requested.emit())
+	pull_button.tapped.connect(_pull_or_done)
 	back_button.tapped.connect(_go_back)
 
 	var card := make_panel(_stage, Rect2(28, 84, 330, 560), GarageArt.PANEL, 14)
@@ -590,6 +594,16 @@ func show_engine_card(shown: bool) -> void:
 	for panel: Control in _pit_panels:
 		panel.visible = not shown
 	engine_button.visible = _has_engine_settings and not shown
+	pull_button.text = DONE if shown else PULL
+
+
+# The pull starts from the pit board only: on the engine's screen the same
+# button is "Done", back to the pit board.
+func _pull_or_done() -> void:
+	if _engine_card.visible:
+		show_engine_card(false)
+	else:
+		pull_requested.emit()
 
 
 # One step back: from the engine's screen to the pit board, from there to

@@ -299,10 +299,70 @@ func _play() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+# A problem reported from the settings: the build, the device and the
+# settings in the message, the career with it where a file can go, and what
+# the player is told. The report before leaves no file behind.
+func _check_report(settings: SettingsScreen) -> void:
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
+	_expect_on_screen([settings.report_button])
+	var sent: Array = []
+	var send: Callable = _pull.get("send_report")
+	var save_path: String = _pull.get("save_path")
+	var outcome := [ProblemReport.Outcome.OPENED]
+	_pull.set("send_report", func(title: String, text: String, path: String) -> ProblemReport.Outcome:
+		sent.append([title, text, path])
+		return outcome[0])
+	var career := "user://touch_test_report.toml"
+	var file := FileAccess.open(career, FileAccess.WRITE)
+	file.store_string("a = 1\n")
+	file.close()
+	ProblemReport.keep("old", "old.json")
+	var ready: bool = _pull.get("_event_ready")
+	_pull.set("_event_ready", false)
+	_pull.set("save_path", career)
+	_pull.set("can_attach", true)
+	_tap(settings.report_button)
+	await _frames(1)
+	var hint: Label = settings.get("_hint")
+	_expect(sent.size() == 1 and hint.text == "Your mail app opens. Or write to %s."
+			% ProblemReport.ADDRESS, "the report's message opened: %s" % hint.text)
+	if not sent.is_empty():
+		var text: String = sent[0][1]
+		_expect(String(sent[0][0]).contains(BuildInfo.describe()) and text.contains(OS.get_name())
+				and text.contains(" controls, ") and text.contains("graphics, "),
+				"the build, the device and the settings: %s" % text)
+		_expect(FileAccess.get_file_as_string(sent[0][2]) == "a = 1\n"
+				and DirAccess.get_files_at(ProblemReport.DIR)
+				== PackedStringArray([ProblemReport.CAREER_FILE]), "the career goes with it, alone")
+	# The career fails to go with it: sent without, and it says so.
+	outcome[0] = ProblemReport.Outcome.NO_FILE
+	sent.clear()
+	_tap(settings.report_button)
+	await _frames(1)
+	_expect(sent.size() == 2 and String(sent[1][2]).is_empty()
+			and String(sent[1][1]).contains("Career not attached"), "sent without the career")
+	_pull.set("can_attach", false)
+	outcome[0] = ProblemReport.Outcome.NO_MAIL_APP
+	sent.clear()
+	_tap(settings.report_button)
+	await _frames(1)
+	_expect(sent.size() == 1 and String(sent[0][2]).is_empty()
+			and not String(sent[0][1]).contains(ProblemReport.CAREER_FILE)
+			and hint.text.begins_with("No mail app opened"), "no file, no mail app: %s" % hint.text)
+	_expect(ProblemReport.mail_link("a b & c", "x\ny?") == "mailto:%s?subject=a%%20b%%20%%26%%20c&body=x%%0D%%0Ay%%3F"
+			% ProblemReport.ADDRESS, "the link: %s" % ProblemReport.mail_link("a b & c", "x\ny?"))
+	DirAccess.remove_absolute(career)
+	_pull.set("save_path", save_path)
+	_pull.set("_event_ready", ready)
+	_pull.set("send_report", send)
+	_pull.set("can_attach", ProblemReport.can_attach())
+
+
 # The licences from the settings: every page full of text, the game's own as
 # the repository has it, a long page to scroll, and Back to the settings.
 func _check_licences(settings: SettingsScreen) -> void:
 	var screen: LicencesScreen = _pull.get("licences_screen")
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_expect_on_screen([settings.licences_button, settings.back_button])
 	_tap(settings.licences_button)
 	await _frames(2)
@@ -370,7 +430,8 @@ func _check_licences(settings: SettingsScreen) -> void:
 func _check_haptics_menu(settings: SettingsScreen) -> void:
 	var menu: HapticsScreen = _pull.get("haptics_screen")
 	var haptics: Haptics = _pull.get("haptics")
-	_expect_on_screen([settings.guidance_on_button, settings.guidance_off_button,
+	_tap(settings.page_buttons[SettingsScreen.Page.SOUND_AND_PICTURE])
+	_expect_on_screen(settings.page_buttons + [
 			settings.sound_on_button, settings.sound_off_button, settings.haptics_button])
 	_tap(settings.haptics_button)
 	await _frames(2)
@@ -585,6 +646,11 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	# without them at the device's default, and one from before the three
 	# levels (high or low) read as high or low.
 	var sun: DirectionalLight3D = _pull.get("sun")
+	_tap(settings.page_buttons[SettingsScreen.Page.SOUND_AND_PICTURE])
+	_expect(settings.graphics_high_button.is_visible_in_tree()
+			and not settings.debug_on_button.is_visible_in_tree()
+			and settings.page_buttons[SettingsScreen.Page.SOUND_AND_PICTURE].selected,
+			"a page of the settings at a time")
 	_expect(settings.graphics_low_button.selected and not Art.high_quality
 			and root.msaa_3d == Viewport.MSAA_DISABLED and not sun.shadow_enabled
 			and root.scaling_3d_scale < 1.0
@@ -656,16 +722,16 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			"rear_right_omega_rad_s": wheel_rad_s, "tractor_speed_m_s": 7.5, "slip_ratio": 0.25})
 	_expect(line.begins_with("wheels  36.0 km/h") and line.contains("ground  27.0 km/h")
 			and line.contains("slip  25 %"), "the debug line: %s" % line)
+	_tap(settings.page_buttons[SettingsScreen.Page.DRIVING])
 	_tap(settings.debug_off_button)
 	_expect(not hud.debug and not GameSettings.read(SETTINGS_PATH).debug, "debug off again")
+	_tap(settings.page_buttons[SettingsScreen.Page.SOUND_AND_PICTURE])
 	# The frame rate: off at first and in a file without it; on, kept in
 	# the file, shown just under the exit button at the top right; off again.
 	_expect(settings.fps_off_button.selected and hud.fps_shown().is_empty()
 			and not GameSettings.read("user://touch_test_old_settings.cfg").fps,
 			"no frame rate at first and in a file without it")
-	_expect(root.get_visible_rect().encloses(settings.fps_on_button.get_global_rect())
-			and root.get_visible_rect().encloses(settings.debug_on_button.get_global_rect()),
-			"the frame rate's and the debug's rows on the panel")
+	_expect_on_screen([settings.fps_on_button, settings.fps_off_button])
 	_tap(settings.fps_on_button)
 	hud._process(1.0)
 	var exit_rect := (_pull.get("controls") as DriveControls).exit_button.get_global_rect()
@@ -720,6 +786,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			"a settings file without the sound reads it on")
 	await _check_haptics_menu(settings)
 	await _check_licences(settings)
+	await _check_report(settings)
 	_check_haptics()
 	_tap(settings.back_button)
 	await _frames(2)

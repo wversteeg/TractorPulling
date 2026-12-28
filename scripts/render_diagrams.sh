@@ -6,7 +6,8 @@
 #   scripts/render_diagrams.sh --check  fail if any SVG is missing or stale
 #
 # The check compares source hashes rather than SVG bytes, because rendered
-# text metrics depend on the fonts installed on the machine.
+# text metrics depend on the fonts installed on the machine; it also fails on
+# an SVG that holds PlantUML's error in place of the diagram.
 #
 # Needs Java 11+ and Graphviz (dot) for class diagram layout.
 set -euo pipefail
@@ -21,6 +22,9 @@ out_dir="${src_dir}/svg"
 jar="${root}/.cache/plantuml-${PLANTUML_VERSION}.jar"
 
 source_hash() { sha256sum "$1" | cut -d' ' -f1; }
+# PlantUML draws its own errors as an SVG and may still exit with 0: without
+# Graphviz every class diagram is a picture of "Cannot find Graphviz".
+is_error_image() { grep -qE 'Cannot find Graphviz|Dot [Ee]xecutable|Syntax Error' "$1"; }
 stamp() { printf '<!-- plantuml-source-sha256: %s -->' "$1"; }
 
 check() {
@@ -29,6 +33,9 @@ check() {
         local svg="${out_dir}/$(basename "${puml%.puml}").svg"
         if [[ ! -f "${svg}" ]] || ! grep -qF "$(stamp "$(source_hash "${puml}")")" "${svg}"; then
             echo "stale or missing: ${svg#"${root}"/} (run scripts/render_diagrams.sh)" >&2
+            stale=1
+        elif is_error_image "${svg}"; then
+            echo "a picture of PlantUML's error: ${svg#"${root}"/} (is Graphviz installed?)" >&2
             stale=1
         fi
     done
@@ -54,6 +61,7 @@ fetch_plantuml() {
 }
 
 render() {
+    command -v dot >/dev/null || { echo "Graphviz (dot) is not installed" >&2; exit 1; }
     fetch_plantuml
     mkdir -p "${out_dir}"
     rm -f "${out_dir}"/*.svg
@@ -61,6 +69,7 @@ render() {
     for puml in "${src_dir}"/*.puml; do
         local svg="${out_dir}/$(basename "${puml%.puml}").svg"
         stamp "$(source_hash "${puml}")" >> "${svg}"
+        ! is_error_image "${svg}" || { echo "PlantUML could not draw ${puml}" >&2; exit 1; }
         echo "rendered ${svg#"${root}"/}"
     done
 }

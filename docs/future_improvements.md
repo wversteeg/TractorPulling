@@ -645,7 +645,12 @@ for the big features; they are repeated at the end for completeness.
 - **Saving a pull from the Google Play build.** Play refuses a game all
   files access, so from Android 11 "Save" writes to Downloads as any app
   may, which is not tried on a phone (it failed before the APK asked for
-  that access). If it fails, Android's share sheet or file picker is the way.
+  that access). If it fails, Android's share sheet or file picker is the
+  way; the envelope beside "Save" (U-69) mails the same file without that
+  access.
+- **A problem report's mail app on Android is tried by hand.** The Intent
+  with the file (`problem_report.gd`) runs only on a phone; the tests stand
+  in for it.
 - **The web game is only started in CI, in Chrome.** The export job
   serves it and starts it in headless Chrome (scripts/web_game_test.sh:
   its season loaded through the extension, no console errors); no

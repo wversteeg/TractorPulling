@@ -4,7 +4,7 @@ Privacybeleid van Tractor Pulling
 
 In het kort
 
-Het spel heeft geen accounts en stuurt niets over jou naar de maker. Google regelt de aankopen en toont, in de versie met reclame, de reclame; daarvoor verzamelt Google gegevens. In een spel zonder reclame wordt niets voor reclame verzameld.
+Het spel heeft geen accounts en stuurt uit zichzelf niets over jou naar de maker. Google regelt de aankopen en toont, in de versie met reclame, de reclame; daarvoor verzamelt Google gegevens. In een spel zonder reclame wordt niets voor reclame verzameld.
 
 Wie is verantwoordelijk
 
@@ -13,6 +13,10 @@ Wilbert Versteeg, de maker van het spel. Heb je een vraag over je privacy of een
 Wat op je apparaat blijft
 
 Je instellingen, je carrière, de logs van je pulls en of je het spel zonder reclame hebt gekocht, zijn bestanden op je eigen apparaat (in een browser: in de opslag voor het spel). De maker kan ze niet zien. Ze zijn weg als je het spel verwijdert of de gegevens ervan wist, in een browser die van de site. Met "Opslaan" bij het datalog van een pull komt er een bestand over die pull op je apparaat; dat gaat nergens heen, tenzij je het zelf verstuurt.
+
+Een probleem melden
+
+"Meld een probleem" opent een bericht in je eigen mailapp, met op welk apparaat en systeem (of in welke browser) je speelt, je instellingen en je klasse in het spel er al in, en een bestand: je carrière in het spel, of de pull waar het om gaat. Er wordt niets verstuurd tot jij het verstuurt. De maker heeft daarna je e-mailadres en wat je schreef, gebruikt die alleen om het probleem op te lossen en je te antwoorden, en verwijdert ze als je dat vraagt.
 
 Het spel zonder reclame kopen
 
@@ -49,7 +53,7 @@ Het spel is voor spelers vanaf 13 jaar. Ben je jonger dan de leeftijd waarop je 
 
 Je rechten
 
-Je mag vragen om gegevens over jou in te zien, te verbeteren of te verwijderen, en je kunt bezwaar maken tegen het gebruik ervan. De maker heeft niets over jou behalve de bestellingen in Google Play; voor wat Google heeft, ga je naar myaccount.google.com. Je kunt ook een klacht indienen bij de Autoriteit Persoonsgegevens.
+Je mag vragen om gegevens over jou in te zien, te verbeteren of te verwijderen, en je kunt bezwaar maken tegen het gebruik ervan. De maker heeft niets over jou behalve de bestellingen in Google Play en de berichten die je stuurde; voor wat Google heeft, ga je naar myaccount.google.com. Je kunt ook een klacht indienen bij de Autoriteit Persoonsgegevens.
 
 Wijzigingen
 

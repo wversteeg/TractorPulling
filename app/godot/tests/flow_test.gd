@@ -288,6 +288,7 @@ func _check_log(result: ResultScreen) -> void:
 	_expect(result.save_button.visible and result.save_button.icon == "save",
 			"without a data logger, a floppy disk saves the pull")
 	await _check_save(result, result.save_button)
+	await _check_report(result, result.report_button)
 	var hud: Hud = _pull.get("hud")
 	hud.debug = true
 	_expect(_pull.call("has_data_logger"), "the debug line offers the log")
@@ -354,6 +355,8 @@ func _check_log(result: ResultScreen) -> void:
 			"the Previous toggle where there is a pull before")
 	await _shot("3_log_previous")
 	await _check_save(screen, screen.save_button)
+	await _check_report(screen, screen.report_button)
+	await _shot("3_log_report")
 	_tap(screen.back_button)
 	await _frames(2)
 	_expect(result.visible and not screen.visible, "Back: the result again")
@@ -1178,6 +1181,19 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	_expect(setup.visible and not setup.fuel_curve_slider.is_visible_in_tree()
 			and setup._view.is_visible_in_tree() and setup.engine_button.visible,
 			"Back: the pit board again, one step")
+	# "Done" there, where "Pull ›" is on the pit board, goes back too: no pull.
+	var pulls := [0]
+	var count := func() -> void: pulls[0] += 1
+	setup.pull_requested.connect(count)
+	_expect(setup.pull_button.text == SetupScreen.PULL, "Pull on the pit board")
+	_tap(setup.engine_button)
+	await _frames(2)
+	_expect(setup.pull_button.text == SetupScreen.DONE, "Done on the engine's screen")
+	_tap(setup.pull_button)
+	await _frames(2)
+	_expect(pulls[0] == 0 and setup.visible and setup._view.is_visible_in_tree()
+			and setup.pull_button.text == SetupScreen.PULL, "Done: the pit board, not the pull")
+	setup.pull_requested.disconnect(count)
 	# A setting saved off the steps (a pump changed since): the slider goes
 	# to the nearest step, and the session hears of it.
 	event.set_engine_tuning(0.48, 0.0, 0.0)
@@ -1379,6 +1395,7 @@ func _check_move_up() -> void:
 	var settings: SettingsScreen = pull.get("settings_screen")
 	_tap(start.settings_button)
 	await _frames(2)
+	_tap(settings.page_buttons[SettingsScreen.Page.TESTING])
 	_tap(settings.start_button)
 	await _frames(1)
 	_tap(settings.start_button)
@@ -1386,6 +1403,7 @@ func _check_move_up() -> void:
 	_expect(settings.start_rung() == 2 and settings.start_button.text == "Start: 3",
 			"the settings pick the third rung: %s" % settings.start_button.text)
 	await _shot("9_start_at")
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_tap(settings.new_career_button)
 	await _frames(1)
 	_tap(settings.new_career_button)
@@ -1686,7 +1704,12 @@ func _check_public_settings() -> void:
 		root.add_child(settings)
 		settings.show_settings(false, false, true)
 		await _frames(2)
+		settings.show_page(SettingsScreen.Page.GAME)
 		_expect(settings.new_career_button.is_visible_in_tree(), "a new career in every build")
+		_expect(settings.page_buttons[SettingsScreen.Page.TESTING].is_visible_in_tree() == testing,
+				"the page for testing in a build for testing only")
+		if testing:
+			settings.show_page(SettingsScreen.Page.TESTING)
 		for button: TouchButton in [settings.start_button, settings.money_button,
 				settings.keep_money_button]:
 			_expect(button.is_visible_in_tree() == testing, "%s: for testing only" % button.text)
@@ -1704,6 +1727,7 @@ func _check_keep_money(pull: Node) -> void:
 	var settings: SettingsScreen = pull.get("settings_screen")
 	_tap(start.settings_button)
 	await _frames(2)
+	_tap(settings.page_buttons[SettingsScreen.Page.TESTING])
 	_tap(settings.money_button)
 	await _frames(1)
 	var money := int(event.get_garage().get("money_eur", -1))
@@ -1714,6 +1738,7 @@ func _check_keep_money(pull: Node) -> void:
 	await _frames(1)
 	_expect(settings.keeps_money() and settings.keep_money_button.text == "Money: keep",
 			"the money kept: %s" % settings.keep_money_button.text)
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_tap(settings.new_career_button)
 	await _frames(1)
 	_tap(settings.new_career_button)
@@ -1727,6 +1752,7 @@ func _check_keep_money(pull: Node) -> void:
 	_expect(bought == 0, "and nothing bought")
 	_tap(start.settings_button)
 	await _frames(2)
+	_tap(settings.page_buttons[SettingsScreen.Page.TESTING])
 	_tap(settings.keep_money_button)
 	await _frames(1)
 	_expect(not settings.keeps_money(), "back to the start money")
@@ -1856,6 +1882,7 @@ func _relaunch(standings: Array, tuning: Dictionary, garage: Dictionary) -> void
 	var settings: SettingsScreen = pull.get("settings_screen")
 	_tap(start.settings_button)
 	await _frames(2)
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_tap(settings.new_career_button)
 	await _frames(2)
 	_expect(settings.visible and int(event.get_garage()["upgrades"][0]["level"]) == 1,
@@ -1863,3 +1890,59 @@ func _relaunch(standings: Array, tuning: Dictionary, garage: Dictionary) -> void
 	_tap(settings.new_career_button)
 	await _frames(2)
 	_check_new_career(event, start, "a new career from the settings")
+
+
+# A problem with the pull reported from `screen`: the pull itself goes with
+# the message where a file can, else it is saved for the player to attach.
+func _check_report(screen: Control, button: TouchButton) -> void:
+	var sent: Array = []
+	var send: Callable = _pull.get("send_report")
+	var outcome := [ProblemReport.Outcome.OPENED]
+	_pull.set("send_report", func(title: String, text: String, path: String) -> ProblemReport.Outcome:
+		sent.append([title, text, path])
+		return outcome[0])
+	var said := func() -> String:
+		return (screen.get("_saved") as Label).text
+	_pull.set("can_attach", true)
+	_tap(button)
+	await _frames(1)
+	_expect(button.visible and button.icon == "mail" and sent.size() == 1, "the envelope: a message")
+	if sent.is_empty():
+		return
+	var path: String = sent[0][2]
+	var save: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_expect(path.begins_with(ProblemReport.DIR) and save is Dictionary
+			and (save as Dictionary).get("state_hash", "") == (_pull.get("run") as TractorPullRun)
+			.get_state_hash(), "the pull goes with it: %s" % path)
+	_expect(String(sent[0][1]).contains("Attached: %s" % path.get_file())
+			and String(sent[0][1]).contains(BuildInfo.describe())
+			and said.call().contains(ProblemReport.ADDRESS), "what it says: %s" % sent[0][1])
+	# Where the file fails to go with it (tried once, then sent without), and
+	# where none can: saved, for the player to attach.
+	for attach: bool in [true, false]:
+		_pull.set("can_attach", attach)
+		outcome[0] = ProblemReport.Outcome.NO_FILE if attach else ProblemReport.Outcome.NO_MAIL_APP
+		sent.clear()
+		_tap(button)
+		await _frames(1)
+		var words: String = said.call()
+		var last: Array = sent.back()
+		_expect(sent.size() == (2 if attach else 1) and String(last[2]).is_empty()
+				and words.begins_with("Attach ") and words.contains(ProblemReport.ADDRESS),
+				"saved, for the player to attach: %s" % words)
+		var name := words.trim_prefix("Attach ").get_slice(".json", 0).get_file() + ".json"
+		_expect(String(last[1]).contains("attach the file %s" % name), "asked to in the message too")
+		var kept := ""
+		for dir in RunSave.folders(OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), false):
+			if FileAccess.file_exists(dir.path_join(name)):
+				kept = dir.path_join(name)
+		_expect(not kept.is_empty(), "the file is there: %s" % name)
+		if not kept.is_empty():
+			DirAccess.remove_absolute(kept)
+	_expect(ProblemReport.describe_saved("C:\\Users\\me\\Downloads\\TractorPulling\\a.json", "a.json")
+			.begins_with("Attach Downloads/TractorPulling/a.json to"), "its last two folders")
+	_expect(ProblemReport.describe_saved("", "a.json").begins_with("The pull could not be saved")
+			and ProblemReport.describe_saved(RunSave.PERMISSION_ASKED, "a.json")
+			.begins_with("Not sent: allow"), "not saved: what to do")
+	_pull.set("send_report", send)
+	_pull.set("can_attach", ProblemReport.can_attach())
