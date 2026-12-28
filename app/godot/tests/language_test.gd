@@ -143,7 +143,7 @@ func _check_menus() -> void:
 	await _look("settings_sure")
 	_pull.call("_set_screen", screens.HAPTICS)
 	await _look("haptics")
-	(_pull.get("licences_screen") as LicencesScreen).show_page(0)
+	(_pull.get("licences_screen") as LicencesScreen).show_page(LicencesScreen.PAGES.size() - 1)
 	_pull.call("_set_screen", screens.LICENCES)
 	await _look("licences")
 	_pull.call("_show_settings")

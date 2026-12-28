@@ -1,0 +1,56 @@
+Privacybeleid van Tractor Pulling
+
+28 december 2026. Voor het spel op Google Play, en voor wie het in een browser of op Windows speelt.
+
+In het kort
+
+Het spel heeft geen accounts en stuurt niets over jou naar de maker. Google regelt de aankopen en toont, in de versie met reclame, de reclame; daarvoor verzamelt Google gegevens. In een spel zonder reclame wordt niets voor reclame verzameld.
+
+Wie is verantwoordelijk
+
+Wilbert Versteeg, de maker van het spel. Heb je een vraag over je privacy of een verzoek over je gegevens, schrijf dan naar TractorpullingApp@gmail.com. Voor alles wat openbaar mag zijn, kun je ook een issue openen op github.com/wversteeg/TractorPulling/issues.
+
+Wat op je apparaat blijft
+
+Je instellingen, je carrière, de logs van je pulls en of je het spel zonder reclame hebt gekocht, zijn bestanden op je eigen apparaat (in een browser: in de opslag voor het spel). De maker kan ze niet zien. Ze zijn weg als je het spel verwijdert of de gegevens ervan wist, in een browser die van de site. Met "Opslaan" bij het datalog van een pull komt er een bestand over die pull op je apparaat; dat gaat nergens heen, tenzij je het zelf verstuurt.
+
+Het spel zonder reclame kopen
+
+Google Play regelt de betaling en de tegoedbonnen. Het spel hoort van Google Play alleen of je het spel zonder reclame hebt. De maker ziet nooit je naam of hoe je betaalt, maar ziet in Google Play wel de bestellingen: het nummer, de datum, het land en het bedrag. De maker heeft die nodig om te leveren wat je kocht en voor de belastingadministratie, en bewaart ze zo lang als de belastingwet vraagt (zeven jaar in Nederland). Het betaaldeel van Google in het spel kan Google ook technische gegevens sturen over hoe het werkt.
+
+Reclame
+
+Na sommige wedstrijden toont de versie met reclame een advertentie van Google AdMob. Daarvoor kunnen Google en de bedrijven die via Google adverteren dit verzamelen en delen:
+
+• je IP-adres, dat ook ongeveer zegt waar je bent;
+• de reclame-ID van je telefoon en andere nummers van het toestel of de app;
+• wat je met een advertentie en met het spel doet, zoals een tik of het starten van het spel;
+• technische gegevens, zoals crashes, hoe snel het spel start en hoeveel energie het gebruikt.
+
+Ze gebruiken dat om reclame te tonen en te meten, en tegen fraude: met je toestemming waar de wet daarom vraagt, en elders omdat de reclame het spel betaalt. Voordat de eerste advertentie in zicht is, vraagt het spel Google niets over reclame. De reclame is nooit voor ouder dan tieners.
+
+Jouw keuze
+
+Waar de wet dat vraagt, zoals in de Europese Unie, vraagt een formulier van Google om je toestemming voordat er een advertentie wordt opgehaald. Weiger je, dan speel je gewoon door; de reclame is dan niet op je interesses gebaseerd. Je kunt je keuze altijd veranderen met "Reclamekeuze" in de instellingen van het spel. De reclame-ID kun je wissen of opnieuw instellen in de instellingen van je telefoon, bij Google, Advertenties.
+
+Hoe Google deze gegevens gebruikt en hoe lang Google ze bewaart, staat op policies.google.com/privacy en policies.google.com/technologies/partner-sites.
+
+Crashes
+
+Deelt je telefoon gebruiksgegevens en diagnostiek met Google, dan laat Google Play de maker zien hoe vaak het spel crasht en waar in het spel, zonder wie je bent.
+
+In een browser
+
+Het spel in de browser staat op GitHub Pages. GitHub ziet je IP-adres als de pagina laadt, zoals elke website: docs.github.com/privacy. Daar is geen reclame en niets te koop.
+
+Leeftijd
+
+Het spel is voor spelers vanaf 13 jaar. Ben je jonger dan de leeftijd waarop je zelf toestemming mag geven (16 in Nederland), vul het formulier dan samen met een ouder of voogd in.
+
+Je rechten
+
+Je mag vragen om gegevens over jou in te zien, te verbeteren of te verwijderen, en je kunt bezwaar maken tegen het gebruik ervan. De maker heeft niets over jou behalve de bestellingen in Google Play; voor wat Google heeft, ga je naar myaccount.google.com. Je kunt ook een klacht indienen bij de Autoriteit Persoonsgegevens.
+
+Wijzigingen
+
+Verandert dit beleid, dan komt de nieuwe tekst hier, met een nieuwe datum bovenaan.

@@ -1,0 +1,56 @@
+Privacy policy of Tractor Pulling
+
+28 December 2026. For the game on Google Play, and for playing it in a browser or on Windows.
+
+In short
+
+The game has no accounts and sends nothing about you to its maker. Google handles the purchases and, in the version with ads, shows the ads; for those Google collects data. In a game without ads nothing is collected for ads.
+
+Who is responsible
+
+Wilbert Versteeg, the maker of the game. Questions about your privacy, or a request about your data: write to TractorpullingApp@gmail.com. For anything that may be public you can also open an issue at github.com/wversteeg/TractorPulling/issues.
+
+What stays on your device
+
+Your settings, your career, the logs of your pulls and whether you bought the game without ads are files on your own device (in a browser, in its storage for the game). The maker cannot see them. They are gone when you remove the game or clear its data, in a browser the site's data. "Save" on a pull's data log writes a file about that pull to your device; it goes nowhere unless you send it yourself.
+
+Buying the game without ads
+
+Google Play handles the payment and the vouchers. The game only hears from Google Play whether you own the game without ads. The maker never sees your name or how you pay, but does see the orders in Google Play: the order's number, date, country and amount. The maker needs those to deliver what you bought and for the tax records, and keeps them as long as tax law asks (seven years in the Netherlands). Google's payment part of the game can also send Google technical data about how it works.
+
+Ads
+
+After some events the version with ads shows an ad from Google AdMob. For that Google, and the companies that advertise through it, can collect and share:
+
+• your IP address, which also tells roughly where you are;
+• your phone's advertising ID and other numbers of the device or the app;
+• what you do with an ad and with the game, such as a tap or the game being started;
+• technical data, such as crashes, how fast the game starts and the energy it uses.
+
+They use it to show ads and measure them, and against fraud: with your consent where the law asks for it, and elsewhere because the ads pay for the game. Before the first ad is in sight, the game asks Google for nothing about ads. Ads are never rated above "Teen".
+
+Your choice
+
+Where the law asks for it, such as in the European Union, Google's form asks for your consent before any ad is fetched. Refuse and you can play on; the ads are then not based on your interests. Change your mind at any time with "Ad privacy" in the game's settings. You can also delete or reset the advertising ID in your phone's settings under Google, Ads.
+
+How Google uses this data, and how long Google keeps it, is at policies.google.com/privacy and policies.google.com/technologies/partner-sites.
+
+Crashes
+
+If you let your phone share usage and diagnostics with Google, Google Play shows the maker how often the game crashes, and where in the game, without who you are.
+
+In a browser
+
+The browser game is on GitHub Pages. GitHub sees your IP address when the page loads, as any website does: docs.github.com/privacy. It has no ads and nothing to buy.
+
+Age
+
+The game is for players of 13 and up. If you are under the age at which you may give consent yourself (16 in the Netherlands), let a parent or guardian fill in the form with you.
+
+Your rights
+
+You may ask to see, correct or delete data about you, and object to its use. The maker holds nothing about you except the orders in Google Play; for what Google holds, go to myaccount.google.com. You can also complain to your country's privacy authority, in the Netherlands the Autoriteit Persoonsgegevens.
+
+Changes
+
+If this policy changes, the new text comes here, with a new date at the top.

@@ -814,7 +814,9 @@ Never tap a real ad of your own; Google closes accounts for it. To earn from the
    regulations. Without it players in Europe get no ads at all.
 3. In the Play Console say that the app contains ads and uses the
    advertising ID, for 13 and up, and fill in the data safety form with what
-   Google lists for its Mobile Ads SDK. It needs the address of a privacy policy.
+   Google lists for its Mobile Ads SDK. The privacy policy is at
+   https://wversteeg.github.io/TractorPulling/privacy.html (U-67); keep its
+   text true when the game changes what it does with data.
 
 Each export carries its build: "Build N · commit" at the bottom of the
 settings and first in the game's log. N counts the commits along the
