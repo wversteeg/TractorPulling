@@ -231,7 +231,8 @@ jobs:
           test -f "app/godot/bin/${library}"
           grep -q "res://bin/${library}" app/godot/tractor_pulling.gdextension
 
-      # Phones only: the Google Play bundle is for arm64 alone.
+      # Phones only: the release APK and the Google Play bundle are for arm64
+      # alone.
       - name: Build the Godot extension's release library
         if: matrix.abi == 'arm64'
         run: |
@@ -589,7 +590,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.TEMPLATES_DIR }}
-          key: godot-export-templates-${{ env.GODOT_VERSION }}-v3
+          key: godot-export-templates-${{ env.GODOT_VERSION }}-v4
 
       - name: Download the export templates
         if: steps.templates.outputs.cache-hit != 'true'
@@ -598,7 +599,7 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           echo "${TEMPLATES_SHA512}  templates.tpz" | sha512sum --check
           unzip -q templates.tpz templates/version.txt templates/android_debug.apk \
-            templates/android_source.zip \
+            templates/android_release.apk templates/android_source.zip \
             templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe \
             templates/web_dlink_nothreads_debug.zip
           mkdir -p "${TEMPLATES_DIR}"
@@ -621,6 +622,13 @@ jobs:
         with:
           name: tractor-pulling-android
           path: build/export/tractor_pulling.apk
+          retention-days: 30
+
+      - name: Upload the release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tractor-pulling-android-release
+          path: build/export/tractor_pulling_release.apk
           retention-days: 30
 
       - name: Upload the Windows game
