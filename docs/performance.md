@@ -87,9 +87,9 @@ by piece.
 
 | Triangles | Before | Now |
 |---|---|---|
-| Low, the crowd | 402,000 | 50,000 |
-| Low, all | 574,000 | 178,000 |
-| Medium, all | 602,000 | 239,000 |
+| Low, the crowd | 402,000 | 101,000 |
+| Low, all | 574,000 | 231,000 |
+| Medium, all | 602,000 | 282,000 |
 
 In a browser the draw calls weigh most. A whole turn starts in the parking,
 the three rivals in view; on medium with the browser's renderer

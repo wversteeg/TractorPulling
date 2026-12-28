@@ -78,9 +78,10 @@ const DRIVER_HIPS_M := Vector3(0.0, 0.5, -0.33)
 const DRIVER_NECK_M := Vector3(0.0, 1.1, -0.29)
 
 
-# The coarsest a person is drawn, far away: with fewer the legs go, and a
+# The coarsest a person is drawn, far away: with fewer the head shrinks to a
+# spike and the shoulders to a block, with far fewer the legs go and a
 # crowd looks half empty [triangles].
-const FEWEST_TRIANGLES := 80
+const FEWEST_TRIANGLES := 160
 
 static var _meshes := {}
 
