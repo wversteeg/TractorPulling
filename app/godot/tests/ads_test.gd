@@ -40,6 +40,8 @@ class FakeInterstitial:
 	signal on_interstitial_ad_failed_to_show_full_screen_content(uid: int, error: Dictionary)
 
 	var online := true
+	# A slow connection: the ad comes when the test says so.
+	var slow := false
 	var created := 0
 	var units: Array[String] = []
 	var shown: Array[int] = []
@@ -53,6 +55,8 @@ class FakeInterstitial:
 
 	func load(unit: String, _request: Dictionary, _keywords: PackedStringArray, uid: int) -> void:
 		units.append(unit)
+		if slow:
+			return
 		if online:
 			on_interstitial_ad_loaded.emit(uid)
 		else:
@@ -340,9 +344,20 @@ func _check_privacy() -> void:
 	google.forms.on_privacy_options_form_dismissed_listener.emit({})
 	_expect(google.interstitial.created == 2 and google.interstitial.destroyed == [0],
 			"the ad fetched under the old choice dropped")
-	# One still on its way then is let go of as it comes.
+	google.done()
+	# One still on its way at the new choice is let go of as it comes.
+	google = Google.new()
+	google.interstitial.slow = true
+	ads = Ads.new(google.plugins(), UNIT, "")
+	ads.events = 5
+	ads.events_since = 2
+	ads.prepare(true, true)
+	google.forms.on_privacy_options_form_dismissed_listener.emit({})
 	google.interstitial.on_interstitial_ad_loaded.emit(0)
-	_expect(google.interstitial.destroyed == [0, 0], "also one that comes later")
+	_expect(google.interstitial.created == 2 and google.interstitial.destroyed == [0]
+			and not ads.show(true), "also one that comes later")
+	google.interstitial.on_interstitial_ad_loaded.emit(1)
+	_expect(ads.show(true) and google.interstitial.shown == [1], "the new choice's is shown")
 	google.done()
 
 
