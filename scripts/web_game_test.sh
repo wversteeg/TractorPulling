@@ -10,8 +10,8 @@
 #
 #   scripts/web_game_test.sh <web export directory> [chrome] [seconds]
 #
-# The export is scripts/godot_export.sh's build/export/web, a debug export:
-# only debug builds print the data files' count. Needs Python 3
+# The export is scripts/godot_export.sh's build/export/web, a release
+# export; the web game prints the data files' count all the same. Needs Python 3
 # (the server), Node 22 or later, and Chrome or Chromium (default
 # google-chrome); no GPU: Chrome draws WebGL in software (SwiftShader).
 set -euo pipefail
@@ -23,7 +23,7 @@ fi
 web="$(realpath "$1")"
 readonly web
 readonly chrome="${2:-google-chrome}"
-# Long enough for the 50 MB debug engine to load and compile in software,
+# Long enough for the 45 MB engine to load and compile in software,
 # and the menu to start the season.
 readonly seconds="${3:-30}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

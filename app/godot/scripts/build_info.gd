@@ -16,9 +16,8 @@ const SECTION := "build"
 # A build to try the game with, which may offer what a public one must not
 # (money and classes for nothing): every debug build to download, and any
 # that includes the game without ads, as the first closed test does. Once
-# the game sells that, its release is the public one, and so is the web
-# game: a debug build too, but on a page anyone can open.
-static func is_for_testing(debug := OS.is_debug_build() and not OS.has_feature("web"),
+# the game sells that, its releases are the public ones, the web game too.
+static func is_for_testing(debug := OS.is_debug_build(),
 		included := bool(ProjectSettings.get_setting(Purchases.INCLUDED_SETTING, false))) -> bool:
 	return debug or included
 

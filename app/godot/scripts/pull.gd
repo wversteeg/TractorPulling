@@ -712,13 +712,13 @@ func _season_started(error: String, seed: int) -> void:
 		push_error("cannot start the season: " + error)
 	else:
 		# One line on the console, which CI's Windows and web checks look
-		# for: the extension and the data loaded. Debug builds, which CI
-		# exports, also count the data files the export carries (the web
-		# check compares that with data/); a release build skips the walk.
+		# for: the extension and the data loaded. Debug builds
+		# and the web game also count the data files the export carries (the
+		# web check compares that with data/); others skip the walk.
 		var season := event.get_season()
 		var line := "A season of %d events, %d pullers, seed %d" % [season["events"],  # not a text
 				PackedStringArray(season["names"]).size(), seed]
-		if OS.is_debug_build():
+		if OS.is_debug_build() or OS.has_feature("web"):
 			line += "; %d data files" % _count_data_files("res://data")  # not a text
 		print(line)
 		_save_season()

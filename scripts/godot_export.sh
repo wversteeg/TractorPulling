@@ -21,7 +21,7 @@
 #   g++-mingw-w64-x86-64-posix) and godot-web (Emscripten);
 # - Godot's export templates for its version, at least android_debug.apk,
 #   android_release.apk, windows_debug_x86_64.exe (and its _console) and
-#   web_dlink_nothreads_debug.zip, in Godot's
+#   web_dlink_nothreads_release.zip, in Godot's
 #   export_templates directory (~/.local/share/godot/export_templates/<version>);
 # - ANDROID_HOME, an Android SDK with platform-tools and build-tools
 #   (apksigner), and JAVA_HOME, a JDK 17 or later: the script writes them
@@ -78,7 +78,7 @@ else
     libraries=(linux.template_debug.x86_64.so android.template_debug.arm64.so
         android.template_debug.x86_64.so android.template_release.arm64.so
         windows.template_debug.x86_64.dll
-        web.template_debug.wasm32.nothreads.wasm)
+        web.template_release.wasm32.nothreads.wasm)
 fi
 for library in "${libraries[@]}"; do
     if [[ ! -f "${project}/bin/libtp_godot.${library}" ]]; then
@@ -272,8 +272,8 @@ if [[ ! -f "${output}/windows/libtp_godot.windows.template_debug.x86_64.dll" ]];
     echo "the Windows export has no extension DLL next to it" >&2
     exit 1
 fi
-export_preset Web "${output}/web/index.html"
-if [[ ! -f "${output}/web/libtp_godot.web.template_debug.wasm32.nothreads.wasm" ]]; then
+export_preset Web "${output}/web/index.html" --export-release
+if [[ ! -f "${output}/web/libtp_godot.web.template_release.wasm32.nothreads.wasm" ]]; then
     echo "the web export has no extension next to it" >&2
     exit 1
 fi

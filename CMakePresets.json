@@ -126,11 +126,11 @@
     },
     {
       "name": "godot-web",
-      "displayName": "Godot extension for the web export (WebAssembly, no threads)",
+      "displayName": "Godot extension for the web export (WebAssembly, no threads), Godot's release build",
       "inherits": "web-base",
       "cacheVariables": {
         "TP_BUILD_GODOT": "ON",
-        "GODOTCPP_TARGET": "template_debug",
+        "GODOTCPP_TARGET": "template_release",
         "GODOTCPP_THREADS": "OFF",
         "TP_BUILD_TESTS": "OFF",
         "TP_BUILD_BENCHMARKS": "OFF",

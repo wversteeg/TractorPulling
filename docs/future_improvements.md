@@ -635,9 +635,8 @@ for the big features; they are repeated at the end for completeness.
 - **One run per session.** The session plays one run; each of the
   player's pulls at an event is a new session on the sled as it is then.
 
-- **Release exports for Google Play only.** The APK, the Windows game and
-  the web game are debug exports with the extension's debug libraries.
-  Publishing on Windows needs its release library and template and a signed game. No icon of its own yet
+- **No release export for Windows.** The Windows game is a debug export
+  with the extension's debug library. Publishing on Windows needs its release library and template and a signed game. No icon of its own yet
   (`application/modify_resources` is off: it needs rcedit).
 - **The Google Play bundle is checked, not started.** CI builds it and
   reads its contents (`scripts/check_play_bundle.py`); nothing runs the
@@ -650,8 +649,10 @@ for the big features; they are repeated at the end for completeness.
   serves it and starts it in headless Chrome (scripts/web_game_test.sh:
   its season loaded through the extension, no console errors); no
   scripted run is played through it, and Safari, which iPhones use, is not
-  tried. The debug templates make it about 50 MB (most of it Godot's own
-  engine); release templates and libraries would roughly halve that.
+  tried. It is about 65 MB (26 MB compressed), most of it Godot's own
+  engine, as big in the release templates as in the debug ones; only
+  templates of our own, without the parts the game does not use, would
+  make it smaller.
 - **No tilt steering on the web.** Godot's web build reads no motion
   sensors (Input.get_gravity() is zero), so the web game offers slider
   steering only. Tilt there needs the browser's DeviceMotionEvent passed

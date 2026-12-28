@@ -3,8 +3,9 @@
 ;
 ; Debug libraries (godot-cpp's template_debug target, which the editor and
 ; debug exports load; the presets' Release is the C++ optimisation, not
-; Godot's build target) for every platform, and a release one for the only
-; release export so far: the Google Play bundle (export_presets.cfg).
+; Godot's build target) for every platform but the web, and release ones for
+; the release exports: the phones' APK, the Google Play bundle and the web
+; game (export_presets.cfg).
 
 [configuration]
 
@@ -20,4 +21,4 @@ android.debug.x86_64 = "res://bin/libtp_godot.android.template_debug.x86_64.so"
 windows.debug.x86_64 = "res://bin/libtp_godot.windows.template_debug.x86_64.dll"
 ; The web export without threads (Godot's "nothreads" templates), which
 ; needs no cross-origin isolation headers from the server.
-web.debug.wasm32 = "res://bin/libtp_godot.web.template_debug.wasm32.nothreads.wasm"
+web.release.wasm32 = "res://bin/libtp_godot.web.template_release.wasm32.nothreads.wasm"

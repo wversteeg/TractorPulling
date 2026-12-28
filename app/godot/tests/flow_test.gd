@@ -1676,8 +1676,7 @@ func _check_leaving() -> void:
 
 
 # A public build gives no money or classes away: its settings have a new
-# career only. (That the web game counts as no debug build shows in a browser
-# only.)
+# career only.
 func _check_public_settings() -> void:
 	_expect(BuildInfo.is_for_testing(true, false) and BuildInfo.is_for_testing(false, true)
 			and not BuildInfo.is_for_testing(false, false), "only a release that sells is public")
