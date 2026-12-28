@@ -794,7 +794,8 @@ build includes the game without ads (`shop/ad_free_included` in
    "Buy" option, and activate it. It needs a payments profile and a bundle with
    the billing plugin uploaded.
 2. Set `ad_free_included=false`, and upload that build: the public one, so
-   without the settings' buttons for testing (money, a class to start in). Add the testers as
+   without the settings' buttons for testing (money, a class to start in).
+   The web game loses them with it. Add the testers as
    licence testers in the Play Console: they buy without paying.
 3. Vouchers are the product's promo codes, for one use each: one code a
    player, at most 500 a quarter, each valid until the date you set, a year at
