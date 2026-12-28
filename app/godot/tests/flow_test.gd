@@ -288,6 +288,7 @@ func _check_log(result: ResultScreen) -> void:
 	_expect(result.save_button.visible and result.save_button.icon == "save",
 			"without a data logger, a floppy disk saves the pull")
 	await _check_save(result, result.save_button)
+	await _check_report(result, result.report_button)
 	var hud: Hud = _pull.get("hud")
 	hud.debug = true
 	_expect(_pull.call("has_data_logger"), "the debug line offers the log")
@@ -354,6 +355,8 @@ func _check_log(result: ResultScreen) -> void:
 			"the Previous toggle where there is a pull before")
 	await _shot("3_log_previous")
 	await _check_save(screen, screen.save_button)
+	await _check_report(screen, screen.report_button)
+	await _shot("3_log_report")
 	_tap(screen.back_button)
 	await _frames(2)
 	_expect(result.visible and not screen.visible, "Back: the result again")
@@ -1863,3 +1866,51 @@ func _relaunch(standings: Array, tuning: Dictionary, garage: Dictionary) -> void
 	_tap(settings.new_career_button)
 	await _frames(2)
 	_check_new_career(event, start, "a new career from the settings")
+
+
+# A problem with the pull reported from `screen`: the pull itself goes with
+# the message where a file can, else it is saved for the player to attach.
+func _check_report(screen: Control, button: TouchButton) -> void:
+	var sent: Array = []
+	var send: Callable = _pull.get("send_report")
+	var opens := [true]
+	_pull.set("send_report", func(title: String, text: String, path: String) -> bool:
+		sent.append([title, text, path])
+		return opens[0])
+	var said := func() -> String:
+		return (screen.get("_saved") as Label).text
+	_pull.set("can_attach", true)
+	_tap(button)
+	await _frames(1)
+	_expect(button.visible and button.icon == "mail" and sent.size() == 1, "the envelope: a message")
+	if sent.is_empty():
+		return
+	var path: String = sent[0][2]
+	var save: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_expect(path.begins_with(ProblemReport.DIR) and save is Dictionary
+			and (save as Dictionary).get("state_hash", "") == (_pull.get("run") as TractorPullRun)
+			.get_state_hash(), "the pull goes with it: %s" % path)
+	_expect(String(sent[0][1]).contains("Attached: %s" % path.get_file())
+			and String(sent[0][1]).contains(BuildInfo.describe())
+			and said.call().contains(ProblemReport.ADDRESS), "what it says: %s" % sent[0][1])
+	# Where none can go with it: saved, for the player to attach.
+	_pull.set("can_attach", false)
+	opens[0] = false
+	_tap(button)
+	await _frames(1)
+	var words: String = said.call()
+	_expect(sent.size() == 2 and String(sent[1][2]).is_empty() and words.begins_with("Attach ")
+			and words.contains(ProblemReport.ADDRESS), "saved, for the player to attach: %s" % words)
+	var name := words.trim_prefix("Attach ").get_slice(".json", 0).get_file() + ".json"
+	_expect(String(sent[1][1]).contains("attach the file %s" % name), "asked to in the message too")
+	var kept := ""
+	for dir in RunSave.folders(OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), false):
+		if FileAccess.file_exists(dir.path_join(name)):
+			kept = dir.path_join(name)
+	_expect(not kept.is_empty(), "the file is there: %s" % name)
+	if not kept.is_empty():
+		DirAccess.remove_absolute(kept)
+	_expect(ProblemReport.describe_saved("C:\\Users\\me\\Downloads\\TractorPulling\\a.json", "a.json")
+			.begins_with("Attach Downloads/TractorPulling/a.json to"), "its last two folders")
+	_pull.set("send_report", send)
+	_pull.set("can_attach", ProblemReport.can_attach())

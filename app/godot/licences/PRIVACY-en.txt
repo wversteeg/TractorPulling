@@ -4,7 +4,7 @@ Privacy policy of Tractor Pulling
 
 In short
 
-The game has no accounts and sends nothing about you to its maker. Google handles the purchases and, in the version with ads, shows the ads; for those Google collects data. In a game without ads nothing is collected for ads.
+The game has no accounts and sends nothing about you to its maker by itself. Google handles the purchases and, in the version with ads, shows the ads; for those Google collects data. In a game without ads nothing is collected for ads.
 
 Who is responsible
 
@@ -13,6 +13,10 @@ Wilbert Versteeg, the maker of the game. Questions about your privacy, or a requ
 What stays on your device
 
 Your settings, your career, the logs of your pulls and whether you bought the game without ads are files on your own device (in a browser, in its storage for the game). The maker cannot see them. They are gone when you remove the game or clear its data, in a browser the site's data. "Save" on a pull's data log writes a file about that pull to your device; it goes nowhere unless you send it yourself.
+
+Reporting a problem
+
+"Report a problem" opens a message in your own mail app, with your phone's model and system, your settings and your class in the game already in it, and a file: your career in the game, or the pull it is about. Nothing is sent until you send it. The maker then has your e-mail address and what you wrote, uses them only to solve the problem and answer you, and deletes them when you ask.
 
 Buying the game without ads
 
@@ -49,7 +53,7 @@ The game is for players of 13 and up. If you are under the age at which you may 
 
 Your rights
 
-You may ask to see, correct or delete data about you, and object to its use. The maker holds nothing about you except the orders in Google Play; for what Google holds, go to myaccount.google.com. You can also complain to your country's privacy authority, in the Netherlands the Autoriteit Persoonsgegevens.
+You may ask to see, correct or delete data about you, and object to its use. The maker holds nothing about you except the orders in Google Play and the messages you sent; for what Google holds, go to myaccount.google.com. You can also complain to your country's privacy authority, in the Netherlands the Autoriteit Persoonsgegevens.
 
 Changes
 

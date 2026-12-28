@@ -65,6 +65,8 @@ static func draw_icon(ci: CanvasItem, part: String, centre: Vector2, size: float
 			_lock(ci, centre, s, w, colour)
 		"save":
 			_floppy(ci, centre, s, w, colour)
+		"mail":
+			_envelope(ci, centre, s, w, colour)
 		"coolant_c", "water_max_kg_s", "leanest_fuel_per_air":
 			_drop(ci, centre, s, colour)
 		_:
@@ -93,6 +95,14 @@ static func _floppy(ci: CanvasItem, c: Vector2, s: float, w: float, colour: Colo
 	ci.draw_rect(Rect2(p.call(-0.5, 0.08), Vector2(1.0, 0.58) * s), hole)
 	ci.draw_line(p.call(-0.36, 0.28), p.call(0.36, 0.28), colour, w * 0.6)
 	ci.draw_line(p.call(-0.36, 0.46), p.call(0.36, 0.46), colour, w * 0.6)
+
+
+# An envelope, its flap closed.
+static func _envelope(ci: CanvasItem, c: Vector2, s: float, w: float, colour: Color) -> void:
+	var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * s
+	ci.draw_rect(Rect2(p.call(-0.85, -0.6), Vector2(1.7, 1.2) * s), colour)
+	ci.draw_polyline(PackedVector2Array([p.call(-0.85, -0.55), p.call(0.0, 0.15),
+			p.call(0.85, -0.55)]), Color(0.0, 0.0, 0.0, 0.65), w)
 
 
 # A drop: the water-cooled intercooler's water, the methanol's metering.

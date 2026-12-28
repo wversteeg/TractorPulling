@@ -3023,3 +3023,27 @@ msgstr "Bibliotheken"
 
 msgid "Licence texts"
 msgstr "Licentieteksten"
+
+msgid "Report a problem"
+msgstr "Meld een probleem"
+
+msgid "A message in your mail app"
+msgstr "Een bericht in je mailapp"
+
+msgid "Write  ›"
+msgstr "Schrijf  ›"
+
+msgid "What went wrong, and what were you doing?"
+msgstr "Wat ging er mis, en wat was je aan het doen?"
+
+msgid "Please attach the file %s to this message."
+msgstr "Voeg het bestand %s als bijlage toe aan dit bericht."
+
+msgid "Your mail app opens. Or write to %s."
+msgstr "Je mailapp gaat open. Of schrijf naar %s."
+
+msgid "No mail app opened. Write to %s."
+msgstr "Er ging geen mailapp open. Schrijf naar %s."
+
+msgid "Attach %s to your mail to %s."
+msgstr "Voeg %s toe aan je mail naar %s."

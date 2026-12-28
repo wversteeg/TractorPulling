@@ -9,7 +9,8 @@
 # (HapticsScreen); "debug" (for testing) shows a line on the HUD with the
 # rear wheels' speed against the ground's and their slip; "frame rate" caps
 # the frames a second (Graphics.FRAME_RATES), and "show it" shows them
-# under the buttons at the top right. Each tap applies
+# under the buttons at the top right; "Report a problem" opens a message to
+# the maker in the player's mail app (ProblemReport). Each tap applies
 # at once; the game keeps them on the device (GameSettings). "New career"
 # starts over, the garage's start money and nothing bought, on a second
 # tap: the first asks to be sure. "Start" (for testing a class) picks the
@@ -38,6 +39,7 @@ signal done
 signal new_career_requested(rung: int, keep_money: bool)
 signal licences_requested
 signal privacy_requested
+signal report_requested
 signal money_requested(amount_eur: int)
 
 # Laid out as the pit board: the title beside the way back, a card of the
@@ -67,7 +69,7 @@ const LICENCES_RECT := Rect2(850.0, 449.0, 258.0, 48.0)
 const CAREER_RECT := Rect2(0.0, 502.0, 1108.0, 112.0)
 const CARD_PADDING := 24.0
 const CARD_HEADING_M := 46.0
-# Five rows of the feel card fit.
+# Five rows of a card fit.
 const ROW_HEIGHT := 62.0
 const PAIR_BUTTON := Vector2(120.0, 58.0)
 const PAIR_GAP := 8.0
@@ -90,6 +92,7 @@ var sound_on_button: TouchButton
 var sound_off_button: TouchButton
 var haptics_button: TouchButton
 var licences_button: TouchButton
+var report_button: TouchButton
 var privacy_button: TouchButton
 var debug_on_button: TouchButton
 var debug_off_button: TouchButton
@@ -176,6 +179,10 @@ func _ready() -> void:
 	pair = _row(driving, 3, "Debug", "Wheel speed and slip on screen", "On", "Off")
 	debug_on_button = pair[0]
 	debug_off_button = pair[1]
+	_row_text(driving, 4, "Report a problem", "A message in your mail app")
+	report_button = _button(driving, "Write  ›", Rect2(
+			Vector2(DRIVING_RECT.size.x - CARD_PADDING - 2.0 * PAIR_BUTTON.x - PAIR_GAP, _row_y(4)),
+			Vector2(2.0 * PAIR_BUTTON.x + PAIR_GAP, PAIR_BUTTON.y)))
 	var feel := _card(layout, FEEL_RECT, "Sound, look and feel")
 	pair = _row(feel, 0, "Engine", "Heard on the track", "On", "Off")
 	sound_on_button = pair[0]
@@ -233,6 +240,7 @@ func _ready() -> void:
 	sound_off_button.tapped.connect(func() -> void: _pick_sound(false))
 	haptics_button.tapped.connect(func() -> void: haptics_requested.emit())
 	licences_button.tapped.connect(func() -> void: licences_requested.emit())
+	report_button.tapped.connect(func() -> void: report_requested.emit())
 	privacy_button.tapped.connect(func() -> void: privacy_requested.emit())
 	debug_on_button.tapped.connect(func() -> void: _pick_debug(true))
 	debug_off_button.tapped.connect(func() -> void: _pick_debug(false))
@@ -267,7 +275,7 @@ func release_buttons() -> void:
 	for button: TouchButton in [easy_button, pro_button, slider_button, tilt_button,
 			guidance_on_button, guidance_off_button, guide_on_button, guide_off_button,
 			language_button, sound_on_button, sound_off_button,
-			haptics_button, licences_button, privacy_button, debug_on_button, debug_off_button,
+			haptics_button, licences_button, report_button, privacy_button, debug_on_button, debug_off_button,
 			fps_on_button, fps_off_button,
 			graphics_low_button,
 			graphics_medium_button, graphics_high_button, new_career_button, start_button,
@@ -389,6 +397,11 @@ func show_settings(pro: bool, tilt: bool, tilt_available: bool, guidance: bool =
 	_money_shown_eur = -1
 	_keep_shown = false
 	_show()
+
+
+# A line in the hint's place, until the next tap.
+func show_words(words: String) -> void:
+	_hint.text = words
 
 
 # The bank after "+ € 1000" added to it, `money_eur`.

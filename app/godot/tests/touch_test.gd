@@ -299,6 +299,56 @@ func _play() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+# A problem reported from the settings: the build, the device and the
+# settings in the message, the career with it where a file can go, and what
+# the player is told. The report before leaves no file behind.
+func _check_report(settings: SettingsScreen) -> void:
+	_expect_on_screen([settings.report_button])
+	var sent: Array = []
+	var send: Callable = _pull.get("send_report")
+	var save_path: String = _pull.get("save_path")
+	var opens := [true]
+	_pull.set("send_report", func(title: String, text: String, path: String) -> bool:
+		sent.append([title, text, path])
+		return opens[0])
+	var career := "user://touch_test_report.toml"
+	var file := FileAccess.open(career, FileAccess.WRITE)
+	file.store_string("a = 1\n")
+	file.close()
+	ProblemReport.keep("old", "old.json")
+	var ready: bool = _pull.get("_event_ready")
+	_pull.set("_event_ready", false)
+	_pull.set("save_path", career)
+	_pull.set("can_attach", true)
+	_tap(settings.report_button)
+	await _frames(1)
+	var hint: Label = settings.get("_hint")
+	_expect(sent.size() == 1 and hint.text == "Your mail app opens. Or write to %s."
+			% ProblemReport.ADDRESS, "the report's message opened: %s" % hint.text)
+	if not sent.is_empty():
+		var text: String = sent[0][1]
+		_expect(String(sent[0][0]).contains(BuildInfo.describe()) and text.contains(OS.get_name())
+				and text.contains(" controls, ") and text.contains("graphics, "),
+				"the build, the device and the settings: %s" % text)
+		_expect(FileAccess.get_file_as_string(sent[0][2]) == "a = 1\n"
+				and DirAccess.get_files_at(ProblemReport.DIR)
+				== PackedStringArray([ProblemReport.CAREER_FILE]), "the career goes with it, alone")
+	_pull.set("can_attach", false)
+	opens[0] = false
+	_tap(settings.report_button)
+	await _frames(1)
+	_expect(sent.size() == 2 and String(sent[1][2]).is_empty()
+			and not String(sent[1][1]).contains(ProblemReport.CAREER_FILE)
+			and hint.text.begins_with("No mail app opened"), "no file, no mail app: %s" % hint.text)
+	_expect(ProblemReport.mail_link("a b & c", "x\ny?") == "mailto:%s?subject=a%%20b%%20%%26%%20c&body=x%%0D%%0Ay%%3F"
+			% ProblemReport.ADDRESS, "the link: %s" % ProblemReport.mail_link("a b & c", "x\ny?"))
+	DirAccess.remove_absolute(career)
+	_pull.set("save_path", save_path)
+	_pull.set("_event_ready", ready)
+	_pull.set("send_report", send)
+	_pull.set("can_attach", ProblemReport.can_attach())
+
+
 # The licences from the settings: every page full of text, the game's own as
 # the repository has it, a long page to scroll, and Back to the settings.
 func _check_licences(settings: SettingsScreen) -> void:
@@ -720,6 +770,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			"a settings file without the sound reads it on")
 	await _check_haptics_menu(settings)
 	await _check_licences(settings)
+	await _check_report(settings)
 	_check_haptics()
 	_tap(settings.back_button)
 	await _frames(2)

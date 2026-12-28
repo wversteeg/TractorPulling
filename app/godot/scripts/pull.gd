@@ -226,6 +226,11 @@ var ads := Ads.for_this_build()
 var has_shop := OS.has_feature("android") # not a text
 # Opens a page outside the game, for the tests to stand in for.
 var open_page := func(url: String) -> Error: return OS.shell_open(url)
+# Whether a problem's report can carry a file, and what opens it in the
+# player's mail app, for the tests to stand in for.
+var can_attach := ProblemReport.can_attach()
+var send_report := func(title: String, text: String, path: String) -> bool:
+	return ProblemReport.send(title, text, path)
 var haptics := Haptics.new()
 var menu_backdrop := MenuBackdrop.new()
 var garage_screen := GarageScreen.new()
@@ -379,6 +384,8 @@ func _ready() -> void:
 	log_screen.back_requested.connect(func() -> void: _set_screen(Screen.RESULT))
 	log_screen.save_requested.connect(func() -> void: log_screen.show_saved(save_pull()))
 	result_screen.save_requested.connect(func() -> void: result_screen.show_saved(save_pull()))
+	log_screen.report_requested.connect(func() -> void: log_screen.show_words(report_pull()))
+	result_screen.report_requested.connect(func() -> void: result_screen.show_words(report_pull()))
 	replay_overlay.back_requested.connect(_end_replay)
 	controls.camera_requested.connect(cameras.next)
 	# Again in a practice pull: the pit board first, to set the tractor and
@@ -434,6 +441,8 @@ func _ready() -> void:
 	settings_screen.licences_requested.connect(func() -> void:
 		licences_screen.show_page(0)
 		_set_screen(Screen.LICENCES))
+	settings_screen.report_requested.connect(func() -> void:
+		settings_screen.show_words(report_problem()))
 	licences_screen.done.connect(func() -> void: _set_screen(Screen.SETTINGS))
 	start_screen.has_shop = has_shop
 	start_screen.shop_requested.connect(_show_shop)
@@ -2238,6 +2247,47 @@ func _track_info() -> Dictionary:
 func save_pull() -> String:
 	var save := RunSave.build(run, pull_context(), _pull_log, _previous_pull_log)
 	return RunSave.write(RunSave.to_json(save), RunSave.file_name())
+
+
+# A problem reported from the settings, with the career as it is saved where
+# a file can go with it. Returns what to tell the player.
+func report_problem() -> String:
+	if _event_ready:
+		_save_season()
+	var path := ""
+	if can_attach and FileAccess.file_exists(save_path):
+		path = ProblemReport.keep(FileAccess.get_file_as_string(save_path),
+				ProblemReport.CAREER_FILE)
+	return _report(path.get_file(), path)
+
+
+# A problem with the last pull reported, with the pull as "Save" writes it:
+# attached, or saved for the player to attach. Returns what to tell them.
+func report_pull() -> String:
+	var text := RunSave.to_json(RunSave.build(run, pull_context(), _pull_log, _previous_pull_log))
+	var file := RunSave.file_name()
+	if can_attach:
+		var path := ProblemReport.keep(text, file)
+		return _report(path.get_file(), path)
+	var where := RunSave.write(text, file)
+	var saved := not where.is_empty() and where != RunSave.PERMISSION_ASKED
+	var told := _report(file if saved else "", "")
+	return ProblemReport.describe_saved(where, file) if saved \
+			else "%s. %s" % [Texts.t(RunSave.describe(where)), told]
+
+
+# The message, with the file `file`: attached from `path`, or if that is ""
+# for the player to attach. Returns what to tell the player.
+func _report(file: String, path: String) -> String:
+	var career := event.get_career()
+	var details := PackedStringArray([
+		"%s, %s" % [career.get("class_name", ""), career.get("level_name", "")], # not a text
+		"%s controls, %s steering" % ["pro" if pro else "easy", "tilt" if tilt else "slider"], # not a text
+		"%s graphics, %d frames a second at most, language %s" % [Graphics.NAMES[Graphics.level], # not a text
+				Graphics.frame_rate, TranslationServer.get_locale()],
+	])
+	return ProblemReport.describe(send_report.call(ProblemReport.subject(),
+			ProblemReport.body(details, file, not path.is_empty()), path))
 
 
 # What the game knows of where the last pull was pulled and how it is

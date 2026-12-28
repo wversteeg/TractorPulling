@@ -488,8 +488,11 @@ the settings' debug line offers it in every class). "Save" writes the
 whole pull to one JSON file for diagnosis: the setup as the run had it,
 every frame's controls, the result and its hash, and the log
 (`scripts/run_summary.py` summarises one). In the classes without a
-logger the result's floppy disk saves the same file. Its engine is
-tuned on the pit board's Engine screen. Pro Stock's
+logger the result's floppy disk saves the same file. The envelope beside
+either opens a message to the maker in the player's own mail app, as
+"Report a problem" in the settings does (`problem_report.gd`): on Android
+with that file attached, elsewhere asking the player to attach it. Its
+engine is tuned on the pit board's Engine screen. Pro Stock's
 (`data/tractors/pro_stock.toml`), the first Grand National class, comes
 built for pulling: 3500 kg, the driver and engine set low, the weights at
 4.0 m on a long frame, one 8.36 l two-valve engine without a governor, revving to 5400 rpm,

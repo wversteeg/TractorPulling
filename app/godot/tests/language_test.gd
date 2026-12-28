@@ -141,6 +141,9 @@ func _check_menus() -> void:
 	settings.start_button.tapped.emit()
 	settings.new_career_button.tapped.emit()
 	await _look("settings_sure")
+	for opened: bool in [true, false]:
+		settings.show_words(ProblemReport.describe(opened))
+		await _look("settings_report")
 	_pull.call("_set_screen", screens.HAPTICS)
 	await _look("haptics")
 	(_pull.get("licences_screen") as LicencesScreen).show_page(LicencesScreen.PAGES.size() - 1)
@@ -407,6 +410,11 @@ func _look_at_log(screens: Dictionary) -> void:
 			log_screen.show_log(LONG_NAME, data, data, [{"sight": sight, "advice": advice,
 					"from_m": 60.0, "to_m": 90.0}])
 			await _look("log_%s_%s" % [sight, advice])
+	var file := RunSave.file_name()
+	for words: String in [ProblemReport.describe(true), ProblemReport.describe_saved(
+			"/home/me/Downloads/TractorPulling".path_join(file), file)]:
+		log_screen.show_words(words)
+		await _look("log_report")
 	var chart := log_screen.chart
 	var font := chart.get_theme_default_font()
 	for page in LogChart.PAGES.size():
