@@ -64,11 +64,15 @@ const TENT_ROOFS: Array[Color] = [Color(0.92, 0.92, 0.9), Color(0.15, 0.35, 0.75
 const SCREEN_SIZE_M := Vector2(6.4, 3.6)
 const SCREEN_FOOT_M := 4.2
 const SCREEN_FRAME_M := 0.25
-# What it shows: this many pixels, redrawn this often during the run (a
-# second view of the scene costs a phone's frame: kept small and slow) [px,
-# Hz].
+# What it shows: this many pixels, redrawn a few times a second during the
+# run (Graphics.SCREEN_RATE_HZ) and only while the screen is in view: a
+# second view of the scene costs a frame. At least this many frames apart,
+# or a device too slow for the rate would draw the scene twice in every
+# frame, and be slower still. Its models coarser sooner, as small as they
+# are on it [px, frames, px].
 const SCREEN_PIXELS := Vector2i(384, 216)
-const SCREEN_RATE_HZ := 12.0
+const SCREEN_FRAMES_APART := 5
+const SCREEN_LOD_THRESHOLD_PX := 2.0
 const SCREEN_GLOW := 1.4
 # The TV camera: beside the track on the right, this far out from the
 # middle, this high, this far ahead of the tractor, and its field of view
@@ -94,6 +98,7 @@ const CAPTION_FONT_PX := 22
 const CAPTION_BAR := Color(0.02, 0.03, 0.08, 0.85)
 
 var _screen_view: SubViewport = null
+var _face: MeshInstance3D = null
 var _tv: Camera3D = null
 var _standings: Control = null
 var _standings_text: Label = null
@@ -102,6 +107,8 @@ var _caption_text: Label = null
 var _mode := "none"
 var _lines := PackedStringArray()
 var _since_s := 0.0
+var _since_frames := 0
+var _redraws := 0
 var _lane_m := 12.0
 var _pile_at_m := Vector2.ZERO
 var _ridge_m := 0.0
@@ -319,6 +326,7 @@ func _add_screen(x_m: float, y_m: float) -> void:
 	_screen_view.size = SCREEN_PIXELS
 	_screen_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_screen_view.positional_shadow_atlas_size = 0
+	_screen_view.mesh_lod_threshold = SCREEN_LOD_THRESHOLD_PX
 	add_child(_screen_view)
 	_tv = Camera3D.new()
 	_tv.fov = TV_FOV_DEG
@@ -333,10 +341,10 @@ func _add_screen(x_m: float, y_m: float) -> void:
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.albedo_texture = _screen_view.get_texture()
 	glow.albedo_color = Color(SCREEN_GLOW, SCREEN_GLOW, SCREEN_GLOW)
-	var face := Art.instance(quad, glow)
+	_face = Art.instance(quad, glow)
 	# A quad faces +z: in TrackSpace towards the start line.
-	face.position = middle + Vector3(0.0, 0.0, 0.16)
-	add_child(VenueView.quiet(face))
+	_face.position = middle + Vector3(0.0, 0.0, 0.16)
+	add_child(VenueView.quiet(_face))
 	show_standings(PackedStringArray())
 
 
@@ -391,7 +399,7 @@ func caption_shown() -> String:
 
 # During the run: the TV camera follows `target` (the tractor, in Godot's
 # space) from beside the track, a little ahead of it; the screen redrawn
-# SCREEN_RATE_HZ times a second.
+# when it is due (_redraw_due()).
 func show_live(target: Vector3, delta: float, caption_text := "") -> void:
 	if _screen_view == null:
 		return
@@ -399,11 +407,15 @@ func show_live(target: Vector3, delta: float, caption_text := "") -> void:
 		_mode = "live"
 		_standings.visible = false
 		_screen_view.disable_3d = false
-		_since_s = 1.0 / SCREEN_RATE_HZ
+		_since_s = INF
+		_since_frames = SCREEN_FRAMES_APART
 	_since_s += delta
-	if _since_s < 1.0 / SCREEN_RATE_HZ:
+	_since_frames += 1
+	if not _redraw_due():
 		return
 	_since_s = 0.0
+	_since_frames = 0
+	_redraws += 1
 	_caption.visible = not caption_text.is_empty()
 	_caption_text.text = caption_text
 	# Godot's -z is down the track, -x the track's right.
@@ -411,6 +423,34 @@ func show_live(target: Vector3, delta: float, caption_text := "") -> void:
 	_tv.position = TrackSpace.point(along_m + TV_AHEAD_M, -TV_OUT_M - _lane_m / 2.0, TV_HEIGHT_M)
 	_tv.look_at(target + Vector3(0.0, 1.2, 0.0), Vector3.UP)
 	_screen_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+# The live picture is old enough, in time and in frames, and seen.
+func _redraw_due() -> bool:
+	return _since_s >= 1.0 / Graphics.SCREEN_RATE_HZ[Graphics.level] \
+			and _since_frames >= SCREEN_FRAMES_APART and _screen_in_view()
+
+
+# Whether any of the screen is in the camera's view, from its front: not
+# with all its corners outside one side of the view; yes without a camera.
+func _screen_in_view() -> bool:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera == null:
+		return true
+	if _face.to_local(camera.global_position).z <= 0.0:
+		return false
+	var corners: Array[Vector3] = []
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		corners.append(_face.to_global(Vector3(corner.x * SCREEN_SIZE_M.x / 2.0,
+				corner.y * SCREEN_SIZE_M.y / 2.0, 0.0)))
+	# The planes of the view face outward.
+	return not camera.get_frustum().any(func(side: Plane) -> bool:
+			return corners.all(func(at: Vector3) -> bool: return side.is_point_over(at)))
+
+
+# How often the live picture has been drawn (for the tests).
+func redraws() -> int:
+	return _redraws
 
 
 # After the run: the day's standings, a line per puller from the top

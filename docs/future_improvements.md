@@ -646,7 +646,7 @@ for the big features; they are repeated at the end for completeness.
   files access, so from Android 11 "Save" writes to Downloads as any app
   may, which is not tried on a phone (it failed before the APK asked for
   that access). If it fails, Android's share sheet or file picker is the
-  way; the envelope beside "Save" (U-68) mails the same file without that
+  way; the envelope beside "Save" (U-69) mails the same file without that
   access.
 - **A problem report's mail app on Android is tried by hand.** The Intent
   with the file (`problem_report.gd`) runs only on a phone; the tests stand
@@ -692,9 +692,23 @@ for the big features; they are repeated at the end for completeness.
   sine and cosine per step.
 
 - **The big screen's second view.** The LED screen at a club or big event
-  draws the scene a second time from its TV camera, at 384 × 216 and 12
-  times a second, to keep a phone's frame. If that still costs too much on
-  a phone it could drop lower, or show a still frame between redraws.
+  draws the scene a second time from its TV camera, at 384 × 216, at most 12
+  times a second (6 on low graphics), at most every fifth frame and only
+  while it is in view. If that still costs too much on a phone it could show
+  a still picture. It also draws the sun's shadows again.
+- **Fewer draw calls.** A pull is about 900 draw calls in the browser on
+  medium, shadows included. The rivals are joined to a mesh a material
+  (`Art.join`); the player's tractor (about 90 parts), the venue's 200 and
+  the sled could be too, but for what moves on them.
+- **The sled's wheels.** Eight of them make about 17,000 triangles in the
+  chase view and 62,000 of medium's shadows (four slices), mostly behind
+  their covers: a plainer wheel, a cylinder for its shadow.
+- **A heavy smoker's smoke.** Up to about 530 soft puffs over each other (265
+  on low): about a fifth of a Pro Stock's frame in the chase view on a
+  software renderer. Fewer, bigger puffs would cost less.
+- **Glow and colour adjustment on low graphics.** Full-screen passes, about
+  5 % each on a software renderer, likely more on a phone; off changes the
+  look a little.
 
 ## Models made in Blender
 

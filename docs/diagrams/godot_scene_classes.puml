@@ -111,6 +111,7 @@ package "GDScript (app/godot/scripts)" {
     +{static} driver_head_transform(lean, sway, nod) : Transform3D
     +front_weights_position() : Vector3
     +build(dimensions) : built again for another look or sizes
+    +join_parts(dimensions) : a rival's, a mesh a material
     +show_snapshot(snapshot, delta)
     +show_cockpit(snapshot) : wheel and gauges
     +{static} flame_strength(fuel, boost, flaming_engine) : float :\n the stack's flame, the most powerful engines
@@ -225,7 +226,8 @@ package "GDScript (app/godot/scripts)" {
     +pile_at_m() : Vector2
     +trailer_count() : int
     +has_screen() : bool
-    +show_live(target, delta, caption) : a TV camera, 12 Hz
+    +show_live(target, delta, caption) : a TV camera, 12 Hz at most
+    +redraws() : int
     +{static} caption(name, pulled_m) : String
     +caption_shown() : String
     +show_standings(rows)
@@ -288,7 +290,7 @@ package "GDScript (app/godot/scripts)" {
   }
   class People <<static>> {
     the Blender models, one surface each
-    +{static} mesh(name) : ArrayMesh
+    +{static} mesh(name) : ArrayMesh, coarser ones for far away
     +{static} crowd(seated) : Array[ArrayMesh]
     +{static} official(), arm(), hand() : ArrayMesh
     +{static} operator(shirt) : MeshInstance3D
@@ -305,6 +307,9 @@ package "GDScript (app/godot/scripts)" {
     +{static} axle_cylinder(radius_m, width_m, colour)
     +{static} rounded_box(size, radius_m, along, segments) : ArrayMesh
     +{static} many(mesh, transforms, material, colours, custom) : MultiMeshInstance3D
+    +{static} mesh_with_lods(arrays, fewest) : ArrayMesh
+    +{static} join(root) : Node3D : its plain parts, a mesh a material
+    +{static} separate(root, joined)
     +{static} label(text, size_px, colour, outline) : Label3D
     +{static} ground_texture(dark, light, frequency, seed) : NoiseTexture2D
     +{static} ground_normal(frequency, seed, strength) : NoiseTexture2D
@@ -1058,7 +1063,7 @@ TrackEnd ..> Art
 VenueView ..> TrackSpace
 VenueView ..> KenneyModels : CC0 models (assets/kenney):\ntents, barn, clouds
 VenueView ..> Trees : copses and\nthe tree line
-VenueView ..> People : the crowd, one\nMultiMesh a model
+VenueView ..> People : the crowd, one\nMultiMesh a model\nper 20 m
 TractorView ..> People : the driver
 TractorView o-- TractorLook : its colours and number
 TractorView ..> TractorModels : draws the look's model

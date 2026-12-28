@@ -1133,6 +1133,7 @@ func _build_turn(dimensions: Dictionary) -> void:
 	for i in parked.size():
 		parked[i].look = tractor_view.look.rival(i)
 		parked[i].build(dimensions)
+		parked[i].join_parts(dimensions)
 	for i in parked.size():
 		var bay := bays[i + 1]
 		parked[i].position = TrackSpace.point(bay.x, -(lane_m / 2.0 + bay.y), 0.0)

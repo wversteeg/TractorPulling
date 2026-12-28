@@ -283,6 +283,134 @@ func _check_start_official() -> void:
 			% [in_step, middle, aside])
 
 
+# The triangles of a mesh's coarsest version.
+static func _fewest_triangles(mesh: ArrayMesh) -> int:
+	var data := RenderingServer.mesh_get_surface(mesh.get_rid(), 0)
+	var bytes_each := 2 if int(data["vertex_count"]) <= 65536 else 4
+	var fewest := int(data["index_count"]) / 3
+	for version: Dictionary in data.get("lods", []):
+		fewest = mini(fewest, (version["index_data"] as PackedByteArray).size() / bytes_each / 3)
+	return fewest
+
+
+# A rival's parts joined: far fewer meshes drawn, the same shape, each paint
+# once; its weights changed, joined anew; joined twice alike, left alone.
+func _check_joined(dimensions: Dictionary) -> void:
+	var rival := TractorView.new()
+	root.add_child(rival)
+	rival.build(dimensions)
+	var loose := _drawn_meshes(rival)
+	rival.join_parts(dimensions)
+	var joined := _drawn_meshes(rival)
+	var first := rival.find_child("Joined", true, false)
+	_expect(joined * 2 < loose and first != null, "a rival drawn in %d meshes, not %d"
+			% [joined, loose])
+	# The joined meshes alone, against the parts they stand for.
+	var body := first.get_parent() as Node3D
+	var parts: Array[Node] = body.find_children("*", "MeshInstance3D", true, false).filter(
+			func(part: Node) -> bool: return part.has_meta(Art.JOINED_META))
+	var box := _box_within(body, parts)
+	var joined_box := _box_within(body, first.get_children())
+	_expect(joined_box.position.distance_to(box.position) < 0.001
+			and joined_box.end.distance_to(box.end) < 0.001 and box.size.z > 2.0
+			and _triangles(first.get_children()) == _triangles(parts),
+			"the same shape joined: %s, not %s, %d triangles of %d" % [joined_box, box,
+			_triangles(first.get_children()), _triangles(parts)])
+	rival.build(dimensions)
+	rival.join_parts(dimensions)
+	_expect(_drawn_meshes(rival) == joined and rival.find_child("Joined", true, false) == first,
+			"joined again for the same, nothing changes")
+	var lighter := dimensions.duplicate()
+	lighter["ballast_mass_kg"] = 0.0
+	rival.build(lighter)
+	rival.join_parts(lighter)
+	_expect(_drawn_meshes(rival) <= joined and rival.find_children("Joined*", "Node3D", true,
+			false).size() == 1, "joined anew for other weights: %d meshes" % _drawn_meshes(rival))
+	rival.free()
+	# A mirrored part's triangles still face outward.
+	var holder := Node3D.new()
+	var box_part := Art.box(Vector3.ONE, Color.RED)
+	box_part.scale.x = -1.0
+	holder.add_child(box_part)
+	var arrays := (Art.join(holder).get_child(0) as MeshInstance3D).mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var inside_out := 0
+	for t in range(0, indices.size(), 3):
+		var a := points[indices[t]]
+		# Godot's front faces wind clockwise.
+		var face := (points[indices[t + 2]] - a).cross(points[indices[t + 1]] - a)
+		inside_out += 1 if face.dot(normals[indices[t]]) <= 0.0 \
+				or a.dot(normals[indices[t]]) <= 0.0 else 0
+	_expect(indices.size() == 36 and inside_out == 0,
+			"a mirrored part joined faces outward: %d triangles do not" % inside_out)
+	holder.free()
+
+
+# The box round `parts`' own points, in `space`.
+static func _box_within(space: Node3D, parts: Array[Node]) -> AABB:
+	var box := AABB()
+	var begun := false
+	for part: MeshInstance3D in parts:
+		var at := space.global_transform.affine_inverse() * part.global_transform
+		for i in part.mesh.get_surface_count():
+			for point: Vector3 in part.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				box = box.expand(at * point) if begun else AABB(at * point, Vector3.ZERO)
+				begun = true
+	return box
+
+
+static func _triangles(parts: Array[Node]) -> int:
+	var count := 0
+	for part: MeshInstance3D in parts:
+		for i in part.mesh.get_surface_count():
+			var arrays := part.mesh.surface_get_arrays(i)
+			var corners: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() \
+					if arrays[Mesh.ARRAY_INDEX] == null \
+					else (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+			count += corners / 3
+	return count
+
+
+static func _drawn_meshes(node: Node3D) -> int:
+	if not node.visible or node.is_queued_for_deletion():
+		return 0
+	var part := node as MeshInstance3D
+	var count := 1 if part != null and part.mesh != null and part.layers != 0 else 0
+	for child in node.get_children():
+		if child is Node3D:
+			count += _drawn_meshes(child as Node3D)
+	return count
+
+
+# The big screen's live picture: not drawn anew on every frame however slow
+# they come, nor while the screen is out of the camera's view.
+func _check_screen_redraws(end: TrackEnd) -> void:
+	var at := Vector3(0.0, 0.0, -40.0)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	var before := root.get_camera_3d()
+	var face: MeshInstance3D = end.get("_face")
+	camera.global_position = face.global_position + Vector3(0.0, 0.0, 30.0)
+	camera.look_at(face.global_position)
+	camera.make_current()
+	end.show_live(at, 1.0)
+	var from := end.redraws()
+	for i in 20:
+		end.show_live(at, 1.0)
+	var seen := end.redraws() - from
+	camera.look_at(camera.global_position + Vector3(0.0, 0.0, 30.0))
+	for i in 20:
+		end.show_live(at, 1.0)
+	var unseen := end.redraws() - from - seen
+	_expect(seen == 20 / TrackEnd.SCREEN_FRAMES_APART and unseen == 0,
+			"the big screen redrawn %d times in 20 slow frames, %d out of view" % [seen, unseen])
+	camera.free()
+	if before != null:
+		before.make_current()
+
+
 # The people's models: each one surface, its slots in the vertex colours,
 # standing or seated as tall as the places they are put in need, the crowd's
 # light enough for hundreds; the driver's hands on the steering wheel, and
@@ -299,6 +427,10 @@ func _check_people() -> void:
 					"one of the crowd: one surface, %d triangles" % triangles)
 			_expect(absf(box.position.y) < 0.01 and absf(box.end.y - tall_m) < 0.05,
 					"feet on the ground, %.2f m tall: %s" % [tall_m, box])
+			_expect(_fewest_triangles(model) >= People.FEWEST_TRIANGLES
+					and _fewest_triangles(model) <= triangles / 4,
+					"coarser versions for far away, never too coarse: %d of %d triangles"
+					% [_fewest_triangles(model), triangles])
 			var parts := {}
 			for colour: Color in model.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
 				parts[snappedf(colour.a, 0.1)] = true
@@ -439,6 +571,7 @@ func _check_looks(venue: VenueView, dimensions: Dictionary) -> void:
 			"unknown looks fall back to a sunny club event in the day")
 	_check_weather(venue, dimensions)
 	_check_crowd()
+	_check_joined(dimensions)
 	_check_crowd_sound()
 	_check_dressing(venue, dimensions)
 	_check_life(venue, dimensions)
@@ -1124,6 +1257,7 @@ func _check_track_end(venue: VenueView, dimensions: Dictionary) -> void:
 		_expect(venue.floodlight_masts().is_empty(), "no floodlights in the day")
 	var end := venue.track_end()
 	venue.show_screen_live(TrackSpace.point(40.0, 0.0, 0.0), 1.0)
+	_check_screen_redraws(end)
 	_expect(end.screen_mode() == "live", "the screen follows the run: %s" % end.screen_mode())
 	var rows: Array[PackedStringArray] = [PackedStringArray(["1.", "Henk", "96.20 m", "20"]),
 			PackedStringArray(["2.", "You", "95.10 m", "17"])]
