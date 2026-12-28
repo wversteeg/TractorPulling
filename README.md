@@ -726,6 +726,8 @@ and a little slower than a release export would be.
 Every CI run exports the game (the `export` job) and keeps it for 30 days:
 open the run on GitHub's Actions tab and download, under Artifacts,
 `tractor-pulling-android` (a debug APK for phones and the emulator),
+`tractor-pulling-android-release` (the same as a release build, for phones
+only: use this one to judge the speed and the heat),
 `tractor-pulling-windows` (unzip it and run `TractorPulling.exe`) or
 `tractor-pulling-web` (unzip it and serve the directory over HTTP, e.g.
 `python3 -m http.server` in it, then open `http://localhost:8000`). On a
@@ -737,11 +739,12 @@ To export locally (Linux), build the extension for each platform, install
 Godot's export templates for its version, and run the export script:
 
 ```bash
-for preset in godot godot-android-arm64 godot-android-x86_64 godot-windows godot-web; do
+for preset in godot godot-android-arm64 godot-android-x86_64 \
+    godot-android-release-arm64 godot-windows godot-web; do
     cmake --preset "$preset" && cmake --build --preset "$preset"   # godot-web: source emsdk_env.sh first
 done
 ANDROID_HOME=~/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
-    scripts/godot_export.sh /path/to/godot   # build/export: the APK, windows/ and web/
+    scripts/godot_export.sh /path/to/godot   # build/export: the APKs, windows/ and web/
 scripts/web_game_test.sh build/export/web   # the web game starts in headless Chrome
 ```
 
@@ -778,14 +781,14 @@ Secrets and variables → Actions): `ANDROID_UPLOAD_KEYSTORE_BASE64`,
 `ANDROID_UPLOAD_KEY_ALIAS` (`upload`) and `ANDROID_UPLOAD_KEY_PASSWORD`. The
 bundle is then in the run's `tractor-pulling-play` artifact. Without a key, as
 on every pull request, it is `tractor_pulling-debug-key.aab`, signed with the
-debug key: a check that it builds, which Play refuses. A phone with the debug
-APK must uninstall it (its save goes too) before it can install the game from Play:
+debug key: a check that it builds, which Play refuses. A phone with one of the
+APKs must uninstall it (its save goes too) before it can install the game from Play:
 the keys differ.
 
 The bundle carries the shop's plugin, [Godot Google Play
 Billing](https://github.com/godot-sdk-integrations/godot-google-play-billing),
-fetched by the script at a pinned version; the debug APK has none, so nothing
-can be bought in it. Google's billing library brings the internet
+fetched by the script at a pinned version; the APKs have none, so nothing
+can be bought in them. Google's billing library brings the internet
 permission along, which Play's data safety form asks about. For now every
 build includes the game without ads (`shop/ad_free_included` in
 `project.godot`) and sells nothing. To sell it:
@@ -793,7 +796,9 @@ build includes the game without ads (`shop/ad_free_included` in
 1. In the Play Console make a one-time product `ad_free` at € 15, with one
    "Buy" option, and activate it. It needs a payments profile and a bundle with
    the billing plugin uploaded.
-2. Set `ad_free_included=false`, and upload that build. Add the testers as
+2. Set `ad_free_included=false`, and upload that build: the public one, so
+   without the settings' buttons for testing (money, a class to start in).
+   The web game loses them with it. Add the testers as
    licence testers in the Play Console: they buy without paying.
 3. Vouchers are the product's promo codes, for one use each: one code a
    player, at most 500 a quarter, each valid until the date you set, a year at

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Exports the game: a debug APK for phones and the emulator (arm64-v8a and
-# x86_64), the Windows desktop game and the web game, from
-# app/godot/export_presets.cfg, into the output directory (default
-# build/export): tractor_pulling.apk, windows/ (TractorPulling.exe, its
+# x86_64), a release APK for phones (arm64-v8a), the Windows desktop game and
+# the web game, from app/godot/export_presets.cfg, into the output directory
+# (default build/export): tractor_pulling.apk, tractor_pulling_release.apk,
+# windows/ (TractorPulling.exe, its
 # console wrapper and the extension's DLL) and web/ (index.html and the
 # files it loads, the extension's .wasm among them; serve the directory
 # over HTTP, and see scripts/web_game_test.sh; with the privacy policy's page,
@@ -16,17 +17,17 @@
 # Needs:
 # - the extension built for each platform: the godot preset (the editor
 #   loads it to export), godot-android-arm64, godot-android-x86_64,
-#   godot-windows (MinGW-w64, g++-mingw-w64-x86-64-posix) and godot-web
+#   godot-android-release-arm64, godot-windows (MinGW-w64, g++-mingw-w64-x86-64-posix) and godot-web
 #   (Emscripten);
-# - Godot's export templates for its version, at least android_debug.apk and
-#   windows_debug_x86_64.exe (and its _console) and
+# - Godot's export templates for its version, at least android_debug.apk,
+#   android_release.apk, windows_debug_x86_64.exe (and its _console) and
 #   web_dlink_nothreads_debug.zip, in Godot's
 #   export_templates directory (~/.local/share/godot/export_templates/<version>);
 # - ANDROID_HOME, an Android SDK with platform-tools and build-tools
 #   (apksigner), and JAVA_HOME, a JDK 17 or later: the script writes them
 #   into Godot's editor settings.
 #
-# The APK is signed with app/android/debug.keystore: a debug key, like the
+# Both APKs are signed with app/android/debug.keystore: a debug key, like the
 # one Android's own debug builds use (password "android"), committed so that
 # every APK installs over the last. It is not a secret.
 #
@@ -75,7 +76,8 @@ if [[ "${play}" == true ]]; then
     libraries=(linux.template_debug.x86_64.so android.template_release.arm64.so)
 else
     libraries=(linux.template_debug.x86_64.so android.template_debug.arm64.so
-        android.template_debug.x86_64.so windows.template_debug.x86_64.dll
+        android.template_debug.x86_64.so android.template_release.arm64.so
+        windows.template_debug.x86_64.dll
         web.template_debug.wasm32.nothreads.wasm)
 fi
 for library in "${libraries[@]}"; do
@@ -93,9 +95,11 @@ export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="${root}/app/android/debug.keystore"
 export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
 export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
 bundle="${output}/play/tractor_pulling.aab"
-if [[ "${play}" == true && -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; then
-    echo "no upload key (GODOT_ANDROID_KEYSTORE_RELEASE_PATH): signing with the debug key"
-    bundle="${output}/play/tractor_pulling-debug-key.aab"
+if [[ "${play}" == false || -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; then
+    if [[ "${play}" == true ]]; then
+        echo "no upload key (GODOT_ANDROID_KEYSTORE_RELEASE_PATH): signing with the debug key"
+        bundle="${output}/play/tractor_pulling-debug-key.aab"
+    fi
     export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${GODOT_ANDROID_KEYSTORE_DEBUG_PATH}"
     export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${GODOT_ANDROID_KEYSTORE_DEBUG_USER}"
     export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD}"
@@ -224,33 +228,43 @@ if [[ "${play}" == true ]]; then
     exit 0
 fi
 
-export_preset Android "${output}/tractor_pulling.apk"
-# A half-made export can still be a file: the APK must carry the extension
-# for both ABIs and every data file.
-apk_files="$(unzip -l "${output}/tractor_pulling.apk")"
-for library in lib/arm64-v8a/libtp_godot.android.template_debug.arm64.so \
-    lib/x86_64/libtp_godot.android.template_debug.x86_64.so; do
-    if ! grep -q " ${library}\$" <<<"${apk_files}"; then
-        echo "the APK has no ${library}" >&2
-        exit 1
-    fi
-done
-data_files="$(cd "${project}" && find data -name '*.toml' | wc -l)"
-apk_data_files="$(grep -cE ' assets/data/.*\.toml$' <<<"${apk_files}" || true)"
-if [[ "${apk_data_files}" -ne "${data_files}" ]]; then
-    echo "the APK has ${apk_data_files} of the ${data_files} data files" >&2
-    exit 1
-fi
-# The licences that ask to go with every copy, and the privacy policy.
-for licence in assets/sounds licences; do
-    for file in "${project}/${licence}"/{LICENSE,PRIVACY}*.txt; do
-        [[ -f "${file}" ]] || continue
-        if ! grep -q " assets/${licence}/${file##*/}\$" <<<"${apk_files}"; then
-            echo "the APK has no ${file##*/}" >&2
+# A half-made export can still be a file: an APK must carry the extension's
+# libraries given after its path, every data file, the licences that ask to
+# go with every copy, and the privacy policy.
+check_apk() {
+    local apk="$1" library licence file files data_files apk_data_files
+    shift
+    files="$(unzip -l "${apk}")"
+    for library in "$@"; do
+        if ! grep -q " lib/${library}\$" <<<"${files}"; then
+            echo "${apk##*/} has no ${library}" >&2
             exit 1
         fi
     done
-done
+    data_files="$(cd "${project}" && find data -name '*.toml' | wc -l)"
+    apk_data_files="$(grep -cE ' assets/data/.*\.toml$' <<<"${files}" || true)"
+    if [[ "${apk_data_files}" -ne "${data_files}" ]]; then
+        echo "${apk##*/} has ${apk_data_files} of the ${data_files} data files" >&2
+        exit 1
+    fi
+    for licence in assets/sounds licences; do
+        for file in "${project}/${licence}"/{LICENSE,PRIVACY}*.txt; do
+            [[ -f "${file}" ]] || continue
+            if ! grep -q " assets/${licence}/${file##*/}\$" <<<"${files}"; then
+                echo "${apk##*/} has no ${file##*/}" >&2
+                exit 1
+            fi
+        done
+    done
+}
+
+export_preset Android "${output}/tractor_pulling.apk"
+check_apk "${output}/tractor_pulling.apk" \
+    arm64-v8a/libtp_godot.android.template_debug.arm64.so \
+    x86_64/libtp_godot.android.template_debug.x86_64.so
+export_preset "Android Release" "${output}/tractor_pulling_release.apk" --export-release
+check_apk "${output}/tractor_pulling_release.apk" \
+    arm64-v8a/libtp_godot.android.template_release.arm64.so
 export_preset "Windows Desktop" "${output}/windows/TractorPulling.exe"
 if [[ ! -f "${output}/windows/libtp_godot.windows.template_debug.x86_64.dll" ]]; then
     echo "the Windows export has no extension DLL next to it" >&2
