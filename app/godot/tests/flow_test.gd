@@ -1382,6 +1382,7 @@ func _check_move_up() -> void:
 	var settings: SettingsScreen = pull.get("settings_screen")
 	_tap(start.settings_button)
 	await _frames(2)
+	_tap(settings.page_buttons[SettingsScreen.Page.TESTING])
 	_tap(settings.start_button)
 	await _frames(1)
 	_tap(settings.start_button)
@@ -1389,6 +1390,7 @@ func _check_move_up() -> void:
 	_expect(settings.start_rung() == 2 and settings.start_button.text == "Start: 3",
 			"the settings pick the third rung: %s" % settings.start_button.text)
 	await _shot("9_start_at")
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_tap(settings.new_career_button)
 	await _frames(1)
 	_tap(settings.new_career_button)
@@ -1689,7 +1691,12 @@ func _check_public_settings() -> void:
 		root.add_child(settings)
 		settings.show_settings(false, false, true)
 		await _frames(2)
+		settings.show_page(SettingsScreen.Page.GAME)
 		_expect(settings.new_career_button.is_visible_in_tree(), "a new career in every build")
+		_expect(settings.page_buttons[SettingsScreen.Page.TESTING].is_visible_in_tree() == testing,
+				"the page for testing in a build for testing only")
+		if testing:
+			settings.show_page(SettingsScreen.Page.TESTING)
 		for button: TouchButton in [settings.start_button, settings.money_button,
 				settings.keep_money_button]:
 			_expect(button.is_visible_in_tree() == testing, "%s: for testing only" % button.text)
@@ -1707,6 +1714,7 @@ func _check_keep_money(pull: Node) -> void:
 	var settings: SettingsScreen = pull.get("settings_screen")
 	_tap(start.settings_button)
 	await _frames(2)
+	_tap(settings.page_buttons[SettingsScreen.Page.TESTING])
 	_tap(settings.money_button)
 	await _frames(1)
 	var money := int(event.get_garage().get("money_eur", -1))
@@ -1717,6 +1725,7 @@ func _check_keep_money(pull: Node) -> void:
 	await _frames(1)
 	_expect(settings.keeps_money() and settings.keep_money_button.text == "Money: keep",
 			"the money kept: %s" % settings.keep_money_button.text)
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_tap(settings.new_career_button)
 	await _frames(1)
 	_tap(settings.new_career_button)
@@ -1730,6 +1739,7 @@ func _check_keep_money(pull: Node) -> void:
 	_expect(bought == 0, "and nothing bought")
 	_tap(start.settings_button)
 	await _frames(2)
+	_tap(settings.page_buttons[SettingsScreen.Page.TESTING])
 	_tap(settings.keep_money_button)
 	await _frames(1)
 	_expect(not settings.keeps_money(), "back to the start money")
@@ -1859,6 +1869,7 @@ func _relaunch(standings: Array, tuning: Dictionary, garage: Dictionary) -> void
 	var settings: SettingsScreen = pull.get("settings_screen")
 	_tap(start.settings_button)
 	await _frames(2)
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_tap(settings.new_career_button)
 	await _frames(2)
 	_expect(settings.visible and int(event.get_garage()["upgrades"][0]["level"]) == 1,

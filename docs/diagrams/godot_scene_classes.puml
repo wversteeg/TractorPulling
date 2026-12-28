@@ -551,7 +551,9 @@ package "GDScript (app/godot/scripts)" {
     +slider_button, tilt_button : TouchButton
     +new_career_button, start_button, back_button : TouchButton
     +sound_on_button, sound_off_button, haptics_button : TouchButton
-    +testing : bool, with the buttons for it
+    +testing : bool, with the page for it
+    +page_buttons : Array[TouchButton], page : Page,\n  DRIVING, SOUND_AND_PICTURE, GAME, TESTING
+    +show_page(index)
     +keep_money_button : TouchButton, for testing
     +keeps_money() : bool
     +money_button : TouchButton, for testing

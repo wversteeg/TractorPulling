@@ -303,6 +303,7 @@ func _play() -> void:
 # settings in the message, the career with it where a file can go, and what
 # the player is told. The report before leaves no file behind.
 func _check_report(settings: SettingsScreen) -> void:
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_expect_on_screen([settings.report_button])
 	var sent: Array = []
 	var send: Callable = _pull.get("send_report")
@@ -353,6 +354,7 @@ func _check_report(settings: SettingsScreen) -> void:
 # the repository has it, a long page to scroll, and Back to the settings.
 func _check_licences(settings: SettingsScreen) -> void:
 	var screen: LicencesScreen = _pull.get("licences_screen")
+	_tap(settings.page_buttons[SettingsScreen.Page.GAME])
 	_expect_on_screen([settings.licences_button, settings.back_button])
 	_tap(settings.licences_button)
 	await _frames(2)
@@ -420,7 +422,8 @@ func _check_licences(settings: SettingsScreen) -> void:
 func _check_haptics_menu(settings: SettingsScreen) -> void:
 	var menu: HapticsScreen = _pull.get("haptics_screen")
 	var haptics: Haptics = _pull.get("haptics")
-	_expect_on_screen([settings.guidance_on_button, settings.guidance_off_button,
+	_tap(settings.page_buttons[SettingsScreen.Page.SOUND_AND_PICTURE])
+	_expect_on_screen(settings.page_buttons + [
 			settings.sound_on_button, settings.sound_off_button, settings.haptics_button])
 	_tap(settings.haptics_button)
 	await _frames(2)
@@ -635,6 +638,11 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	# without them at the device's default, and one from before the three
 	# levels (high or low) read as high or low.
 	var sun: DirectionalLight3D = _pull.get("sun")
+	_tap(settings.page_buttons[SettingsScreen.Page.SOUND_AND_PICTURE])
+	_expect(settings.graphics_high_button.is_visible_in_tree()
+			and not settings.debug_on_button.is_visible_in_tree()
+			and settings.page_buttons[SettingsScreen.Page.SOUND_AND_PICTURE].selected,
+			"a page of the settings at a time")
 	_expect(settings.graphics_low_button.selected and not Art.high_quality
 			and root.msaa_3d == Viewport.MSAA_DISABLED and not sun.shadow_enabled
 			and root.scaling_3d_scale < 1.0
@@ -706,16 +714,16 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 			"rear_right_omega_rad_s": wheel_rad_s, "tractor_speed_m_s": 7.5, "slip_ratio": 0.25})
 	_expect(line.begins_with("wheels  36.0 km/h") and line.contains("ground  27.0 km/h")
 			and line.contains("slip  25 %"), "the debug line: %s" % line)
+	_tap(settings.page_buttons[SettingsScreen.Page.DRIVING])
 	_tap(settings.debug_off_button)
 	_expect(not hud.debug and not GameSettings.read(SETTINGS_PATH).debug, "debug off again")
+	_tap(settings.page_buttons[SettingsScreen.Page.SOUND_AND_PICTURE])
 	# The frame rate: off at first and in a file without it; on, kept in
 	# the file, shown just under the exit button at the top right; off again.
 	_expect(settings.fps_off_button.selected and hud.fps_shown().is_empty()
 			and not GameSettings.read("user://touch_test_old_settings.cfg").fps,
 			"no frame rate at first and in a file without it")
-	_expect(root.get_visible_rect().encloses(settings.fps_on_button.get_global_rect())
-			and root.get_visible_rect().encloses(settings.debug_on_button.get_global_rect()),
-			"the frame rate's and the debug's rows on the panel")
+	_expect_on_screen([settings.fps_on_button, settings.fps_off_button])
 	_tap(settings.fps_on_button)
 	hud._process(1.0)
 	var exit_rect := (_pull.get("controls") as DriveControls).exit_button.get_global_rect()
