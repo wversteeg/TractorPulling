@@ -23,7 +23,8 @@ BULLET = "• "
 # As in LicencesScreen, so the game has the same headings.
 SENTENCE_ENDS = (".", ":", ";", "?", "!")
 # The sites the texts name, without https:// for the game's sake.
-SITE = re.compile(r"\b(?:[a-z]+\.)?(?:github|google)\.com(?:/[A-Za-z][\w/-]*)?")
+MAIL = re.compile(r"\b[\w.]+@[\w.]+\.\w+")
+SITE = re.compile(r"(?<!@)\b(?:[a-z]+\.)?(?:github|google)\.com(?:/[A-Za-z][\w/-]*)?")
 
 STYLE = """
 body { font: 17px/1.55 system-ui, sans-serif; color: #1c2028; background: #fff;
@@ -36,7 +37,8 @@ section + section { margin-top: 4rem; border-top: 1px solid #ccc; padding-top: 1
 
 
 def line_html(line: str) -> str:
-    return SITE.sub(lambda m: f'<a href="https://{m[0]}">{m[0]}</a>', html.escape(line))
+    out = SITE.sub(lambda m: f'<a href="https://{m[0]}">{m[0]}</a>', html.escape(line))
+    return MAIL.sub(lambda m: f'<a href="mailto:{m[0]}">{m[0]}</a>', out)
 
 
 def text_html(text: str) -> str:
@@ -50,7 +52,7 @@ def text_html(text: str) -> str:
             out.append(f"<p>{line_html(' '.join(lines))}</p>")
         else:
             level = 2 if out else 1
-            out.append(f"<h{level}>{html.escape(paragraph)}</h{level}>")
+            out.append(f"<h{level}>{html.escape(paragraph, quote=False)}</h{level}>")
     return "\n".join(out)
 
 

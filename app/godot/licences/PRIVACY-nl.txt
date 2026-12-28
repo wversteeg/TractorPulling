@@ -1,6 +1,6 @@
 Privacybeleid van Tractor Pulling
 
-27 december 2026. Voor het spel op Google Play, en voor wie het in een browser of op Windows speelt.
+28 december 2026. Voor het spel op Google Play, en voor wie het in een browser of op Windows speelt.
 
 In het kort
 
@@ -8,7 +8,7 @@ Het spel heeft geen accounts en stuurt niets over jou naar de maker. Google rege
 
 Wie is verantwoordelijk
 
-De ontwikkelaar die op de pagina van het spel in Google Play staat. Heb je een vraag over je privacy of een verzoek over je gegevens, schrijf dan naar het e-mailadres op die pagina. Voor alles wat openbaar mag zijn, kun je ook een issue openen op github.com/wversteeg/TractorPulling/issues.
+Wilbert Versteeg, de maker van het spel. Heb je een vraag over je privacy of een verzoek over je gegevens, schrijf dan naar TractorpullingApp@gmail.com. Voor alles wat openbaar mag zijn, kun je ook een issue openen op github.com/wversteeg/TractorPulling/issues.
 
 Wat op je apparaat blijft
 

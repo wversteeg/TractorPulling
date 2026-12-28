@@ -342,6 +342,10 @@ func _check_licences(settings: SettingsScreen) -> void:
 			and privacy[0][0] == "Privacy policy of Tractor Pulling"
 			and dutch[0][0] == "Privacybeleid van Tractor Pulling",
 			"the privacy policy in the player's language")
+	# The public page has the same headings, as the shell compares them
+	# (scripts/godot_test.sh).
+	for section: PackedStringArray in privacy + dutch:
+		print("privacy heading: ", section[0])
 	var libraries := LicencesScreen.sections(1, true)
 	_expect(libraries.size() == LicencesScreen.sections(1, false).size() + 3
 			and libraries.back()[1].contains("TERMS AND CONDITIONS FOR USE"),

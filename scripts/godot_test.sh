@@ -123,6 +123,16 @@ play_with() {
 play --fixed-fps 60 --script res://tests/scene_test.gd
 # The touch controls: simulated fingers drive the scene.
 play --fixed-fps 60 --script res://tests/touch_test.gd
+# The privacy policy has the same headings in the game and on its web page.
+page="$(mktemp)"
+"${root}/scripts/privacy_page.py" "${page}"
+page_headings="$(sed -nE 's|^<h[12]>(.*)</h[12]>$|\1|p' "${page}")"
+rm -f "${page}"
+if [[ -z "${page_headings}" ||
+    "$(sed -n 's/^privacy heading: //p' <<<"${output}")" != "${page_headings}" ]]; then
+    echo "the privacy policy's page has other headings than the game" >&2
+    exit 1
+fi
 # The game's flow: start screen, qualifying, pull-off, the next event.
 play --fixed-fps 60 --script res://tests/flow_test.gd
 # The tractor dealer on the shipped career: buying, the paint shop.
