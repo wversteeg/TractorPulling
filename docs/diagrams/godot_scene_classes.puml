@@ -545,6 +545,7 @@ package "GDScript (app/godot/scripts)" {
     +slider_button, tilt_button : TouchButton
     +new_career_button, start_button, back_button : TouchButton
     +sound_on_button, sound_off_button, haptics_button : TouchButton
+    +testing : bool, with the buttons for it
     +keep_money_button : TouchButton, for testing
     +keeps_money() : bool
     +money_button : TouchButton, for testing
@@ -659,6 +660,7 @@ package "GDScript (app/godot/scripts)" {
     which build this is, from res://build_info.cfg
     (scripts/godot_export.sh writes it from git)
     +{static} describe(path) : String
+    +{static} is_for_testing(debug, included) : bool
   }
   class GameSettings {
     +pro, tilt, guidance, sound, debug, fps : bool

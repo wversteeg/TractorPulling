@@ -516,6 +516,7 @@ func _play() -> void:
 	var setup: SetupScreen = _pull.get("setup_screen")
 
 	_check_replay_recording()
+	await _check_public_settings()
 	# How a pull reads: a full pull as the event judges it; a test pull
 	# that moved the line to 110 m counts its distance.
 	_expect(EventTexts.reach({"disqualified": false, "full_pull": true, "reached_m": 101.0,
@@ -1672,6 +1673,26 @@ func _check_leaving() -> void:
 	_tap(board.first_button)
 	await _frames(2)
 	_expect(board.status().contains("(DNF)"), "the results say so: %s" % board.status())
+
+
+# A public build gives no money or classes away: its settings have a new
+# career only.
+func _check_public_settings() -> void:
+	_expect(BuildInfo.is_for_testing(true, false) and BuildInfo.is_for_testing(false, true)
+			and not BuildInfo.is_for_testing(false, false), "only a release that sells is public")
+	for testing: bool in [true, false]:
+		var settings := SettingsScreen.new()
+		settings.testing = testing
+		root.add_child(settings)
+		settings.show_settings(false, false, true)
+		await _frames(2)
+		_expect(settings.new_career_button.is_visible_in_tree(), "a new career in every build")
+		for button: TouchButton in [settings.start_button, settings.money_button,
+				settings.keep_money_button]:
+			_expect(button.is_visible_in_tree() == testing, "%s: for testing only" % button.text)
+		_expect(settings.start_rung() == 0 and not settings.keeps_money(), "from the start")
+		settings.queue_free()
+	await _frames(1)
 
 
 # For testing, a new career may keep the money there is: € 1000 added in

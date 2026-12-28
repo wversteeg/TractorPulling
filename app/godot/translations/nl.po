@@ -841,6 +841,9 @@ msgstr "Geld: start"
 msgid "Money: keep"
 msgstr "Geld: houden"
 
+msgid "Start over."
+msgstr "Begin opnieuw."
+
 msgid "Start over.\nFor testing: class, money"
 msgstr "Begin opnieuw.\nOm te testen: klasse, geld"
 

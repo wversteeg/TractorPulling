@@ -13,6 +13,15 @@ const PATH := "res://build_info.cfg"
 const SECTION := "build"
 
 
+# A build to try the game with, which may offer what a public one must not
+# (money and classes for nothing): every debug build, and a release that
+# includes the game without ads, as the first closed test does. A release
+# that sells it is the public one.
+static func is_for_testing(debug := OS.is_debug_build(),
+		included := bool(ProjectSettings.get_setting(Purchases.INCLUDED_SETTING, false))) -> bool:
+	return debug or included
+
+
 # "Build 86 · 8206bca" (or "Build 86 + PR 87 · e8df148"), or "Development
 # build" without the file (or with one that does not read) at `path`.
 static func describe(path: String = PATH) -> String:

@@ -16,7 +16,8 @@
 # rung of the career's ladder, a class at a level, the new career starts on.
 # "+ € 1000" (for testing, for now) puts that much in the bank, and
 # "Money: keep" (for testing) lets a new career keep the money there is
-# instead of the garage's start money. The build
+# instead of the garage's start money. A public build has none of these
+# three (BuildInfo.is_for_testing). The build
 # (BuildInfo) shows small at the panel's bottom edge, so a tester can say
 # which one they play.
 class_name SettingsScreen
@@ -132,6 +133,8 @@ var _money_shown_eur := -1
 # start money; the last tap was on it: the hint says which.
 var _keep_money := false
 var _keep_shown := false
+# With the buttons for testing; set before it is in the tree.
+var testing := BuildInfo.is_for_testing()
 
 
 func _init() -> void:
@@ -203,14 +206,18 @@ func _ready() -> void:
 	var career := _card(layout, CAREER_RECT, "Career")
 	var y := (CAREER_RECT.size.y - CAREER_BUTTON.y) / 2.0
 	var x := CAREER_RECT.size.x - CARD_PADDING - 4.0 * CAREER_BUTTON.x - 3.0 * CAREER_GAP
-	new_career_button = _button(career, "New career", Rect2(Vector2(x, y), CAREER_BUTTON), "new")
+	# Without the others, at the right edge.
+	var new_x := x if testing else CAREER_RECT.size.x - CARD_PADDING - CAREER_BUTTON.x
+	new_career_button = _button(career, "New career", Rect2(Vector2(new_x, y), CAREER_BUTTON), "new")
 	x += CAREER_BUTTON.x + CAREER_GAP
 	start_button = _button(career, "Start: 1", Rect2(Vector2(x, y), CAREER_BUTTON))
 	x += CAREER_BUTTON.x + CAREER_GAP
 	money_button = _button(career, "+ € %d" % TEST_MONEY_EUR, Rect2(Vector2(x, y), CAREER_BUTTON))
 	x += CAREER_BUTTON.x + CAREER_GAP
 	keep_money_button = _button(career, "Money: start", Rect2(Vector2(x, y), CAREER_BUTTON))
-	_text(career, "Start over.\nFor testing: class, money",
+	for button: TouchButton in [start_button, money_button, keep_money_button]:
+		button.visible = testing
+	_text(career, "Start over.\nFor testing: class, money" if testing else "Start over.",
 			Rect2(CARD_PADDING, CARD_HEADING_M - 4.0, CAREER_NOTE_WIDTH, 50.0), NOTE_SIZE,
 			GarageArt.DIM) \
 			.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
