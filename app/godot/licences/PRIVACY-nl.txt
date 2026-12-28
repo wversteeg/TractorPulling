@@ -16,7 +16,7 @@ Je instellingen, je carrière, de logs van je pulls en of je het spel zonder rec
 
 Een probleem melden
 
-"Meld een probleem" opent een bericht in je eigen mailapp, met het model en het systeem van je telefoon, je instellingen en je klasse in het spel er al in, en een bestand: je carrière in het spel, of de pull waar het om gaat. Er wordt niets verstuurd tot jij het verstuurt. De maker heeft daarna je e-mailadres en wat je schreef, gebruikt die alleen om het probleem op te lossen en je te antwoorden, en verwijdert ze als je dat vraagt.
+"Meld een probleem" opent een bericht in je eigen mailapp, met op welk apparaat en systeem (of in welke browser) je speelt, je instellingen en je klasse in het spel er al in, en een bestand: je carrière in het spel, of de pull waar het om gaat. Er wordt niets verstuurd tot jij het verstuurt. De maker heeft daarna je e-mailadres en wat je schreef, gebruikt die alleen om het probleem op te lossen en je te antwoorden, en verwijdert ze als je dat vraagt.
 
 Het spel zonder reclame kopen
 

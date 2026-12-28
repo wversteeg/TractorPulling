@@ -25,6 +25,11 @@ const SEND_TO := "android.intent.action.SENDTO" # not a text
 const EXTRA := "android.intent.extra." # not a text
 const GRANT_READ := 1
 
+# What became of a message: a mail app opened with it, as far as the
+# platform tells (a browser never does); there is none; or the file could
+# not go with it, and nothing opened.
+enum Outcome { OPENED, NO_MAIL_APP, NO_FILE }
+
 
 # Whether a file can go with the message.
 static func can_attach() -> bool:
@@ -73,9 +78,9 @@ static func keep(text: String, name: String) -> String:
 	return path
 
 
-# What the player is told once the message `opened`, or did not.
-static func describe(opened: bool) -> String:
-	return (Texts.t("Your mail app opens. Or write to %s.") if opened
+# What the player is told once a mail app opened with the message, or none.
+static func describe(outcome: Outcome) -> String:
+	return (Texts.t("Your mail app opens. Or write to %s.") if outcome == Outcome.OPENED
 			else Texts.t("No mail app opened. Write to %s.")) % ADDRESS
 
 
@@ -83,6 +88,10 @@ static func describe(opened: bool) -> String:
 # `where` (RunSave.write()): its last two folders are enough to find it, and
 # a whole path may be too long for the line.
 static func describe_saved(where: String, name: String) -> String:
+	if where.is_empty():
+		return Texts.t("The pull could not be saved. Write to %s without it.") % ADDRESS
+	if where == RunSave.PERMISSION_ASKED:
+		return Texts.t("Not sent: allow the game access to files, then report it again")
 	var file := name
 	if where != RunSave.DOWNLOADED:
 		var parts := where.replace("\\", "/").split("/")
@@ -96,29 +105,28 @@ static func mail_link(title: String, text: String) -> String:
 
 
 # Opens the message in the player's mail app, with the file at `path` ("" for
-# none) where the platform can. Returns whether one opened, as far as the
-# platform tells: a browser never does.
-static func send(title: String, text: String, path: String) -> bool:
+# none) where the platform can.
+static func send(title: String, text: String, path: String) -> Outcome:
 	if OS.has_feature("android"):
 		return _send_android(title, text, path)
 	var link := mail_link(title, text)
 	if OS.has_feature("web"):
 		# Not shell_open(): it opens a new tab, which a browser may block.
 		JavaScriptBridge.eval("window.location.href = %s" % JSON.stringify(link), true) # not a text
-		return true
-	return OS.shell_open(link) == OK
+		return Outcome.OPENED
+	return Outcome.OPENED if OS.shell_open(link) == OK else Outcome.NO_MAIL_APP
 
 
-# The message as an Intent, for mail apps only: whether one took it. The
+# The message as an Intent, for mail apps only. The
 # extras go by a Bundle, whose methods have a name for each type: Godot
 # takes the first putExtra() that fits, not the best.
-static func _send_android(title: String, text: String, path: String) -> bool:
+static func _send_android(title: String, text: String, path: String) -> Outcome:
 	var activity: Object = Engine.get_singleton("AndroidRuntime").call("getActivity") # not a text
 	var intents: Object = JavaClassWrapper.wrap("android.content.Intent") # not a text
 	var uris: Object = JavaClassWrapper.wrap("android.net.Uri") # not a text
 	var bundles: Object = JavaClassWrapper.wrap("android.os.Bundle") # not a text
 	if activity == null or intents == null or uris == null or bundles == null:
-		return false
+		return Outcome.NO_MAIL_APP
 	var extras: Object = bundles.call("Bundle") # not a text
 	extras.call("putStringArray", EXTRA + "EMAIL", PackedStringArray([ADDRESS])) # not a text
 	extras.call("putString", EXTRA + "SUBJECT", title) # not a text
@@ -126,7 +134,7 @@ static func _send_android(title: String, text: String, path: String) -> bool:
 	if not path.is_empty():
 		var uri := _uri_for(activity, path)
 		if uri == null:
-			return false
+			return Outcome.NO_FILE
 		extras.call("putParcelable", EXTRA + "STREAM", uri) # not a text
 	var mail_apps: Object = intents.call("Intent", SEND_TO) # not a text
 	mail_apps.call("setData", uris.call("parse", "mailto:")) # not a text
@@ -136,11 +144,12 @@ static func _send_android(title: String, text: String, path: String) -> bool:
 	intent.call("addFlags", GRANT_READ) # not a text
 	intent.call("setSelector", mail_apps) # not a text
 	activity.call("startActivity", intent) # not a text
-	# No mail app on the device.
-	return JavaClassWrapper.get_exception() == null
+	# Android throws where no app takes it.
+	return Outcome.OPENED if JavaClassWrapper.get_exception() == null else Outcome.NO_MAIL_APP
 
 
-# What the mail app reads the file at `path` by; null if there is none.
+# What the mail app reads the file at `path` by; null if the FileProvider
+# does not give it out (it throws).
 static func _uri_for(activity: Object, path: String) -> Object:
 	var files: Object = JavaClassWrapper.wrap("java.io.File") # not a text
 	var providers: Object = JavaClassWrapper.wrap("androidx.core.content.FileProvider") # not a text

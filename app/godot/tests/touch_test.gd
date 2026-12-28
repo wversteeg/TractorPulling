@@ -308,10 +308,10 @@ func _check_report(settings: SettingsScreen) -> void:
 	var sent: Array = []
 	var send: Callable = _pull.get("send_report")
 	var save_path: String = _pull.get("save_path")
-	var opens := [true]
-	_pull.set("send_report", func(title: String, text: String, path: String) -> bool:
+	var outcome := [ProblemReport.Outcome.OPENED]
+	_pull.set("send_report", func(title: String, text: String, path: String) -> ProblemReport.Outcome:
 		sent.append([title, text, path])
-		return opens[0])
+		return outcome[0])
 	var career := "user://touch_test_report.toml"
 	var file := FileAccess.open(career, FileAccess.WRITE)
 	file.store_string("a = 1\n")
@@ -335,7 +335,7 @@ func _check_report(settings: SettingsScreen) -> void:
 				and DirAccess.get_files_at(ProblemReport.DIR)
 				== PackedStringArray([ProblemReport.CAREER_FILE]), "the career goes with it, alone")
 	_pull.set("can_attach", false)
-	opens[0] = false
+	outcome[0] = ProblemReport.Outcome.NO_MAIL_APP
 	_tap(settings.report_button)
 	await _frames(1)
 	_expect(sent.size() == 2 and String(sent[1][2]).is_empty()

@@ -16,7 +16,7 @@ Your settings, your career, the logs of your pulls and whether you bought the ga
 
 Reporting a problem
 
-"Report a problem" opens a message in your own mail app, with your phone's model and system, your settings and your class in the game already in it, and a file: your career in the game, or the pull it is about. Nothing is sent until you send it. The maker then has your e-mail address and what you wrote, uses them only to solve the problem and answer you, and deletes them when you ask.
+"Report a problem" opens a message in your own mail app, with what device and system (or browser) you play on, your settings and your class in the game already in it, and a file: your career in the game, or the pull it is about. Nothing is sent until you send it. The maker then has your e-mail address and what you wrote, uses them only to solve the problem and answer you, and deletes them when you ask.
 
 Buying the game without ads
 

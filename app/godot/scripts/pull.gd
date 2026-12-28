@@ -229,7 +229,7 @@ var open_page := func(url: String) -> Error: return OS.shell_open(url)
 # Whether a problem's report can carry a file, and what opens it in the
 # player's mail app, for the tests to stand in for.
 var can_attach := ProblemReport.can_attach()
-var send_report := func(title: String, text: String, path: String) -> bool:
+var send_report := func(title: String, text: String, path: String) -> ProblemReport.Outcome:
 	return ProblemReport.send(title, text, path)
 var haptics := Haptics.new()
 var menu_backdrop := MenuBackdrop.new()
@@ -2251,35 +2251,46 @@ func save_pull() -> String:
 
 
 # A problem reported from the settings, with the career as it is saved where
-# a file can go with it. Returns what to tell the player.
+# a file can go with it, else without. Returns what to tell the player.
 func report_problem() -> String:
 	if _event_ready:
 		_save_season()
-	var path := ""
+	var outcome := ProblemReport.Outcome.NO_FILE
 	if can_attach and FileAccess.file_exists(save_path):
-		path = ProblemReport.keep(FileAccess.get_file_as_string(save_path),
-				ProblemReport.CAREER_FILE)
-	return _report(path.get_file(), path)
+		outcome = _report_with(FileAccess.get_file_as_string(save_path), ProblemReport.CAREER_FILE)
+	if outcome == ProblemReport.Outcome.NO_FILE:
+		outcome = _report("", "")
+	return ProblemReport.describe(outcome)
 
 
 # A problem with the last pull reported, with the pull as "Save" writes it:
-# attached, or saved for the player to attach. Returns what to tell them.
+# attached, or where it cannot be, saved for the player to attach. Returns
+# what to tell them.
 func report_pull() -> String:
 	var text := RunSave.to_json(RunSave.build(run, pull_context(), _pull_log, _previous_pull_log))
 	var file := RunSave.file_name()
 	if can_attach:
-		var path := ProblemReport.keep(text, file)
-		return _report(path.get_file(), path)
+		var outcome := _report_with(text, file)
+		if outcome != ProblemReport.Outcome.NO_FILE:
+			return ProblemReport.describe(outcome)
 	var where := RunSave.write(text, file)
-	var saved := not where.is_empty() and where != RunSave.PERMISSION_ASKED
-	var told := _report(file if saved else "", "")
-	return ProblemReport.describe_saved(where, file) if saved \
-			else "%s. %s" % [Texts.t(RunSave.describe(where)), told]
+	# Android's own setting is open now: the player reports it again after.
+	if where != RunSave.PERMISSION_ASKED:
+		# Whether a mail app opened or not, what the player is told has the
+		# address and the file.
+		_report("" if where.is_empty() else file, "")
+	return ProblemReport.describe_saved(where, file)
+
+
+# The message with `text` attached as the file `file`.
+func _report_with(text: String, file: String) -> ProblemReport.Outcome:
+	var path := ProblemReport.keep(text, file)
+	return ProblemReport.Outcome.NO_FILE if path.is_empty() else _report(file, path)
 
 
 # The message, with the file `file`: attached from `path`, or if that is ""
-# for the player to attach. Returns what to tell the player.
-func _report(file: String, path: String) -> String:
+# for the player to attach.
+func _report(file: String, path: String) -> ProblemReport.Outcome:
 	var career := event.get_career()
 	var details := PackedStringArray([
 		"%s, %s" % [career.get("class_name", ""), career.get("level_name", "")], # not a text
@@ -2287,8 +2298,8 @@ func _report(file: String, path: String) -> String:
 		"%s graphics, %d frames a second at most, language %s" % [Graphics.NAMES[Graphics.level], # not a text
 				Graphics.frame_rate, TranslationServer.get_locale()],
 	])
-	return ProblemReport.describe(send_report.call(ProblemReport.subject(),
-			ProblemReport.body(details, file, not path.is_empty()), path))
+	return send_report.call(ProblemReport.subject(),
+			ProblemReport.body(details, file, not path.is_empty()), path)
 
 
 # What the game knows of where the last pull was pulled and how it is

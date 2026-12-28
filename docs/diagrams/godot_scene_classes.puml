@@ -782,9 +782,10 @@ package "GDScript (app/godot/scripts)" {
     +{static} body(details, file, attached) : String
     +{static} device() : String
     +{static} keep(text, name) : String, the file to go with it
-    +{static} send(title, text, path) : bool, an Intent on Android,\n  else a mailto: link, without the file
+    +{static} send(title, text, path) : Outcome, an Intent on Android,\n  else a mailto: link, without the file
     +{static} can_attach() : bool, on Android only
-    +{static} describe(opened), describe_saved(where, name) : String
+    Outcome: OPENED, NO_MAIL_APP, NO_FILE
+    +{static} describe(outcome), describe_saved(where, name) : String
   }
   class LogChart {
     +page : int

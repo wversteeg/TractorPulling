@@ -150,8 +150,9 @@ func _check_menus() -> void:
 	settings.new_career_button.tapped.emit()
 	await _look("settings_sure")
 	settings.privacy_button.visible = false
-	for opened: bool in [true, false]:
-		settings.show_words(ProblemReport.describe(opened))
+	for outcome: ProblemReport.Outcome in [ProblemReport.Outcome.OPENED,
+			ProblemReport.Outcome.NO_MAIL_APP]:
+		settings.show_words(ProblemReport.describe(outcome))
 		await _look("settings_report")
 	_pull.call("_set_screen", screens.HAPTICS)
 	await _look("haptics")
@@ -417,7 +418,9 @@ func _look_at_log(screens: Dictionary) -> void:
 					"from_m": 60.0, "to_m": 90.0}])
 			await _look("log_%s_%s" % [sight, advice])
 	var file := RunSave.file_name()
-	for words: String in [ProblemReport.describe(true), ProblemReport.describe_saved(
+	for words: String in [ProblemReport.describe(ProblemReport.Outcome.OPENED),
+			ProblemReport.describe_saved("", file),
+			ProblemReport.describe_saved(RunSave.PERMISSION_ASKED, file), ProblemReport.describe_saved(
 			"/home/me/Downloads/TractorPulling".path_join(file), file)]:
 		log_screen.show_words(words)
 		await _look("log_report")

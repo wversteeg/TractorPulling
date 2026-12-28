@@ -1897,10 +1897,10 @@ func _relaunch(standings: Array, tuning: Dictionary, garage: Dictionary) -> void
 func _check_report(screen: Control, button: TouchButton) -> void:
 	var sent: Array = []
 	var send: Callable = _pull.get("send_report")
-	var opens := [true]
-	_pull.set("send_report", func(title: String, text: String, path: String) -> bool:
+	var outcome := [ProblemReport.Outcome.OPENED]
+	_pull.set("send_report", func(title: String, text: String, path: String) -> ProblemReport.Outcome:
 		sent.append([title, text, path])
-		return opens[0])
+		return outcome[0])
 	var said := func() -> String:
 		return (screen.get("_saved") as Label).text
 	_pull.set("can_attach", true)
@@ -1917,16 +1917,15 @@ func _check_report(screen: Control, button: TouchButton) -> void:
 	_expect(String(sent[0][1]).contains("Attached: %s" % path.get_file())
 			and String(sent[0][1]).contains(BuildInfo.describe())
 			and said.call().contains(ProblemReport.ADDRESS), "what it says: %s" % sent[0][1])
-	# Where none can go with it: saved, for the player to attach.
-	_pull.set("can_attach", false)
-	opens[0] = false
+	# Where none can go with it, or it fails to: saved, for the player to attach.
+	outcome[0] = ProblemReport.Outcome.NO_FILE
 	_tap(button)
 	await _frames(1)
 	var words: String = said.call()
-	_expect(sent.size() == 2 and String(sent[1][2]).is_empty() and words.begins_with("Attach ")
+	_expect(sent.size() == 3 and String(sent[2][2]).is_empty() and words.begins_with("Attach ")
 			and words.contains(ProblemReport.ADDRESS), "saved, for the player to attach: %s" % words)
 	var name := words.trim_prefix("Attach ").get_slice(".json", 0).get_file() + ".json"
-	_expect(String(sent[1][1]).contains("attach the file %s" % name), "asked to in the message too")
+	_expect(String(sent[2][1]).contains("attach the file %s" % name), "asked to in the message too")
 	var kept := ""
 	for dir in RunSave.folders(OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), false):
 		if FileAccess.file_exists(dir.path_join(name)):
@@ -1936,5 +1935,8 @@ func _check_report(screen: Control, button: TouchButton) -> void:
 		DirAccess.remove_absolute(kept)
 	_expect(ProblemReport.describe_saved("C:\\Users\\me\\Downloads\\TractorPulling\\a.json", "a.json")
 			.begins_with("Attach Downloads/TractorPulling/a.json to"), "its last two folders")
+	_expect(ProblemReport.describe_saved("", "a.json").begins_with("The pull could not be saved")
+			and ProblemReport.describe_saved(RunSave.PERMISSION_ASKED, "a.json")
+			.begins_with("Not sent: allow"), "not saved: what to do")
 	_pull.set("send_report", send)
 	_pull.set("can_attach", ProblemReport.can_attach())
