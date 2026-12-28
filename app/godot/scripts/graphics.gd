@@ -24,6 +24,11 @@ const RENDER_SCALE: Array[float] = [0.75, 1.0, 1.0]
 # The sun's shadows, as far from the camera as the tractor and the sled
 # need [m]; none at 0.
 const SHADOW_DISTANCE_M: Array[float] = [0.0, 40.0, 60.0]
+# The sun's shadow map in this many slices by distance: each part in more
+# than one of them is drawn once for each.
+const SHADOW_SPLITS: Array[DirectionalLight3D.ShadowMode] = [
+	DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+	DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS]
 # Models switch to their coarser versions once their detail would be this
 # small on screen (Viewport.mesh_lod_threshold) [px].
 const LOD_THRESHOLD_PX: Array[float] = [4.0, 1.0, 1.0]
@@ -32,6 +37,10 @@ const PARTICLE_SHARE: Array[float] = [0.5, 1.0, 1.0]
 # The sky's clouds drawn with this many octaves of detail; none, only the
 # sky's gradient greyed by the weather, at 0 (shaders/sky.gdshader).
 const SKY_OCTAVES: Array[int] = [0, 4, 5]
+
+# How often the big screen at the track's end draws its live picture anew
+# (TrackEnd) [Hz].
+const SCREEN_RATE_HZ: Array[float] = [6.0, 12.0, 12.0]
 
 # The frame rates the player may cap the game at [frames/s]. Without a cap
 # it draws as many as the screen shows, 120 a second on many phones, which
@@ -100,4 +109,5 @@ static func apply(new_level: Level, viewport: Viewport, sun: DirectionalLight3D)
 	viewport.mesh_lod_threshold = LOD_THRESHOLD_PX[level]
 	if sun != null:
 		sun.shadow_enabled = SHADOW_DISTANCE_M[level] > 0.0
+		sun.directional_shadow_mode = SHADOW_SPLITS[level]
 		sun.directional_shadow_max_distance = maxf(SHADOW_DISTANCE_M[level], 1.0)

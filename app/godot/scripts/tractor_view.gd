@@ -628,6 +628,12 @@ var _rear_right := Node3D.new()
 var _front_left_steer := Node3D.new()
 # Each tire's squashing material, its wheel and whether it is a rear one.
 var _squashed: Array[Dictionary] = []
+# The parts joined (join_parts()), part of the body, and what they were
+# joined for.
+var _joined: Node3D = null
+var _joined_for := ""
+# What the weights were last hung for (_show_weights()).
+var _weights_for := ""
 # The tires' deflection at rest (drawn that much larger than their rolling
 # radius), the axle's height and the wheelbase, for the body's sag [m].
 var _rear_rest_deflection_m := 0.0
@@ -818,6 +824,20 @@ func build(d: Dictionary) -> void:
 	_turbo = float(d.get("full_boost_bar", 1.0)) > 0.0
 
 
+# Its still parts joined to a mesh a material (Art.join()), for a tractor
+# that only stands: a rival in its bay. After build(), each time; done again
+# only when what it is drawn from has changed.
+func join_parts(d: Dictionary) -> void:
+	var joined_for := var_to_str([_built_for, _hitch_height_m, d["ballast_mass_kg"],
+			d["ballast_position"]])
+	if _joined != null:
+		if joined_for == _joined_for:
+			return
+		Art.separate(_body, _joined)
+	_joined = Art.join(_body)
+	_joined_for = joined_for
+
+
 # How it stands at rest on its tires, as the weights and their pressure
 # have them squashed.
 func _stand_at_rest(d: Dictionary) -> void:
@@ -863,6 +883,8 @@ func _shape_of(d: Dictionary) -> String:
 func _take_down() -> void:
 	_free_loose_parts()
 	_rear_end = null
+	_joined = null
+	_weights_for = ""
 	_pickup_hook = null
 	_hitch_height_m = NAN
 	remove_child(_body)
@@ -1872,6 +1894,11 @@ func _add_model_rim(spin: Node3D, path: String, radius_m: float, width_m: float,
 # just ahead of the rear wheels, each in proportion to the mass of the
 # ballast at that end.
 func _show_weights(d: Dictionary) -> void:
+	# The same weights on the same tractor stay (joined ones too).
+	var weights_for := var_to_str([_built_for, d["ballast_mass_kg"], d["ballast_position"]])
+	if weights_for == _weights_for:
+		return
+	_weights_for = weights_for
 	# The last pull's weights come off first, at both ends.
 	for parent: Node3D in [_front_weights, _rear_weights]:
 		for child in parent.get_children():

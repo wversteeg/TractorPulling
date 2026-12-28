@@ -77,6 +77,33 @@ breakdown drawn for the pull) also asks each step whether the engine breaks
 now. `BM_GameStepBreakable` is `BM_GameStep` with that check: about 1 % more
 on a desktop, so it keeps `BM_GameStep`'s runner limit.
 
+## The picture
+
+What the game draws, counted at the start of a pull on the reference
+tractor at a club event (the chase camera; triangles without shadows,
+medium's shadows at their own count). Godot's own counter takes a
+MultiMesh with coarser versions for one copy, so the crowd is counted piece
+by piece.
+
+| Triangles | Before | Now |
+|---|---|---|
+| Low, the crowd | 402,000 | 50,000 |
+| Low, all | 574,000 | 178,000 |
+| Medium, all | 602,000 | 239,000 |
+
+In a browser the draw calls weigh most. A whole turn starts in the parking,
+the three rivals in view; on medium with the browser's renderer
+(Compatibility), shadows included:
+
+| In the parking | Before | Now |
+|---|---|---|
+| Draw calls | 1,653 | 965 |
+| of them the rivals' | 938 | 249 |
+| Shadow triangles | 218,000 | 113,000 |
+
+These are counts, not frame times: those are still to be measured on a
+phone and in a browser.
+
 ## Measuring on a phone
 
 1. Turn on USB debugging on the phone (Developer options) and connect it;

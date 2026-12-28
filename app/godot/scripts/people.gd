@@ -78,6 +78,10 @@ const DRIVER_HIPS_M := Vector3(0.0, 0.5, -0.33)
 const DRIVER_NECK_M := Vector3(0.0, 1.1, -0.29)
 
 
+# The coarsest a person is drawn, far away: with fewer the legs go, and a
+# crowd looks half empty [triangles].
+const FEWEST_TRIANGLES := 80
+
 static var _meshes := {}
 
 
@@ -221,7 +225,7 @@ static func arm_reach(point: Vector3) -> float:
 
 
 # A person's model as one mesh of one surface, its slots in the vertex
-# colours (PARTS).
+# colours (PARTS), with coarser versions for far away.
 static func mesh(name: String) -> ArrayMesh:
 	if _meshes.has(name):
 		return _meshes[name]
@@ -275,7 +279,6 @@ static func mesh(name: String) -> ArrayMesh:
 		arrays[Mesh.ARRAY_TEX_UV] = reaches
 	if not swings.is_empty():
 		arrays[Mesh.ARRAY_TEX_UV2] = swings
-	var person := ArrayMesh.new()
-	person.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var person := Art.mesh_with_lods(arrays, FEWEST_TRIANGLES)
 	_meshes[name] = person
 	return person
