@@ -2255,11 +2255,13 @@ func save_pull() -> String:
 func report_problem() -> String:
 	if _event_ready:
 		_save_season()
-	var outcome := ProblemReport.Outcome.NO_FILE
-	if can_attach and FileAccess.file_exists(save_path):
-		outcome = _report_with(FileAccess.get_file_as_string(save_path), ProblemReport.CAREER_FILE)
+	if not can_attach or not FileAccess.file_exists(save_path):
+		return ProblemReport.describe(_report("", ""))
+	var outcome := _report_with(FileAccess.get_file_as_string(save_path),
+			ProblemReport.CAREER_FILE)
 	if outcome == ProblemReport.Outcome.NO_FILE:
-		outcome = _report("", "")
+		# The player cannot get at the career to attach it: the maker is told.
+		outcome = _report("", "", "Career not attached: the file could not go along") # not a text
 	return ProblemReport.describe(outcome)
 
 
@@ -2289,8 +2291,8 @@ func _report_with(text: String, file: String) -> ProblemReport.Outcome:
 
 
 # The message, with the file `file`: attached from `path`, or if that is ""
-# for the player to attach.
-func _report(file: String, path: String) -> ProblemReport.Outcome:
+# for the player to attach. `note` is a line more for the maker.
+func _report(file: String, path: String, note: String = "") -> ProblemReport.Outcome:
 	var career := event.get_career()
 	var details := PackedStringArray([
 		"%s, %s" % [career.get("class_name", ""), career.get("level_name", "")], # not a text
@@ -2298,6 +2300,8 @@ func _report(file: String, path: String) -> ProblemReport.Outcome:
 		"%s graphics, %d frames a second at most, language %s" % [Graphics.NAMES[Graphics.level], # not a text
 				Graphics.frame_rate, TranslationServer.get_locale()],
 	])
+	if not note.is_empty():
+		details.append(note)
 	return send_report.call(ProblemReport.subject(),
 			ProblemReport.body(details, file, not path.is_empty()), path)
 

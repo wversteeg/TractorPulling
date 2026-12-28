@@ -1917,22 +1917,28 @@ func _check_report(screen: Control, button: TouchButton) -> void:
 	_expect(String(sent[0][1]).contains("Attached: %s" % path.get_file())
 			and String(sent[0][1]).contains(BuildInfo.describe())
 			and said.call().contains(ProblemReport.ADDRESS), "what it says: %s" % sent[0][1])
-	# Where none can go with it, or it fails to: saved, for the player to attach.
-	outcome[0] = ProblemReport.Outcome.NO_FILE
-	_tap(button)
-	await _frames(1)
-	var words: String = said.call()
-	_expect(sent.size() == 3 and String(sent[2][2]).is_empty() and words.begins_with("Attach ")
-			and words.contains(ProblemReport.ADDRESS), "saved, for the player to attach: %s" % words)
-	var name := words.trim_prefix("Attach ").get_slice(".json", 0).get_file() + ".json"
-	_expect(String(sent[2][1]).contains("attach the file %s" % name), "asked to in the message too")
-	var kept := ""
-	for dir in RunSave.folders(OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), false):
-		if FileAccess.file_exists(dir.path_join(name)):
-			kept = dir.path_join(name)
-	_expect(not kept.is_empty(), "the file is there: %s" % name)
-	if not kept.is_empty():
-		DirAccess.remove_absolute(kept)
+	# Where the file fails to go with it (tried once, then sent without), and
+	# where none can: saved, for the player to attach.
+	for attach: bool in [true, false]:
+		_pull.set("can_attach", attach)
+		outcome[0] = ProblemReport.Outcome.NO_FILE if attach else ProblemReport.Outcome.NO_MAIL_APP
+		sent.clear()
+		_tap(button)
+		await _frames(1)
+		var words: String = said.call()
+		var last: Array = sent.back()
+		_expect(sent.size() == (2 if attach else 1) and String(last[2]).is_empty()
+				and words.begins_with("Attach ") and words.contains(ProblemReport.ADDRESS),
+				"saved, for the player to attach: %s" % words)
+		var name := words.trim_prefix("Attach ").get_slice(".json", 0).get_file() + ".json"
+		_expect(String(last[1]).contains("attach the file %s" % name), "asked to in the message too")
+		var kept := ""
+		for dir in RunSave.folders(OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), false):
+			if FileAccess.file_exists(dir.path_join(name)):
+				kept = dir.path_join(name)
+		_expect(not kept.is_empty(), "the file is there: %s" % name)
+		if not kept.is_empty():
+			DirAccess.remove_absolute(kept)
 	_expect(ProblemReport.describe_saved("C:\\Users\\me\\Downloads\\TractorPulling\\a.json", "a.json")
 			.begins_with("Attach Downloads/TractorPulling/a.json to"), "its last two folders")
 	_expect(ProblemReport.describe_saved("", "a.json").begins_with("The pull could not be saved")

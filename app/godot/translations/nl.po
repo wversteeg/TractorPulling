@@ -3079,7 +3079,7 @@ msgid "Done"
 msgstr "Klaar"
 
 msgid "The pull could not be saved. Write to %s without it."
-msgstr "De pull kon niet worden opgeslagen. Schrijf naar %s zonder."
+msgstr "De pull kon niet worden opgeslagen. Schrijf naar %s zonder de pull."
 
 msgid "Not sent: allow the game access to files, then report it again"
 msgstr "Niet verstuurd: geef het spel toegang tot bestanden en meld het opnieuw"

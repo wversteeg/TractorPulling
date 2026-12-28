@@ -334,12 +334,20 @@ func _check_report(settings: SettingsScreen) -> void:
 		_expect(FileAccess.get_file_as_string(sent[0][2]) == "a = 1\n"
 				and DirAccess.get_files_at(ProblemReport.DIR)
 				== PackedStringArray([ProblemReport.CAREER_FILE]), "the career goes with it, alone")
-	_pull.set("can_attach", false)
-	outcome[0] = ProblemReport.Outcome.NO_MAIL_APP
+	# The career fails to go with it: sent without, and it says so.
+	outcome[0] = ProblemReport.Outcome.NO_FILE
+	sent.clear()
 	_tap(settings.report_button)
 	await _frames(1)
 	_expect(sent.size() == 2 and String(sent[1][2]).is_empty()
-			and not String(sent[1][1]).contains(ProblemReport.CAREER_FILE)
+			and String(sent[1][1]).contains("Career not attached"), "sent without the career")
+	_pull.set("can_attach", false)
+	outcome[0] = ProblemReport.Outcome.NO_MAIL_APP
+	sent.clear()
+	_tap(settings.report_button)
+	await _frames(1)
+	_expect(sent.size() == 1 and String(sent[0][2]).is_empty()
+			and not String(sent[0][1]).contains(ProblemReport.CAREER_FILE)
 			and hint.text.begins_with("No mail app opened"), "no file, no mail app: %s" % hint.text)
 	_expect(ProblemReport.mail_link("a b & c", "x\ny?") == "mailto:%s?subject=a%%20b%%20%%26%%20c&body=x%%0D%%0Ay%%3F"
 			% ProblemReport.ADDRESS, "the link: %s" % ProblemReport.mail_link("a b & c", "x\ny?"))
