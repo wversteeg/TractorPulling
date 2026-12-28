@@ -2,16 +2,14 @@
 # Checks the exported web game starts in a browser: serves the export over
 # HTTP, opens it in headless Chrome, and expects its build named
 # ("Tractor Pulling, Build N · <commit>", or "Build N + PR P · <commit>"
-# for a pull request's), the season loaded through
-# the extension ("A season of N events, M pullers, ...; K data files", K
-# the number of .toml files in data/) and no error in the console. Leaves
-# the console in <web export>/../web_console.log and a screenshot in
+# for a pull request's), the season loaded through the extension ("A season
+# of N events, M pullers, ...") and no error in the console. Leaves the
+# console in <web export>/../web_console.log and a screenshot in
 # <web export>/../web_game.png.
 #
 #   scripts/web_game_test.sh <web export directory> [chrome] [seconds]
 #
-# The export is scripts/godot_export.sh's build/export/web, a release
-# export; the web game prints the data files' count all the same. Needs Python 3
+# The export is scripts/godot_export.sh's build/export/web. Needs Python 3
 # (the server), Node 22 or later, and Chrome or Chromium (default
 # google-chrome); no GPU: Chrome draws WebGL in software (SwiftShader).
 set -euo pipefail
@@ -62,11 +60,6 @@ if ! grep -qE '^log: Tractor Pulling, Build [0-9]+( \+ PR [0-9]+)? · [0-9a-f]+$
 fi
 if ! grep -qE '^log: A season of [0-9]+ events, [0-9]+ pullers' "${log}"; then
     echo "the web game did not start its season" >&2
-    exit 1
-fi
-data_files="$(find "${root}/data" -name '*.toml' | wc -l)"
-if ! grep -qE "^log: A season of .*; ${data_files} data files\$" "${log}"; then
-    echo "the web game does not carry the ${data_files} data files of data/" >&2
     exit 1
 fi
 if grep -qE '^(error|exception):|ERROR' "${log}"; then

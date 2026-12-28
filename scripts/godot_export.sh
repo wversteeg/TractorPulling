@@ -279,14 +279,15 @@ if [[ ! -f "${output}/web/libtp_godot.web.template_release.wasm32.nothreads.wasm
 fi
 # The privacy policy's public page, at the game's address + privacy.html.
 "${root}/scripts/privacy_page.py" "${output}/web/privacy.html"
-# The two carry the licences too: a pack names its files in plain text.
-for licence in "${project}"/assets/sounds/LICENSE*.txt "${project}"/licences/*.txt; do
+# The two carry the licences and the data files too: a pack names its files
+# in plain text.
+mapfile -t data_paths < <(find "${project}/data" -name '*.toml')
+for file in "${project}"/assets/sounds/LICENSE*.txt "${project}"/licences/*.txt \
+    "${data_paths[@]}"; do
     for pack in "${output}/windows/TractorPulling.exe" "${output}/web/index.pck"; do
-        if ! grep -qaF "${licence#"${project}/"}" "${pack}"; then
-            echo "${pack##*/} has no ${licence##*/}" >&2
+        if ! grep -qaF "${file#"${project}/"}" "${pack}"; then
+            echo "${pack##*/} has no ${file#"${project}/"}" >&2
             exit 1
         fi
     done
 done
-# The web game itself reports the data files it carries:
-# scripts/web_game_test.sh checks them.

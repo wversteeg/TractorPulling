@@ -636,7 +636,8 @@ for the big features; they are repeated at the end for completeness.
   player's pulls at an event is a new session on the sled as it is then.
 
 - **No release export for Windows.** The Windows game is a debug export
-  with the extension's debug library. Publishing on Windows needs its release library and template and a signed game. No icon of its own yet
+  with the extension's debug library. Publishing on Windows needs its
+  release library and template and a signed game. No icon of its own yet
   (`application/modify_resources` is off: it needs rcedit).
 - **The Google Play bundle is checked, not started.** CI builds it and
   reads its contents (`scripts/check_play_bundle.py`); nothing runs the
