@@ -2,7 +2,7 @@
 // their own shirt (INSTANCE_CUSTOM.rgb) and skin (its alpha, 0 fair to 1
 // dark), and moving on their own: a slow sway, and little hops that grow
 // with `excitement` (0 calm, 1 a full pull coming). Each copy takes its
-// phase and pace from its instance id, so neighbours never move as one.
+// phase and pace from a number of its own, so neighbours never move as one.
 // At a full pull most of them throw their arms up (cheer_s).
 // The vertex colour's alpha says what each part is, as in person.gdshader.
 shader_type spatial;
@@ -53,7 +53,9 @@ vec3 turned(vec3 v, vec3 axis, float angle) {
 }
 
 void vertex() {
-	float id = float(INSTANCE_ID);
+	// The skin's random number too: the crowd is drawn in pieces, each
+	// counting its copies from 0.
+	float id = float(INSTANCE_ID) + 100.0 * INSTANCE_CUSTOM.a;
 	float phase = random(id) * 6.2831;
 	float pace = 5.0 + 4.0 * random(id + 7.0);
 	// Only a share of the crowd jumps, more as it gets louder.

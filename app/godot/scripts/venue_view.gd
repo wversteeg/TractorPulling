@@ -387,6 +387,12 @@ const CHEQUERS := 6.0
 # it starts to cheer (a share of the full-pull line).
 const CALM := 0.15
 const CHEER_FROM := 0.75
+# The crowd is drawn in pieces this long down the track, in coarser models
+# sooner than the rest (a share of the others' detail), and reaches this far
+# out of its models when it cheers [m, share, m].
+const CROWD_PIECE_M := 20.0
+const CROWD_LOD_BIAS := 0.5
+const CROWD_REACH_M := 0.7
 
 var _scoreboard: Label3D
 # The signal light on the full-pull gantry: its red and green lamps.
@@ -1223,9 +1229,10 @@ func _add_standing_crowd(length_m: float, lane_m: float, side: float) -> void:
 	_add_crowd(people, colours, false)
 
 
-# A crowd in a MultiMesh for each of its models, the people dealt out over
-# them in turn: each one's shirt and skin ride in its custom data
-# (crowd.gdshader).
+# A crowd in a MultiMesh for each of its models in every CROWD_PIECE_M of
+# the track, the people dealt out over the models in turn: each one's shirt
+# and skin ride in its custom data (crowd.gdshader). In pieces, as a
+# MultiMesh is drawn whole, as detailed as its nearest copy needs.
 func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bool) -> void:
 	# One moving crowd material for both crowds, so one call stirs them.
 	if _crowd_material == null:
@@ -1242,17 +1249,29 @@ func _add_crowd(transforms: Array[Transform3D], shirts: Array[Color], seated: bo
 			# Godot's x is the track's right: the track's middle at x 0.
 			_flashes.append(at - Vector3(signf(at.x) * FLASH_TOWARDS_TRACK_M, 0.0, 0.0))
 	var models := People.crowd(seated)
-	for k in models.size():
+	# By model and piece: who stands there.
+	var pieces := {}
+	for i in transforms.size():
+		var at := transforms[i].origin
+		var piece := Vector3i(i % models.size(), floori(at.z / CROWD_PIECE_M), int(signf(at.x)))
+		if not pieces.has(piece):
+			pieces[piece] = PackedInt32Array()
+		pieces[piece].append(i)
+	for piece: Vector3i in pieces:
 		var places: Array[Transform3D] = []
 		var custom: Array[Color] = []
 		# White per copy: the vertex colour must reach the shader unchanged,
 		# and a MultiMesh without colours can zero it.
 		var white: Array[Color] = []
-		for i in range(k, transforms.size(), models.size()):
+		for i: int in pieces[piece]:
 			places.append(transforms[i])
 			custom.append(Color(shirts[i].r, shirts[i].g, shirts[i].b, _random.randf()))
 			white.append(Color.WHITE)
-		add_child(quiet(Art.many(models[k], places, _crowd_material, white, custom)))
+		var crowd := Art.many(models[piece.x], places, _crowd_material, white, custom)
+		crowd.lod_bias = CROWD_LOD_BIAS
+		# The shader's hops and raised arms reach past the models' boxes.
+		crowd.extra_cull_margin = CROWD_REACH_M
+		add_child(quiet(crowd))
 
 
 # The people about the pits and the tents, and the quad outside the left
