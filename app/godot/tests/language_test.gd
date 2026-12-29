@@ -25,7 +25,7 @@ const EVERY_SETTING := {"fuel_curve": true, "fuel_curve_share": -1.0, "fuel_curv
 		"map_gain_share": 0.05, "break_chance": 0.4, "break_chance_soft": 0.001, "mixture": true,
 		"fuel_per_air": 0.3, "own_fuel_per_air": 0.3, "leanest_fuel_per_air": 0.2}
 # The longest of the events' names.
-const LONG_NAME := "Autumn, covered heavy clay"
+const LONG_NAME := "Rainy day, covered heavy clay"
 
 var _failures := 0
 var _pull: Node
@@ -266,14 +266,17 @@ func _look_at_event_names(event: TractorPullEvent, start: StartScreen) -> void:
 	_expect(dutch != String(info["name"]), "%s in Dutch" % info["name"])
 	start.show_event(info.merged({"name": LONG_NAME}, true), "", event.get_career())
 	await _look("start_long_name")
+	var practice_track: int = _pull.get("_practice_track")
 	_pull.set("_practice_track", 0)
 	_pull.call("_show_setup", true)
 	var setup: SetupScreen = _pull.get("setup_screen")
 	_expect((setup.get("_title") as Label).text.ends_with(dutch)
 			and (setup.get("_track_name") as Label).text.ends_with(dutch), "%s on the pit board" % dutch)
 	await _look("pit_event")
+	_pull.set("_practice_track", practice_track)
 	var board: BoardScreen = _pull.get("board")
 	for show: String in ["_show_event", "_show_event_end"]:
+		# As before its first showing: the board is drawn again.
 		_pull.set("_shown_log", -1)
 		_pull.call(show)
 		_expect((board.get("_title") as Label).text.begins_with(dutch), "%s after %s" % [dutch, show])
