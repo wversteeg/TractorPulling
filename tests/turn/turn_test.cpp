@@ -1115,7 +1115,7 @@ TEST(Turn, ATractorNearThePileDrivesLessFar) {
         return state.clear_by_m;
     };
     EXPECT_EQ(clear_by_m(60.0), kClearOfSled_m);
-    const double near_m = clear_by_m(103.0);
+    const double near_m = clear_by_m(109.0);
     EXPECT_GT(near_m, 0.0);
     EXPECT_LT(near_m, kClearOfSled_m);
     EXPECT_EQ(clear_by_m(125.0), 0.0);
