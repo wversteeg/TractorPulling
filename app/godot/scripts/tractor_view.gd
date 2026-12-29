@@ -585,6 +585,10 @@ const SMOKE_PRESSURE_POWER := 0.6
 # SMOKE_COLUMN_PUSH), about twice it for the biggest [m/s].
 const SMOKE_EXIT_IDLE_M_S := 8.0
 const SMOKE_EXIT_FULL_FUEL_M_S := 22.0
+# The pillar's churn rises with the exhaust: this much of the shader's
+# churn per m/s of the exit speed on full fuel, so the pillar and the
+# puffs flow as one [1/m].
+const SMOKE_CHURN_PER_M_S := 3.0 / 22.0
 # The smoke's colour from clean (light grey, little fuel) to sooty (jet
 # black, as a pulling engine on full fuel blows); and below this fuel the
 # stack shows nothing. Each puff thins out (to clear) as it rises, its
@@ -2184,6 +2188,8 @@ func _add_pillar() -> void:
 	_pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pillar_material = ShaderMaterial.new()
 	_pillar_material.shader = SMOKE_COLUMN
+	_pillar_material.set_shader_parameter("churn",
+			SMOKE_CHURN_PER_M_S * SMOKE_EXIT_FULL_FUEL_M_S)
 	_pillar.material_override = _pillar_material
 	_pillar.visible = false
 	_pillar_foot.add_child(_pillar)

@@ -10,8 +10,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 colour : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float foot = 0.2;
 uniform float reach = 1.0;
-// How fast the churn rises up the pillar; it goes with the puffs' speed out
-// of the stack (TractorView.SMOKE_EXIT_*), so the two flow as one.
+// How fast the churn rises up the pillar; set from the puffs' speed out of
+// the stack (TractorView.SMOKE_CHURN_PER_M_S).
 uniform float churn = 3.0;
 // How much the edges churn, as a share of the pillar's width there.
 uniform float ragged = 0.45;
