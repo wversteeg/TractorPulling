@@ -115,7 +115,7 @@ inline constexpr double kReleaseSlack_m = 0.3;
 /// To be towed back, the tractor drives this far from where the chain came
 /// off [m], or less where the pickup needs the room before the pile past the
 /// track's end (tow::room_m), the tractor's way to a stop kept free.
-inline constexpr double kClearOfSled_m = 10.0;
+inline constexpr double kClearOfSled_m = 5.0;
 /// A driver who has not driven clear by then stays where they are: the
 /// tractor is stopped and the pickup comes for it there [s].
 inline constexpr double kClearWithin_s = 30.0;

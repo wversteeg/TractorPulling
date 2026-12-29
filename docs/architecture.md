@@ -167,7 +167,7 @@ pull's clock runs from the flag. At the start line the turn is the pull
 alone, as the tools and the rivals pull.
 
 Where the class is towed back (`towed_back` in its class file: from the
-Supersport 3.6 t up) the tractor, its chain off, drives about 10 m clear of
+Supersport 3.6 t up) the tractor, its chain off, drives about 5 m clear of
 the sled and stands idling; the pickup takes it to its bay from there. A
 tractor with a broken engine is fetched where it stands, in any class.
 
