@@ -149,6 +149,9 @@ def data_texts():
         track = tomllib.loads(path.read_text(encoding="utf-8"))["track"]
         found.setdefault(" ".join(w[:1].upper() + w[1:] for w in path.stem.split("_")), path.name)
         found.setdefault(track["setup_tip"], path.name)
+    for path in sorted((ROOT / "data/seasons").glob("*.toml")):
+        for event in tomllib.loads(path.read_text(encoding="utf-8"))["season"]["events"]:
+            found.setdefault(event["name"], path.name)
     return found
 
 

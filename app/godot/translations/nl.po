@@ -2112,6 +2112,40 @@ msgid "under 1 %"
 msgstr "onder 1 %"
 
 
+# The seasons' events.
+msgid "Spring opener, watered start"
+msgstr "Voorjaarsopener, natte start"
+
+msgid "Firm loam"
+msgstr "Stevige leem"
+
+msgid "Rainy day, covered heavy clay"
+msgstr "Regendag, overdekte zware klei"
+
+msgid "Early summer, clay-sand"
+msgstr "Voorzomer, kleizand"
+
+msgid "Sandy clay"
+msgstr "Zandige klei"
+
+msgid "Summer, dry hard clay"
+msgstr "Zomer, droge harde klei"
+
+msgid "Clay-sand"
+msgstr "Kleizand"
+
+msgid "Dry hard clay again"
+msgstr "Weer droge harde klei"
+
+msgid "Firm loam, late summer"
+msgstr "Stevige leem, nazomer"
+
+msgid "Autumn, covered heavy clay"
+msgstr "Herfst, overdekte zware klei"
+
+msgid "Final, clay-sand"
+msgstr "Finale, kleizand"
+
 # The tracks and the crew chief's tips.
 msgid "Covered Heavy Clay"
 msgstr "Overdekt, zware klei"

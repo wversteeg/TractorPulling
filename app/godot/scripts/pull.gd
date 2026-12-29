@@ -869,6 +869,11 @@ func _show_dealer(paint_shop: bool, message: String = "") -> void:
 	_set_screen(Screen.DEALER)
 
 
+# The event's name in the game's language, for a text it is a part of.
+func _event_name() -> String:
+	return Texts.t(String(event.get_event().get("name", "")))
+
+
 # The setup screen before a pull: the tractor's tuning. For
 # a practice pull (`for_practice`) or the event's pull that is due.
 func _show_setup(for_practice: bool) -> void:
@@ -877,7 +882,7 @@ func _show_setup(for_practice: bool) -> void:
 	var info := event.get_event()
 	var which := Texts.t("Practice") if practice else EventTexts.pull_name(info.get("pull_kind", ""),
 			info.get("pull_off_round", 0))
-	setup_screen.show_setup("%s  ·  %s" % [which, info.get("name", "")], event.get_tuning(),
+	setup_screen.show_setup("%s  ·  %s" % [which, _event_name()], event.get_tuning(),
 			drives_pro(),
 			tilt and controls.tilt_steering.available(), info.get("track", {}),
 			String(info.get("name", "")), event.get_crew_report())
@@ -935,7 +940,7 @@ func _show_practice_track() -> void:
 	if path.is_empty():
 		var info := event.get_event()
 		setup_screen.show_track_choice(info.get("track", {}),
-				Texts.t("The event's: %s") % info.get("name", ""), event.get_crew_report())
+				Texts.t("The event's: %s") % _event_name(), event.get_crew_report())
 	else:
 		setup_screen.show_track_choice(event.get_track_info(path), track_name_of(path), {})
 
@@ -962,7 +967,7 @@ func _start_practice() -> void:
 	practice = true
 	_puller_name = ""
 	var path := _practice_track_path()
-	_title = "%s  ·  %s" % [Texts.t("Practice"), (event.get_event().get("name", "") if path.is_empty()
+	_title = "%s  ·  %s" % [Texts.t("Practice"), (_event_name() if path.is_empty()
 			else Texts.t(track_name_of(path)))]
 	_place_parking()
 	if _build(run.setup_practice(event, _controls_path(), path)):
@@ -974,7 +979,7 @@ func _start_event_pull() -> void:
 	practice = false
 	_puller_name = str(_player_line(event.get_standings()).get("name", ""))
 	_title = "%s  ·  %s" % [EventTexts.pull_name(info.get("pull_kind", ""),
-			info.get("pull_off_round", 0)), info.get("name", "")]
+			info.get("pull_off_round", 0)), _event_name()]
 	_place_parking()
 	if _build(run.setup_event_pull(event, _controls_path())):
 		# The chequered flag: at the full-pull line, in a pull-off at the
@@ -1762,7 +1767,7 @@ func _show_event() -> void:
 		return
 	_shown_log = size
 	_shown_turn = turn
-	board.set_title(Texts.t("%s  ·  event %d of %d") % [info.get("name", ""),
+	board.set_title(Texts.t("%s  ·  event %d of %d") % [_event_name(),
 			int(info.get("index", 0)) + 1, info.get("count", 0)])
 	var rows: Array[PackedStringArray] = []
 	var mine := PackedInt32Array()
@@ -1798,7 +1803,7 @@ func _show_event() -> void:
 
 func _show_event_end() -> void:
 	var info := event.get_event()
-	board.set_title(Texts.t("%s  ·  results") % info.get("name", ""))
+	board.set_title(Texts.t("%s  ·  results") % _event_name())
 	var standings := event.get_standings()
 	var place := _player_place(standings)
 	board.set_rows(EventTexts.standing_rows(standings), EventTexts.player_rows(standings), false)
