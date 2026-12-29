@@ -272,6 +272,9 @@ package "GDScript (app/godot/scripts)" {
     +holds_nothing() : bool
     +walk_rad() : float : the legs' swing, from its steps
   }
+  class LoadingScreen {
+    +show_loading(pull)
+  }
   class WarmUp {
     +begin(scene, screen : TrackEnd)
     +is_busy() : bool
@@ -698,6 +701,7 @@ package "GDScript (app/godot/scripts)" {
     +frame_rate : int
     +haptics : Dictionary
     +language : String
+    +view : CameraRig.View
     +{static} read(path) : GameSettings
     +write(path) : Error
   }
@@ -910,6 +914,7 @@ package "GDScript (app/godot/scripts)" {
   class CameraRig {
     +view : View {CHASE, CLOSE, CAB, SIDE}
     +next()
+    +{static} view_name(of), view_from_name(text)
     +rumble : float
     +cab : Camera3D
     +current_camera() : Camera3D
@@ -953,6 +958,7 @@ SledView *-- DirtSpray : its dust
 DirtSpray ..> Graphics : particle counts
 TrackMarks ..> Graphics : clod count
 GameSettings ..> Graphics
+GameSettings ..> CameraRig : the camera picked
 Node3D <|-- CameraRig
 Node3D <|-- Flagman
 Pull *-- Run
@@ -960,6 +966,8 @@ Pull *-- Event
 Pull *-- TrackView
 Pull *-- VenueView : the grandstand, crowd, fences,\nboards, scoreboard, sky, hills
 Pull *-- TrackMarks : ruts and the pan's band,\ncleared each pull
+MenuPanel <|-- LoadingScreen
+Pull *-- LoadingScreen : from "Pull" until\nthe pull is warmed up
 Pull *-- WarmUp : each pull: every effect drawn\nonce, unseen, before the start
 WarmUp ..> TrackEnd : warms up the\nbig screen's picture too
 Pull *-- TractorView

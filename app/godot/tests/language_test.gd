@@ -273,6 +273,10 @@ func _look_at_event_names(event: TractorPullEvent, start: StartScreen) -> void:
 	_expect((setup.get("_title") as Label).text.ends_with(dutch)
 			and (setup.get("_track_name") as Label).text.ends_with(dutch), "%s on the pit board" % dutch)
 	await _look("pit_event")
+	var loading: LoadingScreen = _pull.get("loading_screen")
+	loading.show_loading("%s  ·  %s" % [Texts.t("Practice"), Texts.t(LONG_NAME)])
+	await _look("loading")
+	loading.visible = false
 	_pull.set("_practice_track", practice_track)
 	var board: BoardScreen = _pull.get("board")
 	for show: String in ["_show_event", "_show_event_end"]:

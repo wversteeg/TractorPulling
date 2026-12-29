@@ -92,6 +92,16 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
+# "Pull" on the pit board, and the pull loaded.
+func _tap_pull(setup: SetupScreen) -> void:
+	_tap(setup.pull_button)
+	await _frames(1)
+	for loading: LoadingScreen in root.find_children("*", "LoadingScreen", true, false):
+		while loading.visible:
+			await process_frame
+	await _frames(1)
+
+
 # Out of a practice pull: the exit button, then Exit, which in practice
 # goes back to the start screen without asking.
 func _exit_practice(controls: DriveControls) -> void:
@@ -127,8 +137,26 @@ func _play() -> void:
 			% [tracks.size(), _pull.track_files().size()])
 	_expect(tracks.size() >= 4 and _pull.get("_practice_track") == 1,
 			"the first other track picked: %d of %d" % [_pull.get("_practice_track"), tracks.size()])
+	# The loading screen at once, over the pit board; the pull stands still
+	# behind it, and a tap or the phone's back does nothing.
+	var loading: LoadingScreen = _pull.get("loading_screen")
 	_tap(setup.pull_button)
-	await _frames(2)
+	_expect(loading.visible and setup.visible, "loading as Pull is tapped")
+	_tap(setup.back_button)
+	_expect(_pull.go_back(), "back waits for the pull")
+	var stood_still := true
+	var loaded_behind := false
+	for i in 60:
+		await process_frame
+		if not loading.visible:
+			break
+		if _pull.get("screen") == _pull.Screen.PULLING:
+			loaded_behind = true
+			stood_still = stood_still and float(run.get_snapshot()["time_s"]) == 0.0
+	_expect(not loading.visible and loaded_behind and stood_still and controls.visible
+			and not (_pull.get("warm_up") as WarmUp).is_busy(),
+			"the pull, loaded and warmed up, starts as the loading screen goes")
+	await _frames(1)
 	var dimensions: Dictionary = run.get_dimensions()
 	_expect(String(_pull.get("_title")).ends_with(_pull.track_name_of(tracks[0]))
 			and not dimensions.is_empty(), "practice on it: %s" % _pull.get("_title"))
@@ -138,8 +166,7 @@ func _play() -> void:
 	_tap(setup.track_back)
 	await _frames(1)
 	_expect(_pull.get("_practice_track") == 0, "back to the event's own track")
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	_expect(controls.visible and not setup.visible, "the pull's controls after Pull")
 	var throttle := controls.throttle_slider.get_global_rect()
 	var steering := controls.steering_slider.get_global_rect()
@@ -589,8 +616,7 @@ func _check_camera_at_next_launch() -> void:
 	await _frames(2)
 	_tap((_pull.get("start_screen") as StartScreen).practice_button)
 	await _frames(2)
-	_tap((_pull.get("setup_screen") as SetupScreen).pull_button)
-	await _frames(2)
+	await _tap_pull((_pull.get("setup_screen") as SetupScreen))
 	var cameras: CameraRig = _pull.get("cameras")
 	_expect(cameras.view == CameraRig.View.CAB and cameras.cab != null and cameras.cab.is_current(),
 			"in the cab at the next launch: %s" % CameraRig.view_name(cameras.view))
@@ -830,8 +856,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	_expect(start.visible and not settings.visible, "done: back to the start screen")
 	_tap(start.practice_button)
 	await _frames(2)
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	_expect(run.get_layout() == "pro" and controls.pro, "the pro layout")
 	_expect_on_screen([controls.steering_slider, controls.throttle_slider, controls.clutch_slider,
 			controls.brake_left_slider, controls.brake_right_slider, controls.gear_up,
@@ -918,8 +943,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	await _frames(2)
 	_tap(start.practice_button)
 	await _frames(2)
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	_expect(run.get_layout() == "easy" and not controls.clutch_slider.visible, "back to easy")
 
 
@@ -949,8 +973,7 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	await _frames(2)
 	_tap(start.practice_button)
 	await _frames(2)
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	_expect(controls.tilt and not controls.steering_slider.visible, "tilt: no steering slider")
 	_expect(absf(controls.steering()) < 1e-6, "held as at Pull: straight ahead")
 	for i in 6:
@@ -1002,12 +1025,10 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	await _frames(2)
 	_tap(start.practice_button)
 	await _frames(2)
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	_expect(not controls.tilt and controls.steering_slider.visible, "back to the slider")
 
 
 # From the pit board "Again" opened: Pull, a new practice pull.
 func _pull_again() -> void:
-	_tap((_pull.get("setup_screen") as SetupScreen).pull_button)
-	await _frames(2)
+	await _tap_pull((_pull.get("setup_screen") as SetupScreen))

@@ -466,6 +466,9 @@ msgstr "Jij bent: %s"
 msgid "Pull"
 msgstr "Trekken"
 
+msgid "Loading the pull..."
+msgstr "Trekpoging laden..."
+
 msgid "The sled has changed. Keep your test pull, or pull again? (Most would keep it.)"
 msgstr "De sleepwagen is veranderd. Je proeftrek houden, of opnieuw trekken? (De meesten zouden hem houden.)"
 
