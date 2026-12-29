@@ -205,6 +205,7 @@ var tractor_view := TractorView.new()
 var sled_view := SledView.new()
 var chain_view := ChainView.new()
 var warm_up := WarmUp.new()
+var loading_screen := LoadingScreen.new()
 var pickup_view := PickupView.new()
 var cameras := CameraRig.new()
 var controls := DriveControls.new()
@@ -369,7 +370,7 @@ func _ready() -> void:
 			licences_screen, shop_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
 			log_screen, standings_board, restart_screen, exit_screen, replay_overlay, quit_button,
-			guide_card]:
+			guide_card, loading_screen]:
 		layer.add_child(node)
 	quit_button.fires_on_release = true
 	quit_button.rounded = true
@@ -389,7 +390,12 @@ func _ready() -> void:
 	log_screen.report_requested.connect(func() -> void: log_screen.show_words(report_pull()))
 	result_screen.report_requested.connect(func() -> void: result_screen.show_words(report_pull()))
 	replay_overlay.back_requested.connect(_end_replay)
-	controls.camera_requested.connect(cameras.next)
+	controls.camera_requested.connect(func() -> void:
+		cameras.next()
+		# Kept at once: a phone may close the game between two events. (A
+		# scripted run never read the settings, so it writes none.)
+		if not autoplay:
+			_keep_settings())
 	# Again in a practice pull: the pit board first, to set the tractor and
 	# the sled for the next (its Back to the menu).
 	controls.restart_requested.connect(func() -> void:
@@ -534,10 +540,7 @@ func _ready() -> void:
 		setup_screen.show_sled_words(event.get_practice_sled(_practice_track_path())))
 	setup_screen.pull_requested.connect(func() -> void:
 		_save_season()
-		if practice:
-			_start_practice()
-		else:
-			_start_event_pull())
+		_load_pull(_start_practice if practice else _start_event_pull))
 	setup_screen.track_requested.connect(func(step: int) -> void:
 		_practice_track = posmod(_practice_track + step, practice_tracks().size() + 1)
 		_show_practice_track()
@@ -598,6 +601,7 @@ func _ready() -> void:
 		hud.debug = settings.debug
 		hud.show_fps = settings.fps
 		language = settings.language
+		cameras.view = settings.view
 		Texts.apply(language)
 		_set_graphics(settings.graphics)
 		Graphics.cap_frame_rate(settings.frame_rate)
@@ -653,6 +657,7 @@ func _keep_settings() -> void:
 	settings.graphics = Graphics.level
 	settings.frame_rate = Graphics.frame_rate
 	settings.language = language
+	settings.view = cameras.view
 	settings.haptics = haptics.enabled_by_key()
 	var error := settings.write(settings_path)
 	if error != OK:
@@ -963,12 +968,41 @@ func _place_parking() -> void:
 		run.clear_parking()
 
 
+# Starts a pull behind the loading screen: `start` builds it, in one go, so
+# the screen is drawn first; and it stays until every effect is warmed up.
+# The run stands still meanwhile (_stands_still()).
+func _load_pull(start: Callable) -> void:
+	if loading_screen.visible:
+		return
+	loading_screen.show_loading(_pull_title())
+	# The first comes before the screen is drawn, the second after.
+	for i in 2:
+		await get_tree().process_frame
+	start.call()
+	# (A pull that cannot be built leaves the pit board up, where nothing is
+	# warmed up.)
+	while screen == Screen.PULLING and warm_up.is_busy():
+		await get_tree().process_frame
+	await get_tree().process_frame
+	loading_screen.visible = false
+
+
+# Which pull is next and where, for the titles.
+func _pull_title() -> String:
+	if practice:
+		var path := _practice_track_path()
+		return "%s  ·  %s" % [Texts.t("Practice"),
+				_event_name() if path.is_empty() else Texts.t(track_name_of(path))]
+	var info := event.get_event()
+	return "%s  ·  %s" % [EventTexts.pull_name(info.get("pull_kind", ""),
+			info.get("pull_off_round", 0)), _event_name()]
+
+
 func _start_practice() -> void:
 	practice = true
 	_puller_name = ""
 	var path := _practice_track_path()
-	_title = "%s  ·  %s" % [Texts.t("Practice"), (_event_name() if path.is_empty()
-			else Texts.t(track_name_of(path)))]
+	_title = _pull_title()
 	_place_parking()
 	if _build(run.setup_practice(event, _controls_path(), path)):
 		_set_screen(Screen.PULLING)
@@ -978,8 +1012,7 @@ func _start_event_pull() -> void:
 	var info := event.get_event()
 	practice = false
 	_puller_name = str(_player_line(event.get_standings()).get("name", ""))
-	_title = "%s  ·  %s" % [EventTexts.pull_name(info.get("pull_kind", ""),
-			info.get("pull_off_round", 0)), _event_name()]
+	_title = _pull_title()
 	_place_parking()
 	if _build(run.setup_event_pull(event, _controls_path())):
 		# The chequered flag: at the full-pull line, in a pull-off at the
@@ -1391,7 +1424,7 @@ func _set_graphics(level: Graphics.Level) -> void:
 # The run stands still: the restart choice, the exit menu or a card of the
 # guide is up.
 func _stands_still() -> bool:
-	return _choosing or _paused or guide_card.shows_card()
+	return _choosing or _paused or loading_screen.visible or guide_card.shows_card()
 
 
 # A tap on the guide's card, on its first button (`yes`) or its second:
@@ -1626,6 +1659,8 @@ func _notification(what: int) -> void:
 # back from here (the start screen, the event's boards, a choice to make).
 # A guide's card does not change it: the screen under one keeps working.
 func go_back() -> bool:
+	if loading_screen.visible:
+		return true
 	if screen == Screen.PULLING:
 		if autoplay or _choosing:
 			return false

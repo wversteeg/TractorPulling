@@ -131,6 +131,16 @@ func _ready() -> void:
 	_cameras[view].make_current()
 
 
+# A view's name in the settings file, and the view of that name: the far
+# camera for one unknown.
+static func view_name(of: View) -> String:
+	return String(View.keys()[of]).to_lower()
+
+
+static func view_from_name(text: String) -> View:
+	return View.get(text.to_upper(), View.CHASE) as View
+
+
 func next() -> void:
 	if showing_hitch():
 		# The tap dismisses the hitch camera: back to the view picked.

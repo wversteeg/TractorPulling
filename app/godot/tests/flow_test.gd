@@ -179,6 +179,16 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
+# "Pull" on the pit board, and the pull loaded.
+func _tap_pull(setup: SetupScreen) -> void:
+	_tap(setup.pull_button)
+	await _frames(1)
+	for loading: LoadingScreen in root.find_children("*", "LoadingScreen", true, false):
+		while loading.visible:
+			await process_frame
+	await _frames(1)
+
+
 # Sixth gear and the hand throttle slid open, then the frames until the
 # result screen shows; false if it never does.
 func _drive_to_result(controls: DriveControls, result: ResultScreen) -> bool:
@@ -774,8 +784,7 @@ func _play() -> void:
 			and SetupScreen.sled_words({"steps": -1, "kg": 5100.0, "knives": 0, "pushdown_m": -1.0})
 			== "-1 step · 5.10 t · 0 knives · no push-down", "the sled in words")
 	setup.show_sled(event.get_practice_sled())
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	_expect(controls.visible and controls.restart_button.visible and controls.exit_button.visible,
 			"practice, with again and exit")
 	_tap(controls.exit_button)
@@ -811,8 +820,7 @@ func _play() -> void:
 			_tap(board.first_button)
 			await _frames(2)
 			_expect(setup.visible and setup.pull_button.visible, "the setup before the pull")
-			_tap(setup.pull_button)
-			await _frames(2)
+			await _tap_pull(setup)
 			_expect(controls.visible and not controls.restart_button.visible
 					and controls.exit_button.visible, "an event's pull: exit, no again")
 			_expect(await _drive_to_result(controls, result), "the pull ends in a result")
@@ -1186,9 +1194,14 @@ func _check_engine_card(setup: SetupScreen, event: TractorPullEvent) -> void:
 	var count := func() -> void: pulls[0] += 1
 	setup.pull_requested.connect(count)
 	_expect(setup.pull_button.text == SetupScreen.PULL, "Pull on the pit board")
+	var draws := [0]
+	var drawn := func() -> void: draws[0] += 1
+	setup.pull_button.draw.connect(drawn)
 	_tap(setup.engine_button)
 	await _frames(2)
-	_expect(setup.pull_button.text == SetupScreen.DONE, "Done on the engine's screen")
+	_expect(setup.pull_button.text == SetupScreen.DONE and draws[0] > 0,
+			"Done on the engine's screen, and drawn")
+	setup.pull_button.draw.disconnect(drawn)
 	_tap(setup.pull_button)
 	await _frames(2)
 	_expect(pulls[0] == 0 and setup.visible and setup._view.is_visible_in_tree()
@@ -1473,8 +1486,7 @@ func _check_phone_back() -> void:
 	_expect(board.visible and not setup.visible, "from the pit board to the event's board")
 	_tap(board.first_button)
 	await _frames(2)
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	await _phone_back()
 	_expect(exit.visible and not exit.confirming and pull.get("_paused"),
 			"in a pull: the exit menu, the pull standing still")
@@ -1523,8 +1535,7 @@ func _check_quitting() -> void:
 	_tap(board.first_button)
 	await _frames(2)
 	_expect(not quit_button.visible, "none at the pit board")
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	_expect(not quit_button.visible, "none in a pull")
 	pull.set("can_quit", false)
 	pull.call("show_start")
@@ -1542,8 +1553,7 @@ func _check_event_kept() -> void:
 	await _to_players_turn()
 	_tap((pull.get("board") as BoardScreen).first_button)
 	await _frames(2)
-	_tap((pull.get("setup_screen") as SetupScreen).pull_button)
-	await _frames(2)
+	await _tap_pull((pull.get("setup_screen") as SetupScreen))
 	_expect(not event.get_event()["under_way"], "nothing pulled yet")
 	_expect(await _drive_to_result(pull.get("controls"), pull.get("result_screen")), "a result")
 	var log := event.get_log(0)
@@ -1577,7 +1587,7 @@ func _check_event_kept() -> void:
 	if event.get_event()["turn"] == "player_pull":
 		_tap(board.first_button)
 		await _frames(2)
-		_tap((pull.get("setup_screen") as SetupScreen).pull_button)
+		await _tap_pull((pull.get("setup_screen") as SetupScreen))
 		await _frames(30)
 		log = event.get_log(0)
 		pull = await _launch()
@@ -1656,8 +1666,7 @@ func _check_leaving() -> void:
 		frames += 1
 	_tap(board.first_button)
 	await _frames(2)
-	_tap(setup.pull_button)
-	await _frames(2)
+	await _tap_pull(setup)
 	_expect(controls.visible and controls.exit_button.visible
 			and not controls.restart_button.visible, "an event's pull: exit, no again")
 	_tap(controls.exit_button)

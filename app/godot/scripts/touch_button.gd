@@ -30,7 +30,10 @@ const ICON_GAP := 14.0
 # is drawn smaller [px].
 const TEXT_ROOM := 8.0
 
-@export var text := ""
+@export var text := "":
+	set(value):
+		text = value
+		queue_redraw()
 @export var font_size := FONT_SIZE
 @export var fires_on_release := false
 # Shown picked, as one of a set of choices (the layout in the settings).

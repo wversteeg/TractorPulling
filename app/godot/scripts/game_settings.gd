@@ -3,10 +3,11 @@
 # the phone), whether the HUD says what to do next in a turn, whether the
 # engine is heard, which haptics the phone gives (by Haptics.KEYS), and
 # whether the HUD shows the debug line (the wheels' speed and slip, for
-# testing) and the frame rate, the cap on the frame rate, and the language.
+# testing) and the frame rate, the cap on the frame rate, the camera picked
+# on the pull, and the language.
 # A missing or unreadable file gives the defaults: easy, with the slider,
 # guided, with sound and every haptic, no debug line and no frame rate
-# shown, at most 60 frames a second, in the device's language.
+# shown, at most 60 frames a second, the far camera, in the device's language.
 class_name GameSettings
 extends RefCounted
 
@@ -16,6 +17,7 @@ const SOUND_SECTION := "sound"
 const HAPTICS_SECTION := "haptics"
 const GRAPHICS_SECTION := "graphics"
 const LANGUAGE_SECTION := "language"
+const CAMERA_SECTION := "camera"
 # The share of full boost the brakes may be set to let go at.
 
 var pro := false
@@ -31,6 +33,8 @@ var language := Texts.AUTO
 var graphics := Graphics.default_level()
 # At most this many frames a second, one of Graphics.FRAME_RATES.
 var frame_rate := Graphics.DEFAULT_FRAME_RATE
+# The camera last picked on the pull.
+var view := CameraRig.View.CHASE
 # Haptics.KEYS's names: on or off; a name missing is on.
 var haptics := {}
 
@@ -56,6 +60,8 @@ static func read(path: String) -> GameSettings:
 					if bool(file.get_value(GRAPHICS_SECTION, "high")) else Graphics.Level.LOW
 		settings.frame_rate = Graphics.frame_rate_from(int(file.get_value(GRAPHICS_SECTION,
 				"frame_rate", settings.frame_rate)))
+		settings.view = CameraRig.view_from_name(
+				String(file.get_value(CAMERA_SECTION, "view", "")))
 		if file.has_section(HAPTICS_SECTION):
 			for key in file.get_section_keys(HAPTICS_SECTION):
 				settings.haptics[key] = bool(file.get_value(HAPTICS_SECTION, key, true))
@@ -74,6 +80,7 @@ func write(path: String) -> Error:
 	file.set_value(GRAPHICS_SECTION, "level", Graphics.NAMES[graphics])
 	file.set_value(GRAPHICS_SECTION, "frame_rate", frame_rate)
 	file.set_value(LANGUAGE_SECTION, "choice", language)
+	file.set_value(CAMERA_SECTION, "view", CameraRig.view_name(view))
 	for key: String in haptics:
 		file.set_value(HAPTICS_SECTION, key, bool(haptics[key]))
 	return file.save(path)

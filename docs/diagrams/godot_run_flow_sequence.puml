@@ -79,7 +79,10 @@ loop until get_event().turn is "finished"
       Pull -> Event : set_tuning(ballast_position, pressure_bar)
     end
     Player -> Screens : easy or pro, Pull
+    Pull -> Screens : the loading screen, drawn first
     Pull -> Run : setup_event_pull(event, controls)\n(the tuned tractor)\n(the sled as the operator has set it)
+    Pull -> Pull : build the scene, warm up its effects
+    Pull -> Screens : the loading screen gone: the turn starts
     loop every frame while pulling
       Pull -> Run : set_controls(...), advance(frame time)
     end
