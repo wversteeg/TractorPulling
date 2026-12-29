@@ -13,9 +13,9 @@ translation). Nothing here goes into the game.
 | Feature graphic | `feature_graphic.jpg` | 1,024 x 500 px |
 | Phone screenshots | `<language>/screenshots/`, in the order of their numbers | 2 to 8 |
 
-Leave the full description's last paragraph out as long as the build has the
-game without ads included (`ad_free_included=true`: the closed test); it is
-for the build that shows ads.
+Once the build shows ads (`ad_free_included=false`), put
+`<language>/ads_paragraph.txt` at the end of the full description. Not before:
+the closed test has no ads and sells nothing.
 
 After a change to how the game looks, take the pictures again:
 

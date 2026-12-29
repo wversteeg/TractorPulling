@@ -53,6 +53,8 @@ const SETTLE_FRAMES := 30
 const MOST_FRAMES := 60 * 180
 # A title over a picture [px, on the game's 1280 x 720].
 const TITLE_PX := 116
+const TITLE_OUTLINE_PX := 23
+const TITLE_LINE_SPACING_PX := -29
 # For the store page's pictures.
 const JPG_QUALITY := 0.92
 
@@ -159,11 +161,11 @@ func _write_title(title: String) -> void:
 	label.text = title
 	label.add_theme_font_size_override("font_size", TITLE_PX)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", TITLE_PX / 5)
+	label.add_theme_constant_override("outline_size", TITLE_OUTLINE_PX)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.offset_left = TITLE_PX * 0.6
 	label.offset_top = TITLE_PX * 0.2
-	label.add_theme_constant_override("line_spacing", -TITLE_PX / 4)
+	label.add_theme_constant_override("line_spacing", TITLE_LINE_SPACING_PX)
 	layer.add_child(label)
 	_pull.add_child(layer)
 	for i in 2:

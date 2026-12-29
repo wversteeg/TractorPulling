@@ -11,7 +11,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "store"
 LANGUAGES = ["en", "nl"]
-TEXTS = {"title.txt": 30, "short_description.txt": 80, "full_description.txt": 4000}
+# Each text's most characters. The full description's holds with the ads'
+# paragraph under it too, as it is in the build that shows ads.
+TEXTS = {
+    ("title.txt",): 30,
+    ("short_description.txt",): 80,
+    ("full_description.txt", "ads_paragraph.txt"): 4000,
+}
 ICON = ROOT / "app/godot/icons/icon.png"
 SCREENSHOTS = range(2, 9)
 SCREENSHOT_SIZE = (1920, 1080)
@@ -33,19 +39,31 @@ def jpg_size(path):
     return None
 
 
+def text(path):
+    """A text as it is pasted, "" if the file is not there."""
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else ""
+
+
 def picture_problems(path, size):
-    """A .jpg: Play refuses a .png with transparency, as Godot saves them."""
-    actual = jpg_size(path)
+    """Whether the picture is there, a .jpg of `size` (width, height).
+
+    Not a .png: Godot saves those with transparency, which Play refuses.
+    """
+    actual = jpg_size(path) if path.is_file() else "missing"
     return [] if actual == size else [f"{path.relative_to(ROOT)} is {actual}, not {size}"]
 
 
 def problems():
     found = []
     for language in LANGUAGES:
-        for name, most in TEXTS.items():
-            length = len((STORE / language / name).read_text(encoding="utf-8").strip())
-            if not 0 < length <= most:
-                found.append(f"store/{language}/{name}: {length} characters, at most {most}")
+        for names, most in TEXTS.items():
+            texts = [text(STORE / language / name) for name in names]
+            found += [f"store/{language}/{n}: missing or empty" for n, t in zip(names, texts) if not t]
+            length = len("\n\n".join(texts))
+            if length > most:
+                found.append(
+                    f"store/{language}/{' + '.join(names)}: {length} characters, at most {most}"
+                )
         shots = sorted((STORE / language / "screenshots").glob("*.jpg"))
         if len(shots) not in SCREENSHOTS:
             found.append(f"store/{language}/screenshots: {len(shots)} pictures, not 2 to 8")
