@@ -296,8 +296,6 @@ static func _fewest_triangles(mesh: ArrayMesh) -> int:
 	return fewest
 
 
-# A rival's parts joined: far fewer meshes drawn, the same shape, each paint
-# once; its weights changed, joined anew; joined twice alike, left alone.
 # Every effect that is hidden or empty until the pull is warmed up as the
 # scene is set up (WarmUp), and the specks are gone after that.
 func _check_warm_up() -> void:
@@ -325,6 +323,7 @@ func _check_warm_up() -> void:
 	var clods := MultiMeshInstance3D.new()
 	clods.multimesh = MultiMesh.new()
 	clods.multimesh.mesh = BoxMesh.new()
+	clods.multimesh.use_colors = true
 	clods.material_override = StandardMaterial3D.new()
 	var drawn := Art.instance(BoxMesh.new(), StandardMaterial3D.new())
 	for node: Node in [strip, clods, drawn]:
@@ -335,10 +334,17 @@ func _check_warm_up() -> void:
 	_expect(warmed.size() == 2 and warmed.has(strip.material_override)
 			and warmed.has(clods.material_override),
 			"only what is not drawn yet is warmed up: %d" % warmed.size())
+	for speck: Node in (warm_up.get("_here") as Node3D).get_children():
+		if speck is MultiMeshInstance3D:
+			var copies := (speck as MultiMeshInstance3D).multimesh
+			_expect(copies.use_colors and not copies.use_custom_data,
+					"many copies are warmed up in their own format")
 	_pull.remove_child(root)
 	root.free()
 
 
+# A rival's parts joined: far fewer meshes drawn, the same shape, each paint
+# once; its weights changed, joined anew; joined twice alike, left alone.
 func _check_joined(dimensions: Dictionary) -> void:
 	var rival := TractorView.new()
 	root.add_child(rival)

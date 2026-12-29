@@ -5,7 +5,8 @@
 # an emitter (the smoke, its pillar, the flames, the dirt, the tires'
 # marks, the fireworks) would otherwise first be drawn as the tractor revs
 # up, pulls away or makes a full pull. The rest of the scene is drawn from
-# the first frame anyway. The big screen at the track's end (TrackEnd) is
+# the first frame anyway. It takes whatever is hidden under the scene, not a
+# list of effects, so a later one is warmed up too. The big screen at the track's end (TrackEnd) is
 # drawn by shaders of its own, so it is warmed up with the scene.
 class_name WarmUp
 extends Node3D
@@ -44,14 +45,14 @@ func begin(scene: Node, screen: TrackEnd = null) -> void:
 	for node: GeometryInstance3D in scene.find_children("*", "GeometryInstance3D", true, false):
 		if is_ancestor_of(node) or not _waits(node):
 			continue
-		var many := node is MultiMeshInstance3D or node is CPUParticles3D
+		var copies := _format_of(node)
 		for material in _materials_of(node):
-			var key := [material, many, node.cast_shadow]
+			var key := [material, copies, node.cast_shadow]
 			if not seen.has(key):
 				seen[key] = true
-				_here.add_child(_speck(material, many, node.cast_shadow))
+				_here.add_child(_speck(material, copies, node.cast_shadow))
 				if _screen != null:
-					_on_screen.add_child(_speck(material, many, node.cast_shadow))
+					_on_screen.add_child(_speck(material, copies, node.cast_shadow))
 	_frames_left = FRAMES
 	visible = true
 
@@ -131,27 +132,40 @@ static func _materials_of(node: GeometryInstance3D) -> Array[Material]:
 	return found
 
 
+# How `node` draws many copies of its mesh: whether each has its colour and
+# its custom data (a shader may differ by them); empty for one mesh. An
+# emitter's particles have both.
+static func _format_of(node: GeometryInstance3D) -> Array[bool]:
+	if node is CPUParticles3D:
+		return [true, true]
+	if node is MultiMeshInstance3D and (node as MultiMeshInstance3D).multimesh != null:
+		var many := (node as MultiMeshInstance3D).multimesh
+		return [many.use_colors, many.use_custom_data]
+	return []
+
+
 # A speck in `material`, drawn as the effect is: one mesh, or many copies
-# of one (a shader of its own).
-static func _speck(material: Material, many: bool,
+# of one in the format `copied` (_format_of()).
+static func _speck(material: Material, copied: Array[bool],
 		shadow: GeometryInstance3D.ShadowCastingSetting) -> GeometryInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * SIZE_M
 	var node: GeometryInstance3D
-	if many:
+	if copied.is_empty():
+		node = MeshInstance3D.new()
+		(node as MeshInstance3D).mesh = quad
+	else:
 		var copies := MultiMesh.new()
 		copies.transform_format = MultiMesh.TRANSFORM_3D
-		copies.use_colors = true
-		copies.use_custom_data = true
+		copies.use_colors = copied[0]
+		copies.use_custom_data = copied[1]
 		copies.mesh = quad
 		copies.instance_count = 1
 		copies.set_instance_transform(0, Transform3D.IDENTITY)
-		copies.set_instance_color(0, Color.WHITE)
+		if copied[0]:
+			copies.set_instance_color(0, Color.WHITE)
 		node = MultiMeshInstance3D.new()
 		(node as MultiMeshInstance3D).multimesh = copies
-	else:
-		node = MeshInstance3D.new()
-		(node as MeshInstance3D).mesh = quad
 	node.material_override = material
 	node.cast_shadow = shadow
 	return node

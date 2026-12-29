@@ -411,7 +411,8 @@ func show_live(target: Vector3, delta: float, caption_text := "") -> void:
 		_since_frames = SCREEN_FRAMES_APART
 	_since_s += delta
 	_since_frames += 1
-	# Godot's -z is down the track, -x the track's right.
+	# The camera follows on every frame, redrawn or not: WarmUp draws through
+	# it between redraws. Godot's -z is down the track, -x the track's right.
 	var along_m := -target.z
 	_tv.position = TrackSpace.point(along_m + TV_AHEAD_M, -TV_OUT_M - _lane_m / 2.0, TV_HEIGHT_M)
 	_tv.look_at(target + Vector3(0.0, 1.2, 0.0), Vector3.UP)
