@@ -527,8 +527,8 @@ const SMOKE_LIFETIME_S := 2.2
 const SMOKE_COLUMN_LIFETIME_S := 3.2
 const SMOKE_SPREAD_DEG := 12.0
 const SMOKE_COLUMN_SPREAD_DEG := 4.0
-const SMOKE_DAMPING := 4.5
-const SMOKE_COLUMN_DAMPING := 45.0
+const SMOKE_DAMPING := 18.0
+const SMOKE_COLUMN_DAMPING := 180.0
 # A heavy smoker's puffs leave the top of its pillar (SMOKE_PILLAR_*) this
 # many times as hard as a light smoker's leave its stack [share].
 const SMOKE_COLUMN_PUSH := 1.0
@@ -583,8 +583,12 @@ const SMOKE_PRESSURE_POWER := 0.6
 # a stream rather than drifting up; a bigger engine's and a heavy
 # smoker's column times _smoke_push (the size's SMOKE_PRESSURE_POWER and
 # SMOKE_COLUMN_PUSH), about twice it for the biggest [m/s].
-const SMOKE_EXIT_IDLE_M_S := 4.0
-const SMOKE_EXIT_FULL_FUEL_M_S := 11.0
+const SMOKE_EXIT_IDLE_M_S := 8.0
+const SMOKE_EXIT_FULL_FUEL_M_S := 22.0
+# The pillar's churn rises with the exhaust: this much of the shader's
+# churn per m/s of the exit speed on full fuel, so the pillar and the
+# puffs flow as one [1/m].
+const SMOKE_CHURN_PER_M_S := 3.0 / 22.0
 # The smoke's colour from clean (light grey, little fuel) to sooty (jet
 # black, as a pulling engine on full fuel blows); and below this fuel the
 # stack shows nothing. Each puff thins out (to clear) as it rises, its
@@ -2184,6 +2188,8 @@ func _add_pillar() -> void:
 	_pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pillar_material = ShaderMaterial.new()
 	_pillar_material.shader = SMOKE_COLUMN
+	_pillar_material.set_shader_parameter("churn",
+			SMOKE_CHURN_PER_M_S * SMOKE_EXIT_FULL_FUEL_M_S)
 	_pillar.material_override = _pillar_material
 	_pillar.visible = false
 	_pillar_foot.add_child(_pillar)

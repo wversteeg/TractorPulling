@@ -2868,6 +2868,16 @@ func _check_smoke() -> void:
 	var level := Graphics.level
 	Graphics.level = Graphics.Level.HIGH
 	tractor._show_smoke(running)
+	# Blown out in a fast stream, but braked by the air within some metres.
+	var exit_m_s := tractor._smoke.initial_velocity_max
+	var stops_m := exit_m_s * exit_m_s / (2.0 * tractor._smoke.damping_min)
+	_expect(exit_m_s >= 20.0 and stops_m > 5.0 and stops_m < 15.0,
+			"on full fuel the smoke streams out at %.1f m/s and stops %.1f m up" % [
+			exit_m_s, stops_m])
+	var churn: float = tractor._pillar_material.get_shader_parameter("churn")
+	_expect(is_equal_approx(churn,
+			TractorView.SMOKE_CHURN_PER_M_S * TractorView.SMOKE_EXIT_FULL_FUEL_M_S),
+			"the pillar churns with the exit speed: %.2f" % churn)
 	var high := tractor._shimmer.visible
 	Graphics.level = Graphics.Level.MEDIUM
 	tractor._show_smoke(running)
