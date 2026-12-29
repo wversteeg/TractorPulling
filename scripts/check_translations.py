@@ -38,7 +38,7 @@ ASKED = [
 # nodes' names. The words on its boards and flags stay as they are; the
 # scoreboard's number is written as the language writes it.
 WORLD = {"art", "people", "pickup_view", "sled_view", "sponsors", "track_marks",
-         "tractor_view", "venue_view"}
+         "tractor_view", "venue_view", "warm_up"}
 # Names that stay as they are: the languages' own, the engine's, and a unit.
 OWN_NAMES = {"English", "Nederlands", "Tractor Pulling", "Godot", "kW"}
 DEVELOPERS = re.compile(r"\b(print|printerr|push_error|push_warning|assert)\(")

@@ -411,6 +411,11 @@ func show_live(target: Vector3, delta: float, caption_text := "") -> void:
 		_since_frames = SCREEN_FRAMES_APART
 	_since_s += delta
 	_since_frames += 1
+	# The camera follows on every frame, redrawn or not: WarmUp draws through
+	# it between redraws. Godot's -z is down the track, -x the track's right.
+	var along_m := -target.z
+	_tv.position = TrackSpace.point(along_m + TV_AHEAD_M, -TV_OUT_M - _lane_m / 2.0, TV_HEIGHT_M)
+	_tv.look_at(target + Vector3(0.0, 1.2, 0.0), Vector3.UP)
 	if not _redraw_due():
 		return
 	_since_s = 0.0
@@ -418,11 +423,19 @@ func show_live(target: Vector3, delta: float, caption_text := "") -> void:
 	_redraws += 1
 	_caption.visible = not caption_text.is_empty()
 	_caption_text.text = caption_text
-	# Godot's -z is down the track, -x the track's right.
-	var along_m := -target.z
-	_tv.position = TrackSpace.point(along_m + TV_AHEAD_M, -TV_OUT_M - _lane_m / 2.0, TV_HEIGHT_M)
-	_tv.look_at(target + Vector3(0.0, 1.2, 0.0), Vector3.UP)
 	_screen_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+# Draws the live picture anew this frame, due or not, seen or not: its
+# shaders are compiled then, not as the screen comes into view (WarmUp).
+func draw_anew() -> void:
+	if _screen_view != null and _mode == "live":
+		_screen_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+# The TV camera, null at a track without a big screen.
+func camera() -> Camera3D:
+	return _tv if _screen_view != null else null
 
 
 # The live picture is old enough, in time and in frames, and seen.

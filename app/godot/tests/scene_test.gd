@@ -99,6 +99,7 @@ func _check() -> void:
 
 	_check_engine_sound()
 	_check_smoke()
+	_check_warm_up()
 	# The box holds a slab for every 500 kg of its mass for the pull, the
 	# last a part-slab, as many as fit (14 t); this pull's box shows its own.
 	_expect(SledView.weight_count(6000.0) == 12 and SledView.weight_count(1500.0) == 3
@@ -293,6 +294,53 @@ static func _fewest_triangles(mesh: ArrayMesh) -> int:
 	for version: Dictionary in data.get("lods", []):
 		fewest = mini(fewest, (version["index_data"] as PackedByteArray).size() / bytes_each / 3)
 	return fewest
+
+
+# Every effect that is hidden or empty until the pull is warmed up as the
+# scene is set up (WarmUp), and the specks are gone after that.
+func _check_warm_up() -> void:
+	var warm_up: WarmUp = _pull.get("warm_up")
+	_expect(not warm_up.is_busy() and not warm_up.visible, "warmed up long before now")
+	warm_up.begin(_pull)
+	_expect(warm_up.is_busy() and warm_up.visible, "a new pull warms up again")
+	var warmed := warm_up.materials()
+	for emitter: CPUParticles3D in _pull.find_children("*", "CPUParticles3D", true, false):
+		_expect(warmed.has(emitter.mesh.surface_get_material(0)) or warmed.has(
+				emitter.material_override), "%s is warmed up" % emitter.get_path())
+	var on_screen: Node3D = warm_up.get("_on_screen")
+	_expect(on_screen.get_child_count() == 0, "no big screen given, none warmed up")
+	warm_up.begin(_pull, (_pull.get("venue_view") as VenueView).track_end())
+	_expect(on_screen.get_child_count() == warm_up.materials().size(),
+			"the big screen's picture is warmed up with the same")
+	var tractor: TractorView = _pull.get("tractor_view")
+	for flame: StandardMaterial3D in [tractor.get("_flame_outer"), tractor.get("_flame_inner")]:
+		_expect(warmed.has(flame), "the flame is warmed up")
+	# What has no shape or no copies yet, as the marks before the pull.
+	var root := Node3D.new()
+	var strip := MeshInstance3D.new()
+	strip.mesh = ArrayMesh.new()
+	strip.material_override = StandardMaterial3D.new()
+	var clods := MultiMeshInstance3D.new()
+	clods.multimesh = MultiMesh.new()
+	clods.multimesh.mesh = BoxMesh.new()
+	clods.multimesh.use_colors = true
+	clods.material_override = StandardMaterial3D.new()
+	var drawn := Art.instance(BoxMesh.new(), StandardMaterial3D.new())
+	for node: Node in [strip, clods, drawn]:
+		root.add_child(node)
+	_pull.add_child(root)
+	warm_up.begin(root)
+	warmed = warm_up.materials()
+	_expect(warmed.size() == 2 and warmed.has(strip.material_override)
+			and warmed.has(clods.material_override),
+			"only what is not drawn yet is warmed up: %d" % warmed.size())
+	for speck: Node in (warm_up.get("_here") as Node3D).get_children():
+		if speck is MultiMeshInstance3D:
+			var copies := (speck as MultiMeshInstance3D).multimesh
+			_expect(copies.use_colors and not copies.use_custom_data,
+					"many copies are warmed up in their own format")
+	_pull.remove_child(root)
+	root.free()
 
 
 # A rival's parts joined: far fewer meshes drawn, the same shape, each paint

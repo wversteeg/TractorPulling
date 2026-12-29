@@ -204,6 +204,7 @@ var track_marks := TrackMarks.new()
 var tractor_view := TractorView.new()
 var sled_view := SledView.new()
 var chain_view := ChainView.new()
+var warm_up := WarmUp.new()
 var pickup_view := PickupView.new()
 var cameras := CameraRig.new()
 var controls := DriveControls.new()
@@ -354,7 +355,8 @@ func _ready() -> void:
 	_add_world()
 	for node: Node in [venue_view, track_view, track_marks, tractor_view, sled_view, chain_view,
 			pickup_view,
-			flagman, end_flagman, hook_man, unhooker, hitch_marker, cameras, engine_sound, crowd_sound]:
+			flagman, end_flagman, hook_man, unhooker, hitch_marker, cameras, warm_up, engine_sound,
+			crowd_sound]:
 		add_child(node)
 	var marker := BoxMesh.new()
 	marker.size = Vector3(1.2, 0.02, 0.15)
@@ -1065,6 +1067,7 @@ func _build(error: String) -> bool:
 	_towed = false
 	restart_screen.visible = false
 	_show(0.0)
+	warm_up.begin(self, venue_view.track_end())
 	_framing = Vector3.ZERO
 	_driving_back = false
 	cameras.follow(tractor_view.global_position, 0.0, false,
@@ -1376,6 +1379,8 @@ func _set_graphics(level: Graphics.Level) -> void:
 	VenueView.light(world, sun, venue_view.look()["time"], venue_view.look()["weather"])
 	venue_view.set_reflections(Graphics.reflections())
 	venue_view.set_haze(Graphics.level >= Graphics.Level.MEDIUM)
+	# Other shadows are other shaders.
+	warm_up.begin(self, venue_view.track_end())
 
 
 # The run stands still: the restart choice, the exit menu or a card of the
