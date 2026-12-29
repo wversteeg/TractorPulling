@@ -21,6 +21,9 @@ After a change to how the game looks, take the pictures again:
 
     scripts/store_pictures.sh /path/to/godot
 
-The angles are in `app/godot/tests/shots/store.cfg`, the menus in
+The screenshots are 16:9, not as wide as a phone's screen (19.5:9): Google
+takes at most 2:1, and asks a game for at least three in 16:9.
+
+The icon is made by `app/godot/tools/make_icons.gd`. The angles are in `app/godot/tests/shots/store.cfg`, the menus in
 `app/godot/tests/store_screens.gd`. `scripts/check_store.py` checks the
 limits; CI runs it.

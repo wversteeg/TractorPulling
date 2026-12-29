@@ -44,7 +44,7 @@ both() {
 shots feature super_stock pro_stock &
 shots supersport cab_en cab_nl &
 both
-shots close_en close_nl &
+shots pro_en pro_nl &
 (draw res://tests/store_screens.gd -- en "${taken}/en" &&
     draw res://tests/store_screens.gd -- nl "${taken}/nl") &
 both
@@ -59,7 +59,7 @@ for language in en nl; do
     cp "${taken}/supersport.jpg" "${to}/4_supersport.jpg"
     cp "${taken}/${language}/pit_board.jpg" "${to}/5_pit_board.jpg"
     cp "${taken}/pro_stock.jpg" "${to}/6_pro_stock.jpg"
-    cp "${taken}/close_${language}.jpg" "${to}/7_close.jpg"
+    cp "${taken}/pro_${language}.jpg" "${to}/7_pro_controls.jpg"
     cp "${taken}/${language}/dealer.jpg" "${to}/8_dealer.jpg"
 done
 echo "the pictures are in ${root}/store"
