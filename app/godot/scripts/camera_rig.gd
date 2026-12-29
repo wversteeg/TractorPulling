@@ -159,7 +159,11 @@ func current_camera() -> Camera3D:
 		return _tow_camera
 	if showing_hitch():
 		return _hitch_camera
-	return cab if view == View.CAB and cab != null else _cameras[view]
+	if view == View.CAB:
+		# Picked, as kept from the last launch, before there is a tractor: the
+		# far camera until then.
+		return cab if cab != null else _cameras[View.CHASE]
+	return _cameras[view]
 
 
 # The hitch from the side, while `wanted` (the hitch meeting the hook,

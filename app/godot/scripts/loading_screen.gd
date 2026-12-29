@@ -39,5 +39,6 @@ func show_loading(pull: String) -> void:
 # still let through, to let go of the button it is on.
 func _input(event: InputEvent) -> void:
 	var touch := event as InputEventScreenTouch
-	if touch != null and touch.pressed and is_visible_in_tree():
+	var meant := event is InputEventScreenDrag or (touch != null and touch.pressed)
+	if meant and is_visible_in_tree():
 		get_viewport().set_input_as_handled()

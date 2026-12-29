@@ -16,6 +16,7 @@ extends SceneTree
 
 const THROTTLE_FINGER := 0
 const TAP_FINGER := 1
+const DRAG_FINGER := 8
 # Negative, as iPhone Safari's touch identifiers can arrive in Godot's web
 # build (a large number, cut to 32 bits): a finger is any index, not only
 # 0 and up.
@@ -140,9 +141,15 @@ func _play() -> void:
 	# The loading screen at once, over the pit board; the pull stands still
 	# behind it, and a tap or the phone's back does nothing.
 	var loading: LoadingScreen = _pull.get("loading_screen")
+	var pressure_at := setup.pressure_slider.get_global_rect()
+	_touch(DRAG_FINGER, pressure_at.position + pressure_at.size * Vector2(0.2, 0.5), true)
+	var pressure := setup.pressure_slider.value
 	_tap(setup.pull_button)
 	_expect(loading.visible and setup.visible, "loading as Pull is tapped")
 	_tap(setup.back_button)
+	_drag(DRAG_FINGER, setup.pressure_slider.get_global_rect().get_center())
+	_expect(setup.pressure_slider.value == pressure, "a finger still on a slider moves it no more")
+	_touch(DRAG_FINGER, setup.pressure_slider.get_global_rect().get_center(), false)
 	_expect(_pull.go_back(), "back waits for the pull")
 	var stood_still := true
 	var loaded_behind := false
@@ -614,6 +621,9 @@ func _check_camera_at_next_launch() -> void:
 	_pull.set("whole_turn", false)
 	root.add_child(_pull)
 	await _frames(2)
+	var rig: CameraRig = _pull.get("cameras")
+	_expect(rig.cab == null and rig.current_camera() == rig.get("_cameras")[CameraRig.View.CHASE],
+			"the cab kept, but no tractor yet: the far camera")
 	_tap((_pull.get("start_screen") as StartScreen).practice_button)
 	await _frames(2)
 	await _tap_pull((_pull.get("setup_screen") as SetupScreen))
