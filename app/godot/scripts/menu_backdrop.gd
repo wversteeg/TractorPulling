@@ -1,7 +1,7 @@
 # Behind the menus: a tractor pulling the sled at sunset, in silhouette,
 # its front wheels up, black smoke from the stack and dirt flying off the
 # rear tires. Drawn in 2D in place of the 3D venue, so the menus read
-# clearly. The game's icons are drawn from it too (tools/make_icons.gd).
+# clearly.
 #
 # Drawn to scale in metres, from the reference tractor and sled
 # (data/tractors/farm_stock_light.toml, data/sleds/light_class.toml): x
@@ -9,12 +9,7 @@
 class_name MenuBackdrop
 extends Control
 
-# What to draw: the sky, the ground and the far side of the track (BACK),
-# and the tractor, the sled, the smoke and the dirt (FRONT). An adaptive
-# phone icon has each on a layer of its own.
-enum Layer { BACK = 1, FRONT = 2 }
-
-# The menus' view: this much of the world high, the ground this far up
+# The view: this much of the world high, the ground this far up
 # from the screen's bottom, centred on the tractor and the sled [m].
 const VIEW_HEIGHT_M := 7.2
 const GROUND_UP_M := 1.1
@@ -64,24 +59,18 @@ const GRAVITY_M_S2 := 9.81
 const PUFFS := 9
 const PUFF_LIFE_S := 2.4
 
-# Set before the backdrop draws. `view_m` is the world shown, x from its
-# left and y from the ground up, fitted to the control's width; empty, the
-# menus' view. `animated` false holds the picture at `time_s`.
-var view_m := Rect2()
-var layers: int = Layer.BACK | Layer.FRONT
-var animated := true
-var time_s := 0.0
+var _time_s := 0.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process(animated and is_visible_in_tree())
-	visibility_changed.connect(func() -> void: set_process(animated and is_visible_in_tree()))
+	set_process(is_visible_in_tree())
+	visibility_changed.connect(func() -> void: set_process(is_visible_in_tree()))
 
 
 func _process(delta: float) -> void:
-	time_s += delta
+	_time_s += delta
 	queue_redraw()
 
 
@@ -89,19 +78,16 @@ func _draw() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
 	var world := _world()
-	if layers & Layer.BACK:
-		_draw_sky(world)
-		draw_set_transform_matrix(world)
-		_draw_far(world)
-	if layers & Layer.FRONT:
-		draw_set_transform_matrix(world)
-		var tractor := _tractor()
-		_draw_sled()
-		_draw_chain(tractor)
-		_draw_smoke(tractor)
-		_draw_tractor(world * tractor)
-		draw_set_transform_matrix(world)
-		_draw_dirt()
+	_draw_sky(world)
+	draw_set_transform_matrix(world)
+	_draw_far(world)
+	var tractor := _tractor()
+	_draw_sled()
+	_draw_chain(tractor)
+	_draw_smoke(tractor)
+	_draw_tractor(world * tractor)
+	draw_set_transform_matrix(world)
+	_draw_dirt()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -110,10 +96,6 @@ func _world() -> Transform2D:
 	var px_per_m := size.y / VIEW_HEIGHT_M
 	var left_m := SCENE_MIDDLE_X_M - size.x / px_per_m / 2.0
 	var top_m := VIEW_HEIGHT_M - GROUND_UP_M
-	if view_m.has_area():
-		px_per_m = size.x / view_m.size.x
-		left_m = view_m.position.x
-		top_m = view_m.position.y + size.y / px_per_m
 	return Transform2D(Vector2(px_per_m, 0.0), Vector2(0.0, -px_per_m),
 			Vector2(-left_m * px_per_m, top_m * px_per_m))
 
@@ -237,7 +219,7 @@ func _draw_tractor(frame: Transform2D) -> void:
 # second, and its rim.
 func _wheel(centre: Vector2, radius_m: float, lugs: int, lug_m: float, spin: float) -> void:
 	draw_circle(centre, radius_m, SILHOUETTE)
-	var turn := -TAU * spin * time_s
+	var turn := -TAU * spin * _time_s
 	for i in lugs:
 		var a := turn + TAU * i / lugs
 		var out := Vector2(cos(a), sin(a))
@@ -255,7 +237,7 @@ func _wheel(centre: Vector2, radius_m: float, lugs: int, lug_m: float, spin: flo
 func _draw_dirt() -> void:
 	var origin := Vector2(-0.6, 0.2)
 	for i in CLODS:
-		var phase := fmod(time_s / CLOD_LIFE_S + i * 0.618, 1.0)
+		var phase := fmod(_time_s / CLOD_LIFE_S + i * 0.618, 1.0)
 		var t := phase * CLOD_LIFE_S
 		var velocity := Vector2(-2.5 - 2.8 * _hash(i), 3.0 + 3.2 * _hash(i + 50))
 		var p := origin + velocity * t - Vector2(0.0, GRAVITY_M_S2 * t * t / 2.0)
@@ -270,7 +252,7 @@ func _draw_dirt() -> void:
 func _draw_smoke(tractor: Transform2D) -> void:
 	var top := tractor * STACK_TOP_M
 	for i in PUFFS:
-		var phase := fmod(time_s / PUFF_LIFE_S + float(i) / PUFFS, 1.0)
+		var phase := fmod(_time_s / PUFF_LIFE_S + float(i) / PUFFS, 1.0)
 		var p := top + Vector2(-3.2 * phase, 1.0 * phase + 0.4 * phase * phase)
 		var puff := SMOKE
 		puff.a = 0.75 * (1.0 - phase)
