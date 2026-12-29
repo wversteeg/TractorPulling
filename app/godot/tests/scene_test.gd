@@ -2868,6 +2868,12 @@ func _check_smoke() -> void:
 	var level := Graphics.level
 	Graphics.level = Graphics.Level.HIGH
 	tractor._show_smoke(running)
+	# Blown out in a fast stream, but braked by the air within some metres.
+	var exit_m_s := tractor._smoke.initial_velocity_max
+	var stops_m := exit_m_s * exit_m_s / (2.0 * tractor._smoke.damping_min)
+	_expect(exit_m_s >= 20.0 and stops_m > 5.0 and stops_m < 15.0,
+			"on full fuel the smoke streams out at %.1f m/s and stops %.1f m up" % [
+			exit_m_s, stops_m])
 	var high := tractor._shimmer.visible
 	Graphics.level = Graphics.Level.MEDIUM
 	tractor._show_smoke(running)
