@@ -255,6 +255,8 @@ package "GDScript (app/godot/scripts)" {
     --
     -_screen_view : SubViewport (384 x 216)
     -_tv : Camera3D
+    +draw_anew()
+    +camera() : Camera3D
   }
   class Flagman {
     +stand(at, facing)
@@ -269,6 +271,11 @@ package "GDScript (app/godot/scripts)" {
     +empty_handed(shirt) : a helper (orange), or anyone about
     +holds_nothing() : bool
     +walk_rad() : float : the legs' swing, from its steps
+  }
+  class WarmUp {
+    +begin(scene, screen : TrackEnd)
+    +is_busy() : bool
+    +materials() : Material[]
   }
   class TrackMarks {
     +build(dimensions)
@@ -944,6 +951,7 @@ Node3D <|-- SledView
 Node3D <|-- ChainView
 Node3D <|-- VenueView
 Node3D <|-- TrackMarks
+Node3D <|-- WarmUp
 Node3D <|-- DirtSpray
 TractorView *-- "2" DirtSpray : behind the rear tires
 SledView *-- DirtSpray : its dust
@@ -957,6 +965,8 @@ Pull *-- Event
 Pull *-- TrackView
 Pull *-- VenueView : the grandstand, crowd, fences,\nboards, scoreboard, sky, hills
 Pull *-- TrackMarks : ruts and the pan's band,\ncleared each pull
+Pull *-- WarmUp : each pull: every effect drawn\nonce, unseen, before the start
+WarmUp ..> TrackEnd : warms up the\nbig screen's picture too
 Pull *-- TractorView
 Pull *-- "3" TractorView : the rivals in their bays\n(a whole turn)
 Pull *-- "4" Flagman : at the start and down the track:\ngreen while the pull is good, red to stop;\na light wand in the evening; the hook-man\nand the official who unhooks the chain

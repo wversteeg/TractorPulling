@@ -101,7 +101,19 @@ the three rivals in view; on medium with the browser's renderer
 | of them the rivals' | 938 | 258 |
 | Shadow triangles | 218,000 | 119,000 |
 
-These are counts, not frame times: those are still to be measured on a
+A shader is compiled when something is first drawn with it, and a browser
+stands still for that, so every pull first draws its effects once, unseen
+(`WarmUp`). The Pro Stock's pull on medium, Godot's desktop build with the
+browser's renderer, drawn in software (a usual frame takes 100 to 165 ms
+there):
+
+| Frame | Before | Now |
+|---|---|---|
+| The first smoke | 537 ms | none over 200 ms |
+| The first smoke pillar | 465 ms | none over 200 ms |
+| The first tracks and thrown dirt | 573 and 314 ms | none over 200 ms |
+
+The counts above are not frame times: those are still to be measured on a
 phone and in a browser.
 
 ## Measuring on a phone
