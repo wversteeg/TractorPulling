@@ -902,6 +902,9 @@ jobs:
       - name: Check rendered diagrams match their sources
         run: scripts/render_diagrams.sh --check
 
+      - name: Check the store page against Google Play's limits
+        run: scripts/check_store.py
+
   # Shows changed diagrams as images in the PR conversation. Skipped for PRs
   # from forks, whose token cannot write comments.
   diagram-preview:

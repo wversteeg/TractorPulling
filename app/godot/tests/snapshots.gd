@@ -34,6 +34,11 @@
 #                          `anchor` ("tractor", "sled" or "track"), with `fov`
 #   hud                    the HUD and the touch controls shown (true);
 #                          debug the HUD's debug line (false)
+#   language               the HUD's, "en" or "nl"
+#   throttle               the gas drawn slid open this far, 0 to 1 (the
+#                          scripted driver does not touch it)
+#   title                  words over the picture's top left, for the store's banner
+#   jpg                    saved as a .jpg, not a .png (false)
 #   size_px                the window's size, a Vector2i (else the command
 #                          line's)
 extends SceneTree
@@ -46,6 +51,12 @@ const DATA := {"tractor": "tractors", "sled": "sleds", "track": "tracks"}
 const SETTLE_FRAMES := 30
 # How long a shot may run to its distance at most [frames, 60 a second].
 const MOST_FRAMES := 60 * 180
+# A title over a picture [px, on the game's 1280 x 720].
+const TITLE_PX := 116
+const TITLE_OUTLINE_PX := 23
+const TITLE_LINE_SPACING_PX := -29
+# For the store page's pictures.
+const JPG_QUALITY := 0.92
 
 var _pull: Node = null
 # The window's size as the command line set it.
@@ -124,10 +135,41 @@ func _take(shot: String, keys: Dictionary, out_dir: String) -> bool:
 		await process_frame
 		if keys.get("camera", "") == "free":
 			_aim(keys, run)
+	if keys.has("throttle"):
+		var gas: TouchSlider = (_pull.get("controls") as DriveControls).throttle_slider
+		gas.value = float(keys["throttle"])
+		gas.queue_redraw()
+		await process_frame
+	if keys.has("title"):
+		await _write_title(str(keys["title"]))
+	var image := root.get_texture().get_image()
 	var path := "%s/%s.png" % [out_dir, shot]
-	root.get_texture().get_image().save_png(path)
+	if keys.get("jpg", false):
+		path = path.trim_suffix(".png") + ".jpg"
+		image.save_jpg(path, JPG_QUALITY)
+	else:
+		image.save_png(path)
 	print("saved ", path)
 	return true
+
+
+# Large words over the picture's top left, in the sky; they go
+# with the scene.
+func _write_title(title: String) -> void:
+	var layer := CanvasLayer.new()
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size", TITLE_PX)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", TITLE_OUTLINE_PX)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.offset_left = TITLE_PX * 0.6
+	label.offset_top = TITLE_PX * 0.2
+	label.add_theme_constant_override("line_spacing", TITLE_LINE_SPACING_PX)
+	layer.add_child(label)
+	_pull.add_child(layer)
+	for i in 2:
+		await process_frame
 
 
 # A new pull scene, set up as the shot asks.
@@ -150,7 +192,9 @@ func _set_up(keys: Dictionary) -> void:
 		if keys.has(key):
 			venue[key] = str(keys[key])
 	_pull.set("autoplay_venue", venue)
+	_pull.set("language", str(keys.get("language", Texts.ENGLISH)))
 	root.add_child(_pull)
+	Texts.apply(_pull.get("language"))
 	if keys.has("ballast"):
 		var weighted: Dictionary = (_pull.get("run") as TractorPullRun).get_dimensions()
 		weighted["ballast_position"] = float(keys["ballast"])
