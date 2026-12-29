@@ -294,6 +294,7 @@ func _play() -> void:
 
 	await _play_pro(controls, run)
 	await _play_tilt(controls, run)
+	await _check_camera_at_next_launch()
 
 	print("touch test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -560,6 +561,41 @@ func _check_exit_menu(controls: DriveControls, run: TractorPullRun) -> void:
 			and float(run.get_snapshot().get("time_s", 0.0)) > time, "Cancel: the run goes on")
 
 
+# The camera button's pick goes into the settings file, by name; the far
+# camera without one, or with one unknown. Left in the cab, for
+# _check_camera_at_next_launch().
+func _check_camera_kept(controls: DriveControls) -> void:
+	var cameras: CameraRig = _pull.get("cameras")
+	_expect(cameras.view == CameraRig.View.CHASE
+			and CameraRig.view_from_name("") == CameraRig.View.CHASE
+			and CameraRig.view_from_name("balloon") == CameraRig.View.CHASE, "the far camera first")
+	for view: CameraRig.View in [CameraRig.View.CLOSE, CameraRig.View.CAB]:
+		_tap(controls.camera_button)
+		_expect(cameras.view == view and GameSettings.read(SETTINGS_PATH).view == view,
+				"camera %s kept in the settings file" % CameraRig.view_name(view))
+
+
+# The game closed and started again: the pull is seen from the cab still.
+func _check_camera_at_next_launch() -> void:
+	_pull.queue_free()
+	await process_frame
+	_pull = (load("res://scenes/pull.tscn") as PackedScene).instantiate()
+	for path: String in ["save_path", "guide_path"]:
+		_pull.set(path, "")
+	_pull.set("settings_path", SETTINGS_PATH)
+	_pull.set("career_path", "res://tests/data/practice_career.toml")
+	_pull.set("whole_turn", false)
+	root.add_child(_pull)
+	await _frames(2)
+	_tap((_pull.get("start_screen") as StartScreen).practice_button)
+	await _frames(2)
+	_tap((_pull.get("setup_screen") as SetupScreen).pull_button)
+	await _frames(2)
+	var cameras: CameraRig = _pull.get("cameras")
+	_expect(cameras.view == CameraRig.View.CAB and cameras.cab != null and cameras.cab.is_current(),
+			"in the cab at the next launch: %s" % CameraRig.view_name(cameras.view))
+
+
 # Every control in `list` is on the screen, where a thumb can reach it, and
 # no two overlap.
 func _expect_on_screen(list: Array) -> void:
@@ -592,6 +628,7 @@ func _play_pro(controls: DriveControls, run: TractorPullRun) -> void:
 	var setup: SetupScreen = _pull.get("setup_screen")
 	var settings: SettingsScreen = _pull.get("settings_screen")
 	await _check_exit_menu(controls, run)
+	_check_camera_kept(controls)
 	await _exit_practice(controls)
 	_expect(start.visible and not controls.visible, "exit: back to the start screen")
 	# The gear in the top right corner opens the settings.

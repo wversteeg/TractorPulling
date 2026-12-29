@@ -389,7 +389,12 @@ func _ready() -> void:
 	log_screen.report_requested.connect(func() -> void: log_screen.show_words(report_pull()))
 	result_screen.report_requested.connect(func() -> void: result_screen.show_words(report_pull()))
 	replay_overlay.back_requested.connect(_end_replay)
-	controls.camera_requested.connect(cameras.next)
+	controls.camera_requested.connect(func() -> void:
+		cameras.next()
+		# Kept at once: a phone may close the game between two events. (A
+		# scripted run never read the settings, so it writes none.)
+		if not autoplay:
+			_keep_settings())
 	# Again in a practice pull: the pit board first, to set the tractor and
 	# the sled for the next (its Back to the menu).
 	controls.restart_requested.connect(func() -> void:
@@ -598,6 +603,7 @@ func _ready() -> void:
 		hud.debug = settings.debug
 		hud.show_fps = settings.fps
 		language = settings.language
+		cameras.view = settings.view
 		Texts.apply(language)
 		_set_graphics(settings.graphics)
 		Graphics.cap_frame_rate(settings.frame_rate)
@@ -653,6 +659,7 @@ func _keep_settings() -> void:
 	settings.graphics = Graphics.level
 	settings.frame_rate = Graphics.frame_rate
 	settings.language = language
+	settings.view = cameras.view
 	settings.haptics = haptics.enabled_by_key()
 	var error := settings.write(settings_path)
 	if error != OK:
