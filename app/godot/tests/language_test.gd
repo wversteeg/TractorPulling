@@ -24,7 +24,7 @@ const EVERY_SETTING := {"fuel_curve": true, "fuel_curve_share": -1.0, "fuel_curv
 		"max_water_g_s": 45.0, "map": true, "map_share": 0.5, "map_torque_gain": 0.1,
 		"map_gain_share": 0.05, "break_chance": 0.4, "break_chance_soft": 0.001, "mixture": true,
 		"fuel_per_air": 0.3, "own_fuel_per_air": 0.3, "leanest_fuel_per_air": 0.2}
-# A long name, as the events' and the pullers' get.
+# The longest of the events' names.
 const LONG_NAME := "Autumn, covered heavy clay"
 
 var _failures := 0
@@ -192,6 +192,7 @@ func _check_menus() -> void:
 	_pull.call("show_start")
 	await _look("start")
 	var start: StartScreen = _pull.get("start_screen")
+	await _look_at_event_names(event, start)
 	start.show_choice(event.get_season())
 	start.new_career_button.tapped.emit()
 	await _look("start_choice")
@@ -257,6 +258,28 @@ func _look_at_garage(event: TractorPullEvent, what: String) -> void:
 		setup.show_engine_card(false)
 
 
+# The event's name in Dutch wherever it is read: by itself, and as a part of
+# a title.
+func _look_at_event_names(event: TractorPullEvent, start: StartScreen) -> void:
+	var info := event.get_event()
+	var dutch := Texts.t(String(info["name"]))
+	_expect(dutch != String(info["name"]), "%s in Dutch" % info["name"])
+	start.show_event(info.merged({"name": LONG_NAME}, true), "", event.get_career())
+	await _look("start_long_name")
+	_pull.set("_practice_track", 0)
+	_pull.call("_show_setup", true)
+	var setup: SetupScreen = _pull.get("setup_screen")
+	_expect((setup.get("_title") as Label).text.ends_with(dutch)
+			and (setup.get("_track_name") as Label).text.ends_with(dutch), "%s on the pit board" % dutch)
+	await _look("pit_event")
+	var board: BoardScreen = _pull.get("board")
+	for show: String in ["_show_event", "_show_event_end"]:
+		_pull.set("_shown_log", -1)
+		_pull.call(show)
+		_expect((board.get("_title") as Label).text.begins_with(dutch), "%s after %s" % [dutch, show])
+	_pull.call("show_start")
+
+
 # The event's board, the results and the championship, with every kind of
 # line on them.
 func _look_at_boards(screens: Dictionary) -> void:
@@ -273,7 +296,7 @@ func _look_at_boards(screens: Dictionary) -> void:
 		rows.append(EventTexts.log_row(entry))
 	_pull.call("_set_screen", screens.SEASON)
 	board.set_rows(rows)
-	board.set_title(Texts.t("%s  ·  event %d of %d") % [LONG_NAME, 10, 10])
+	board.set_title(Texts.t("%s  ·  event %d of %d") % [Texts.t(LONG_NAME), 10, 10])
 	board.set_status("The sled has changed. Keep your test pull, or pull again? "
 			+ "(Most would pull again.)")
 	board.set_buttons("Keep", "Pull again")
@@ -414,7 +437,7 @@ func _look_at_log(screens: Dictionary) -> void:
 	_pull.call("_set_screen", screens.LOG)
 	for sight: String in LogScreen.SIGHT_WORDS:
 		for advice: String in LogScreen.ADVICE_WORDS:
-			log_screen.show_log(LONG_NAME, data, data, [{"sight": sight, "advice": advice,
+			log_screen.show_log(Texts.t(LONG_NAME), data, data, [{"sight": sight, "advice": advice,
 					"from_m": 60.0, "to_m": 90.0}])
 			await _look("log_%s_%s" % [sight, advice])
 	var file := RunSave.file_name()
