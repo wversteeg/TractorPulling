@@ -825,6 +825,9 @@ Never tap a real ad of your own; Google closes accounts for it. To earn from the
    https://wversteeg.github.io/TractorPulling/privacy.html (U-67); keep its
    text true when the game changes what it does with data.
 
+The store page's texts, banner and screenshots, in English and Dutch, are in
+[`store/`](store/README.md).
+
 Our own sponsors (U-71) need none of this: a logo and a few lines in
 `app/godot/assets/sponsors` put a company along the track and on the sled for
 every player; see the [README there](app/godot/assets/sponsors/README.md).

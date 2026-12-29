@@ -244,6 +244,10 @@ scripts/check_translations.py
 xvfb-run -a -s "-screen 0 1280x720x24" /path/to/godot --fixed-fps 60 \
     --rendering-method gl_compatibility --resolution 1280x720 --path app/godot \
     --script res://tests/snapshots.gd -- res://tests/shots/pro_stock.cfg /tmp/shots [cab ...]
+# Google Play's store page (store/README.md): its pictures taken from the
+# game, and its texts and pictures checked against Play's limits
+scripts/store_pictures.sh /path/to/godot
+scripts/check_store.py
 # The extension for Android (needs ANDROID_NDK_HOME), and the extension and
 # tp_pull.exe for Windows (MinGW-w64 from Linux: g++-mingw-w64-x86-64-posix)
 cmake --preset godot-android-arm64 && cmake --build --preset godot-android-arm64
