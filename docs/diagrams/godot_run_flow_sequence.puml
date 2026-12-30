@@ -7,6 +7,9 @@ participant "StartScreen / SettingsScreen /\nGarageScreen / DealerScreen /\nBoar
 participant "TractorPullEvent" as Event
 participant "TractorPullRun" as Run
 
+opt in a browser
+  Pull -> Pull : BrowserCopy.restore(): the settings, guide and season\nfrom their copies where newer, or the files gone;\neach save after it is copied: BrowserCopy.keep()
+end
 Pull -> Pull : GameSettings.read(): the layout, the steering
 Pull -> Event : load_career(career): the classes, each with its season
 alt a season saved after an event (user://season.toml)

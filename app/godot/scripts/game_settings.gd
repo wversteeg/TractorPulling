@@ -83,4 +83,7 @@ func write(path: String) -> Error:
 	file.set_value(CAMERA_SECTION, "view", CameraRig.view_name(view))
 	for key: String in haptics:
 		file.set_value(HAPTICS_SECTION, key, bool(haptics[key]))
-	return file.save(path)
+	var error := file.save(path)
+	if error == OK:
+		BrowserCopy.keep(path)
+	return error
