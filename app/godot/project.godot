@@ -20,9 +20,9 @@ ad_free_included=true
 
 [cloud]
 
-firebase_api_key=""
-firebase_project_id=""
-google_client_id=""
+firebase_api_key="AIzaSyBmkZwZrEQ-Y9FiYtzOcHyro9sC7E33VCI"
+firebase_project_id="tractorpulling-3605e"
+google_client_id="531211815082-ro54ekmgshtrssiov2t63bcu96i73v1e.apps.googleusercontent.com"
 
 [ads]
 
