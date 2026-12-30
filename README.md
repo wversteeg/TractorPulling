@@ -753,6 +753,42 @@ ANDROID_HOME=~/Android/Sdk JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 scripts/web_game_test.sh build/export/web   # the web game starts in headless Chrome
 ```
 
+#### Keeping the career online
+
+In the web game a player can sign in with Google to keep their career online
+(`CloudCareer`, `GoogleSignIn`; the settings' "Keep online"). It needs a
+Firebase project, whose three names go into `[cloud]` in
+`app/godot/project.godot`; while they are empty, nothing of it shows. They are
+no secrets (every web page that uses Firebase shows them): the rules in
+`firebase/firestore.rules` guard the careers. Once:
+
+1. On console.firebase.google.com make a project, on the free Spark plan,
+   without Analytics.
+2. Authentication → Sign-in method: turn on Google.
+3. Firestore Database: create it in production mode, in a European region
+   (it cannot be changed later); under "Rules" put the contents of
+   `firebase/firestore.rules` and publish.
+4. Project settings → General: "Project ID" is `firebase_project_id`. Add a
+   web app there (without hosting); the `apiKey` it shows is
+   `firebase_api_key`.
+5. On console.cloud.google.com, in the same project, under Google Auth
+   Platform → Clients, open "Web client (auto created by Google Service)":
+   add `https://wversteeg.github.io/TractorPulling/` to the authorised
+   redirect URIs, with the slash at the end. Its client ID is
+   `google_client_id`. Never put its secret in the repository.
+6. Under Google Auth Platform → Branding fill in the game's name, the
+   e-mail address and the privacy policy's page, and under Audience publish
+   the app: before that only the test users listed there can sign in.
+
+The browser keeps the key that keeps a player signed in (Firebase's refresh
+token, in `account.cfg` and its copy in `localStorage`) until they sign out,
+as Firebase's own SDK does in IndexedDB.
+
+`scripts/firebase_test.sh /path/to/godot` plays signing in, saving and
+deleting against Firebase's own emulator on this machine, with those rules
+(Node, and Java 11 or later). Run it after a change to the rules or to
+`CloudCareer`.
+
 #### Google Play
 
 `scripts/godot_export.sh --play` makes the release build for Google Play: an

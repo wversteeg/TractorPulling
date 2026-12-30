@@ -16,6 +16,8 @@ extends Control
 signal buy_requested(model: int, paint: int)
 signal paint_requested(paint: int)
 signal back_requested
+# A new career's player has one already, online.
+signal sign_in_requested
 
 enum Mode { BUY, PAINT }
 
@@ -37,6 +39,8 @@ const MODEL_CARD_GAP := 8.0
 const SWATCH_SIZE := 48.0
 const SWATCH_GAP := 8.0
 const ACTION_RECT := Rect2(808, 596, 448, 74)
+# In the turntable's top left corner.
+const SIGN_IN_RECT := Rect2(40, 100, 330, 56)
 # The turntable: how fast it turns [rad/s], the camera's place and aim
 # from the tractor's middle (Godot's axes) [m], and its field of view [deg].
 const TURN_RATE_RAD_S := 0.35
@@ -53,6 +57,9 @@ var picked_model := 0
 var picked_paint := 0
 var back_button: TouchButton
 var action_button: TouchButton
+var sign_in_button: TouchButton
+# Whether a career can be kept online (CloudCareer).
+var can_sign_in := false
 var model_buttons: Array[TouchButton] = []
 var swatches: Array[TouchButton] = []
 # The tractor on the turntable, as the player would get it.
@@ -177,6 +184,7 @@ func _show(message: String) -> void:
 			if buying else "Your tractor in another colour. The garage's parts stay as they are."
 	_money.text = GarageScreen.euros(int(_dealer.get("money_eur", 0)))
 	back_button.visible = not buying
+	sign_in_button.visible = buying and can_sign_in
 	_title.position.x = BackButton.TITLE_ALONE_X if buying else BackButton.TITLE_X
 	_subtitle.position.x = _title.position.x
 	_models.visible = buying
@@ -275,6 +283,15 @@ func _build_side() -> void:
 		else:
 			paint_requested.emit(picked_paint))
 	_stage.add_child(action_button)
+	sign_in_button = TouchButton.new()
+	sign_in_button.text = "I have a career already"
+	sign_in_button.rounded = true
+	sign_in_button.font_size = CARD_SIZE
+	sign_in_button.fires_on_release = true
+	sign_in_button.position = SIGN_IN_RECT.position
+	sign_in_button.size = SIGN_IN_RECT.size
+	sign_in_button.tapped.connect(func() -> void: sign_in_requested.emit())
+	_stage.add_child(sign_in_button)
 	_status = _label(_stage, Rect2(24, 676, 1232, 30), 15, GarageArt.DIM)
 
 

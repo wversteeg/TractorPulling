@@ -3123,3 +3123,96 @@ msgstr "De pull kon niet worden opgeslagen. Schrijf naar %s zonder de pull."
 
 msgid "Not sent: allow the game access to files, then report it again"
 msgstr "Niet verstuurd: geef het spel toegang tot bestanden en meld het opnieuw"
+
+msgid "Your career online"
+msgstr "Je carrière online"
+
+msgid "Sign in with Google"
+msgstr "Inloggen met Google"
+
+msgid "Sign out"
+msgstr "Uitloggen"
+
+msgid "Privacy  ›"
+msgstr "Privacy  ›"
+
+msgid "Delete account"
+msgstr "Account wissen"
+
+msgid "Play on, on any device"
+msgstr "Speel verder, op elk apparaat"
+
+msgid "Sign in and your career is kept online too: it comes back on another device, or when a browser clears its data. The game gets your e-mail address from Google, not your password. Under 16? Ask a parent first."
+msgstr "Log in en je carrière wordt ook online bewaard: ze komt terug op een ander apparaat, of als een browser zijn gegevens wist. Het spel krijgt van Google je e-mailadres, niet je wachtwoord. Jonger dan 16? Vraag het eerst aan een ouder."
+
+msgid "Signing in…"
+msgstr "Inloggen…"
+
+msgid "Signed in as %s"
+msgstr "Ingelogd als %s"
+
+msgid "Your career is online, as it is here."
+msgstr "Je carrière staat online, zoals ze hier is."
+
+msgid "Another career is online: pick one on the start screen."
+msgstr "Er staat een andere carrière online: kies er een op het startscherm."
+
+msgid "No internet now: your career goes online when there is."
+msgstr "Nu geen internet: je carrière gaat online zodra het er is."
+
+msgid "What you do now is kept on this device only."
+msgstr "Wat je nu doet, wordt alleen op dit apparaat bewaard."
+
+msgid "Your career is on its way…"
+msgstr "Je carrière is onderweg…"
+
+msgid "The career on this device stays."
+msgstr "De carrière op dit apparaat blijft."
+
+msgid "Sign in once more and your online career and account are deleted."
+msgstr "Log nog een keer in en je online carrière en account worden gewist."
+
+msgid "Which career do you play on with?"
+msgstr "Met welke carrière speel je verder?"
+
+msgid "The one here"
+msgstr "Die van hier"
+
+msgid "The online one"
+msgstr "De online carrière"
+
+msgid "You played on in both. The other one is gone after this."
+msgstr "Je hebt in allebei verder gespeeld. De andere is hierna weg."
+
+msgid "The online career is then replaced by the one here."
+msgstr "De online carrière wordt dan vervangen door die van hier."
+
+msgid "The career here is then replaced by the online one."
+msgstr "De carrière hier wordt dan vervangen door de online carrière."
+
+msgid "Signing in did not work. Try again."
+msgstr "Inloggen is niet gelukt. Probeer het opnieuw."
+
+msgid "Google asks you to sign in again."
+msgstr "Google vraagt je opnieuw in te loggen."
+
+msgid "The online career cannot be reached. The game goes on with the one here."
+msgstr "De online carrière is niet bereikbaar. Het spel gaat verder met die van hier."
+
+msgid "Your online career is from a newer version of the game. Close every tab of the game and open it again."
+msgstr "Je online carrière komt uit een nieuwere versie van het spel. Sluit alle tabbladen van het spel en open het opnieuw."
+
+msgid "Deleting did not work. Try again."
+msgstr "Het wissen is niet gelukt. Probeer het opnieuw."
+
+msgid "That is another Google account: nothing is deleted."
+msgstr "Dat is een ander Google-account: er is niets gewist."
+
+msgid "The online career cannot be saved on this device. Is its storage full?"
+msgstr "De online carrière kan niet op dit apparaat worden bewaard. Is de opslag vol?"
+
+msgid "I have a career already"
+msgstr "Ik heb al een carrière"
+
+msgid "Keep online  ›"
+msgstr "Online bewaren  ›"

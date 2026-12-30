@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// The game's one collection: a player's career, careers/<their user id>
+// (app/godot/scripts/cloud_career.gd). Only its player reads, writes or
+// deletes it, and it holds nothing but a save of a sane size (they are some
+// tens of kB). Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /careers/{user} {
+      allow get, delete: if request.auth != null && request.auth.uid == user;
+      allow create, update: if request.auth != null && request.auth.uid == user
+          && request.resource.data.keys().hasOnly(['save'])
+          && request.resource.data.save is string
+          && request.resource.data.save.size() > 0
+          && request.resource.data.save.size() < 300000;
+    }
+  }
+}

@@ -1,10 +1,10 @@
 Privacybeleid van Tractor Pulling
 
-28 december 2026. Voor het spel op Google Play, en voor wie het in een browser of op Windows speelt.
+30 december 2026. Voor het spel op Google Play, en voor wie het in een browser of op Windows speelt.
 
 In het kort
 
-Het spel heeft geen accounts en stuurt uit zichzelf niets over jou naar de maker. Google regelt de aankopen en toont, in de versie met reclame, de reclame; daarvoor verzamelt Google gegevens. In een spel zonder reclame wordt niets voor reclame verzameld.
+Je kunt zonder account spelen, en dan stuurt het spel uit zichzelf niets over jou naar de maker. Kies je ervoor om in te loggen met Google, dan wordt je carrière online bewaard, met je e-mailadres. Google regelt de aankopen en toont, in de versie met reclame, de reclame; daarvoor verzamelt Google gegevens. In een spel zonder reclame wordt niets voor reclame verzameld.
 
 Wie is verantwoordelijk
 
@@ -12,7 +12,15 @@ Wilbert Versteeg, de maker van het spel. Heb je een vraag over je privacy of een
 
 Wat op je apparaat blijft
 
-Je instellingen, je carrière, de logs van je pulls en of je het spel zonder reclame hebt gekocht, zijn bestanden op je eigen apparaat (in een browser: in de opslag voor het spel). De maker kan ze niet zien. Ze zijn weg als je het spel verwijdert of de gegevens ervan wist, in een browser die van de site. Met "Opslaan" bij het datalog van een pull komt er een bestand over die pull op je apparaat; dat gaat nergens heen, tenzij je het zelf verstuurt.
+Je instellingen, je carrière, de logs van je pulls en of je het spel zonder reclame hebt gekocht, zijn bestanden op je eigen apparaat (in een browser: in de opslag voor het spel). De maker kan ze niet zien, tenzij je je carrière online bewaart (hieronder). Ze zijn weg als je het spel verwijdert of de gegevens ervan wist, in een browser die van de site. Met "Opslaan" bij het datalog van een pull komt er een bestand over die pull op je apparaat; dat gaat nergens heen, tenzij je het zelf verstuurt.
+
+Je carrière online bewaren
+
+Waar het spel het aanbiedt, kun je inloggen met Google, zodat je carrière terugkomt op een ander apparaat of nadat een browser zijn gegevens heeft gewist. Het is jouw keuze, en zonder inloggen speelt het spel hetzelfde. Google vertelt het spel dan wie je bent: je e-mailadres, een nummer voor je account en, omdat Google die meestuurt, je naam en foto, die het spel niet gebruikt. Nooit je wachtwoord.
+
+Firebase van Google bewaart voor de maker: dat account, wanneer en vanaf welk IP-adres je inlogde, en je carrière in het spel. De maker gebruikt ze alleen om je je carrière terug te geven, met jouw toestemming als grondslag, en deelt ze met niemand anders. Google verwerkt ze voor de maker en kan dat ook buiten Europa doen, met eigen waarborgen: firebase.google.com/support/privacy.
+
+Ze blijven bewaard tot je ze wist: "Account wissen" in het spel (de instellingen, "Online bewaren") wist je online carrière en je account. Je kunt er ook per e-mail om vragen, vanaf het adres waarmee je inlogde. Je apparaat bewaart een sleutel waarmee je ingelogd blijft, tot je uitlogt. Verder wist uitloggen niets.
 
 Een probleem melden
 
@@ -53,7 +61,7 @@ Het spel is voor spelers vanaf 13 jaar. Ben je jonger dan de leeftijd waarop je 
 
 Je rechten
 
-Je mag vragen om gegevens over jou in te zien, te verbeteren of te verwijderen, en je kunt bezwaar maken tegen het gebruik ervan. De maker heeft niets over jou behalve de bestellingen in Google Play en de berichten die je stuurde; voor wat Google heeft, ga je naar myaccount.google.com. Je kunt ook een klacht indienen bij de Autoriteit Persoonsgegevens.
+Je mag vragen om gegevens over jou in te zien, te verbeteren of te verwijderen, en je kunt bezwaar maken tegen het gebruik ervan. De maker heeft niets over jou behalve de bestellingen in Google Play, de berichten die je stuurde en, als je inlogde, je account en online carrière; voor wat Google heeft, ga je naar myaccount.google.com. Je kunt ook een klacht indienen bij de Autoriteit Persoonsgegevens.
 
 Wijzigingen
 

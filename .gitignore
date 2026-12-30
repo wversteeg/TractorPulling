@@ -87,3 +87,6 @@ __pycache__/
 *.jks
 *.keystore
 !/app/android/debug.keystore
+
+# The Firebase emulator (scripts/firebase_test.sh)
+firebase/*-debug.log

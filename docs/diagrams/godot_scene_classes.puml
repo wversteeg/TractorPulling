@@ -712,6 +712,35 @@ package "GDScript (app/godot/scripts)" {
     +{static} restore(paths)
     +{static} keep(path)
   }
+  class CloudCareer {
+    the career kept online by Firebase, for who
+    signs in: never written over unseen
+    +state : State
+    +message, email : String
+    +send : Callable
+    +{static} for_this_build() : CloudCareer
+    +available(), signed_in() : bool
+    +sign_in(), sign_out(), delete_account()
+    +launched(before, after, is_new)
+    +saved(text, is_new)
+    +found() : Dictionary
+    +may_take_found() : bool
+    +take_found(), keep_own(), refuse_found()
+    changed, career_found, came_back <<signal>>
+  }
+  class GoogleSignIn {
+    Google's page and back, in a browser
+    +ask(client_id, deletes)
+    +answer() : Dictionary
+  }
+  class AccountScreen {
+    +show_account(cloud)
+  }
+  class CareerChoiceScreen {
+    +show_choice(device, online)
+    +{static} describe(event) : String
+    chosen(online) <<signal>>
+  }
   class TiltSteering {
     +gravity : Callable
     +available() : bool
@@ -1039,6 +1068,14 @@ TouchButton <|-- BackButton
 MenuPanel ..> BackButton : add_back_button()
 GarageScreen ..> GarageArt
 Pull ..> GameSettings : read at the start,\nwritten on a change
+Pull *-- CloudCareer : each save; the career\nfound online
+Pull *-- AccountScreen
+Pull *-- CareerChoiceScreen
+MenuPanel <|-- AccountScreen
+MenuPanel <|-- CareerChoiceScreen
+AccountScreen ..> CloudCareer : shows
+CloudCareer *-- GoogleSignIn
+CloudCareer ..> BrowserCopy : keep()
 Pull ..> BrowserCopy : put back at the start,\nthe season kept at each save
 GameSettings ..> BrowserCopy : keep()
 Guide ..> BrowserCopy : keep()

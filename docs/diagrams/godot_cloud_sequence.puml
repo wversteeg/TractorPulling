@@ -1,0 +1,44 @@
+@startuml godot_cloud_sequence
+title The career kept online: signing in, sending, and a career on both sides
+autonumber
+actor Player
+participant "pull.gd" as Pull
+participant "AccountScreen /\nCareerChoiceScreen" as Screens
+participant "CloudCareer" as Cloud
+participant "GoogleSignIn" as Page
+participant "Google, Firebase" as Google
+
+Player -> Screens : Sign in with Google
+Pull -> Cloud : sign_in()
+Cloud -> Page : ask(): a state and a nonce, kept in the browser
+Page -> Google : the page itself goes to Google's sign-in
+Google -> Page : and comes back: the game launches again,\nGoogle's token in the address
+Pull -> Cloud : launched(the save as found, as it is now, is it new)
+Cloud -> Page : answer(): only to what was asked
+Cloud -> Google : accounts:signInWithIdp: an account for the token
+Cloud -> Google : GET careers/<user>
+alt none online
+  Cloud -> Google : commit, if there is still none
+else the version this device last saw
+  Cloud -> Google : commit the device's career, if it went on,\nin place of that version
+else another
+  Cloud -> Pull : career_found (on the start screen, or at the next one)
+  alt nothing here the online one lacks: may_take_found()
+    Pull -> Cloud : take_found()
+    Pull -> Pull : play on with it
+  else
+    Player -> Screens : the one here, or the online one
+    Pull -> Cloud : keep_own() or take_found()
+  end
+end
+loop each save
+  Pull -> Cloud : saved(text, is it new)
+  Cloud -> Google : some seconds later: commit in place of the last version\n(refused if someone was ahead: GET again;\nno internet: again later, and at the next launch)
+end
+opt Delete account, on a second tap
+  Pull -> Cloud : delete_account()
+  Cloud -> Page : ask(), for deleting this account:\nGoogle must have just seen the player
+  Pull -> Cloud : launched(), back from Google
+  Cloud -> Google : the same account: DELETE careers/<user>,\nthen accounts:delete
+end
+@enduml

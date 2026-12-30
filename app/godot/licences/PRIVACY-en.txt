@@ -1,10 +1,10 @@
 Privacy policy of Tractor Pulling
 
-28 December 2026. For the game on Google Play, and for playing it in a browser or on Windows.
+30 December 2026. For the game on Google Play, and for playing it in a browser or on Windows.
 
 In short
 
-The game has no accounts and sends nothing about you to its maker by itself. Google handles the purchases and, in the version with ads, shows the ads; for those Google collects data. In a game without ads nothing is collected for ads.
+You can play without an account, and the game then sends nothing about you to its maker by itself. If you choose to sign in with Google, your career is kept online with your e-mail address. Google handles the purchases and, in the version with ads, shows the ads; for those Google collects data. In a game without ads nothing is collected for ads.
 
 Who is responsible
 
@@ -12,7 +12,15 @@ Wilbert Versteeg, the maker of the game. Questions about your privacy, or a requ
 
 What stays on your device
 
-Your settings, your career, the logs of your pulls and whether you bought the game without ads are files on your own device (in a browser, in its storage for the game). The maker cannot see them. They are gone when you remove the game or clear its data, in a browser the site's data. "Save" on a pull's data log writes a file about that pull to your device; it goes nowhere unless you send it yourself.
+Your settings, your career, the logs of your pulls and whether you bought the game without ads are files on your own device (in a browser, in its storage for the game). The maker cannot see them, unless you keep your career online (below). They are gone when you remove the game or clear its data, in a browser the site's data. "Save" on a pull's data log writes a file about that pull to your device; it goes nowhere unless you send it yourself.
+
+Keeping your career online
+
+Where the game offers it, you can sign in with Google, so that your career comes back on another device or after a browser clears its data. It is your choice, and the game plays the same without it. Google then tells the game who you are: your e-mail address, a number for your account and, as Google sends it along, your name and picture, which the game does not use. Never your password.
+
+Google's Firebase keeps, for the maker: that account, when you signed in and from which IP address, and your career in the game. The maker uses them only to give you your career back, with your consent as the ground, and shares them with nobody else. Google handles them for the maker, and may do so outside Europe under its own safeguards: firebase.google.com/support/privacy.
+
+They are kept until you delete them: "Delete account" in the game (the settings, "Keep online") deletes your online career and your account. You can also ask for it by e-mail, from the address you signed in with. Your device keeps a key that keeps you signed in, until you sign out. Signing out deletes nothing else.
 
 Reporting a problem
 
@@ -53,7 +61,7 @@ The game is for players of 13 and up. If you are under the age at which you may 
 
 Your rights
 
-You may ask to see, correct or delete data about you, and object to its use. The maker holds nothing about you except the orders in Google Play and the messages you sent; for what Google holds, go to myaccount.google.com. You can also complain to your country's privacy authority, in the Netherlands the Autoriteit Persoonsgegevens.
+You may ask to see, correct or delete data about you, and object to its use. The maker holds nothing about you except the orders in Google Play, the messages you sent and, if you signed in, your account and online career; for what Google holds, go to myaccount.google.com. You can also complain to your country's privacy authority, in the Netherlands the Autoriteit Persoonsgegevens.
 
 Changes
 
