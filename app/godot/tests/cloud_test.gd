@@ -48,6 +48,8 @@ class FakeFirebase:
 	# Why a token is not renewed, "" it is.
 	var renewal_error := ""
 	var deleted: Array[String] = []
+	# Why an account is not deleted, "" it is.
+	var delete_error := ""
 	var writes := 0
 	# Called once, before the next write: someone else is ahead of it.
 	var before_write := Callable()
@@ -77,6 +79,8 @@ class FakeFirebase:
 			return [200, {"id_token": token, "refresh_token": "refresh", "expires_in": "3600"}] \
 					if account else [400, {"error": {"message": "USER_NOT_FOUND"}}]
 		if url.contains("accounts:delete"):
+			if not delete_error.is_empty():
+				return [400, {"error": {"message": delete_error}}]
 			deleted.append(user)
 			account = account and user != "user1"
 			return [200, {}]
@@ -336,12 +340,34 @@ func _check_deleting() -> void:
 	_expect(phone.signed_in() and phone.message == CloudCareer.DELETE_FAILED
 			and _firebase.save == "career 1", "no internet: it says so, and sends nothing more")
 	var writes := _firebase.writes
+	# Half done: the career is gone, the account not yet. Nothing goes online
+	# again, at the next launch neither.
+	_firebase.delete_error = "TOO_MANY_ATTEMPTS_TRY_LATER"
+	_page.answers = {"token": "google", "deletes": "user1"}
+	await _launch(phone, "career 2")
+	phone.queue_free()
+	phone = _device()
+	await _launch(phone, "career 2")
+	await _save(phone, "career 3")
+	_expect(phone.signed_in() and phone.message == CloudCareer.DELETE_FAILED
+			and _firebase.save.is_empty() and _firebase.writes == writes,
+			"half deleted: nothing goes online again, at the next launch neither")
+	_firebase.delete_error = ""
 	_page.answers = {"token": "google", "deletes": "user1"}
 	await _launch(phone, "career 2")
 	await _save(phone, "career 3")
 	_expect(not phone.signed_in() and phone.message.is_empty() and _firebase.save.is_empty()
 			and not _firebase.account and _firebase.writes == writes,
 			"deleted, and nothing goes online again")
+	# Signed in anew by choice; an account gone already counts as deleted.
+	_page.answers = {"token": "google"}
+	await _launch(phone, "career 3")
+	_expect(_firebase.save == "career 3", "signed in anew: online again")
+	_firebase.delete_error = "USER_NOT_FOUND"
+	_page.answers = {"token": "google", "deletes": "user1"}
+	await _launch(phone, "career 3")
+	_expect(not phone.signed_in() and phone.message.is_empty() and _firebase.save.is_empty(),
+			"an account gone already is deleted")
 	phone.queue_free()
 
 

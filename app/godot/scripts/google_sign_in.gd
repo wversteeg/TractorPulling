@@ -75,7 +75,9 @@ func answer() -> Dictionary:
 	var asked: Dictionary = kept if kept is Dictionary else {}
 	BrowserCopy.storage.remove(ASKED_KEY)
 	var token := token_of(found, asked, Time.get_unix_time_from_system())
-	return {"token": token, "deletes": String(asked.get("deletes", ""))} if not token.is_empty() else {"error": String(found.get("error", ""))}
+	if token.is_empty():
+		return {"error": String(found.get("error", ""))}
+	return {"token": token, "deletes": String(asked.get("deletes", ""))}
 
 
 # The game's page, as Google knows it: the Firebase project lists it.

@@ -84,6 +84,9 @@ var _synced_version := ""
 var _synced_hash := ""
 # The same career as the launch wrote it again (launched()).
 var _same_hash := ""
+# The career was deleted but the account not yet: nothing is sent until that
+# is done, or the player signs out.
+var _deleting := false
 # The online version was looked at since the launch.
 var _looked := false
 # The device's career, to send; whether the player has done nothing in it.
@@ -254,6 +257,7 @@ func _enter(google_token: String) -> void:
 	_user = String(who["localId"])  # not a text
 	_refresh_token = String(who["refreshToken"])  # not a text
 	email = String(who.get("email", ""))
+	_deleting = false
 	_keep_token(String(who["idToken"]), float(who.get("expiresIn", 0)))  # not a text
 	_write()
 
@@ -290,8 +294,12 @@ func _delete(google_token: String, user: String) -> void:
 		var gone: Array = await send.call(HTTPClient.METHOD_DELETE,
 				FIRESTORE + DOCUMENT % [_project, user], _headers(who["idToken"]), "")  # not a text
 		if gone[0] == HTTPClient.RESPONSE_OK:
+			if user == _user:
+				_deleting = true
+				_write()
 			var answer: Array = await _account_call("delete", {"idToken": who["idToken"]})  # not a text
-			deleted = answer[0] == HTTPClient.RESPONSE_OK
+			deleted = answer[0] == HTTPClient.RESPONSE_OK \
+					or _why(answer[1]) == "USER_NOT_FOUND"  # not a text
 	_busy = false
 	if deleted:
 		_forget()
@@ -304,6 +312,9 @@ func _delete(google_token: String, user: String) -> void:
 # Until the device's career is online, another is found or there is no
 # answer.
 func _work() -> void:
+	if _deleting and not _busy:
+		_set_state(State.REFUSED, DELETE_FAILED)
+		return
 	if _busy or not signed_in() or state in [State.FOUND, State.REFUSED]:
 		return
 	_busy = true
@@ -498,6 +509,7 @@ func _forget() -> void:
 	_synced_version = ""
 	_synced_hash = ""
 	_same_hash = ""
+	_deleting = false
 	_looked = false
 	_found = {}
 	_to_send = false
@@ -514,6 +526,7 @@ func _read() -> void:
 	_refresh_token = String(file.get_value(SECTION, "refresh_token", ""))
 	_synced_version = String(file.get_value(SECTION, "version", ""))
 	_synced_hash = String(file.get_value(SECTION, "hash", ""))
+	_deleting = bool(file.get_value(SECTION, "deleting", false))
 
 
 func _write() -> void:
@@ -523,6 +536,7 @@ func _write() -> void:
 	file.set_value(SECTION, "refresh_token", _refresh_token)
 	file.set_value(SECTION, "version", _synced_version)
 	file.set_value(SECTION, "hash", _synced_hash)
+	file.set_value(SECTION, "deleting", _deleting)
 	if file.save(_path) == OK:
 		BrowserCopy.keep(_path)
 	else:
