@@ -18,6 +18,12 @@ locale/translations=PackedStringArray("res://translations/nl.po")
 
 ad_free_included=true
 
+[cloud]
+
+firebase_api_key=""
+firebase_project_id=""
+google_client_id=""
+
 [ads]
 
 app_id="ca-app-pub-3940256099942544~3347511713"

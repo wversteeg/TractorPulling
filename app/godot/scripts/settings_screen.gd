@@ -10,7 +10,8 @@
 # frames a second (Graphics.FRAME_RATES) and whether they show under the
 # buttons at the top right. The game: its language, "Report a problem" (a
 # message to the maker in the player's mail app, ProblemReport), the
-# privacy policy and licences, and "New career", which starts over, the
+# privacy policy and licences, the career kept online (AccountScreen, where
+# the build can), and "New career", which starts over, the
 # garage's start money and nothing bought, on a second tap: the first asks
 # to be sure. Testing, a page a public build does not have
 # (BuildInfo.is_for_testing): "Start" picks the rung of the career's ladder,
@@ -38,6 +39,7 @@ signal new_career_requested(rung: int, keep_money: bool)
 signal licences_requested
 signal privacy_requested
 signal report_requested
+signal account_requested
 signal money_requested(amount_eur: int)
 
 # A page a topic, its button beside the title (as the licences'), its
@@ -86,6 +88,7 @@ var sound_off_button: TouchButton
 var haptics_button: TouchButton
 var licences_button: TouchButton
 var report_button: TouchButton
+var account_button: TouchButton
 var privacy_button: TouchButton
 var debug_on_button: TouchButton
 var debug_off_button: TouchButton
@@ -179,6 +182,7 @@ func _ready() -> void:
 	sound_off_button.tapped.connect(func() -> void: _pick_sound(false))
 	haptics_button.tapped.connect(func() -> void: haptics_requested.emit())
 	licences_button.tapped.connect(func() -> void: licences_requested.emit())
+	account_button.tapped.connect(func() -> void: account_requested.emit())
 	report_button.tapped.connect(func() -> void: report_requested.emit())
 	privacy_button.tapped.connect(func() -> void: privacy_requested.emit())
 	debug_on_button.tapped.connect(func() -> void: _pick_debug(true))
@@ -254,7 +258,11 @@ func _add_game(card: Panel) -> void:
 	privacy_button = buttons[0]
 	privacy_button.visible = false
 	licences_button = buttons[1]
-	new_career_button = _row(card, 3, "Career", "Start over from the first class", ["New career"])[0]
+	buttons = _row(card, 3, "Career", "Start over from the first class",
+			["Keep online  ›", "New career"])
+	account_button = buttons[0]
+	account_button.visible = false
+	new_career_button = buttons[1]
 	new_career_button.icon = "new"
 
 
@@ -280,7 +288,8 @@ func release_buttons() -> void:
 	for button: TouchButton in [easy_button, pro_button, slider_button, tilt_button,
 			guidance_on_button, guidance_off_button, guide_on_button, guide_off_button,
 			language_button, sound_on_button, sound_off_button,
-			haptics_button, licences_button, report_button, privacy_button, debug_on_button, debug_off_button,
+			haptics_button, licences_button, report_button, account_button, privacy_button, debug_on_button,
+			debug_off_button,
 			fps_on_button, fps_off_button,
 			graphics_low_button,
 			graphics_medium_button, graphics_high_button, new_career_button, start_button,

@@ -53,9 +53,14 @@
 extends Node3D
 
 enum Screen { START, SETTINGS, HAPTICS, GARAGE, EVENT, SETUP, PULLING, RESULT, EVENT_END,
-		SEASON, CAREER, DEALER, REPLAY, LOG, STANDINGS, LICENCES, SHOP }
+		SEASON, CAREER, DEALER, REPLAY, LOG, STANDINGS, LICENCES, SHOP,
+		ACCOUNT, CAREER_CHOICE }
 # The screens the game can be ended from (quit_button).
 const QUIT_SCREENS: Array[Screen] = [Screen.START, Screen.EVENT, Screen.EVENT_END, Screen.SEASON]
+# Where an online career found may take the screen: elsewhere it waits for
+# the start screen.
+const CAREER_FOUND_SCREENS: Array[Screen] = [Screen.START, Screen.DEALER, Screen.CAREER,
+		Screen.ACCOUNT]
 # The menus drawn over the backdrop (MenuBackdrop), not over the venue;
 # the 3D world is not drawn behind it.
 # A whole turn's stages up to and through the pull: no result yet.
@@ -68,7 +73,7 @@ const TOW_STAGES := ["picked_up", "towed_back"]
 const TOW_SCREENS: Array[Screen] = [Screen.RESULT, Screen.LOG, Screen.STANDINGS]
 const MENU_BACKDROP_SCREENS: Array[Screen] = [Screen.START, Screen.SETTINGS, Screen.HAPTICS,
 		Screen.GARAGE, Screen.EVENT, Screen.SETUP, Screen.EVENT_END, Screen.SEASON, Screen.CAREER,
-		Screen.DEALER, Screen.LICENCES, Screen.SHOP]
+		Screen.DEALER, Screen.LICENCES, Screen.SHOP, Screen.ACCOUNT, Screen.CAREER_CHOICE]
 
 @export var career_path := "res://data/careers/tractor_path.toml"
 # The season's draws: the rivals, the running orders and their pulls; -1
@@ -226,6 +231,12 @@ var purchases := Purchases.for_this_build()
 # The advertising after an event, for who has not bought the game without.
 var ads := Ads.for_this_build()
 var has_shop := OS.has_feature("android") # not a text
+# The career kept online, for who signs in.
+var cloud := CloudCareer.for_this_build()
+var account_screen := AccountScreen.new()
+var career_choice_screen := CareerChoiceScreen.new()
+# Where "Back" on the privacy policy goes: the screen it was opened from.
+var _licences_back := Screen.SETTINGS
 # Opens a page outside the game, for the tests to stand in for.
 var open_page := func(url: String) -> Error: return OS.shell_open(url)
 # Whether a problem's report can carry a file, and what opens it in the
@@ -367,7 +378,7 @@ func _ready() -> void:
 	hitch_marker.material_override = Art.material(Color(0.95, 0.95, 0.9), 0.9)
 	var layer := CanvasLayer.new()
 	for node: Node in [menu_backdrop, hud, controls, start_screen, settings_screen, haptics_screen,
-			licences_screen, shop_screen,
+			licences_screen, shop_screen, account_screen, career_choice_screen,
 			garage_screen, career_screen, dealer_screen, board, setup_screen, result_screen,
 			log_screen, standings_board, restart_screen, exit_screen, replay_overlay, quit_button,
 			guide_card, loading_screen]:
@@ -447,11 +458,13 @@ func _ready() -> void:
 		_keep_settings())
 	haptics_screen.done.connect(func() -> void: _set_screen(Screen.SETTINGS))
 	settings_screen.licences_requested.connect(func() -> void:
+		_licences_back = Screen.SETTINGS
 		licences_screen.show_page(0)
 		_set_screen(Screen.LICENCES))
 	settings_screen.report_requested.connect(func() -> void:
 		settings_screen.show_words(report_problem()))
-	licences_screen.done.connect(func() -> void: _set_screen(Screen.SETTINGS))
+	licences_screen.done.connect(func() -> void: _set_screen(_licences_back))
+	_connect_cloud()
 	start_screen.has_shop = has_shop
 	start_screen.shop_requested.connect(_show_shop)
 	shop_screen.buy_requested.connect(func() -> void: purchases.buy())
@@ -594,7 +607,8 @@ func _ready() -> void:
 		Texts.apply(language)
 		_start_autoplay()
 	else:
-		BrowserCopy.restore([settings_path, guide_path, save_path])
+		BrowserCopy.restore([settings_path, guide_path, save_path, cloud.account_path()])
+		var save_before := _kept_save()
 		var settings := GameSettings.read(settings_path)
 		pro = settings.pro
 		tilt = settings.tilt
@@ -628,6 +642,98 @@ func _ready() -> void:
 		if error.is_empty() and guide.unknown and not guide.on \
 				and not save_path.is_empty() and FileAccess.file_exists(save_path):
 			guide.begin_lessons()
+		if error.is_empty():
+			cloud.launched(save_before, _kept_save(), _career_is_new())
+
+
+# The account: signing in and out from its screen, and the online career
+# found to be another than the one here.
+func _connect_cloud() -> void:
+	add_child(cloud)
+	settings_screen.account_button.visible = cloud.available()
+	settings_screen.account_requested.connect(_show_account)
+	dealer_screen.sign_in_requested.connect(_show_account)
+	account_screen.sign_in_requested.connect(func() -> void: cloud.sign_in())
+	account_screen.sign_out_requested.connect(func() -> void: cloud.sign_out())
+	account_screen.delete_requested.connect(func() -> void: cloud.delete_account())
+	account_screen.privacy_requested.connect(func() -> void:
+		_licences_back = Screen.ACCOUNT
+		licences_screen.show_page(LicencesScreen.PAGES.size() - 1)
+		_set_screen(Screen.LICENCES))
+	account_screen.done.connect(func() -> void: show_start())
+	career_choice_screen.chosen.connect(func(online: bool) -> void:
+		if online:
+			_take_online_career()
+		else:
+			cloud.keep_own()
+			show_start())
+	cloud.changed.connect(func() -> void:
+		if screen == Screen.ACCOUNT:
+			account_screen.show_account(cloud))
+	# How it went, on the screen they left from.
+	cloud.came_back.connect(func() -> void:
+		account_screen.show_account(cloud)
+		_set_screen(Screen.ACCOUNT))
+	cloud.career_found.connect(func() -> void:
+		if screen in CAREER_FOUND_SCREENS:
+			_meet_online_career())
+
+
+func _show_account() -> void:
+	_settings_from_pull = false
+	cloud.try_now()
+	account_screen.show_account(cloud)
+	_set_screen(Screen.ACCOUNT)
+
+
+# The save on the device, "" without one.
+func _kept_save() -> String:
+	return FileAccess.get_file_as_string(save_path) \
+			if not save_path.is_empty() and FileAccess.file_exists(save_path) else ""
+
+
+# Whether the career has nothing in it yet but, at most, its first tractor.
+func _career_is_new() -> bool:
+	var career := event.get_career()
+	return int(career.get("unlocked", 0)) == 0 and int(career.get("seasons", 0)) == 0 \
+			and int(event.get_season().get("scored", 0)) == 0 \
+			and not event.get_event().get("under_way", false)
+
+
+# Another career is online: played on with at once if the one here has
+# nothing that one lacks, else the player picks. False if there is none, or
+# this build cannot read it.
+func _meet_online_career() -> bool:
+	if cloud.state != CloudCareer.State.FOUND:
+		return false
+	var online := TractorPullEvent.new()
+	online.load_career(career_path)
+	online.resume_career(cloud.found()["text"])
+	# A season the data has changed under still has its career.
+	if online.get_garage().is_empty():
+		cloud.refuse_found()
+		return false
+	if cloud.may_take_found():
+		_take_online_career()
+	else:
+		career_choice_screen.show_choice(CareerChoiceScreen.describe(event),
+				CareerChoiceScreen.describe(online))
+		_set_screen(Screen.CAREER_CHOICE)
+	return true
+
+
+# The online career in place of the one here, as if the game was launched
+# with it.
+func _take_online_career() -> void:
+	var text: String = cloud.found()["text"]
+	if not _write_save(text):
+		return
+	cloud.take_found()
+	if guide.on and guide.from_the_start:
+		guide.skip()
+	_event_ready = false
+	if not _resume_season():
+		_choose_season(-1, false)
 
 
 func _start_autoplay() -> void:
@@ -792,27 +898,37 @@ func _save_event_turn() -> void:
 func _save_season() -> void:
 	if save_path.is_empty() or autoplay:
 		return
+	var text := event.get_save()
+	if _write_save(text):
+		cloud.saved(text, _career_is_new())
+
+
+# Whether `text` is the save on the device now.
+func _write_save(text: String) -> bool:
 	# Written beside the save, then renamed over it: an app killed mid-write
 	# (Android does that to apps in the background) leaves the old save whole.
 	var written := save_path + ".tmp"
 	var file := FileAccess.open(written, FileAccess.WRITE)
 	if file == null:
 		push_warning("cannot save the season: %s" % error_string(FileAccess.get_open_error()))
-		return
-	file.store_string(event.get_save())
+		return false
+	file.store_string(text)
 	file.close()
 	var error := DirAccess.rename_absolute(ProjectSettings.globalize_path(written),
 			ProjectSettings.globalize_path(save_path))
 	if error != OK:
 		push_warning("cannot save the season: %s" % error_string(error))
-		return
+		return false
 	BrowserCopy.keep(save_path)
+	return true
 
 
 # The start screen, with the season's next event started behind it; first
 # the dealer, while the class's tractor is not bought.
 func show_start(error: String = "") -> void:
 	_settings_from_pull = false
+	if error.is_empty() and _meet_online_career():
+		return
 	if error.is_empty() and event.get_dealer().get("needs_tractor", false):
 		_show_dealer(false)
 		return
@@ -872,6 +988,7 @@ func _refresh_garage(message: String = "") -> void:
 # paint the one bought; `message` what the last try said.
 func _show_dealer(paint_shop: bool, message: String = "") -> void:
 	var dimensions := event.get_tractor_dimensions()
+	dealer_screen.can_sign_in = cloud.available() and not cloud.signed_in() and _career_is_new()
 	dealer_screen.show_dealer(event.get_dealer(), dimensions, _class_base_look(dimensions),
 			paint_shop, message)
 	_set_screen(Screen.DEALER)
@@ -1207,6 +1324,8 @@ func _set_screen(next: Screen) -> void:
 	haptics_screen.visible = screen == Screen.HAPTICS
 	licences_screen.visible = screen == Screen.LICENCES
 	shop_screen.visible = screen == Screen.SHOP
+	account_screen.visible = screen == Screen.ACCOUNT
+	career_choice_screen.visible = screen == Screen.CAREER_CHOICE
 	garage_screen.visible = screen == Screen.GARAGE
 	dealer_screen.visible = screen == Screen.DEALER
 	career_screen.visible = screen == Screen.CAREER
@@ -1235,6 +1354,8 @@ func _set_screen(next: Screen) -> void:
 	haptics_screen.release_buttons()
 	licences_screen.release_buttons()
 	shop_screen.release_buttons()
+	account_screen.release_buttons()
+	career_choice_screen.release_buttons()
 	garage_screen.release_buttons()
 	career_screen.release_buttons()
 	dealer_screen.release_buttons()

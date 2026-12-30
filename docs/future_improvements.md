@@ -589,11 +589,18 @@ for the big features; they are repeated at the end for completeness.
   counts as it is: no pulling again outside the rules; practice pulls are
   free, on the event's sled as it is. The board shows the last ten lines; the rivals have names
   but no tractors or faces of their own. The gamepad has no brakes yet.
-- **Saves in a browser.** The career lives in that one browser: Safari's
-  tab and the game added to the home screen each have their own, and Safari
-  clears a site's data after seven days of use without a visit. Two tabs of
-  the game write over each other's career, the last save counting. Saving to
-  a file and loading it again, or an account, would solve all three.
+- **Saves in a browser.** Without signing in (U-75) the career lives in that
+  one browser: Safari's tab and the game added to the home screen each have
+  their own, and Safari clears a site's data after seven days of use without
+  a visit. Two tabs of the game write over each other's career on the
+  device, the last save counting. Saving to a file and loading it again
+  would help who does not want an account.
+- **Signing in only in a browser.** On Android it needs a plugin (Google's
+  account picker, Credential Manager), on Windows the system's browser with
+  an answer to a port of the game's own; what follows (`CloudCareer`) is the
+  same. An iPhone app would need Sign in with Apple beside it. Only the
+  career goes online, not the settings or the pulls' logs. The button has
+  no Google logo, which Google's branding rules ask for.
 - **The pedals' feel.** The clutch slider moves the pedal, not the clutch's
   engagement; its slipping range is marked, but nothing on screen shows
   how much it is slipping now (the HUD shows the pedal). The brakes act at

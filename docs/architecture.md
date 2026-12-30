@@ -497,6 +497,16 @@ the device for a launch without internet.
 
 ![The shop](diagrams/svg/godot_shop_sequence.svg)
 
+### The career kept online
+
+`CloudCareer` keeps the save, as the game writes it, in Firestore for who signs
+in with Google; the device's own save stays the one the game plays from.
+Every write names the version it replaces, so a career played on elsewhere is
+found, never written over. No SDK: plain HTTPS, the same on every platform;
+only the sign-in (`GoogleSignIn`, a browser's for now) differs.
+
+![The career kept online](diagrams/svg/godot_cloud_sequence.svg)
+
 ### An ad after an event
 
 `Ads` counts the player's events and talks to AdMob's Android library, which

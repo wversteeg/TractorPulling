@@ -1,0 +1,502 @@
+# The career kept online (CloudCareer), with a stand-in for Google's page
+# and for Firebase: signing in, sending the career, playing on elsewhere, a
+# career on both sides, no internet, signing out and deleting the account;
+# in the game and on its own. With "--emulator" after `--` the same is
+# asked of Firebase's own emulator, on this machine, with the rules in
+# firebase/ (scripts/firebase_test.sh).
+# Exits non-zero if a check fails (scripts/godot_test.sh runs it).
+#
+#   godot --headless --fixed-fps 60 --path app/godot --script res://tests/cloud_test.gd
+extends SceneTree
+
+const SETTINGS_PATH := "user://cloud_test_settings.cfg"
+const SAVE_PATH := "user://cloud_test_season.toml"
+const ACCOUNT_PATH := "user://cloud_test_account.cfg"
+const PROJECT := "demo-tractor-pulling"
+const SEED := 2026
+const EMAIL := "piet@example.com"
+const AUTH_EMULATOR := "http://127.0.0.1:9099/"
+const FIRESTORE_EMULATOR := "http://127.0.0.1:8085/"
+
+
+# Google's page: what it answered at this launch.
+class FakePage extends GoogleSignIn:
+	var answers := {}
+	var asked := 0
+
+	func ask(_client_id: String) -> void:
+		asked += 1
+
+	func answer() -> Dictionary:
+		var now := answers
+		answers = {}
+		return now
+
+
+# Firebase, as far as the game asks it.
+class FakeFirebase:
+	var online := true
+	var save := ""
+	var version := 0
+	var account := true
+	var old_sign_in := false
+	var writes := 0
+	# Called once, before the next write: someone else is ahead of it.
+	var before_write := Callable()
+
+	func stamp() -> String:
+		return "2026-12-30T10:00:%02d.000000Z" % version
+
+	func document() -> Dictionary:
+		return {"fields": {"save": {"stringValue": save}}, "updateTime": stamp()}
+
+	func put(text: String) -> void:
+		save = text
+		version += 1
+
+	func send(method: HTTPClient.Method, url: String, headers: PackedStringArray, body: String) -> Array:
+		await Engine.get_main_loop().process_frame
+		if not online:
+			return [0, {}]
+		if url.contains("signInWithIdp"):
+			account = true
+			return [200, {"localId": "user1", "email": EMAIL, "idToken": "token",
+					"refreshToken": "refresh", "expiresIn": "3600"}]
+		if url.contains("securetoken"):
+			return [200, {"id_token": "token", "refresh_token": "refresh", "expires_in": "3600"}] \
+					if account else [400, {"error": {"message": "USER_NOT_FOUND"}}]
+		if url.contains("accounts:delete"):
+			if old_sign_in:
+				return [400, {"error": {"message": "CREDENTIAL_TOO_OLD_LOGIN_AGAIN"}}]
+			account = false
+			return [200, {}]
+		if not "Authorization: Bearer token" in headers:
+			return [403, {}]
+		match method:
+			HTTPClient.METHOD_GET:
+				return [404, {}] if save.is_empty() else [200, document()]
+			HTTPClient.METHOD_DELETE:
+				save = ""
+				return [200, {}]
+		if before_write.is_valid():
+			before_write.call()
+			before_write = Callable()
+		var write: Dictionary = JSON.parse_string(body)["writes"][0]
+		var replaces: Dictionary = write["currentDocument"]
+		if replaces.has("exists") and not save.is_empty():
+			return [409, {"error": {"status": "ALREADY_EXISTS"}}]
+		if replaces.has("updateTime") and replaces["updateTime"] != stamp():
+			return [400, {"error": {"status": "FAILED_PRECONDITION"}}]
+		writes += 1
+		put(write["update"]["fields"]["save"]["stringValue"])
+		return [200, {"writeResults": [{"updateTime": stamp()}]}]
+
+
+var _failures := 0
+var _firebase := FakeFirebase.new()
+var _page := FakePage.new()
+var _emulator := false
+var _pull: Node
+
+
+func _initialize() -> void:
+	_emulator = "--emulator" in OS.get_cmdline_user_args()
+	_play.call_deferred()
+
+
+func _play() -> void:
+	if _emulator:
+		await _check_emulator()
+	else:
+		_check_answers()
+		await _check_syncing()
+		await _check_trouble()
+		await _check_deleting()
+		await _check_game()
+	_remove([SAVE_PATH, ACCOUNT_PATH, SETTINGS_PATH])
+	print("cloud test: %d failure(s)" % _failures)
+	quit(1 if _failures > 0 else 0)
+
+
+func _expect(ok: bool, what: String) -> void:
+	if not ok:
+		printerr("FAILED: ", what)
+		_failures += 1
+
+
+func _remove(paths: Array) -> void:
+	for path: String in paths:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+# A device's launch: `account` the file it keeps the account in.
+func _device(account: String = ACCOUNT_PATH) -> CloudCareer:
+	var cloud := CloudCareer.new()
+	cloud.set_up("key", PROJECT, "client", account)
+	cloud.send = _send_to_emulator.bind(cloud) if _emulator else _firebase.send
+	cloud.sign_in_page = _page
+	root.add_child(cloud)
+	return cloud
+
+
+func _settle(cloud: CloudCareer) -> void:
+	for i in 1000:
+		await process_frame
+		if not cloud.get("_busy") and cloud.state != CloudCareer.State.WORKING:
+			return
+	_expect(false, "it settles")
+
+
+func _launch(cloud: CloudCareer, save: String, is_new := false, after := "") -> void:
+	cloud.launched(save, save if after.is_empty() else after, is_new)
+	await _settle(cloud)
+
+
+func _save(cloud: CloudCareer, save: String) -> void:
+	cloud.saved(save, false)
+	cloud.try_now()
+	await _settle(cloud)
+
+
+func _google_token(claims: Dictionary) -> String:
+	var middle := Marshalls.utf8_to_base64(JSON.stringify(claims))
+	return "head.%s.signature" % middle.replace("+", "-").replace("/", "_").trim_suffix("=").trim_suffix("=")
+
+
+# Google's answer in the page's address: only to what this browser asked.
+func _check_answers() -> void:
+	var address := GoogleSignIn.address("id.apps", "https://a.b/Game/", "s1", "n1")
+	_expect(address.contains("redirect_uri=https%3A%2F%2Fa.b%2FGame%2F&")
+			and address.contains("&state=s1&nonce=n1"), "Google's page: %s" % address)
+	var asked := {"state": "s1", "nonce": "n1", "at_s": 1000.0}
+	for name: String in ["P", "Pi", "Pië", "Piet?>"]:
+		var token := _google_token({"nonce": "n1", "name": name})
+		var answer := GoogleSignIn.parse("#state=s1&id_token=%s&authuser=0" % token.uri_encode())
+		_expect(GoogleSignIn.token_of(answer, asked, 1060.0) == token, "an answer: %s" % name)
+	var token := _google_token({"nonce": "n1"})
+	var answer := {"state": "s1", "id_token": token}
+	_expect(GoogleSignIn.token_of(answer, asked, 5000.0).is_empty(), "too late")
+	_expect(GoogleSignIn.token_of(answer, {}, 1060.0).is_empty(), "nothing asked")
+	_expect(GoogleSignIn.token_of({"state": "s2", "id_token": token}, asked, 1060.0).is_empty(),
+			"to another question")
+	_expect(GoogleSignIn.token_of({"state": "s1", "id_token": _google_token({"nonce": "n2"})},
+			asked, 1060.0).is_empty(), "for another sign-in")
+	_expect(GoogleSignIn.token_of({"state": "s1", "id_token": "nonsense"}, asked, 1060.0).is_empty(),
+			"no token")
+	_expect(GoogleSignIn.parse("").is_empty() and GoogleSignIn.parse("#top").is_empty(),
+			"a page not come back from Google")
+
+
+func _check_syncing() -> void:
+	_remove([ACCOUNT_PATH])
+	_firebase = FakeFirebase.new()
+	var phone := _device()
+	await _launch(phone, "career 1")
+	_expect(not phone.signed_in() and _firebase.writes == 0, "nothing is sent without an account")
+	phone.queue_free()
+	_page.answers = {"token": "google"}
+	phone = _device()
+	await _launch(phone, "career 1")
+	_expect(phone.signed_in() and phone.email == EMAIL and phone.state == CloudCareer.State.KEPT
+			and _firebase.save == "career 1", "signed in: the career goes online")
+	await _save(phone, "career 2")
+	_expect(_firebase.save == "career 2" and _firebase.writes == 2, "a save follows")
+	phone.queue_free()
+	phone = _device()
+	await _launch(phone, "career 2")
+	_expect(phone.signed_in() and phone.state == CloudCareer.State.KEPT and _firebase.writes == 2,
+			"the next launch: still signed in, nothing to send")
+	# Played on elsewhere: the device's has nothing more, also where the
+	# launch began a season of its own.
+	_firebase.put("career 3")
+	phone.queue_free()
+	phone = _device()
+	await _launch(phone, "career 2", false, "career 2 and a season")
+	_expect(phone.state == CloudCareer.State.FOUND and phone.may_take_found()
+			and phone.found()["text"] == "career 3", "played on elsewhere: it is found")
+	phone.take_found()
+	await _save(phone, "career 4")
+	_expect(_firebase.save == "career 4", "and played on from here")
+	# On both sides.
+	_firebase.put("career 5 elsewhere")
+	phone.queue_free()
+	phone = _device()
+	await _launch(phone, "career 5 here")
+	_expect(phone.state == CloudCareer.State.FOUND and not phone.may_take_found(),
+			"played on in both: the player picks")
+	await _save(phone, "career 6 here")
+	_expect(_firebase.save == "career 5 elsewhere", "nothing is written over before that")
+	phone.keep_own()
+	await _settle(phone)
+	_expect(_firebase.save == "career 6 here" and phone.state == CloudCareer.State.KEPT,
+			"the one here picked")
+	# Someone ahead of a write, in the same session.
+	_firebase.before_write = _firebase.put.bind("career 7 elsewhere")
+	await _save(phone, "career 7 here")
+	_expect(phone.state == CloudCareer.State.FOUND and _firebase.save == "career 7 elsewhere",
+			"a write that came second writes over nothing")
+	phone.queue_free()
+	# A browser that lost everything: a new career, signed in again.
+	_remove([ACCOUNT_PATH])
+	_page.answers = {"token": "google"}
+	phone = _device()
+	await _launch(phone, "a new career", true)
+	_expect(phone.state == CloudCareer.State.FOUND and phone.may_take_found(),
+			"signed in with a new career: the old one comes back")
+	phone.queue_free()
+
+
+func _check_trouble() -> void:
+	_remove([ACCOUNT_PATH])
+	_firebase = FakeFirebase.new()
+	_page.answers = {"error": "access_denied"}
+	var phone := _device()
+	await _launch(phone, "career 1")
+	_expect(not phone.signed_in() and phone.message.is_empty(), "turned back at Google: no fuss")
+	_page.answers = {"error": ""}
+	await _launch(phone, "career 1")
+	_expect(not phone.signed_in() and phone.message == CloudCareer.SIGN_IN_FAILED, "a wrong answer")
+	_page.answers = {"token": "google"}
+	await _launch(phone, "career 1")
+	_firebase.online = false
+	await _save(phone, "career 2")
+	_expect(phone.signed_in() and phone.state == CloudCareer.State.OFFLINE, "no internet")
+	_firebase.online = true
+	phone.try_now()
+	await _settle(phone)
+	_expect(_firebase.save == "career 2", "and there it is again")
+	phone.queue_free()
+	_firebase.account = false
+	phone = _device()
+	await _launch(phone, "career 2")
+	_expect(not phone.signed_in() and phone.message == CloudCareer.SIGN_IN_AGAIN,
+			"the account is gone: sign in again")
+	phone.queue_free()
+	var elsewhere := CloudCareer.for_this_build()
+	_expect(not elsewhere.available() and elsewhere.account_path().is_empty(),
+			"without a project there is no signing in")
+	elsewhere.free()
+
+
+func _check_deleting() -> void:
+	_remove([ACCOUNT_PATH])
+	_firebase = FakeFirebase.new()
+	_page.answers = {"token": "google"}
+	var phone := _device()
+	await _launch(phone, "career 1")
+	phone.sign_out()
+	await _save(phone, "career 2")
+	_expect(not phone.signed_in() and phone.email.is_empty() and _firebase.save == "career 1",
+			"signed out: the online career stays")
+	for old: bool in [true, false]:
+		_page.answers = {"token": "google"}
+		_firebase.old_sign_in = old
+		_firebase.save = ""
+		await _launch(phone, "career 2")
+		await phone.delete_account()
+		_expect(not phone.signed_in() and _firebase.save.is_empty() and _firebase.account == old
+				and phone.message == (CloudCareer.DELETE_AGAIN if old else ""), "deleted")
+	phone.queue_free()
+
+
+# ---------------------------------------------------------------- in the game
+
+
+func _start_game() -> void:
+	if _pull != null:
+		_pull.queue_free()
+		await process_frame
+	_pull = (load("res://scenes/pull.tscn") as PackedScene).instantiate()
+	_pull.set("season_seed", SEED)
+	_pull.set("settings_path", SETTINGS_PATH)
+	_pull.set("save_path", SAVE_PATH)
+	_pull.set("guide_path", "")
+	(_pull.get("cloud") as CloudCareer).free()
+	var cloud := CloudCareer.new()
+	cloud.set_up("key", PROJECT, "client", ACCOUNT_PATH)
+	cloud.send = _firebase.send
+	cloud.sign_in_page = _page
+	_pull.set("cloud", cloud)
+	root.add_child(_pull)
+	await _settle(cloud)
+
+
+func _money() -> int:
+	return int((_pull.get("event") as TractorPullEvent).get_garage()["money_eur"])
+
+
+func _on(screen: String) -> bool:
+	return _pull.get("screen") == _pull.Screen[screen]
+
+
+func _check_game() -> void:
+	_remove([ACCOUNT_PATH, SAVE_PATH, SETTINGS_PATH])
+	_firebase = FakeFirebase.new()
+	await _start_game()
+	var dealer: DealerScreen = _pull.get("dealer_screen")
+	var account: AccountScreen = _pull.get("account_screen")
+	_expect(_on("DEALER") and dealer.sign_in_button.visible, "a new career's dealer offers it")
+	dealer.sign_in_button.tapped.emit()
+	_expect(_on("ACCOUNT") and account.sign_in_button.visible and not account.delete_button.visible,
+			"the account, not signed in")
+	account.sign_in_button.tapped.emit()
+	_expect(_page.asked == 1, "to Google's page")
+	account.back_button.tapped.emit()
+	_expect(_on("DEALER"), "and back to the dealer")
+	dealer.action_button.tapped.emit()
+	_expect(_on("START"), "a tractor bought")
+	# Signed in, and some money: online.
+	_page.answers = {"token": "google"}
+	await _start_game()
+	_expect(_on("ACCOUNT") and (_pull.get("account_screen") as AccountScreen).sign_out_button.visible,
+			"back from Google: signed in, it says")
+	var event: TractorPullEvent = _pull.get("event")
+	account = _pull.get("account_screen")
+	event.add_money(1000)
+	_pull.call("_save_season")
+	var cloud: CloudCareer = _pull.get("cloud")
+	cloud.try_now()
+	await _settle(cloud)
+	var rich := _money()
+	_expect(_firebase.save == event.get_save(), "the career is online")
+	var settings: SettingsScreen = _pull.get("settings_screen")
+	_expect(settings.account_button.visible, "the settings have the account")
+	settings.account_button.tapped.emit()
+	_expect(account.sign_out_button.visible and not account.sign_in_button.visible, "signed in")
+	account.privacy_button.tapped.emit()
+	_expect(_on("LICENCES"), "the privacy policy")
+	(_pull.get("licences_screen") as LicencesScreen).done.emit()
+	_expect(_on("ACCOUNT"), "and back")
+	# The browser lost everything: a new career, until signed in.
+	_remove([ACCOUNT_PATH, SAVE_PATH])
+	await _start_game()
+	_expect(_on("DEALER") and _money() != rich, "everything lost: a new career")
+	_page.answers = {"token": "google"}
+	await _start_game()
+	_expect(_on("START") and _money() == rich, "signed in: the career is back")
+	_expect(not String((_pull.get("event") as TractorPullEvent).get_event().get("name", "")).is_empty(),
+			"with its next event")
+	# Played in both: the player picks, on a second tap.
+	event = _pull.get("event")
+	event.add_money(1000)
+	_firebase.put(event.get_save())
+	for online: bool in [false, true]:
+		var here := FileAccess.get_file_as_string(SAVE_PATH)
+		var other := TractorPullEvent.new()
+		other.load_career("res://data/careers/tractor_path.toml")
+		other.resume_career(here)
+		other.add_money(5000)
+		# Something was played here: more than a new career.
+		_write_scored(other)
+		await _start_game()
+		_expect(_on("CAREER_CHOICE"), "a career on both sides: %s" % _pull.get("screen"))
+		var choice: CareerChoiceScreen = _pull.get("career_choice_screen")
+		var button := choice.online_button if online else choice.device_button
+		var kept := _firebase.save if online else FileAccess.get_file_as_string(SAVE_PATH)
+		button.tapped.emit()
+		_expect(_on("CAREER_CHOICE"), "asks to be sure")
+		button.tapped.emit()
+		await _settle(_pull.get("cloud"))
+		_expect(_on("START") and _firebase.save == kept
+				and FileAccess.get_file_as_string(SAVE_PATH) == kept, "picked: the same on both sides")
+		_firebase.put(_firebase.save + "\n")
+	# One this game cannot read is left alone.
+	_firebase.put("version = 99")
+	await _start_game()
+	_expect(_on("START") and _firebase.save == "version = 99"
+			and (_pull.get("cloud") as CloudCareer).message == CloudCareer.NEWER,
+			"a newer game's career is left as it is")
+	_pull.queue_free()
+	await process_frame
+
+
+# The save of `event` with its first event pulled, on the device.
+func _write_scored(event: TractorPullEvent) -> void:
+	event.start_event()
+	for i in 100000:
+		if event.get_turn() == "rivals":
+			event.advance(100000)
+		elif event.get_turn() in ["finished", "failed"]:
+			break
+		else:
+			event.withdraw(TractorPullRun.new(), false, false)
+	event.score_event()
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	file.store_string(event.get_save())
+	file.close()
+
+
+# ------------------------------------------------------ Firebase's emulator
+
+
+func _send_to_emulator(method: HTTPClient.Method, url: String, headers: PackedStringArray,
+		body: String, cloud: CloudCareer) -> Array:
+	var here := FIRESTORE_EMULATOR if url.contains("firestore") else AUTH_EMULATOR
+	return await cloud._send(method, url.replace("https://firestore.googleapis.com/", FIRESTORE_EMULATOR)
+			if here == FIRESTORE_EMULATOR else url.replace("https://", AUTH_EMULATOR), headers, body)
+
+
+# The emulator takes a token nobody signed.
+func _emulator_token(user: String) -> String:
+	return JSON.stringify({"sub": user, "email": "%s@example.com" % user, "email_verified": true})
+
+
+func _check_emulator() -> void:
+	_remove([ACCOUNT_PATH])
+	var user := "piet%d" % Time.get_ticks_usec()
+	_page.answers = {"token": _emulator_token(user)}
+	var phone := _device()
+	await _launch(phone, "career ë 1")
+	_expect(phone.signed_in() and phone.email == user + "@example.com"
+			and phone.state == CloudCareer.State.KEPT, "signed in and sent: %d %s"
+			% [phone.state, phone.message])
+	await _save(phone, "career 2")
+	_expect(phone.state == CloudCareer.State.KEPT, "sent again")
+	var tablet := _device("user://cloud_test_account2.cfg")
+	_page.answers = {"token": _emulator_token(user)}
+	await _launch(tablet, "", true)
+	_expect(tablet.state == CloudCareer.State.FOUND and tablet.found().get("text") == "career 2",
+			"found on another device")
+	tablet.take_found()
+	await _save(tablet, "career 3")
+	_expect(tablet.state == CloudCareer.State.KEPT, "played on there")
+	await _save(phone, "career 3 here")
+	_expect(phone.state == CloudCareer.State.FOUND and phone.found().get("text") == "career 3",
+			"a write that came second writes over nothing: %d" % phone.state)
+	phone.set("_token", "")
+	phone.keep_own()
+	await _settle(phone)
+	_expect(phone.state == CloudCareer.State.KEPT, "a token renewed, the one here picked")
+	# The rules: nobody else's career, no other collection, nothing but a save.
+	var url := CloudCareer.FIRESTORE + CloudCareer.DOCUMENT % [PROJECT, phone.get("_user")]
+	var good := JSON.stringify({"fields": {"save": {"stringValue": "x"}}})
+	var other := _device("user://cloud_test_account3.cfg")
+	_page.answers = {"token": _emulator_token("jan")}
+	await _launch(other, "")
+	var jan := CloudCareer._headers(other.get("_token"))
+	var piet := CloudCareer._headers(phone.get("_token"))
+	for refused: Array in [
+			[HTTPClient.METHOD_GET, url, jan, ""],
+			[HTTPClient.METHOD_PATCH, url, jan, good],
+			[HTTPClient.METHOD_DELETE, url, jan, ""],
+			[HTTPClient.METHOD_GET, url, PackedStringArray(), ""],
+			[HTTPClient.METHOD_GET, url.get_base_dir(), piet, ""],
+			[HTTPClient.METHOD_PATCH, url.replace("careers", "other"), piet, good],
+			[HTTPClient.METHOD_PATCH, url, piet,
+					JSON.stringify({"fields": {"save": {"integerValue": "1"}}})],
+			[HTTPClient.METHOD_PATCH, url, piet, JSON.stringify({"fields":
+					{"save": {"stringValue": "x"}, "more": {"stringValue": "x"}}})],
+			[HTTPClient.METHOD_PATCH, url, piet, JSON.stringify({"fields":
+					{"save": {"stringValue": "x".repeat(300000)}}})]]:
+		var answer: Array = await phone.send.call(refused[0], refused[1], refused[2], refused[3])
+		_expect(answer[0] == HTTPClient.RESPONSE_FORBIDDEN, "refused: %s, not %d"
+				% [String(refused[3]).left(80) + str(refused[0]), answer[0]])
+	await phone.delete_account()
+	_expect(not phone.signed_in() and phone.message.is_empty(), "deleted: %s" % phone.message)
+	tablet.set("_token", "")
+	tablet.saved("career 4", false)
+	tablet.try_now()
+	await _settle(tablet)
+	_expect(not tablet.signed_in(), "the other device is signed out")
+	_remove(["user://cloud_test_account2.cfg", "user://cloud_test_account3.cfg"])
