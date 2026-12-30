@@ -25,6 +25,9 @@ class FakeStorage extends BrowserCopy.Storage:
 			texts[key] = text
 		return not full
 
+	func remove(key: String) -> void:
+		texts.erase(key)
+
 
 func _initialize() -> void:
 	_check_lost_files()
@@ -104,6 +107,17 @@ func _check_begun_blind() -> void:
 	_remove()
 	_launch(storage, false)
 	_expect(_text() == "own career", "the player's own career is copied then")
+	# Begun blind, and the files are kept again but hold none: it is the
+	# player's own from then on.
+	storage = FakeStorage.new()
+	_remove()
+	_launch(storage, false)
+	_save("new career")
+	_remove()
+	_launch(storage, true)
+	_write("older")
+	_launch(storage, true)
+	_expect(_text() == "new career", "a career put back into kept files is the player's own")
 
 
 func _check_stale_files() -> void:
@@ -112,11 +126,18 @@ func _check_stale_files() -> void:
 	_launch(storage, true)
 	# The copy could not be written: the file is the newer.
 	storage.full = true
-	OS.delay_msec(1100)
 	_save("career 2")
 	storage.full = false
 	_launch(storage, true)
-	_expect(_text() == "career 2", "an older copy does not replace the file")
+	_expect(_text() == "career 2", "an older copy does not replace the file, in the same second")
+	# But with no files kept, an older copy is better than none.
+	_launch(storage, false)
+	storage.full = true
+	_save("career 3")
+	storage.full = false
+	_remove()
+	_launch(storage, false)
+	_expect(_text() == "career 2", "the last copy stays where there is nothing else")
 
 
 func _check_broken_copy() -> void:

@@ -6,6 +6,9 @@
 # drops it while the page is in the background. Godot then goes on with an
 # empty user:// (a new career, until a refresh), or saves nothing any more.
 # localStorage is read and written at once, on its own.
+#
+# Not copied: the purchases and the ads' state, which the game has on Google
+# Play only.
 class_name BrowserCopy
 extends RefCounted
 
@@ -16,6 +19,7 @@ const PREFIX := "tractor_pulling:"  # not a text
 class Storage:
 	const READ_JS := "(() => { try { return localStorage.getItem(%s) ?? ''; } catch (e) { return ''; } })()"  # not a text
 	const WRITE_JS := "(() => { try { localStorage.setItem(%s, %s); return true; } catch (e) { return false; } })()"  # not a text
+	const REMOVE_JS := "(() => { try { localStorage.removeItem(%s); } catch (e) { } })()"  # not a text
 
 	# Whether user:// was read, and is kept.
 	func files_kept() -> bool:
@@ -30,6 +34,9 @@ class Storage:
 	func write(key: String, text: String) -> bool:
 		return bool(JavaScriptBridge.eval(WRITE_JS
 				% [JSON.stringify(key), JSON.stringify(text)], true))
+
+	func remove(key: String) -> void:
+		JavaScriptBridge.eval(REMOVE_JS % JSON.stringify(key), true)
 
 
 # None but in a browser: every other platform keeps its files itself.
@@ -58,7 +65,8 @@ static func restore(paths: PackedStringArray) -> void:
 		if not copy.is_empty() and (not there or (not copy["blind"]
 				and float(copy["at_s"]) >= FileAccess.get_modified_time(path))):
 			_put_back(path, copy["text"])
-		elif there:
+			there = true
+		if kept and there:
 			keep(path)
 
 
@@ -70,6 +78,11 @@ static func keep(path: String) -> void:
 			"text": FileAccess.get_file_as_string(path)}
 	if not storage.write(_key(path), JSON.stringify(copy)):
 		push_warning("the browser keeps no copy of %s" % path.get_file())
+		# The file is the newer now. Their times cannot always tell (a file's
+		# is in whole seconds), so the old copy goes; but not where it is all
+		# there is.
+		if storage.files_kept():
+			storage.remove(_key(path))
 
 
 # The copy of the file at `path`; {} if there is none, or not a whole one.
