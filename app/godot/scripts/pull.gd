@@ -594,6 +594,7 @@ func _ready() -> void:
 		Texts.apply(language)
 		_start_autoplay()
 	else:
+		BrowserCopy.restore([settings_path, guide_path, save_path])
 		var settings := GameSettings.read(settings_path)
 		pro = settings.pro
 		tilt = settings.tilt
@@ -804,6 +805,8 @@ func _save_season() -> void:
 			ProjectSettings.globalize_path(save_path))
 	if error != OK:
 		push_warning("cannot save the season: %s" % error_string(error))
+		return
+	BrowserCopy.keep(save_path)
 
 
 # The start screen, with the season's next event started behind it; first

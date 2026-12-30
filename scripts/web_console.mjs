@@ -1,6 +1,9 @@
 // Opens a page in headless Chrome for a while and prints what it wrote to
 // the console, one line per message ("log: ...", "error: ...", and
-// "exception: ..." for an uncaught error), then saves a screenshot.
+// "exception: ..." for an uncaught error), then saves a screenshot. Last it
+// loads the page again with the browser's IndexedDB failing to open, as
+// Safari's sometimes does, until the console shows the season (at most the
+// same while); its lines follow "again: without IndexedDB".
 // scripts/web_game_test.sh uses it to check the web export starts.
 //
 //   node scripts/web_console.mjs <chrome> <url> <seconds> <screenshot.png>
@@ -111,6 +114,19 @@ await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
 const shot = await send('Page.captureScreenshot', { format: 'png' }, sessionId);
 writeFileSync(screenshotPath, Buffer.from(shot.data, 'base64'));
+
+lines.push('again: without IndexedDB');
+const again = lines.length;
+await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: "IDBFactory.prototype.open = () => { throw new Error('refused by the test'); };",
+}, sessionId);
+await send('Page.reload', {}, sessionId);
+for (let waited = 0; waited < seconds; ++waited) {
+    if (lines.slice(again).some((line) => line.startsWith('log: A season of '))) {
+        break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+}
 console.log(lines.join('\n'));
 finished = true;
 chrome.kill();

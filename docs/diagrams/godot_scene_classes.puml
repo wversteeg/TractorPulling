@@ -705,6 +705,13 @@ package "GDScript (app/godot/scripts)" {
     +{static} read(path) : GameSettings
     +write(path) : Error
   }
+  class BrowserCopy {
+    in a browser only: a second copy of the season,
+    the settings and the guide, in its localStorage
+    +{static} storage : Storage
+    +{static} restore(paths)
+    +{static} keep(path)
+  }
   class TiltSteering {
     +gravity : Callable
     +available() : bool
@@ -1032,6 +1039,9 @@ TouchButton <|-- BackButton
 MenuPanel ..> BackButton : add_back_button()
 GarageScreen ..> GarageArt
 Pull ..> GameSettings : read at the start,\nwritten on a change
+Pull ..> BrowserCopy : put back at the start,\nthe season kept at each save
+GameSettings ..> BrowserCopy : keep()
+Guide ..> BrowserCopy : keep()
 SettingsScreen ..> BuildInfo : shows
 Pull ..> BuildInfo : prints at the start
 StartScreen *-- GearButton

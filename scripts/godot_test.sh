@@ -8,7 +8,8 @@
 # (touch_test.gd), plays an event's flow (flow_test.gd), sells the class's
 # tractor (dealer_test.gd), sells the game without ads (shop_test.gd),
 # shows an ad between events (ads_test.gd) and offers a short pull's restart
-# (restart_test.gd), and speaks Dutch where it fits (language_test.gd; that
+# (restart_test.gd), keeps its files in a browser (browser_copy_test.gd),
+# and speaks Dutch where it fits (language_test.gd; that
 # no text is missing, scripts/check_translations.py). The tests check what the scene holds, not how it is
 # drawn, so they run headless, without a renderer (seconds, where a
 # software renderer takes minutes); two snapshots (snapshots.gd) are drawn
@@ -133,6 +134,8 @@ if [[ -z "${page_headings}" ||
     echo "the privacy policy's page has other headings than the game" >&2
     exit 1
 fi
+# The copies the game in a browser keeps of its files, with a stand-in browser.
+play --script res://tests/browser_copy_test.gd
 # The game's flow: start screen, qualifying, pull-off, the next event.
 play --fixed-fps 60 --script res://tests/flow_test.gd
 # The tractor dealer on the shipped career: buying, the paint shop.

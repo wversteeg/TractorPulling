@@ -552,3 +552,5 @@ func _write() -> void:
 	var error := file.save(path)
 	if error != OK:
 		push_warning("cannot keep the guide: %s" % error_string(error))
+	else:
+		BrowserCopy.keep(path)

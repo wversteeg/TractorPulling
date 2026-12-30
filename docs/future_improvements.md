@@ -589,6 +589,11 @@ for the big features; they are repeated at the end for completeness.
   counts as it is: no pulling again outside the rules; practice pulls are
   free, on the event's sled as it is. The board shows the last ten lines; the rivals have names
   but no tractors or faces of their own. The gamepad has no brakes yet.
+- **Saves in a browser.** The career lives in that one browser: Safari's
+  tab and the game added to the home screen each have their own, and Safari
+  clears a site's data after seven days of use without a visit. Two tabs of
+  the game write over each other's career, the last save counting. Saving to
+  a file and loading it again, or an account, would solve all three.
 - **The pedals' feel.** The clutch slider moves the pedal, not the clutch's
   engagement; its slipping range is marked, but nothing on screen shows
   how much it is slipping now (the HUD shows the pedal). The brakes act at

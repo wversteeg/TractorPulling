@@ -563,7 +563,10 @@ event, to start a new season (your career carries over) or a new career
 the settings). An event is saved too, after each of your pulls and
 decisions: continued, it goes on where you left it, the rivals' pulls as they
 were (`field::LiveEvent::restore`: the draws come from the season's seed,
-the distances from the save, so nothing is simulated again). A pull you did
+the distances from the save, so nothing is simulated again). In a
+browser the game keeps a second copy of these files in localStorage
+(`BrowserCopy`), as Safari sometimes cannot open the database Godot keeps them
+in. A pull you did
 not finish is yours to pull again.
 A finished season is kept for its career, which the next season starts
 with. You pull the class's reference tractor as your garage has it (see

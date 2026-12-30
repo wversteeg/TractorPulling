@@ -3,7 +3,9 @@
 # HTTP, opens it in headless Chrome, and expects its build named
 # ("Tractor Pulling, Build N · <commit>", or "Build N + PR P · <commit>"
 # for a pull request's), the season loaded through the extension ("A season
-# of N events, M pullers, ...") and no error in the console. Leaves the
+# of N events, M pullers, ...") and no error in the console. Then it loads
+# the page again with the browser's IndexedDB, where Godot keeps the saves,
+# failing to open: the season must come back from its copy. Leaves the
 # console in <web export>/../web_console.log and a screenshot in
 # <web export>/../web_game.png.
 #
@@ -45,7 +47,7 @@ for _ in $(seq 50); do
     sleep 0.1
 done
 
-timeout $((seconds + 60)) node "${root}/scripts/web_console.mjs" "${chrome}" \
+timeout $((2 * seconds + 60)) node "${root}/scripts/web_console.mjs" "${chrome}" \
     "http://127.0.0.1:${port}/index.html" "${seconds}" "${screenshot}" | tee "${log}"
 # The privacy policy's page, which Google Play links to, goes with the game.
 if ! curl -fs "http://127.0.0.1:${port}/privacy.html" | grep 'id="nl"' >/dev/null; then
@@ -60,6 +62,10 @@ if ! grep -qE '^log: Tractor Pulling, Build [0-9]+( \+ PR [0-9]+)? · [0-9a-f]+$
 fi
 if ! grep -qE '^log: A season of [0-9]+ events, [0-9]+ pullers' "${log}"; then
     echo "the web game did not start its season" >&2
+    exit 1
+fi
+if ! sed '1,/^again: /d' "${log}" | grep -q '^log: season.toml put back'; then
+    echo "the web game lost its season without the browser's IndexedDB" >&2
     exit 1
 fi
 if grep -qE '^(error|exception):|ERROR' "${log}"; then
