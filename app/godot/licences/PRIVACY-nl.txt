@@ -20,7 +20,7 @@ Waar het spel het aanbiedt, kun je inloggen met Google, zodat je carrière terug
 
 Firebase van Google bewaart voor de maker: dat account, wanneer en vanaf welk IP-adres je inlogde, en je carrière in het spel. De maker gebruikt ze alleen om je je carrière terug te geven, met jouw toestemming als grondslag, en deelt ze met niemand anders. Google verwerkt ze voor de maker en kan dat ook buiten Europa doen, met eigen waarborgen: firebase.google.com/support/privacy.
 
-Ze blijven bewaard tot je ze wist: "Account wissen" in het spel (de instellingen, "Online bewaren") wist je online carrière en je account. Je kunt er ook per e-mail om vragen, vanaf het adres waarmee je inlogde. Uitloggen wist niets.
+Ze blijven bewaard tot je ze wist: "Account wissen" in het spel (de instellingen, "Online bewaren") wist je online carrière en je account. Je kunt er ook per e-mail om vragen, vanaf het adres waarmee je inlogde. Je apparaat bewaart een sleutel waarmee je ingelogd blijft, tot je uitlogt. Verder wist uitloggen niets.
 
 Een probleem melden
 

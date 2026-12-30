@@ -57,6 +57,11 @@ func show_choice(device: String, online: String) -> void:
 	_show()
 
 
+# The online one, picked, could not be kept on the device.
+func show_failed() -> void:
+	_note.text = "The online career cannot be saved on this device. Is its storage full?"
+
+
 func _show() -> void:
 	device_button.text = "Sure? Tap again" if _asked == 0 else "The one here"
 	online_button.text = "Sure? Tap again" if _asked == 1 else "The online one"

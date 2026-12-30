@@ -780,6 +780,10 @@ no secrets (every web page that uses Firebase shows them): the rules in
    e-mail address and the privacy policy's page, and under Audience publish
    the app: before that only the test users listed there can sign in.
 
+The browser keeps the key that keeps a player signed in (Firebase's refresh
+token, in `account.cfg` and its copy in `localStorage`) until they sign out,
+as Firebase's own SDK does in IndexedDB.
+
 `scripts/firebase_test.sh /path/to/godot` plays signing in, saving and
 deleting against Firebase's own emulator on this machine, with those rules
 (Node, and Java 11 or later). Run it after a change to the rules or to

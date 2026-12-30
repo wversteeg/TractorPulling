@@ -1,7 +1,7 @@
 # The player's account, from the settings or a new career's dealer: what
 # signing in with Google is for, and the button for it; signed in, how the
 # career stands online, signing out, and deleting the online career with the
-# account on a second tap (the first asks to be sure).
+# account on a second tap (the first asks to be sure), by Google's page.
 class_name AccountScreen
 extends MenuPanel
 
@@ -88,7 +88,7 @@ func show_account(cloud: CloudCareer) -> void:
 		CloudCareer.State.OFFLINE:
 			_about.text = "No internet now: your career goes online when there is."
 		CloudCareer.State.REFUSED:
-			_about.text = "Your career is kept on this device only."
+			_about.text = "What you do now is kept on this device only."
 		_:
 			_about.text = "Your career is on its way…"
 
@@ -101,4 +101,6 @@ func _ask_delete() -> void:
 		return
 	_delete_asked = true
 	delete_button.text = "Sure? Tap again"
-	_message.text = "This deletes your online career and account. The career on this device stays."
+	# A line each, as the lines they replace: the button stays under the finger.
+	_about.text = "The career on this device stays."
+	_message.text = "Sign in once more and your online career and account are deleted."

@@ -730,7 +730,7 @@ package "GDScript (app/godot/scripts)" {
   }
   class GoogleSignIn {
     Google's page and back, in a browser
-    +ask(client_id)
+    +ask(client_id, deletes)
     +answer() : Dictionary
   }
   class AccountScreen {

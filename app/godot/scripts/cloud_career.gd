@@ -54,8 +54,12 @@ const SIGN_IN_FAILED := "Signing in did not work. Try again."
 const SIGN_IN_AGAIN := "Google asks you to sign in again."
 const NOT_ALLOWED := "The online career cannot be reached. The game goes on with the one here."
 const NEWER := "Your online career is from a newer version of the game. Close every tab of the game and open it again."
-const DELETE_AGAIN := "To delete the account, Google asks you to sign in again first. Your online career is deleted already."
-const NO_INTERNET := "No answer: is there internet? Try again."
+const DELETE_FAILED := "Deleting did not work. Try again."
+const OTHER_ACCOUNT := "That is another Google account: nothing is deleted."
+# Why a token is not renewed when only signing in again helps: the account
+# was deleted, or its access taken back.
+const TOKEN_ENDED: Array[String] = ["TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN",  # not a text
+		"USER_NOT_FOUND", "USER_DISABLED", "PROJECT_NUMBER_MISMATCH"]  # not a text
 
 var state := State.SIGNED_OUT
 # What went wrong, for the player, in English; "" nothing.
@@ -153,8 +157,11 @@ func launched(before: String, after: String, is_new: bool) -> void:
 			# Turned back on Google's page: nothing went wrong.
 			message = "" if answer.get("error") == "access_denied" else SIGN_IN_FAILED
 			changed.emit()
-		else:
+		elif String(answer.get("deletes", "")).is_empty():
 			await _enter(answer["token"])
+		else:
+			await _delete(answer["token"], answer["deletes"])
+			return
 	if signed_in():
 		_to_send = true
 		_work()
@@ -224,29 +231,12 @@ func sign_out() -> void:
 	_set_state(State.SIGNED_OUT)
 
 
-# The online career and then the account, for good; the device keeps its own.
+# For good, the online career and the account; the device keeps its own.
+# Google wants to have just seen the player for this, so by its page:
+# nothing is deleted until launched() has its answer.
 func delete_account() -> void:
-	if _busy or not signed_in():
-		return
-	_busy = true
-	_timer.stop()
-	_set_state(State.WORKING)
-	var token := await _fresh_token()
-	if not token.is_empty():
-		var gone: Array = await send.call(HTTPClient.METHOD_DELETE, FIRESTORE + DOCUMENT % [_project, _user],
-				_headers(token), "")
-		if gone[0] == HTTPClient.RESPONSE_OK:
-			var answer: Array = await _account_call("delete", {"idToken": token})  # not a text
-			var why := _why(answer[1])
-			_forget()
-			# Google wants a recent sign-in for this.
-			_set_state(State.SIGNED_OUT, "" if answer[0] == HTTPClient.RESPONSE_OK
-					or why == "USER_NOT_FOUND" else DELETE_AGAIN)  # not a text
-		else:
-			_set_state(State.OFFLINE, NO_INTERNET)
-	elif signed_in():
-		_set_state(State.OFFLINE, NO_INTERNET)
-	_busy = false
+	if signed_in():
+		sign_in_page.ask(_client_id, _user)
 
 
 # ---------------------------------------------------------------- at work
@@ -255,11 +245,8 @@ func delete_account() -> void:
 # Google's token for an account of the game's.
 func _enter(google_token: String) -> void:
 	_set_state(State.WORKING)
-	var answer: Array = await _account_call("signInWithIdp", {  # not a text
-			"postBody": "id_token=%s&providerId=google.com" % google_token.uri_encode(),  # not a text
-			"requestUri": "http://localhost", "returnSecureToken": true})  # not a text
-	var who: Dictionary = answer[1]
-	if answer[0] != HTTPClient.RESPONSE_OK or not who.has("refreshToken") or not who.has("localId"):  # not a text
+	var who := await _account_of(google_token)
+	if who.is_empty():
 		_set_state(State.OFFLINE if signed_in() else State.SIGNED_OUT, SIGN_IN_FAILED)
 		return
 	if String(who["localId"]) != _user:  # not a text
@@ -267,8 +254,51 @@ func _enter(google_token: String) -> void:
 	_user = String(who["localId"])  # not a text
 	_refresh_token = String(who["refreshToken"])  # not a text
 	email = String(who.get("email", ""))
-	_keep_token(String(who.get("idToken", "")), float(who.get("expiresIn", 0)))  # not a text
+	_keep_token(String(who["idToken"]), float(who.get("expiresIn", 0)))  # not a text
 	_write()
+
+
+# The account Firebase has, or now makes, for Google's token; {} without an
+# answer.
+func _account_of(google_token: String) -> Dictionary:
+	# The address is what Firebase's own SDK sends with a token: unused.
+	var answer: Array = await _account_call("signInWithIdp", {  # not a text
+			"postBody": "id_token=%s&providerId=google.com" % google_token.uri_encode(),  # not a text
+			"requestUri": "http://localhost", "returnSecureToken": true})  # not a text
+	var who: Dictionary = answer[1]
+	return who if answer[0] == HTTPClient.RESPONSE_OK \
+			and who.has_all(["refreshToken", "localId", "idToken"]) else {}  # not a text
+
+
+# Deletes the account `user` and its career, if Google's token is theirs.
+func _delete(google_token: String, user: String) -> void:
+	_busy = true
+	_set_state(State.WORKING)
+	var who := await _account_of(google_token)
+	if not who.is_empty() and who["localId"] != user:  # not a text
+		# Another account, made just now by asking who it is, is not left behind.
+		if who.get("isNewUser", false):  # not a text
+			await _account_call("delete", {"idToken": who["idToken"]})  # not a text
+		_busy = false
+		if signed_in():
+			_to_send = true
+			await _work()
+		_set_state(state, OTHER_ACCOUNT)
+		return
+	var deleted := false
+	if not who.is_empty():
+		var gone: Array = await send.call(HTTPClient.METHOD_DELETE,
+				FIRESTORE + DOCUMENT % [_project, user], _headers(who["idToken"]), "")  # not a text
+		if gone[0] == HTTPClient.RESPONSE_OK:
+			var answer: Array = await _account_call("delete", {"idToken": who["idToken"]})  # not a text
+			deleted = answer[0] == HTTPClient.RESPONSE_OK
+	_busy = false
+	if deleted:
+		_forget()
+		_set_state(State.SIGNED_OUT)
+	else:
+		# Nothing is sent in this session: the player wanted it gone.
+		_set_state(State.REFUSED if signed_in() else State.SIGNED_OUT, DELETE_FAILED)
 
 
 # Until the device's career is online, another is found or there is no
@@ -301,11 +331,9 @@ func _work() -> void:
 
 # Looks at the online career; true to go on and send the device's.
 func _look() -> bool:
-	var token := await _fresh_token()
-	if token.is_empty():
+	var answer := await _ask(HTTPClient.METHOD_GET, DOCUMENT % [_project, _user])
+	if answer.is_empty():
 		return false
-	var answer: Array = await send.call(HTTPClient.METHOD_GET, FIRESTORE + DOCUMENT % [_project, _user],
-			_headers(token), "")
 	if answer[0] == HTTPClient.RESPONSE_NOT_FOUND:
 		_looked = true
 		_synced("", "")
@@ -331,17 +359,15 @@ func _look() -> bool:
 # Sends the device's career in place of the version it goes on from; false
 # without an answer.
 func _put() -> bool:
-	var token := await _fresh_token()
-	if token.is_empty():
-		return false
 	var sent := _own
 	var replaces := {"exists": false} if _synced_version.is_empty() \
 			else {"updateTime": _synced_version}  # not a text
 	var write := {"update": {"name": DOCUMENT % [_project, _user],
 			"fields": {"save": {"stringValue": sent}}}, "currentDocument": replaces}  # not a text
-	var answer: Array = await send.call(HTTPClient.METHOD_POST,
-			FIRESTORE + DOCUMENTS % _project + ":commit", _headers(token),
+	var answer := await _ask(HTTPClient.METHOD_POST, DOCUMENTS % _project + ":commit",
 			JSON.stringify({"writes": [write]}))
+	if answer.is_empty():
+		return false
 	if answer[0] == HTTPClient.RESPONSE_OK:
 		var written: Array = (answer[1] as Dictionary).get("writeResults", [{}])  # not a text
 		_synced(String((written[0] as Dictionary).get("updateTime", "")), sent)  # not a text
@@ -356,13 +382,27 @@ func _put() -> bool:
 	return _failed(answer[0])
 
 
+# Firestore's answer, as `send` has it; [] without a token to ask with. A
+# token it does not take is renewed once: the device's clock may be wrong
+# about how long one lasts.
+func _ask(method: HTTPClient.Method, path: String, body: String = "") -> Array:
+	var answer := []
+	for i in 2:
+		var token := await _fresh_token()
+		if token.is_empty():
+			return []
+		answer = await send.call(method, FIRESTORE + path, _headers(token), body)
+		if answer[0] != HTTPClient.RESPONSE_UNAUTHORIZED:
+			break
+		_token = ""
+	return answer
+
+
 func _failed(code: int) -> bool:
 	_to_send = true
 	if code in [HTTPClient.RESPONSE_FORBIDDEN, HTTPClient.RESPONSE_BAD_REQUEST]:
 		_set_state(State.REFUSED, NOT_ALLOWED)
 	else:
-		if code == HTTPClient.RESPONSE_UNAUTHORIZED:
-			_token = ""
 		_no_answer()
 	return false
 
@@ -387,12 +427,11 @@ func _fresh_token() -> String:
 		_keep_token(String(given["id_token"]), float(given.get("expires_in", 0)))
 		_write()
 		return _token
-	if answer[0] == HTTPClient.RESPONSE_BAD_REQUEST:
-		# The account was deleted, or its access taken back.
+	if _why(given) in TOKEN_ENDED:
 		_forget()
 		_set_state(State.SIGNED_OUT, SIGN_IN_AGAIN)
 	else:
-		_no_answer()
+		_failed(answer[0])
 	return ""
 
 

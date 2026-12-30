@@ -50,19 +50,20 @@ static func token_of(answer: Dictionary, asked: Dictionary, now_s: float) -> Str
 	return token if claims is Dictionary and claims.get("nonce") == asked.get("nonce") else ""
 
 
-# Leaves the game for Google's page.
-func ask(client_id: String) -> void:
+# Leaves the game for Google's page. `deletes`: the account the player signs
+# in again to delete, if that is what it is for.
+func ask(client_id: String, deletes: String = "") -> void:
 	var crypto := Crypto.new()
 	var state := crypto.generate_random_bytes(RANDOM_BYTES).hex_encode()
 	var nonce := crypto.generate_random_bytes(RANDOM_BYTES).hex_encode()
 	BrowserCopy.storage.write(ASKED_KEY, JSON.stringify({"state": state, "nonce": nonce,
-			"at_s": Time.get_unix_time_from_system()}))
+			"deletes": deletes, "at_s": Time.get_unix_time_from_system()}))
 	JavaScriptBridge.eval("location.assign(%s)"
 			% JSON.stringify(address(client_id, page_address(), state, nonce)), true)
 
 
 # What Google answered, if the page came back from there just now:
-# {"token"}, or {"error"} ("" and no token: not to what was asked); {} if it
+# {"token", "deletes"}, or {"error"} ("" and no token: not to what was asked); {} if it
 # did not. Only once: the answer is taken out of the page's address.
 func answer() -> Dictionary:
 	var fragment: Variant = JavaScriptBridge.eval("location.hash", true)
@@ -70,11 +71,11 @@ func answer() -> Dictionary:
 	if found.is_empty():
 		return {}
 	JavaScriptBridge.eval("history.replaceState(null, '', location.pathname + location.search)", true)  # not a text
-	var asked: Variant = JSON.parse_string(BrowserCopy.storage.read(ASKED_KEY))
+	var kept: Variant = JSON.parse_string(BrowserCopy.storage.read(ASKED_KEY))
+	var asked: Dictionary = kept if kept is Dictionary else {}
 	BrowserCopy.storage.remove(ASKED_KEY)
-	var token := token_of(found, asked if asked is Dictionary else {},
-			Time.get_unix_time_from_system())
-	return {"token": token} if not token.is_empty() else {"error": String(found.get("error", ""))}
+	var token := token_of(found, asked, Time.get_unix_time_from_system())
+	return {"token": token, "deletes": String(asked.get("deletes", ""))} if not token.is_empty() else {"error": String(found.get("error", ""))}
 
 
 # The game's page, as Google knows it: the Firebase project lists it.

@@ -20,7 +20,7 @@ Where the game offers it, you can sign in with Google, so that your career comes
 
 Google's Firebase keeps, for the maker: that account, when you signed in and from which IP address, and your career in the game. The maker uses them only to give you your career back, with your consent as the ground, and shares them with nobody else. Google handles them for the maker, and may do so outside Europe under its own safeguards: firebase.google.com/support/privacy.
 
-They are kept until you delete them: "Delete account" in the game (the settings, "Keep online") deletes your online career and your account. You can also ask for it by e-mail, from the address you signed in with. Signing out deletes nothing.
+They are kept until you delete them: "Delete account" in the game (the settings, "Keep online") deletes your online career and your account. You can also ask for it by e-mail, from the address you signed in with. Your device keeps a key that keeps you signed in, until you sign out. Signing out deletes nothing else.
 
 Reporting a problem
 

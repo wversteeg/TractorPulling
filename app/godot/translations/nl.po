@@ -3160,14 +3160,17 @@ msgstr "Er staat een andere carrière online: kies er een op het startscherm."
 msgid "No internet now: your career goes online when there is."
 msgstr "Nu geen internet: je carrière gaat online zodra het er is."
 
-msgid "Your career is kept on this device only."
-msgstr "Je carrière wordt alleen op dit apparaat bewaard."
+msgid "What you do now is kept on this device only."
+msgstr "Wat je nu doet, wordt alleen op dit apparaat bewaard."
 
 msgid "Your career is on its way…"
 msgstr "Je carrière is onderweg…"
 
-msgid "This deletes your online career and account. The career on this device stays."
-msgstr "Dit wist je online carrière en je account. De carrière op dit apparaat blijft."
+msgid "The career on this device stays."
+msgstr "De carrière op dit apparaat blijft."
+
+msgid "Sign in once more and your online career and account are deleted."
+msgstr "Log nog een keer in en je online carrière en account worden gewist."
 
 msgid "Which career do you play on with?"
 msgstr "Met welke carrière speel je verder?"
@@ -3199,11 +3202,14 @@ msgstr "De online carrière is niet bereikbaar. Het spel gaat verder met die van
 msgid "Your online career is from a newer version of the game. Close every tab of the game and open it again."
 msgstr "Je online carrière komt uit een nieuwere versie van het spel. Sluit alle tabbladen van het spel en open het opnieuw."
 
-msgid "To delete the account, Google asks you to sign in again first. Your online career is deleted already."
-msgstr "Om het account te wissen vraagt Google je eerst opnieuw in te loggen. Je online carrière is al gewist."
+msgid "Deleting did not work. Try again."
+msgstr "Het wissen is niet gelukt. Probeer het opnieuw."
 
-msgid "No answer: is there internet? Try again."
-msgstr "Geen antwoord: is er internet? Probeer het opnieuw."
+msgid "That is another Google account: nothing is deleted."
+msgstr "Dat is een ander Google-account: er is niets gewist."
+
+msgid "The online career cannot be saved on this device. Is its storage full?"
+msgstr "De online carrière kan niet op dit apparaat worden bewaard. Is de opslag vol?"
 
 msgid "I have a career already"
 msgstr "Ik heb al een carrière"

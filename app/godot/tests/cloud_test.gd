@@ -23,9 +23,11 @@ const FIRESTORE_EMULATOR := "http://127.0.0.1:8085/"
 class FakePage extends GoogleSignIn:
 	var answers := {}
 	var asked := 0
+	var deletes := ""
 
-	func ask(_client_id: String) -> void:
+	func ask(_client_id: String, for_account: String = "") -> void:
 		asked += 1
+		deletes = for_account
 
 	func answer() -> Dictionary:
 		var now := answers
@@ -39,7 +41,13 @@ class FakeFirebase:
 	var save := ""
 	var version := 0
 	var account := true
-	var old_sign_in := false
+	# Who Google's page has signed in.
+	var user := "user1"
+	# The token it takes: others have ended.
+	var token := "token"
+	# Why a token is not renewed, "" it is.
+	var renewal_error := ""
+	var deleted: Array[String] = []
 	var writes := 0
 	# Called once, before the next write: someone else is ahead of it.
 	var before_write := Callable()
@@ -59,19 +67,21 @@ class FakeFirebase:
 		if not online:
 			return [0, {}]
 		if url.contains("signInWithIdp"):
-			account = true
-			return [200, {"localId": "user1", "email": EMAIL, "idToken": "token",
+			var is_new := user != "user1" or not account
+			account = account or user == "user1"
+			return [200, {"localId": user, "email": EMAIL, "idToken": token, "isNewUser": is_new,
 					"refreshToken": "refresh", "expiresIn": "3600"}]
 		if url.contains("securetoken"):
-			return [200, {"id_token": "token", "refresh_token": "refresh", "expires_in": "3600"}] \
+			if not renewal_error.is_empty():
+				return [400, {"error": {"message": renewal_error, "status": "INVALID_ARGUMENT"}}]
+			return [200, {"id_token": token, "refresh_token": "refresh", "expires_in": "3600"}] \
 					if account else [400, {"error": {"message": "USER_NOT_FOUND"}}]
 		if url.contains("accounts:delete"):
-			if old_sign_in:
-				return [400, {"error": {"message": "CREDENTIAL_TOO_OLD_LOGIN_AGAIN"}}]
-			account = false
+			deleted.append(user)
+			account = account and user != "user1"
 			return [200, {}]
-		if not "Authorization: Bearer token" in headers:
-			return [403, {}]
+		if not "Authorization: Bearer %s" % token in headers:
+			return [401, {}]
 		match method:
 			HTTPClient.METHOD_GET:
 				return [404, {}] if save.is_empty() else [200, document()]
@@ -266,7 +276,20 @@ func _check_trouble() -> void:
 	phone.try_now()
 	await _settle(phone)
 	_expect(_firebase.save == "career 2", "and there it is again")
+	# A token that ended before the device thought: renewed at once.
+	_firebase.token = "token2"
+	await _save(phone, "career 3")
+	_expect(_firebase.save == "career 3" and phone.state == CloudCareer.State.KEPT,
+			"a token that ended is renewed")
 	phone.queue_free()
+	# Something wrong at the game's side does not sign the player out.
+	_firebase.renewal_error = "API key not valid."
+	phone = _device()
+	await _launch(phone, "career 3")
+	_expect(phone.signed_in() and phone.message == CloudCareer.NOT_ALLOWED,
+			"no token for the game's own fault: still signed in")
+	phone.queue_free()
+	_firebase.renewal_error = ""
 	_firebase.account = false
 	phone = _device()
 	await _launch(phone, "career 2")
@@ -289,14 +312,36 @@ func _check_deleting() -> void:
 	await _save(phone, "career 2")
 	_expect(not phone.signed_in() and phone.email.is_empty() and _firebase.save == "career 1",
 			"signed out: the online career stays")
-	for old: bool in [true, false]:
-		_page.answers = {"token": "google"}
-		_firebase.old_sign_in = old
-		_firebase.save = ""
-		await _launch(phone, "career 2")
-		await phone.delete_account()
-		_expect(not phone.signed_in() and _firebase.save.is_empty() and _firebase.account == old
-				and phone.message == (CloudCareer.DELETE_AGAIN if old else ""), "deleted")
+	_page.answers = {"token": "google"}
+	await _launch(phone, "career 1")
+	phone.delete_account()
+	_expect(_page.deletes == "user1" and _firebase.save == "career 1" and phone.signed_in(),
+			"by Google's page: nothing is deleted yet")
+	_page.answers = {"error": "access_denied"}
+	await _launch(phone, "career 1")
+	_expect(phone.signed_in() and _firebase.save == "career 1"
+			and phone.state == CloudCareer.State.KEPT, "turned back there: all stays")
+	_firebase.user = "user2"
+	_page.answers = {"token": "google", "deletes": "user1"}
+	await _launch(phone, "career 1")
+	_expect(phone.signed_in() and phone.get("_user") == "user1" and _firebase.save == "career 1"
+			and phone.message == CloudCareer.OTHER_ACCOUNT and _firebase.deleted == ["user2"],
+			"another account: nothing deleted but the one that made")
+	_firebase.user = "user1"
+	_firebase.online = false
+	_page.answers = {"token": "google", "deletes": "user1"}
+	await _launch(phone, "career 1")
+	_firebase.online = true
+	await _save(phone, "career 2")
+	_expect(phone.signed_in() and phone.message == CloudCareer.DELETE_FAILED
+			and _firebase.save == "career 1", "no internet: it says so, and sends nothing more")
+	var writes := _firebase.writes
+	_page.answers = {"token": "google", "deletes": "user1"}
+	await _launch(phone, "career 2")
+	await _save(phone, "career 3")
+	_expect(not phone.signed_in() and phone.message.is_empty() and _firebase.save.is_empty()
+			and not _firebase.account and _firebase.writes == writes,
+			"deleted, and nothing goes online again")
 	phone.queue_free()
 
 
@@ -340,6 +385,7 @@ func _check_game() -> void:
 	dealer.sign_in_button.tapped.emit()
 	_expect(_on("ACCOUNT") and account.sign_in_button.visible and not account.delete_button.visible,
 			"the account, not signed in")
+	_page.asked = 0
 	account.sign_in_button.tapped.emit()
 	_expect(_page.asked == 1, "to Google's page")
 	account.back_button.tapped.emit()
@@ -401,6 +447,15 @@ func _check_game() -> void:
 		_expect(_on("START") and _firebase.save == kept
 				and FileAccess.get_file_as_string(SAVE_PATH) == kept, "picked: the same on both sides")
 		_firebase.put(_firebase.save + "\n")
+	# A device that cannot keep the online one says so and stays as it was.
+	_write_scored(_pull.get("event"))
+	await _start_game()
+	_pull.set("save_path", "user://no_such_folder/season.toml")
+	var picking: CareerChoiceScreen = _pull.get("career_choice_screen")
+	picking.online_button.tapped.emit()
+	picking.online_button.tapped.emit()
+	_expect(_on("CAREER_CHOICE") and (picking.get("_note") as Label).text.contains("storage"),
+			"the device cannot save it")
 	# One this game cannot read is left alone.
 	_firebase.put("version = 99")
 	await _start_game()
@@ -492,7 +547,8 @@ func _check_emulator() -> void:
 		var answer: Array = await phone.send.call(refused[0], refused[1], refused[2], refused[3])
 		_expect(answer[0] == HTTPClient.RESPONSE_FORBIDDEN, "refused: %s, not %d"
 				% [String(refused[3]).left(80) + str(refused[0]), answer[0]])
-	await phone.delete_account()
+	_page.answers = {"token": _emulator_token(user), "deletes": phone.get("_user")}
+	await _launch(phone, "career 3 here")
 	_expect(not phone.signed_in() and phone.message.is_empty(), "deleted: %s" % phone.message)
 	tablet.set("_token", "")
 	tablet.saved("career 4", false)

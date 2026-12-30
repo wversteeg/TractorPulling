@@ -169,13 +169,21 @@ func _check_menus() -> void:
 			cloud.state = state
 			cloud.set("_refresh_token", "token" if signed_in else "")
 			cloud.email = "a.player.with.a.long.name@example.com"
-			for message: String in ["", CloudCareer.NEWER, CloudCareer.DELETE_AGAIN]:
+			for message: String in ["", CloudCareer.NEWER, CloudCareer.OTHER_ACCOUNT]:
 				cloud.message = message
 				account.show_account(cloud)
 				await _look("account_%d_%d" % [int(signed_in), state])
 			cloud.free()
+	var signed_in := CloudCareer.new()
+	signed_in.state = CloudCareer.State.KEPT
+	signed_in.set("_refresh_token", "token")
+	account.show_account(signed_in)
+	signed_in.free()
+	await _look("account_kept")
+	var stood := account.delete_button.global_position
 	account.delete_button.tapped.emit()
 	await _look("account_sure")
+	_expect(account.delete_button.global_position == stood, "deleting: the button stays under the finger")
 	var choice: CareerChoiceScreen = _pull.get("career_choice_screen")
 	_pull.call("_set_screen", screens.CAREER_CHOICE)
 	var described := CareerChoiceScreen.describe(event)
@@ -183,6 +191,8 @@ func _check_menus() -> void:
 	await _look("career_choice")
 	choice.online_button.tapped.emit()
 	await _look("career_choice_sure")
+	choice.show_failed()
+	await _look("career_choice_failed")
 	(_pull.get("dealer_screen") as DealerScreen).can_sign_in = true
 	# The shop as it stands with Google Play, with each message it can give.
 	var shop: ShopScreen = _pull.get("shop_screen")

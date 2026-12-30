@@ -663,7 +663,8 @@ func _connect_cloud() -> void:
 	account_screen.done.connect(func() -> void: show_start())
 	career_choice_screen.chosen.connect(func(online: bool) -> void:
 		if online:
-			_take_online_career()
+			if not _take_online_career():
+				career_choice_screen.show_failed()
 		else:
 			cloud.keep_own()
 			show_start())
@@ -714,26 +715,27 @@ func _meet_online_career() -> bool:
 		cloud.refuse_found()
 		return false
 	if cloud.may_take_found():
-		_take_online_career()
-	else:
-		career_choice_screen.show_choice(CareerChoiceScreen.describe(event),
-				CareerChoiceScreen.describe(online))
-		_set_screen(Screen.CAREER_CHOICE)
+		# Where it cannot be kept, on with the one here: asked again next time.
+		return _take_online_career()
+	career_choice_screen.show_choice(CareerChoiceScreen.describe(event),
+			CareerChoiceScreen.describe(online))
+	_set_screen(Screen.CAREER_CHOICE)
 	return true
 
 
 # The online career in place of the one here, as if the game was launched
-# with it.
-func _take_online_career() -> void:
+# with it; false if it cannot be kept on the device.
+func _take_online_career() -> bool:
 	var text: String = cloud.found()["text"]
 	if not _write_save(text):
-		return
+		return false
 	cloud.take_found()
 	if guide.on and guide.from_the_start:
 		guide.skip()
 	_event_ready = false
 	if not _resume_season():
 		_choose_season(-1, false)
+	return true
 
 
 func _start_autoplay() -> void:

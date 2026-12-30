@@ -35,4 +35,10 @@ loop each save
   Pull -> Cloud : saved(text, is it new)
   Cloud -> Google : some seconds later: commit in place of the last version\n(refused if someone was ahead: GET again;\nno internet: again later, and at the next launch)
 end
+opt Delete account, on a second tap
+  Pull -> Cloud : delete_account()
+  Cloud -> Page : ask(), for deleting this account:\nGoogle must have just seen the player
+  Pull -> Cloud : launched(), back from Google
+  Cloud -> Google : the same account: DELETE careers/<user>,\nthen accounts:delete
+end
 @enduml
