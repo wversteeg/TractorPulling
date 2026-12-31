@@ -545,17 +545,17 @@ const SMOKE_COLUMN_LATE := 0.6
 # Pro Stock's this high, a class below it as the square of its smoke, none
 # under SMOKE_PILLAR_FROM (the square); as wide at its top. It leans back
 # as the tractor drives on, the smoke leaving the stack at about
-# SMOKE_PILLAR_EXIT_M_S. It grows with the fuel from SMOKE_PILLAR_FROM_FUEL
-# (none below it, idling in the bay) to its full height from
-# SMOKE_PILLAR_FULL_FUEL, solid black whatever the fuel; a
+# SMOKE_PILLAR_EXIT_M_S. It grows with the smoke (smoke_flow()) from
+# SMOKE_PILLAR_FROM_FLOW (none below it, idling in the bay) to its full
+# height from SMOKE_PILLAR_FULL_FLOW, solid black whatever the fuel; a
 # shorter class's pillar is narrower too, by its share of the height
 # [m, share, m/s].
 const SMOKE_PILLAR_M := 6.0
 const SMOKE_PILLAR_FROM := 0.15
 const SMOKE_PILLAR_TOP_M := 3.2
 const SMOKE_PILLAR_EXIT_M_S := 30.0
-const SMOKE_PILLAR_FROM_FUEL := 0.3
-const SMOKE_PILLAR_FULL_FUEL := 0.6
+const SMOKE_PILLAR_FROM_FLOW := 0.3
+const SMOKE_PILLAR_FULL_FLOW := 0.6
 # The pillar thins out from this share of its reach up (the shader's
 # fade_from), and the puffs leave all along that part of it, so the one
 # runs into the other [share].
@@ -565,8 +565,18 @@ const DEFAULT_STACK_RADIUS_M := 0.06
 # The smoke rises warm out of the stack (SMOKE_RISE) and drifts with a
 # light wind across the track, standing in for the air's drag towards
 # it (SMOKE_WIND, the same breeze as the dust's) [m/s²].
-const SMOKE_RISE := 0.6
+const SMOKE_RISE := 2.5
 const SMOKE_WIND := Vector3(0.35, 0.0, 0.25)
+# The air brakes a puff only until it has stopped; by this share of its
+# life the braking is gone, and the warm smoke rises and drifts away
+# instead of hanging over the tractor [share].
+const SMOKE_BRAKED_UNTIL := 0.2
+const SMOKE_DRIFTS_FROM := 0.3
+# An engine turning slowly burns little, whatever its fuel per stroke, so it
+# makes little smoke (smoke_flow()): its puffs shrink and thin out towards
+# these shares of those at full power, so the track stays in view.
+const SMOKE_LOW_FLOW_SIZE := 0.35
+const SMOKE_LOW_FLOW_THICK := 0.6
 # The heat over the stack: the air shimmers (the scene behind it bent a
 # little, at the high graphics level only: it reads the screen back), in
 # a column this wide and tall, the more with more fuel; out of every
@@ -747,6 +757,8 @@ var smoke_size := 1.0
 var smoke_level := TractorLook.DEFAULT_SMOKE
 # How hard the stack blows its puffs out, times the reference engine's.
 var _smoke_push := 1.0
+# How big its puffs are at full power, times SMOKE_PUFF_M.
+var _smoke_grow := 1.0
 # Whether the engine has a turbo (a full boost): only then can it lag
 # behind the fuel.
 var _turbo := true
@@ -2237,8 +2249,8 @@ func _size_smoke(size: float) -> void:
 	_smoke.amount = puffs
 	var grow := sqrt(size) * lerpf(SMOKE_SMALLEST_PUFF, 1.0, dense) \
 			* (1.0 + SMOKE_HEAVIEST_GROW * heaviest)
-	_smoke.scale_amount_min = 0.7 * grow
-	_smoke.scale_amount_max = 1.1 * grow
+	_smoke_grow = grow
+	_size_puffs(1.0)
 	_smoke_push = pow(size, SMOKE_PRESSURE_POWER) * lerpf(1.0, SMOKE_COLUMN_PUSH, dense)
 	_smoke.initial_velocity_min = SMOKE_EXIT_IDLE_M_S * _smoke_push
 	# A heavy smoker's column: straight up out of the stack, the air slowing
@@ -2249,6 +2261,12 @@ func _size_smoke(size: float) -> void:
 	_smoke.damping_max = 2.0 * _smoke.damping_min
 	_shape_puffs(dense)
 	_size_pillar(dense)
+
+
+# The puffs' size as a share of that at full power.
+func _size_puffs(share: float) -> void:
+	_smoke.scale_amount_min = 0.7 * _smoke_grow * share
+	_smoke.scale_amount_max = 1.1 * _smoke_grow * share
 
 
 # The pillar for a smoker as dense as `dense` (the square of its class's
@@ -2285,6 +2303,12 @@ func _shape_puffs(dense: float) -> void:
 	fade.add_point(0.8, Color(1.0, 1.0, 1.0, lerpf(0.25, SMOKE_COLUMN_LATE, dense)))
 	fade.set_color(fade.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
 	_smoke.color_ramp = fade
+	var brake := Curve.new()
+	brake.add_point(Vector2(0.0, 1.0))
+	brake.add_point(Vector2(SMOKE_BRAKED_UNTIL, 1.0))
+	brake.add_point(Vector2(SMOKE_DRIFTS_FROM, 0.0))
+	brake.add_point(Vector2(1.0, 0.0))
+	_smoke.damping_curve = brake
 
 
 # How much more smoke than the reference engine's an engine of
@@ -2368,10 +2392,10 @@ func stack_top() -> Vector3:
 	return _flame.position
 
 
-# The pillar as high as the fuel blows it, leaning back with the tractor's
-# speed; the puffs leave from its top, or from the stack without one.
-func _show_pillar(fuel: float, speed_m_s: float, colour: Color) -> void:
-	var reach := smoothstep(SMOKE_PILLAR_FROM_FUEL, SMOKE_PILLAR_FULL_FUEL, clampf(fuel, 0.0, 1.0))
+# The pillar as high as the engine blows it (`flow`, smoke_flow()), leaning
+# back with the tractor's speed; the puffs leave from its top, or from the stack without one.
+func _show_pillar(flow: float, speed_m_s: float, colour: Color) -> void:
+	var reach := smoothstep(SMOKE_PILLAR_FROM_FLOW, SMOKE_PILLAR_FULL_FLOW, flow)
 	_pillar.visible = _smoke.emitting and _pillar_m > 0.0 and _pillar_material != null \
 			and reach > 0.0
 	if not _pillar.visible:
@@ -2403,6 +2427,12 @@ func pillar_m() -> float:
 # Whether the flame shows (for the tests).
 func flame_showing() -> bool:
 	return _flame.visible
+
+
+# How much smoke the engine makes, 0 to 1 at full power: its fuel per stroke
+# (`fuel`, a share) times how fast it turns, as a share of its rated speed.
+static func smoke_flow(fuel: float, omega_rad_s: float, rated_rad_s: float) -> float:
+	return clampf(fuel, 0.0, 1.0) * clampf(omega_rad_s / maxf(rated_rad_s, 1.0), 0.0, 1.0)
 
 
 # How black the smoke is, 0 (clean) to 1: the fuel burnt (its share, `fuel`,
@@ -2757,7 +2787,10 @@ func _show_smoke(s: Dictionary) -> void:
 			smoke_level)
 	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL and smoke_level > 0.0
 	# The ramp fades each puff out; this sets how dark and thick it starts.
-	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
+	var flow := TractorView.smoke_flow(fuel, omega, _rated_rad_s)
+	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0) \
+			* lerpf(SMOKE_LOW_FLOW_THICK, 1.0, flow)
+	_size_puffs(lerpf(SMOKE_LOW_FLOW_SIZE, 1.0, flow))
 	_smoke.color = Color(TractorView.smoke_colour(black), thick)
 	_shimmer.visible = running and Graphics.level == Graphics.Level.HIGH \
 			and _shimmer_material != null
@@ -2765,7 +2798,7 @@ func _show_smoke(s: Dictionary) -> void:
 		_shimmer_material.set_shader_parameter("strength", lerpf(SHIMMER_IDLE, 1.0, fuel))
 	_smoke.initial_velocity_max = lerpf(SMOKE_EXIT_IDLE_M_S, SMOKE_EXIT_FULL_FUEL_M_S, fuel) \
 			* _smoke_push
-	_show_pillar(fuel, float(s.get("tractor_speed_m_s", 0.0)), _smoke.color)
+	_show_pillar(flow, float(s.get("tractor_speed_m_s", 0.0)), _smoke.color)
 	_show_flame(fuel, float(s.get("boost", 0.0)), running)
 
 

@@ -2878,6 +2878,25 @@ func _check_smoke() -> void:
 	_expect(is_equal_approx(churn,
 			TractorView.SMOKE_CHURN_PER_M_S * TractorView.SMOKE_EXIT_FULL_FUEL_M_S),
 			"the pillar churns with the exit speed: %.2f" % churn)
+	# Turning slowly it smokes less, in smaller and thinner puffs, whatever
+	# the fuel per stroke; and a puff that has stopped is free to drift off.
+	var full_size := tractor._smoke.scale_amount_max
+	var full_thick := tractor._smoke.color.a
+	var slow := running.duplicate()
+	slow["fuel"] = 0.4
+	slow["engine_omega_rad_s"] = 90.0
+	tractor._show_smoke(slow)
+	_expect(tractor._smoke.emitting and tractor._smoke.scale_amount_max < 0.7 * full_size
+			and tractor._smoke.color.a < 0.7 * full_thick,
+			"smaller, thinner puffs at low revs: %.2f of %.2f, %.2f of %.2f" % [
+			tractor._smoke.scale_amount_max, full_size, tractor._smoke.color.a, full_thick])
+	_expect(TractorView.smoke_flow(1.0, 100.0, 200.0) == 0.5
+			and TractorView.smoke_flow(0.5, 300.0, 200.0) == 0.5,
+			"the smoke goes with the fuel and the revs")
+	_expect(tractor._smoke.damping_curve.sample(0.0) == 1.0
+			and is_zero_approx(tractor._smoke.damping_curve.sample(0.5)),
+			"the air brakes a puff only until it has stopped")
+	tractor._show_smoke(running)
 	var high := tractor._shimmer.visible
 	Graphics.level = Graphics.Level.MEDIUM
 	tractor._show_smoke(running)
