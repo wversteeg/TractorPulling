@@ -606,6 +606,29 @@ jobs:
           mv templates/* "${TEMPLATES_DIR}/"
           rm templates.tpz
 
+      # Gradle and the libraries the Android builds download, all at versions
+      # Godot's release, the billing plugin's and the ads' pin; what is not
+      # cached comes from Google's mirror of Maven Central, which turns busy
+      # runners away.
+      - name: Cache Gradle's downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: godot-gradle-${{ env.GODOT_VERSION }}-v3
+
+      - name: Use the Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp scripts/maven_central_mirror.init.gradle ~/.gradle/init.d/
+
+      # What Godot 4.7.2's Gradle project compiles against (its config.gradle).
+      - name: Install Android's platform and build tools
+        run: |
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+            --install "platforms;android-36" "build-tools;36.1.0" >/dev/null
+
       - name: Export
         env:
           # Empty on a push: develop's own build. On a pull request, its
@@ -665,23 +688,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Gradle and the libraries the bundle's build downloads, all at versions
-      # Godot's release, the billing plugin's and the ads' pin; what is not
-      # cached comes from Google's mirror of Maven Central, which turns busy
-      # runners away.
-      - name: Cache Gradle's downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/wrapper
-          key: godot-gradle-${{ env.GODOT_VERSION }}-v3
-
-      - name: Use the Maven Central mirror
-        run: |
-          mkdir -p ~/.gradle/init.d
-          cp scripts/maven_central_mirror.init.gradle ~/.gradle/init.d/
-
       # The upload key, from the repository's secrets, signs develop's builds
       # only. Without it (a pull request, or the secrets not set) the bundle
       # is signed with the debug key: a check that it builds.
@@ -695,9 +701,6 @@ jobs:
         run: |
           export ANDROID_HOME="${ANDROID_SDK_ROOT}"
           export JAVA_HOME="${JAVA_HOME_17_X64}"
-          # What Godot 4.7.2's Gradle project compiles against (its config.gradle).
-          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
-            --install "platforms;android-36" "build-tools;36.1.0" >/dev/null
           if [[ -n "${UPLOAD_KEYSTORE_BASE64}" ]]; then
             keystore="${RUNNER_TEMP}/upload.keystore"
             trap 'rm -f "${keystore}"' EXIT

@@ -741,7 +741,9 @@ open the APK; on the emulator, drag the APK onto its window. Every APK is
 signed with the same debug key, so a new one installs over the last.
 
 To export locally (Linux), build the extension for each platform, install
-Godot's export templates for its version, and run the export script:
+Godot's export templates for its version (with `android_source.zip`: the APKs
+are Gradle builds), Android platform 36 and build-tools 36.1.0, and run the
+export script:
 
 ```bash
 for preset in godot godot-android-arm64 godot-android-x86_64 \
@@ -792,8 +794,9 @@ deleting against Firebase's own emulator on this machine, with those rules
 `CloudCareer`.
 
 On Android the phone's browser signs in with the same "Web client": Google
-answers to the web game's address, whose page passes the answer on to the app
-(`web/signed_in.html`, published beside the game). So the app's sign-in needs
+answers to the web game's address, whose page passes the answer on to
+`web/signed_in.html`, published beside the game: its button opens the app, by a
+link that `tools/godot/app_link` puts in every Android build's manifest. So the app's sign-in needs
 the web game online with that page, and no Android app or SHA-1 in Firebase.
 Do not limit the API key to websites in Google Cloud: the app uses it too.
 

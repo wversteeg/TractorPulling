@@ -505,8 +505,9 @@ Every write names the version it replaces, so a career played on elsewhere is
 found, never written over. No SDK: plain HTTPS, the same on every platform;
 only the sign-in differs. In a browser (`GoogleSignIn`) the page itself goes to
 Google and back. On Android (`AppSignIn`) the phone's browser does, and brings
-the answer to a port the game listens on, on the phone only: by the web game's
-address, the one Google knows, whose page passes it on (`web/signed_in.html`).
+the answer: by the web game's address, the one Google knows, to a page
+(`web/signed_in.html`) whose button opens the game by a link of its own
+(`tools/godot/app_link` puts that in the manifest).
 
 ![The career kept online](diagrams/svg/godot_cloud_sequence.svg)
 
