@@ -52,14 +52,31 @@ static func token_of(answer: Dictionary, asked: Dictionary, now_s: float) -> Str
 
 # Leaves the game for Google's page. `deletes`: the account the player signs
 # in again to delete, if that is what it is for.
-func ask(client_id: String, deletes: String = "") -> void:
-	var crypto := Crypto.new()
-	var state := crypto.generate_random_bytes(RANDOM_BYTES).hex_encode()
-	var nonce := crypto.generate_random_bytes(RANDOM_BYTES).hex_encode()
+# False if it cannot be opened.
+func ask(client_id: String, deletes: String = "") -> bool:
+	var state := random_text()
+	var nonce := random_text()
 	BrowserCopy.storage.write(ASKED_KEY, JSON.stringify({"state": state, "nonce": nonce,
 			"deletes": deletes, "at_s": Time.get_unix_time_from_system()}))
 	JavaScriptBridge.eval("location.assign(%s)"
 			% JSON.stringify(address(client_id, page_address(), state, nonce)), true)
+	return true
+
+
+# What Google answered while the game stayed open, as answer() has it: only
+# where the page is not the game's own (AppSignIn). Asked every frame.
+func poll() -> Dictionary:
+	return {}
+
+
+# Whether the game is open and the player at Google's page.
+func waiting() -> bool:
+	return false
+
+
+# No answer is waited for any more.
+func give_up() -> void:
+	pass
 
 
 # What Google answered, if the page came back from there just now:
@@ -74,7 +91,16 @@ func answer() -> Dictionary:
 	var kept: Variant = JSON.parse_string(BrowserCopy.storage.read(ASKED_KEY))
 	var asked: Dictionary = kept if kept is Dictionary else {}
 	BrowserCopy.storage.remove(ASKED_KEY)
-	var token := token_of(found, asked, Time.get_unix_time_from_system())
+	return answer_to(found, asked, Time.get_unix_time_from_system())
+
+
+static func random_text() -> String:
+	return Crypto.new().generate_random_bytes(RANDOM_BYTES).hex_encode()
+
+
+# answer()'s, of what Google `found` to what was `asked`.
+static func answer_to(found: Dictionary, asked: Dictionary, now_s: float) -> Dictionary:
+	var token := token_of(found, asked, now_s)
 	if token.is_empty():
 		return {"error": String(found.get("error", ""))}
 	return {"token": token, "deletes": String(asked.get("deletes", ""))}

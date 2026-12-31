@@ -503,7 +503,10 @@ the device for a launch without internet.
 in with Google; the device's own save stays the one the game plays from.
 Every write names the version it replaces, so a career played on elsewhere is
 found, never written over. No SDK: plain HTTPS, the same on every platform;
-only the sign-in (`GoogleSignIn`, a browser's for now) differs.
+only the sign-in differs. In a browser (`GoogleSignIn`) the page itself goes to
+Google and back. On Android (`AppSignIn`) the phone's browser does, and brings
+the answer to a port the game listens on, on the phone only: by the web game's
+address, the one Google knows, whose page passes it on (`web/signed_in.html`).
 
 ![The career kept online](diagrams/svg/godot_cloud_sequence.svg)
 

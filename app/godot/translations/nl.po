@@ -3142,8 +3142,8 @@ msgstr "Account wissen"
 msgid "Play on, on any device"
 msgstr "Speel verder, op elk apparaat"
 
-msgid "Sign in and your career is kept online too: it comes back on another device, or when a browser clears its data. The game gets your e-mail address from Google, not your password. Under 16? Ask a parent first."
-msgstr "Log in en je carrière wordt ook online bewaard: ze komt terug op een ander apparaat, of als een browser zijn gegevens wist. Het spel krijgt van Google je e-mailadres, niet je wachtwoord. Jonger dan 16? Vraag het eerst aan een ouder."
+msgid "Sign in and your career is kept online too: it comes back on another device, after installing the game again or when a browser clears its data. The game gets your e-mail address from Google, not your password. Under 16? Ask a parent first."
+msgstr "Log in en je carrière wordt ook online bewaard: ze komt terug op een ander apparaat, als je het spel opnieuw installeert of als een browser zijn gegevens wist. Het spel krijgt van Google je e-mailadres, niet je wachtwoord. Jonger dan 16? Vraag het eerst aan een ouder."
 
 msgid "Signing in…"
 msgstr "Inloggen…"
@@ -3216,3 +3216,6 @@ msgstr "Ik heb al een carrière"
 
 msgid "Keep online  ›"
 msgstr "Online bewaren  ›"
+
+msgid "Sign in in your browser, then come back here."
+msgstr "Log in in je browser en kom dan hier terug."

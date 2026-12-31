@@ -660,7 +660,9 @@ func _connect_cloud() -> void:
 		_licences_back = Screen.ACCOUNT
 		licences_screen.show_page(LicencesScreen.PAGES.size() - 1)
 		_set_screen(Screen.LICENCES))
-	account_screen.done.connect(func() -> void: show_start())
+	account_screen.done.connect(func() -> void:
+		cloud.give_up_sign_in()
+		show_start())
 	career_choice_screen.chosen.connect(func(online: bool) -> void:
 		if online:
 			if not _take_online_career():

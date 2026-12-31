@@ -27,3 +27,26 @@ takes at most 2:1, and asks a game for at least three in 16:9.
 The icon is made by `app/godot/tools/make_icons.gd`. The angles are in `app/godot/tests/shots/store.cfg`, the menus in
 `app/godot/tests/store_screens.gd`. `scripts/check_store.py` checks the
 limits; CI runs it.
+
+## The forms about data
+
+For a build that offers signing in with Google (U-75) and sells nothing yet
+(`ad_free_included=true`), under "App content". Check them against Google's
+own wording when filling them in; the build with ads needs Google's list for
+its Mobile Ads SDK added.
+
+| the form asks | answer |
+|---|---|
+| Privacy policy | https://wversteeg.github.io/TractorPulling/privacy.html |
+| Does the app collect or share user data | It collects; it shares nothing (Google's Firebase handles it for us) |
+| Encrypted in transit | Yes |
+| Can users create an account | Yes, with OAuth (Google) |
+| Delete account URL | https://wversteeg.github.io/TractorPulling/delete_account.html |
+| Personal info: email address | Collected, optional; for account management |
+| Personal info: name | Collected, optional; for account management (Google sends it along; the game does not use it) |
+| Personal info: user IDs | Collected, optional; for account management |
+| App activity: other user-generated content or actions | Collected, optional: the career; for app functionality |
+| Is all functionality available without special access | Yes: the account is optional |
+
+The photo of a Google account, which Firebase may keep with the name, is a link
+to Google's own.

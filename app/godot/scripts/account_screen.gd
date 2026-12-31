@@ -70,11 +70,12 @@ func show_account(cloud: CloudCareer) -> void:
 	sign_out_button.disabled = delete_button.disabled
 	delete_button.queue_redraw()
 	sign_out_button.queue_redraw()
-	_message.text = cloud.message
+	_message.text = "Sign in in your browser, then come back here." if cloud.waiting() \
+			else cloud.message
 	if not here:
 		_heading.text = "Play on, on any device"
 		_about.text = ("Sign in and your career is kept online too: it comes back on another "
-				+ "device, or when a browser clears its data. The game gets your e-mail "
+				+ "device, after installing the game again or when a browser clears its data. The game gets your e-mail "
 				+ "address from Google, not your password. Under 16? Ask a parent first.")
 		if cloud.state == CloudCareer.State.WORKING:
 			_message.text = "Signing in…"

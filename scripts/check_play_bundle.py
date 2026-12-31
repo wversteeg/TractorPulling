@@ -42,6 +42,7 @@ GODOT_RELEASE = b"\0template_release\0"
 REFUSED_PERMISSION = "android.permission.MANAGE_EXTERNAL_STORAGE"
 # The shop: the billing plugin where Godot looks for it, and Google's library.
 BILLING_PLUGIN = "org.godotengine.plugin.v2.GodotGooglePlayBilling"
+INTERNET_PERMISSION = "android.permission.INTERNET"
 BILLING_PERMISSION = "com.android.vending.BILLING"
 # The ads: the parts of AdMob's library the game talks to (Ads.PLUGINS), the
 # app's number, and Google's test number, which pays nothing.
@@ -155,6 +156,8 @@ def manifest_problems(manifest: bytes, version_code: int) -> list[str]:
     for wanted in (("uses-permission", BILLING_PERMISSION), ("meta-data", BILLING_PLUGIN)):
         if wanted not in named:
             problems.append(f"the manifest has no {wanted[1]}: nothing can be bought")
+    if ("uses-permission", INTERNET_PERMISSION) not in named:
+        problems.append(f"the manifest has no {INTERNET_PERMISSION}: nobody can sign in")
     if found.get("application", {}).get("debuggable", "false") != "false":
         problems.append("the manifest says debuggable")
     return problems

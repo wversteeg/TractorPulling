@@ -755,8 +755,10 @@ scripts/web_game_test.sh build/export/web   # the web game starts in headless Ch
 
 #### Keeping the career online
 
-In the web game a player can sign in with Google to keep their career online
-(`CloudCareer`, `GoogleSignIn`; the settings' "Keep online"). It needs a
+In the web game and on Android a player can sign in with Google to keep their
+career online (`CloudCareer`, `GoogleSignIn`, `AppSignIn`; the settings' "Keep
+online"). Every build with it talks to the real project: a fork names its own,
+or empties the names. It needs a
 Firebase project, whose three names go into `[cloud]` in
 `app/godot/project.godot`; while they are empty, nothing of it shows. They are
 no secrets (every web page that uses Firebase shows them): the rules in
@@ -788,6 +790,12 @@ as Firebase's own SDK does in IndexedDB.
 deleting against Firebase's own emulator on this machine, with those rules
 (Node, and Java 11 or later). Run it after a change to the rules or to
 `CloudCareer`.
+
+On Android the phone's browser signs in with the same "Web client": Google
+answers to the web game's address, whose page passes the answer on to the app
+(`web/signed_in.html`, published beside the game). So the app's sign-in needs
+the web game online with that page, and no Android app or SHA-1 in Firebase.
+Do not limit the API key to websites in Google Cloud: the app uses it too.
 
 #### Google Play
 
@@ -829,8 +837,9 @@ the keys differ.
 The bundle carries the shop's plugin, [Godot Google Play
 Billing](https://github.com/godot-sdk-integrations/godot-google-play-billing),
 fetched by the script at a pinned version; the APKs have none, so nothing
-can be bought in them. Google's billing library brings the internet
-permission along, which Play's data safety form asks about. For now every
+can be bought in them. Every Android build has the internet permission, to
+keep the career online (what to fill in for that in Play's forms:
+[`store/`](store/README.md)). For now every
 build includes the game without ads (`shop/ad_free_included` in
 `project.godot`) and sells nothing. To sell it:
 
