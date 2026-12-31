@@ -510,9 +510,17 @@ static func _why(answer: Dictionary) -> String:
 	return status if not status in ["", "INVALID_ARGUMENT"] else String(error.get("message", ""))  # not a text
 
 
-func _send(method: HTTPClient.Method, url: String, headers: PackedStringArray, body: String) -> Array:
+# A browser unpacks an answer itself, and Google's servers let the page see
+# that it was packed: Godot would unpack it once more, and lose every answer.
+static func new_request(in_browser: bool) -> HTTPRequest:
 	var request := HTTPRequest.new()
 	request.timeout = TIMEOUT_S
+	request.accept_gzip = not in_browser
+	return request
+
+
+func _send(method: HTTPClient.Method, url: String, headers: PackedStringArray, body: String) -> Array:
+	var request := new_request(OS.has_feature("web"))  # not a text
 	add_child(request)
 	if request.request(url, headers, method, body) != OK:
 		request.queue_free()
