@@ -125,6 +125,7 @@ func _play() -> void:
 	else:
 		_check_answers()
 		await _check_app_page()
+		_check_packed_answers()
 		await _check_syncing()
 		await _check_trouble()
 		await _check_deleting()
@@ -290,6 +291,14 @@ func _check_app_page() -> void:
 	phone.sign_in()
 	_expect(not phone.waiting() and phone.message == CloudCareer.SIGN_IN_FAILED, "no browser")
 	phone.queue_free()
+
+
+# Google packs its answers; in a browser they come unpacked already.
+func _check_packed_answers() -> void:
+	for in_browser: bool in [true, false]:
+		var request := CloudCareer.new_request(in_browser)
+		_expect(request.accept_gzip != in_browser, "unpacked once, in a browser: %s" % in_browser)
+		request.free()
 
 
 func _check_syncing() -> void:
