@@ -20,11 +20,12 @@
 #   godot-android-release-arm64, godot-windows (MinGW-w64,
 #   g++-mingw-w64-x86-64-posix) and godot-web (Emscripten);
 # - Godot's export templates for its version, at least android_debug.apk,
-#   android_release.apk, windows_debug_x86_64.exe (and its _console) and
+#   android_release.apk, android_source.zip, windows_debug_x86_64.exe (and its _console) and
 #   web_dlink_nothreads_release.zip, in Godot's
 #   export_templates directory (~/.local/share/godot/export_templates/<version>);
-# - ANDROID_HOME, an Android SDK with platform-tools and build-tools
-#   (apksigner), and JAVA_HOME, a JDK 17 or later: the script writes them
+# - ANDROID_HOME, an Android SDK with platform-tools, platform 36 and
+#   build-tools 36.1.0, and JAVA_HOME, a JDK 17 or 21 (the Android builds
+#   are Godot's Gradle builds; Gradle fetches itself and its libraries): the script writes them
 #   into Godot's editor settings.
 #
 # Both APKs are signed with app/android/debug.keystore: a debug key, like the
@@ -115,18 +116,23 @@ readonly billing_sha512=68bfe3f4bc438a2b774615d6e7bf29d742b6867c1c88d9a7720bffd2
 readonly admob_version=v5.1.0
 readonly admob_sha512=d45bbfb804658da9edeecd901cb21cd774bfb4cfbe818cb9897b2e708adb5b623e582841ca7be6dc240991f99d0f87cf1525b1694788d585fe66890abe034ed1
 with_ads=false
+scratch="$(mktemp -d)"
+cp "${project}/project.godot" "${project}/export_presets.cfg" "${scratch}/"
+trap 'cp "${scratch}/project.godot" "${scratch}/export_presets.cfg" "${project}/"
+    rm -rf "${scratch}" "${project}/addons/app_link" "${project}/addons/GodotGooglePlayBilling" \
+        "${project}/addons/admob" "${project}/addons/ads_export" "${project}/build_info.cfg"' EXIT
+# The game's own link, by which signing in comes back from the browser.
+rm -rf "${project}/addons/app_link"
+mkdir -p "${project}/addons"
+cp -r "${root}/tools/godot/app_link" "${project}/addons/"
+plugins='"res://addons/app_link/plugin.cfg"'
 if [[ "${play}" == true ]]; then
-    scratch="$(mktemp -d)"
-    cp "${project}/project.godot" "${project}/export_presets.cfg" "${scratch}/"
-    trap 'cp "${scratch}/project.godot" "${scratch}/export_presets.cfg" "${project}/"
-        rm -rf "${scratch}" "${project}/addons/GodotGooglePlayBilling" "${project}/addons/admob" \
-            "${project}/addons/ads_export" "${project}/build_info.cfg"' EXIT
     curl -fsSL -o "${scratch}/billing.zip" \
         "https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/download/${billing_version}/godot-google-play-billing.zip"
     echo "${billing_sha512}  ${scratch}/billing.zip" | sha512sum --check --quiet
     rm -rf "${project}/addons/GodotGooglePlayBilling"
     unzip -q "${scratch}/billing.zip" -d "${project}/addons"
-    plugins='"res://addons/GodotGooglePlayBilling/plugin.cfg"'
+    plugins+=', "res://addons/GodotGooglePlayBilling/plugin.cfg"'
     if grep -q '^ad_free_included=false$' "${project}/project.godot"; then
         with_ads=true
         curl -fsSL -o "${scratch}/admob.zip" \
@@ -139,9 +145,12 @@ if [[ "${play}" == true ]]; then
         cp -r "${root}/tools/godot/ads_export" "${project}/addons/"
         plugins+=', "res://addons/ads_export/plugin.cfg"'
     fi
-    printf '\n[editor_plugins]\n\nenabled=PackedStringArray(%s)\n' "${plugins}" \
-        >>"${project}/project.godot"
 fi
+printf '\n[editor_plugins]\n\nenabled=PackedStringArray(%s)\n' "${plugins}" \
+    >>"${project}/project.godot"
+# Godot's Gradle project afresh (the first Android export installs it): it
+# would keep one of another version.
+rm -rf "${project}/android"
 
 readonly timeout_s=600
 # The import builds the cache of the scripts' class names first, and makes
@@ -193,9 +202,6 @@ fi
 readonly build_pr build_number build_commit
 printf '[build]\nnumber=%d\ncommit="%s"\npr=%d\n' "${build_number}" "${build_commit}" \
     "${build_pr}" >"${project}/build_info.cfg"
-if [[ "${play}" == false ]]; then
-    trap 'rm -f "${project}/build_info.cfg"' EXIT
-fi
 echo "build ${build_number} (${build_commit}), PR ${build_pr}"
 
 # Exports one preset to `path`, as a debug export unless given another
@@ -222,8 +228,6 @@ if [[ "${play}" == true ]]; then
     # keeps 1, so that any build installs over any other.
     presets="${project}/export_presets.cfg"
     sed -i -E "/^name=\"Android Play\"/,/^\[preset\.[0-9]+\]/ s|^version/code=.*|version/code=${build_number}|" "${presets}"
-    # Godot's Gradle project afresh: it would keep one of another version.
-    rm -rf "${project}/android"
     export_preset "Android Play" "${bundle}" --install-android-build-template --export-release
     "${root}/scripts/check_play_bundle.py" "${bundle}" --version-code "${build_number}" \
         --data "${project}/data" --ads "${with_ads}"
@@ -240,12 +244,26 @@ fi
 # And the sponsors' list, a file Godot packs only because the presets name it.
 data_files+=(assets/sponsors/sponsors.cfg)
 
-# A half-made export can still be a file: an APK must carry the extension's
+aapt2="$(find "${ANDROID_HOME}/build-tools" -name aapt2 2>/dev/null | sort -V | tail -1 || true)"
+readonly aapt2
+if [[ ! -x "${aapt2}" ]]; then
+    echo "no aapt2 in ${ANDROID_HOME}/build-tools: install the build-tools (36.1.0)" >&2
+    exit 1
+fi
+# A half-made export can still be a file: an APK must carry the game's own
+# link (tools/godot/app_link), the extension's
 # libraries given after its path, every data file, the licences that ask to
 # go with every copy, and the privacy policy.
 check_apk() {
-    local apk="$1" library licence file files
+    local apk="$1" library licence file files manifest
     shift
+    manifest="$("${aapt2}" dump xmltree --file AndroidManifest.xml "${apk}")"
+    for file in 'scheme.*"tractorpulling"' 'host.*"sign-in"'; do
+        if ! grep -q "${file}" <<<"${manifest}"; then
+            echo "${apk##*/} has no link of the game's own: nobody comes back signed in" >&2
+            exit 1
+        fi
+    done
     files="$(unzip -l "${apk}")"
     for library in "$@"; do
         if ! grep -q " lib/${library}\$" <<<"${files}"; then
@@ -270,7 +288,7 @@ check_apk() {
     done
 }
 
-export_preset Android "${output}/tractor_pulling.apk"
+export_preset Android "${output}/tractor_pulling.apk" --install-android-build-template --export-debug
 check_apk "${output}/tractor_pulling.apk" \
     arm64-v8a/libtp_godot.android.template_debug.arm64.so \
     x86_64/libtp_godot.android.template_debug.x86_64.so

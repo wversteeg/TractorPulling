@@ -740,8 +740,9 @@ package "GDScript (app/godot/scripts)" {
   }
   class AppSignIn {
     on Android: Google's page in the phone's browser,
-    its answer to a port of the game's
+    its answer in the link that opens the game
     +open_page : Callable
+    +opened_by : Callable
   }
   class AccountScreen {
     +show_account(cloud)

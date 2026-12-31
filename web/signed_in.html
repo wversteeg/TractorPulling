@@ -2,9 +2,11 @@
 <html lang="en">
 <!-- Between Google's sign-in page and the game on a phone (AppSignIn).
      Google sends its answer to the web game, whose head passes one that is
-     for an app on to here; this page hands it to the game, which listens on
-     the phone itself, and is where the game sends the browser after that
-     (#done). The answer goes nowhere else. Published beside the web game. -->
+     for the app on to here; the button opens the game with it, by a link that
+     names the app, so Android gives it to no other. The answer goes nowhere
+     else. Published beside the web game.
+     The first builds that could sign in (#329) listen on a port of the phone
+     instead, and send the browser back here after that (#done). -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,18 +18,23 @@ body { font: 20px/1.5 system-ui, sans-serif; color: #e8eaf0; background: #1b1e26
        margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; }
 main { padding: 1.5rem; max-width: 30rem; }
 h1 { font-size: 1.6rem; color: #f2b04c; }
+#open { display: inline-block; margin-top: 1rem; padding: .9rem 2rem; border-radius: 12px;
+        font-size: 1.3rem; color: #1b1e26; background: #e8962e; text-decoration: none; }
+#open[hidden] { display: none; }
 </style>
 </head>
 <body>
-<main><h1 id="title"></h1><p id="text"></p></main>
+<main><h1 id="title"></h1><p id="text"></p><p><a id="open" hidden></a></p></main>
 <script>
 const TEXTS = {
   en: {
+    link: ['Almost done', 'Go back to the game to finish signing in.', 'Back to the game'],
     pass: ['Go back to the game', 'Open Tractor Pulling again to finish signing in.'],
     done: ['Done', 'You can close this page and go back to Tractor Pulling.'],
     none: ['Nothing to do here', 'Sign in from the game: its settings, "Keep online".'],
   },
   nl: {
+    link: ['Bijna klaar', 'Ga terug naar het spel om het inloggen af te maken.', 'Terug naar het spel'],
     pass: ['Ga terug naar het spel', 'Open Tractor Pulling weer om het inloggen af te maken.'],
     done: ['Klaar', 'Je kunt deze pagina sluiten en teruggaan naar Tractor Pulling.'],
     none: ['Hier valt niets te doen', 'Log in vanuit het spel: de instellingen, "Online bewaren".'],
@@ -37,12 +44,26 @@ const language = navigator.language.startsWith('nl') ? 'nl' : 'en';
 document.documentElement.lang = language;
 const answer = location.hash.slice(1);
 const state = new URLSearchParams(answer).get('state') ?? '';
+const link = /^app\.link\.[0-9a-f]{32}$/.test(state);
 // Only ever to a port of this device.
 const found = /^app\.([1-9]\d{3,4})\.[0-9a-f]{32}$/.exec(state);
 const app = found && Number(found[1]) <= 65535 ? found : null;
-const [title, text] = TEXTS[language][answer === 'done' ? 'done' : app ? 'pass' : 'none'];
+const [title, text, open] =
+    TEXTS[language][answer === 'done' ? 'done' : link ? 'link' : app ? 'pass' : 'none'];
 document.getElementById('title').textContent = title;
 document.getElementById('text').textContent = text;
+if (link) {
+  history.replaceState(null, '', location.pathname);
+  // Only what the game reads, and encoded: a ";" or "#" would end the link.
+  const given = new URLSearchParams(answer);
+  const query = ['state', 'id_token', 'error'].filter((name) => given.has(name))
+      .map((name) => `${name}=${encodeURIComponent(given.get(name))}`).join('&');
+  const button = document.getElementById('open');
+  button.textContent = open;
+  button.href = `intent://sign-in?${query}#Intent;scheme=tractorpulling;`
+      + 'package=io.github.wversteeg.tractorpulling;end';
+  button.hidden = false;
+}
 if (app) {
   history.replaceState(null, '', location.pathname);
   // After the text is drawn: it stays while the game, paused, does not

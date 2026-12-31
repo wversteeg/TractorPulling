@@ -17,10 +17,10 @@ alt in a browser
   Pull -> Cloud : launched(the save as found, as it is now, is it new)
   Cloud -> Page : answer(): only to what was asked
 else on Android (AppSignIn)
-  Cloud -> Page : ask(): the state names a port the game listens on
+  Cloud -> Page : ask(): a state and a nonce, kept in a file
   Page -> Google : opened in the phone's browser
-  Google -> Page : the token, by the web game's address and\nweb/signed_in.html, to that port
-  Cloud -> Page : poll(), once the player is back in the game:\nonly to what was asked
+  Google -> Page : the token, by the web game's address to\nweb/signed_in.html: its button opens the game with it
+  Cloud -> Page : poll(), or answer() if Android had ended the game:\nonly to what was asked
 end
 Cloud -> Google : accounts:signInWithIdp: an account for the token
 Cloud -> Google : GET careers/<user>

@@ -205,41 +205,30 @@ func _check_answers() -> void:
 			"a page not come back from Google")
 
 
-# What `cloud`'s game answers a browser that asks its port for `path`.
-func _browse(port: int, path: String) -> String:
-	var browser := StreamPeerTCP.new()
-	browser.connect_to_host(AppSignIn.HERE, port)
-	var said := false
-	var heard := ""
-	for i in 300:
-		await process_frame
-		browser.poll()
-		if browser.get_status() == StreamPeerTCP.STATUS_CONNECTED:
-			if not said:
-				said = true
-				# In two parts, as a network may bring it.
-				browser.put_data(("GET %s HTT" % path).to_ascii_buffer())
-				await process_frame
-				await process_frame
-				browser.put_data("P/1.1\r\nHost: x\r\n\r\n".to_ascii_buffer())
-			var there := browser.get_available_bytes()
-			if there > 0:
-				heard += browser.get_utf8_string(there)
-		elif said:
-			break
-	return heard
-
-
-# In the app: the phone's browser brings the answer to a port of the game's.
+# In the app: a link from the phone's browser opens the game with the answer.
 func _check_app_page() -> void:
-	_remove([ACCOUNT_PATH])
+	const KEPT := "user://cloud_test_sign_in.json"
+	_remove([ACCOUNT_PATH, KEPT])
 	_firebase = FakeFirebase.new()
 	var opened: Array[String] = []
-	var page := AppSignIn.new()
-	page.open_page = func(address: String) -> Error:
-		opened.append(address)
-		return OK
+	var link := [""]
+	var new_page := func() -> AppSignIn:
+		var page := AppSignIn.new(KEPT)
+		page.open_page = func(address: String) -> Error:
+			opened.append(address)
+			return OK
+		page.opened_by = func() -> String: return link[0]
+		return page
+	# The link web/signed_in.html makes of Google's answer to what was asked last.
+	var link_back := func(answer: Dictionary) -> String:
+		var parts: PackedStringArray = ["state=%s" % opened[-1].get_slice("&state=", 1).get_slice("&", 0)]
+		for key: String in answer:
+			parts.append("%s=%s" % [key, String(answer[key]).uri_encode()])
+		return "tractorpulling://sign-in?" + "&".join(parts)
+	var google := func() -> String:
+		return _google_token({"nonce": opened[-1].get_slice("&nonce=", 1).get_slice("&", 0), "name": "Pië"})
 	var phone := _device()
+	var page: AppSignIn = new_page.call()
 	phone.sign_in_page = page
 	await _launch(phone, "career 1")
 	phone.sign_in()
@@ -247,41 +236,39 @@ func _check_app_page() -> void:
 			and opened[0].contains("redirect_uri=%s&" % AppSignIn.WEB_GAME.uri_encode()),
 			"Google's page in the phone's browser: %s" % str(opened))
 	var state := opened[0].get_slice("&state=", 1).get_slice("&", 0)
-	var nonce := opened[0].get_slice("&nonce=", 1).get_slice("&", 0)
-	var port := state.get_slice(".", 1).to_int()
-	_expect(RegEx.create_from_string("^app\\.[1-9][0-9]{3,4}\\.[0-9a-f]{32}$").search(state) != null,
-			"a state the web page passes on: %s" % state)
-	# A browser opens spare connections, asks for an icon; another app guesses.
-	var spare := StreamPeerTCP.new()
-	spare.connect_to_host(AppSignIn.HERE, port)
-	var token := _google_token({"nonce": nonce, "name": "Pië"}).uri_encode()
-	for wrong: String in ["/favicon.ico", "/signed_in?state=app.%d.guess&id_token=%s" % [port, token]]:
-		var refused := await _browse(port, wrong)
-		_expect(refused.begins_with("HTTP/1.1 404") and phone.waiting() and not phone.signed_in(),
-				"not an answer: %s" % wrong)
-	var heard := await _browse(port, "/signed_in?state=%s&id_token=%s&authuser=0" % [state, token])
+	_expect(RegEx.create_from_string("^app\\.link\\.[0-9a-f]{32}$").search(state) != null,
+			"a state the web page knows: %s" % state)
+	# Another app may open the link too, but not with what was asked.
+	for wrong: String in ["tractorpulling://sign-in?", "https://example.com/?state=%s&id_token=x" % state,
+			"tractorpulling://sign-in?state=app.link.guess&id_token=%s" % google.call().uri_encode()]:
+		link[0] = wrong
+		await process_frame
+		await process_frame
+		_expect(phone.waiting() and not phone.signed_in(), "not an answer: %s" % wrong)
+	link[0] = link_back.call({"id_token": google.call()})
+	await process_frame
 	await _settle(phone)
-	_expect(heard.begins_with("HTTP/1.1 302") and heard.contains("signed_in.html#done"),
-			"the browser is sent on: %s" % heard)
 	_expect(phone.signed_in() and not phone.waiting() and _firebase.save == "career 1",
 			"signed in, and the career online")
-	_expect(await _browse(port, "/") == "", "nobody listens any more")
-	# Deleting goes the same way.
+	_expect(not FileAccess.file_exists(KEPT), "nothing asked is kept")
+	# Deleting goes the same way; the link of before is no answer to it.
 	phone.delete_account()
-	state = opened[1].get_slice("&state=", 1).get_slice("&", 0)
-	nonce = opened[1].get_slice("&nonce=", 1).get_slice("&", 0)
-	await _browse(state.get_slice(".", 1).to_int(), "/signed_in?state=%s&id_token=%s"
-			% [state, _google_token({"nonce": nonce}).uri_encode()])
+	await process_frame
+	await process_frame
+	_expect(phone.waiting() and phone.signed_in(), "an old link deletes nothing")
+	link[0] = link_back.call({"id_token": google.call()})
+	await process_frame
 	await _settle(phone)
 	_expect(not phone.signed_in() and _firebase.save.is_empty() and not _firebase.account, "deleted")
-	# Turned back at Google; gone on without; no browser.
+	# Turned back at Google; gone on without; too late; no browser.
 	phone.sign_in()
-	state = opened[2].get_slice("&state=", 1).get_slice("&", 0)
-	await _browse(state.get_slice(".", 1).to_int(), "/signed_in?state=%s&error=access_denied" % state)
+	link[0] = link_back.call({"error": "access_denied"})
+	await process_frame
+	await process_frame
 	_expect(not phone.waiting() and not phone.signed_in() and phone.message.is_empty(), "turned back")
 	phone.sign_in()
 	phone.give_up_sign_in()
-	_expect(not phone.waiting(), "gone on without")
+	_expect(not phone.waiting() and not FileAccess.file_exists(KEPT), "gone on without")
 	phone.sign_in()
 	(page.get("_asked") as Dictionary)["at_s"] = 0.0
 	await process_frame
@@ -289,7 +276,24 @@ func _check_app_page() -> void:
 	_expect(not phone.waiting() and phone.message == CloudCareer.SIGN_IN_FAILED, "too late")
 	page.open_page = func(_address: String) -> Error: return ERR_UNAVAILABLE
 	phone.sign_in()
-	_expect(not phone.waiting() and phone.message == CloudCareer.SIGN_IN_FAILED, "no browser")
+	_expect(not phone.waiting() and phone.message == CloudCareer.SIGN_IN_FAILED
+			and not FileAccess.file_exists(KEPT), "no browser")
+	# Android ends the game behind the browser, and the link starts it again;
+	# or the player does, by its icon, and is not signed in.
+	for by_link: bool in [true, false]:
+		_firebase = FakeFirebase.new()
+		_remove([ACCOUNT_PATH])
+		phone.sign_in_page = new_page.call()
+		phone.sign_in()
+		_expect(FileAccess.file_exists(KEPT), "what was asked is kept")
+		phone.free()
+		link[0] = link_back.call({"id_token": google.call()}) if by_link else ""
+		phone = _device()
+		phone.sign_in_page = new_page.call()
+		await _launch(phone, "career 1")
+		await _settle(phone)
+		_expect(phone.signed_in() == by_link and not phone.waiting() and phone.message.is_empty()
+				and not FileAccess.file_exists(KEPT), "started again, by the link: %s" % by_link)
 	phone.queue_free()
 
 
