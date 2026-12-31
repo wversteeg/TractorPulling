@@ -616,7 +616,7 @@ jobs:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
-          key: godot-gradle-${{ env.GODOT_VERSION }}-v3
+          key: godot-gradle-${{ env.GODOT_VERSION }}-v4
 
       - name: Use the Maven Central mirror
         run: |

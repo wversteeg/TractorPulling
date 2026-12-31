@@ -244,8 +244,12 @@ fi
 # And the sponsors' list, a file Godot packs only because the presets name it.
 data_files+=(assets/sponsors/sponsors.cfg)
 
-aapt2="$(find "${ANDROID_HOME}/build-tools" -name aapt2 | sort -V | tail -1)"
+aapt2="$(find "${ANDROID_HOME}/build-tools" -name aapt2 2>/dev/null | sort -V | tail -1 || true)"
 readonly aapt2
+if [[ ! -x "${aapt2}" ]]; then
+    echo "no aapt2 in ${ANDROID_HOME}/build-tools: install the build-tools (36.1.0)" >&2
+    exit 1
+fi
 # A half-made export can still be a file: an APK must carry the game's own
 # link (tools/godot/app_link), the extension's
 # libraries given after its path, every data file, the licences that ask to
