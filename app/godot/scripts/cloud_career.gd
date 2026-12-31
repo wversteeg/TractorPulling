@@ -17,7 +17,7 @@ signal changed
 # The online career is another than the device's: found() has it, and it
 # waits for take_found() or keep_own().
 signal career_found
-# At the launch: the player comes back from Google's page.
+# The player comes back from Google's page.
 signal came_back
 
 enum State {
@@ -100,10 +100,12 @@ var _timer := Timer.new()
 
 
 # As project.godot has it: without a Firebase project there, or outside a
-# browser (for now), there is no signing in.
+# browser and Android (for now), there is no signing in.
 static func for_this_build() -> CloudCareer:
 	var cloud := CloudCareer.new()
-	if OS.has_feature("web"):  # not a text
+	if OS.has_feature("android"):  # not a text
+		cloud.sign_in_page = AppSignIn.new()
+	if OS.has_feature("web") or OS.has_feature("android"):  # not a text
 		cloud.set_up(String(ProjectSettings.get_setting(API_KEY_SETTING, "")),
 				String(ProjectSettings.get_setting(PROJECT_SETTING, "")),
 				String(ProjectSettings.get_setting(CLIENT_SETTING, "")), DEFAULT_PATH)
@@ -138,7 +140,31 @@ func account_path() -> String:
 
 
 func sign_in() -> void:
-	sign_in_page.ask(_client_id)
+	_ask_google("")
+
+
+# Whether the player is at Google's page, with the game open behind it.
+func waiting() -> bool:
+	return sign_in_page.waiting()
+
+
+# The player went on without signing in: an answer now would come in the
+# middle of something else.
+func give_up_sign_in() -> void:
+	if waiting():
+		sign_in_page.give_up()
+		changed.emit()
+
+
+func _ask_google(deletes: String) -> void:
+	message = "" if sign_in_page.ask(_client_id, deletes) else SIGN_IN_FAILED
+	changed.emit()
+
+
+func _process(_delta: float) -> void:
+	var answer := sign_in_page.poll()
+	if not answer.is_empty():
+		_come_back(answer)
 
 
 # At the launch: the account kept, or the one Google's page just answered
@@ -155,19 +181,33 @@ func launched(before: String, after: String, is_new: bool) -> void:
 	_own_is_new = is_new
 	var answer := sign_in_page.answer()
 	if not answer.is_empty():
-		came_back.emit()
-		if String(answer.get("token", "")).is_empty():
-			# Turned back on Google's page: nothing went wrong.
-			message = "" if answer.get("error") == "access_denied" else SIGN_IN_FAILED
-			changed.emit()
-		elif String(answer.get("deletes", "")).is_empty():
-			await _enter(answer["token"])
-		else:
-			await _delete(answer["token"], answer["deletes"])
-			return
-	if signed_in():
+		_come_back(answer)
+	elif signed_in():
 		_to_send = true
 		_work()
+
+
+# With what Google answered: signed in, or the account deleted.
+func _come_back(answer: Dictionary) -> void:
+	came_back.emit()
+	while _busy:
+		await get_tree().process_frame
+	var why := ""
+	if String(answer.get("token", "")).is_empty():
+		# Turned back on Google's page: nothing went wrong.
+		why = "" if answer.get("error") == "access_denied" else SIGN_IN_FAILED
+		message = why
+		changed.emit()
+	elif String(answer.get("deletes", "")).is_empty():
+		await _enter(answer["token"])
+	else:
+		await _delete(answer["token"], answer["deletes"])
+		return
+	if signed_in():
+		_to_send = true
+		await _work()
+		if not why.is_empty():
+			_set_state(state, why)
 
 
 # The career saved on the device: sent a little later. `is_new` as in
@@ -236,10 +276,10 @@ func sign_out() -> void:
 
 # For good, the online career and the account; the device keeps its own.
 # Google wants to have just seen the player for this, so by its page:
-# nothing is deleted until launched() has its answer.
+# nothing is deleted until its answer (_come_back()).
 func delete_account() -> void:
 	if signed_in():
-		sign_in_page.ask(_client_id, _user)
+		_ask_google(_user)
 
 
 # ---------------------------------------------------------------- at work

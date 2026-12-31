@@ -1,6 +1,6 @@
 Privacy policy of Tractor Pulling
 
-30 December 2026. For the game on Google Play, and for playing it in a browser or on Windows.
+31 December 2026. For the game on Google Play, and for playing it in a browser or on Windows.
 
 In short
 
@@ -16,11 +16,11 @@ Your settings, your career, the logs of your pulls and whether you bought the ga
 
 Keeping your career online
 
-Where the game offers it, you can sign in with Google, so that your career comes back on another device or after a browser clears its data. It is your choice, and the game plays the same without it. Google then tells the game who you are: your e-mail address, a number for your account and, as Google sends it along, your name and picture, which the game does not use. Never your password.
+Where the game offers it, you can sign in with Google, so that your career comes back on another device, after installing the game again or after a browser clears its data. It is your choice, and the game plays the same without it. Google then tells the game who you are: your e-mail address, a number for your account and, as Google sends it along, your name and picture, which the game does not use. Never your password. On a phone you sign in in your browser, which brings Google's answer to the game by way of the game's website; the website passes it on and keeps nothing.
 
 Google's Firebase keeps, for the maker: that account, when you signed in and from which IP address, and your career in the game. The maker uses them only to give you your career back, with your consent as the ground, and shares them with nobody else. Google handles them for the maker, and may do so outside Europe under its own safeguards: firebase.google.com/support/privacy.
 
-They are kept until you delete them: "Delete account" in the game (the settings, "Keep online") deletes your online career and your account. You can also ask for it by e-mail, from the address you signed in with. Your device keeps a key that keeps you signed in, until you sign out. Signing out deletes nothing else.
+They are kept until you delete them: "Delete account" in the game (the settings, "Keep online") deletes your online career and your account. Without the game: wversteeg.github.io/TractorPulling/delete_account.html, or by e-mail from the address you signed in with. Google clears deleted accounts from its backups within 180 days. Your device keeps a key that keeps you signed in, until you sign out. Signing out deletes nothing else.
 
 Reporting a problem
 

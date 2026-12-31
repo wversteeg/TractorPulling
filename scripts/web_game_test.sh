@@ -54,6 +54,18 @@ if ! curl -fs "http://127.0.0.1:${port}/privacy.html" | grep 'id="nl"' >/dev/nul
     echo "no privacy policy at privacy.html" >&2
     exit 1
 fi
+# Beside it: how to delete an account, for Google Play, and the page the app
+# on a phone gets Google's answer by, which the game's page passes it on to.
+for page in delete_account.html signed_in.html; do
+    if ! curl -fs -o /dev/null "http://127.0.0.1:${port}/${page}"; then
+        echo "no ${page} beside the web game" >&2
+        exit 1
+    fi
+done
+if ! grep -q "signed_in.html" "${web}/index.html"; then
+    echo "the web game does not pass an app's sign-in on" >&2
+    exit 1
+fi
 
 # The export carries its build's number (scripts/godot_export.sh).
 if ! grep -qE '^log: Tractor Pulling, Build [0-9]+( \+ PR [0-9]+)? · [0-9a-f]+$' "${log}"; then

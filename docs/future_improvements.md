@@ -595,10 +595,12 @@ for the big features; they are repeated at the end for completeness.
   a visit. Two tabs of the game write over each other's career on the
   device, the last save counting. Saving to a file and loading it again
   would help who does not want an account.
-- **Signing in only in a browser.** On Android it needs a plugin (Google's
-  account picker, Credential Manager), on Windows the system's browser with
-  an answer to a port of the game's own; what follows (`CloudCareer`) is the
-  same. An iPhone app would need Sign in with Apple beside it. Only the
+- **Signing in on Windows, and with Google's account picker.** Windows can
+  sign in as Android does (`AppSignIn`), still to be tried there. On Android
+  Google's own account picker (Credential Manager) would save the trip to the
+  browser, for a plugin and a Gradle build of every APK; the accounts stay the
+  same. If Android ends the game while the player is in the browser, they sign
+  in again. An iPhone app would need Sign in with Apple beside it. Only the
   career goes online, not the settings or the pulls' logs. The button has
   no Google logo, which Google's branding rules ask for.
 - **The pedals' feel.** The clutch slider moves the pedal, not the clutch's

@@ -721,6 +721,8 @@ package "GDScript (app/godot/scripts)" {
     +{static} for_this_build() : CloudCareer
     +available(), signed_in() : bool
     +sign_in(), sign_out(), delete_account()
+    +waiting() : bool
+    +give_up_sign_in()
     +launched(before, after, is_new)
     +saved(text, is_new)
     +found() : Dictionary
@@ -730,8 +732,16 @@ package "GDScript (app/godot/scripts)" {
   }
   class GoogleSignIn {
     Google's page and back, in a browser
-    +ask(client_id, deletes)
+    +ask(client_id, deletes) : bool
     +answer() : Dictionary
+    +poll() : Dictionary
+    +waiting() : bool
+    +give_up()
+  }
+  class AppSignIn {
+    on Android: Google's page in the phone's browser,
+    its answer to a port of the game's
+    +open_page : Callable
   }
   class AccountScreen {
     +show_account(cloud)
@@ -1075,6 +1085,7 @@ MenuPanel <|-- AccountScreen
 MenuPanel <|-- CareerChoiceScreen
 AccountScreen ..> CloudCareer : shows
 CloudCareer *-- GoogleSignIn
+GoogleSignIn <|-- AppSignIn
 CloudCareer ..> BrowserCopy : keep()
 Pull ..> BrowserCopy : put back at the start,\nthe season kept at each save
 GameSettings ..> BrowserCopy : keep()

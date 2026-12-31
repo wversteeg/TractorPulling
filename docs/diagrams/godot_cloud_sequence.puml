@@ -10,11 +10,18 @@ participant "Google, Firebase" as Google
 
 Player -> Screens : Sign in with Google
 Pull -> Cloud : sign_in()
-Cloud -> Page : ask(): a state and a nonce, kept in the browser
-Page -> Google : the page itself goes to Google's sign-in
-Google -> Page : and comes back: the game launches again,\nGoogle's token in the address
-Pull -> Cloud : launched(the save as found, as it is now, is it new)
-Cloud -> Page : answer(): only to what was asked
+alt in a browser
+  Cloud -> Page : ask(): a state and a nonce, kept in the browser
+  Page -> Google : the page itself goes to Google's sign-in
+  Google -> Page : and comes back: the game launches again,\nGoogle's token in the address
+  Pull -> Cloud : launched(the save as found, as it is now, is it new)
+  Cloud -> Page : answer(): only to what was asked
+else on Android (AppSignIn)
+  Cloud -> Page : ask(): the state names a port the game listens on
+  Page -> Google : opened in the phone's browser
+  Google -> Page : the token, by the web game's address and\nweb/signed_in.html, to that port
+  Cloud -> Page : poll(), once the player is back in the game:\nonly to what was asked
+end
 Cloud -> Google : accounts:signInWithIdp: an account for the token
 Cloud -> Google : GET careers/<user>
 alt none online

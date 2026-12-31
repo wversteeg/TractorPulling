@@ -289,6 +289,8 @@ if [[ ! -f "${output}/web/libtp_godot.web.template_release.wasm32.nothreads.wasm
 fi
 # The privacy policy's public page, at the game's address + privacy.html.
 "${root}/scripts/privacy_page.py" "${output}/web/privacy.html"
+# Signing in on a phone passes by here, and how to delete an account.
+cp "${root}"/web/*.html "${output}/web/"
 # The two carry the licences and the data files too: a pack names its files
 # in plain text.
 for file in "${project}"/assets/sounds/LICENSE*.txt "${project}"/licences/*.txt \

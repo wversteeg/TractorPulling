@@ -22,6 +22,7 @@ data/        Tractor, engine, tire, sled, track, class, event and season definit
 tools/       Headless CLI: runs a scripted pull, writes CSV.
 tests/       GoogleTest unit and integration tests.
 bench/       Google Benchmark micro-benchmarks.
+web/         Pages published beside the web game: signing in on a phone passes by one, how to delete an account.
 app/godot/   Godot 4.7 project: GDScript scenes, input and UI.
   extension/ The C++ binding (GDExtension): tp::session and the loaders for GDScript.
 ```
