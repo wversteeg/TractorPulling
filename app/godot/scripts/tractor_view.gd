@@ -569,14 +569,20 @@ const SMOKE_RISE := 2.5
 const SMOKE_WIND := Vector3(0.35, 0.0, 0.25)
 # The air brakes a puff only until it has stopped; by this share of its
 # life the braking is gone, and the warm smoke rises and drifts away
-# instead of hanging over the tractor [share].
+# instead of hanging over the tractor. Godot's damping is a constant
+# braking, not a drag, so any left would only hold the puff back; its
+# short life keeps the rise in bounds [share].
 const SMOKE_BRAKED_UNTIL := 0.2
 const SMOKE_DRIFTS_FROM := 0.3
 # An engine turning slowly burns little, whatever its fuel per stroke, so it
-# makes little smoke (smoke_flow()): its puffs shrink and thin out towards
+# makes little smoke (smoke_flow()): its puffs shrink and grow fewer towards
 # these shares of those at full power, so the track stays in view.
 const SMOKE_LOW_FLOW_SIZE := 0.35
-const SMOKE_LOW_FLOW_THICK := 0.6
+const SMOKE_LOW_FLOW_PUFFS := 0.12
+# The puffs already in the air change size with the new ones (Godot sizes
+# them all alike), so the size follows the smoke this slowly, or the cloud
+# would pulse with the revs [s].
+const SMOKE_SIZE_EASE_S := 0.8
 # The heat over the stack: the air shimmers (the scene behind it bent a
 # little, at the high graphics level only: it reads the screen back), in
 # a column this wide and tall, the more with more fuel; out of every
@@ -759,6 +765,12 @@ var smoke_level := TractorLook.DEFAULT_SMOKE
 var _smoke_push := 1.0
 # How big its puffs are at full power, times SMOKE_PUFF_M.
 var _smoke_grow := 1.0
+# How much it smokes (smoke_flow()), eased over SMOKE_SIZE_EASE_S.
+var _eased_flow := 0.0
+# Which puffs show as they leave the stack: this ramp's first part, up to
+# its second point, white and the rest clear. (CPUParticles3D starts afresh
+# when its amount changes; this thins the new puffs only.)
+var _puffs_shown := Gradient.new()
 # Whether the engine has a turbo (a full boost): only then can it lag
 # behind the fuel.
 var _turbo := true
@@ -2309,6 +2321,10 @@ func _shape_puffs(dense: float) -> void:
 	brake.add_point(Vector2(SMOKE_DRIFTS_FROM, 0.0))
 	brake.add_point(Vector2(1.0, 0.0))
 	_smoke.damping_curve = brake
+	_puffs_shown.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	_puffs_shown.set_color(0, Color.WHITE)
+	_puffs_shown.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	_smoke.color_initial_ramp = _puffs_shown
 
 
 # How much more smoke than the reference engine's an engine of
@@ -2667,7 +2683,7 @@ func show_snapshot(s: Dictionary, delta: float) -> void:
 	_front_left.rotation.x = wrapf(_front_angle, -PI, PI)
 	_front_right.rotation.x = wrapf(_front_angle, -PI, PI)
 	_show_squash(s)
-	_show_smoke(s)
+	_show_smoke(s, delta)
 	_show_driver(s, delta)
 	# Each tire throws as fast as its tread slips over the ground.
 	var ground_m_s := float(s["tractor_speed_m_s"])
@@ -2777,7 +2793,7 @@ func show_cockpit(s: Dictionary) -> void:
 # More smoke with more fuel, and blacker the less of it burns (soot()): a
 # turbo still spooling up or the sled pulling the engine down towards the
 # stall.
-func _show_smoke(s: Dictionary) -> void:
+func _show_smoke(s: Dictionary, delta: float = INF) -> void:
 	var throttle: float = s["throttle"]
 	var fuel := float(s.get("fuel", throttle))
 	var running: bool = s["engine_running"]
@@ -2788,9 +2804,10 @@ func _show_smoke(s: Dictionary) -> void:
 	_smoke.emitting = running and fuel > SMOKE_FROM_FUEL and smoke_level > 0.0
 	# The ramp fades each puff out; this sets how dark and thick it starts.
 	var flow := TractorView.smoke_flow(fuel, omega, _rated_rad_s)
-	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0) \
-			* lerpf(SMOKE_LOW_FLOW_THICK, 1.0, flow)
-	_size_puffs(lerpf(SMOKE_LOW_FLOW_SIZE, 1.0, flow))
+	var thick := clampf(0.2 + 0.8 * fuel * (0.5 + 0.5 * black), 0.0, 1.0)
+	_puffs_shown.set_offset(1, lerpf(SMOKE_LOW_FLOW_PUFFS, 1.0, flow))
+	_eased_flow = lerpf(flow, _eased_flow, exp(-delta / SMOKE_SIZE_EASE_S))
+	_size_puffs(lerpf(SMOKE_LOW_FLOW_SIZE, 1.0, _eased_flow))
 	_smoke.color = Color(TractorView.smoke_colour(black), thick)
 	_shimmer.visible = running and Graphics.level == Graphics.Level.HIGH \
 			and _shimmer_material != null
