@@ -38,7 +38,8 @@ document.documentElement.lang = language;
 const answer = location.hash.slice(1);
 const state = new URLSearchParams(answer).get('state') ?? '';
 // Only ever to a port of this device.
-const app = /^app\.([1-9]\d{3,4})\.[0-9a-f]{32}$/.exec(state);
+const found = /^app\.([1-9]\d{3,4})\.[0-9a-f]{32}$/.exec(state);
+const app = found && Number(found[1]) <= 65535 ? found : null;
 const [title, text] = TEXTS[language][answer === 'done' ? 'done' : app ? 'pass' : 'none'];
 document.getElementById('title').textContent = title;
 document.getElementById('text').textContent = text;
