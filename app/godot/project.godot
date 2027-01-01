@@ -6,6 +6,7 @@ config_version=5
 
 config/name="Tractor Pulling"
 run/main_scene="res://scenes/pull.tscn"
+run/main_scene.windows="res://scenes/link_launcher.tscn"
 config/icon="res://icons/icon.png"
 config/features=PackedStringArray("4.7", "Mobile")
 config/quit_on_go_back=false

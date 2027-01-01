@@ -21,6 +21,11 @@ else on Android (AppSignIn)
   Page -> Google : opened in the phone's browser
   Google -> Page : the token, by the web game's address to\nweb/signed_in.html: its button opens the game with it
   Cloud -> Page : poll(), or answer() if Android had ended the game:\nonly to what was asked
+else on Windows (WindowsSignIn)
+  Cloud -> Page : ask(): as on Android, and the game's link in the registry
+  Page -> Google : opened in the browser
+  Google -> Page : by web/signed_in.html, as on Android: its button starts\nthe program anew (LinkLauncher), which leaves the link in\na file for the game, or starts it again if it was closed
+  Cloud -> Page : poll(), or answer(): only to what was asked;\nthe link out of the registry, the game to the front
 end
 Cloud -> Google : accounts:signInWithIdp: an account for the token
 Cloud -> Google : GET careers/<user>

@@ -774,6 +774,23 @@ jobs:
             exit 1
           fi
 
+      # Started by a link (WindowsSignIn), it leaves it for the game that
+      # waits, here the loop, and ends by itself.
+      - name: Pass a sign-in's link on
+        run: |
+          left="$(cygpath "${APPDATA}")/Godot/app_userdata/Tractor Pulling/sign_in_link.txt"
+          link='tractorpulling://sign-in?state=app.windows.0&id_token=a.b.c'
+          timeout 60 game/TractorPulling.console.exe --headless -- "${link}" &
+          game=$!
+          until [[ -f "${left}" ]]; do
+            kill -0 "${game}" || { echo "no link was left" >&2; exit 1; }
+            sleep 0.1
+          done
+          found="$(cat "${left}")"
+          rm "${left}"
+          wait "${game}"
+          [[ "${found}" == "${link}" ]] || { echo "left: ${found}" >&2; exit 1; }
+
       - name: Match Linux's results
         run: |
           scripts/platform_runs.sh tp_pull/tp_pull.exe > platform_runs_windows.txt

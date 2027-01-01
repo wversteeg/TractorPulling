@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en">
-<!-- Between Google's sign-in page and the game on a phone (AppSignIn).
+<!-- Between Google's sign-in page and the game on a phone (AppSignIn) or on
+     Windows (WindowsSignIn).
      Google sends its answer to the web game, whose head passes one that is
      for the app on to here; the button opens the game with it, by a link that
-     names the app, so Android gives it to no other. The answer goes nowhere
+     on Android names the app, so it goes to no other. The answer goes nowhere
      else. Published beside the web game.
      The first builds that could sign in (#329) listen on a port of the phone
      instead, and send the browser back here after that (#done). -->
@@ -44,7 +45,8 @@ const language = navigator.language.startsWith('nl') ? 'nl' : 'en';
 document.documentElement.lang = language;
 const answer = location.hash.slice(1);
 const state = new URLSearchParams(answer).get('state') ?? '';
-const link = /^app\.link\.[0-9a-f]{32}$/.test(state);
+// The game on Android ("link") or on Windows.
+const link = /^app\.(link|windows)\.[0-9a-f]{32}$/.exec(state);
 // Only ever to a port of this device.
 const found = /^app\.([1-9]\d{3,4})\.[0-9a-f]{32}$/.exec(state);
 const app = found && Number(found[1]) <= 65535 ? found : null;
@@ -60,7 +62,8 @@ if (link) {
       .map((name) => `${name}=${encodeURIComponent(given.get(name))}`).join('&');
   const button = document.getElementById('open');
   button.textContent = open;
-  button.href = `intent://sign-in?${query}#Intent;scheme=tractorpulling;`
+  button.href = link[1] === 'windows' ? `tractorpulling://sign-in?${query}`
+      : `intent://sign-in?${query}#Intent;scheme=tractorpulling;`
       + 'package=io.github.wversteeg.tractorpulling;end';
   button.hidden = false;
 }
