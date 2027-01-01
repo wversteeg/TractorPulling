@@ -750,6 +750,7 @@ package "GDScript (app/godot/scripts)" {
     +change_registry : Callable
     +come_forward : Callable
     +{static} registered(program) : String
+    +{static} game_waits() : bool
   }
   class LinkLauncher {
     Windows' first scene: leaves a link for the game

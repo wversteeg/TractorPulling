@@ -63,8 +63,8 @@ if (link) {
   const button = document.getElementById('open');
   button.textContent = open;
   button.href = link[1] === 'windows' ? `tractorpulling://sign-in?${query}`
-      : `intent://sign-in?${query}#Intent;scheme=tractorpulling;`
-      + 'package=io.github.wversteeg.tractorpulling;end';
+      : (`intent://sign-in?${query}#Intent;scheme=tractorpulling;`
+      + 'package=io.github.wversteeg.tractorpulling;end');
   button.hidden = false;
 }
 if (app) {

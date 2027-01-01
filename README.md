@@ -801,7 +801,8 @@ the web game online with that page, and no Android app or SHA-1 in Firebase.
 Do not limit the API key to websites in Google Cloud: the app uses it too.
 
 On Windows it goes the same way; the game puts its link in the player's own
-part of the registry while it waits for the answer, and takes it out after.
+part of the registry while it waits for the answer, and takes it out after
+(at its next launch, if it was closed while waiting).
 Only an exported game can sign in, not one played from Godot's editor.
 
 #### Google Play

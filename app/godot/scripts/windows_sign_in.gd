@@ -5,7 +5,9 @@
 # Windows starts that program anew for each link: LinkLauncher, which leaves
 # the link in a file for the game that waits for it. The link is in the
 # registry (the player's own part of it, no administrator needed) only while
-# the game waits: nothing stays behind, and a game moved elsewhere is found.
+# the game waits, and is right also after the game was moved. Was the game
+# closed while it waited, the link stays, to start it again; its next launch
+# takes it out.
 class_name WindowsSignIn
 extends AppSignIn
 
@@ -13,6 +15,9 @@ extends AppSignIn
 # than for Android.
 const WINDOWS_STATE := "app.windows.%s"
 const LINK_PATH := "user://sign_in_link.txt"
+# Kept open by the game while it waits: Windows deletes no file that is open,
+# and closes it when the game ends, however that goes.
+const WAITING_PATH := "user://sign_in_waiting"
 const REGISTRY_PATH := "user://sign_in_link.reg"
 const REGISTRY_KEY := "HKEY_CURRENT_USER\\Software\\Classes\\tractorpulling"  # not a text
 const REGISTRY_HEAD := "Windows Registry Editor Version 5.00\r\n\r\n"  # not a text
@@ -27,6 +32,7 @@ var change_registry := _change_registry
 var come_forward := _come_forward
 
 var _link_path := LINK_PATH
+var _open_while_waiting: FileAccess = null
 var _looked_ms := -LOOK_EVERY_MS
 
 
@@ -42,7 +48,10 @@ func ask(client_id: String, deletes: String = "") -> bool:
 	_take_link()
 	if not change_registry.call(registered(OS.get_executable_path())):
 		return false
-	return super(client_id, deletes)
+	if not super(client_id, deletes):
+		return false
+	_open_while_waiting = FileAccess.open(WAITING_PATH, FileAccess.WRITE)
+	return true
 
 
 func poll() -> Dictionary:
@@ -59,7 +68,16 @@ func poll() -> Dictionary:
 func give_up() -> void:
 	if waiting():
 		change_registry.call(REGISTRY_HEAD + "[-%s]\r\n" % REGISTRY_KEY)
+	if _open_while_waiting != null:
+		_open_while_waiting.close()
+		_open_while_waiting = null
+		DirAccess.remove_absolute(WAITING_PATH)
 	super()
+
+
+# Whether a game waits for an answer now (not for one that was closed).
+static func game_waits() -> bool:
+	return FileAccess.file_exists(WAITING_PATH) and DirAccess.remove_absolute(WAITING_PATH) != OK
 
 
 # The .reg file that has Windows open the links with `program`.
@@ -75,7 +93,7 @@ static func registered(program: String) -> String:
 			""])
 
 
-# The link LinkLauncher left, once: it sees by the file that it was taken.
+# The link LinkLauncher left, once.
 func _take_link() -> String:
 	if not FileAccess.file_exists(_link_path):
 		return ""

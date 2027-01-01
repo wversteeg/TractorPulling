@@ -775,21 +775,21 @@ jobs:
           fi
 
       # Started by a link (WindowsSignIn), it leaves it for the game that
-      # waits, here the loop, and ends by itself.
+      # waits, here this step with its file open, and starts no other.
       - name: Pass a sign-in's link on
+        shell: pwsh
         run: |
-          left="$(cygpath "${APPDATA}")/Godot/app_userdata/Tractor Pulling/sign_in_link.txt"
-          link='tractorpulling://sign-in?state=app.windows.0&id_token=a.b.c'
-          timeout 60 game/TractorPulling.console.exe --headless -- "${link}" &
-          game=$!
-          until [[ -f "${left}" ]]; do
-            kill -0 "${game}" || { echo "no link was left" >&2; exit 1; }
-            sleep 0.1
-          done
-          found="$(cat "${left}")"
-          rm "${left}"
-          wait "${game}"
-          [[ "${found}" == "${link}" ]] || { echo "left: ${found}" >&2; exit 1; }
+          $user = "$env:APPDATA/Godot/app_userdata/Tractor Pulling"
+          $link = 'tractorpulling://sign-in?state=app.windows.0&id_token=a.b.c'
+          $waiting = [IO.File]::Open("$user/sign_in_waiting", 'Create', 'Write', 'ReadWrite')
+          $game = Start-Process game/TractorPulling.exe -PassThru `
+              -ArgumentList '--headless', '--', "`"$link`""
+          if (-not $game.WaitForExit(60000)) { throw 'it did not end' }
+          $waiting.Close()
+          $left = Get-Content -Raw "$user/sign_in_link.txt"
+          if ($left -ne $link) { throw "left: $left" }
+          if (Get-Process TractorPulling -ErrorAction Ignore) { throw 'it started another game' }
+          Remove-Item "$user/sign_in_link.txt", "$user/sign_in_waiting"
 
       - name: Match Linux's results
         run: |

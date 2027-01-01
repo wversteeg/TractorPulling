@@ -323,23 +323,18 @@ func _check_windows_page() -> void:
 				asked.get_slice("&state=", 1).get_slice("&", 0),
 				_google_token({"nonce": asked.get_slice("&nonce=", 1).get_slice("&", 0)}).uri_encode()]
 	# The program, started with `arguments`.
-	var launch := func(arguments: PackedStringArray, within_s: float) -> void:
+	var launch := func(arguments: PackedStringArray, waits: bool) -> void:
 		var launcher := LinkLauncher.new()
 		launcher.arguments = arguments
 		launcher.link_path = LINK
-		launcher.taken_within_s = within_s
+		# Linux deletes an open file: Windows' answer, in its place.
+		launcher.game_waits = func() -> bool: return waits
 		launcher.start_game = func() -> void: did["started"] += 1
 		launcher.play = func() -> void: did["played"] += 1
 		launcher.end = func() -> void:
 			did["ended"] += 1
 			launcher.queue_free()
 		root.add_child(launcher)
-	var until := func(what: String, count: int) -> void:
-		for i in 2000:
-			if did[what] >= count:
-				return
-			await process_frame
-			OS.delay_msec(1)
 	var game := _device()
 	var page: WindowsSignIn = new_page.call()
 	game.sign_in_page = page
@@ -349,13 +344,19 @@ func _check_windows_page() -> void:
 	_expect(game.waiting() and opened[-1].contains("&state=app.windows."), "Google's page: %s" % str(opened))
 	_expect(registry.size() == 1 and registry[0].contains("--headless -- \\\"%1\\\"\""),
 			"the link in the registry: %s" % str(registry))
-	await launch.call(PackedStringArray([link_back.call()]), 3.0)
-	await until.call("ended", 1)
+	_expect(FileAccess.file_exists(WindowsSignIn.WAITING_PATH), "it waits")
+	launch.call(PackedStringArray([link_back.call()]), true)
+	for i in 1000:
+		if not game.waiting():
+			break
+		await process_frame
+		OS.delay_msec(1)
 	await _settle(game)
 	_expect(game.signed_in() and did["forward"] == 1 and did["ended"] == 1 and did["started"] == 0
 			and _firebase.save == "career 1", "signed in, in the game that waited: %s" % str(did))
 	_expect(registry.size() == 2 and registry[1].contains("[-%s]" % WindowsSignIn.REGISTRY_KEY)
-			and not FileAccess.file_exists(LINK), "and nothing is left behind: %s" % str(registry))
+			and not FileAccess.file_exists(LINK)
+			and not FileAccess.file_exists(WindowsSignIn.WAITING_PATH), "and nothing is left behind: %s" % str(registry))
 	# Closed meanwhile: started again, it finds the link.
 	_firebase = FakeFirebase.new()
 	_remove([ACCOUNT_PATH])
@@ -364,8 +365,7 @@ func _check_windows_page() -> void:
 	game.sign_in_page = new_page.call()
 	game.sign_in()
 	game.free()
-	await launch.call(PackedStringArray([link_back.call()]), 0.05)
-	await until.call("ended", 2)
+	launch.call(PackedStringArray([link_back.call()]), false)
 	_expect(did["started"] == 1 and did["ended"] == 2, "the game is started again: %s" % str(did))
 	game = _device()
 	game.sign_in_page = new_page.call()
@@ -379,7 +379,7 @@ func _check_windows_page() -> void:
 	_expect(not page.ask("client") and not page.waiting() and opened.size() == 2, "refused")
 	# Started as always: the game.
 	for arguments: PackedStringArray in [PackedStringArray(), PackedStringArray(["https://example.com"])]:
-		await launch.call(arguments, 3.0)
+		launch.call(arguments, false)
 	await process_frame
 	_expect(did["played"] == 2 and did["ended"] == 2, "no link: the game: %s" % str(did))
 	_expect(WindowsSignIn.registered("C:/My games/é/Tractor.exe").contains(

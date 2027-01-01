@@ -6,13 +6,11 @@ class_name LinkLauncher
 extends Node
 
 const GAME := "res://scenes/pull.tscn"
-# A game that waits has taken the link within this [s].
-const TAKEN_WITHIN_S := 3.0
 
 # The tests stand in for these.
 var arguments := OS.get_cmdline_user_args()
 var link_path := WindowsSignIn.LINK_PATH
-var taken_within_s := TAKEN_WITHIN_S
+var game_waits := WindowsSignIn.game_waits
 var start_game := func() -> void: OS.create_process(OS.get_executable_path(), [])
 var play := func() -> void: get_tree().change_scene_to_file(GAME)
 var end := func() -> void: get_tree().quit()
@@ -23,11 +21,11 @@ func _ready() -> void:
 	if link.is_empty():
 		play.call_deferred()
 		return
-	if leave(link):
-		await _taken()
-		# Left there for the game to find as it starts.
-		if FileAccess.file_exists(link_path):
-			start_game.call()
+	# A game that is busy takes it later; one that starts finds it there.
+	# Asked first: once it has the link, a game waits no more.
+	var waits: bool = game_waits.call()
+	if leave(link) and not waits:
+		start_game.call()
 	end.call()
 
 
@@ -44,9 +42,3 @@ func leave(link: String) -> bool:
 	file.store_string(link)
 	file.close()
 	return DirAccess.rename_absolute(written, link_path) == OK
-
-
-func _taken() -> void:
-	var until_ms := Time.get_ticks_msec() + int(taken_within_s * 1000.0)
-	while FileAccess.file_exists(link_path) and Time.get_ticks_msec() < until_ms:
-		await get_tree().process_frame
