@@ -228,7 +228,7 @@ func _check_menus() -> void:
 	await _look("start")
 	var start: StartScreen = _pull.get("start_screen")
 	await _look_at_event_names(event, start)
-	start.show_choice(event.get_season())
+	start.show_choice(event.get_season(), event.get_career())
 	start.new_career_button.tapped.emit()
 	await _look("start_choice")
 	_pull.call("_choose_season")

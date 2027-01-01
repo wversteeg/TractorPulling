@@ -569,7 +569,7 @@ package "GDScript (app/godot/scripts)" {
     +shop_button : ShopButton
     +has_shop : bool
     +show_event(event, error, career)
-    +show_choice(season)
+    +show_choice(season, career)
     ..signals..
     practice_requested, event_requested, garage_requested,
     settings_requested, shop_requested, continue_requested,
