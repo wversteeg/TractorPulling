@@ -1879,7 +1879,7 @@ func _relaunch(standings: Array, tuning: Dictionary, garage: Dictionary) -> void
 			"the career carries into the new season: %s" % event.get_garage())
 
 	# The launch choice again: New career on the second tap starts over.
-	start.show_choice(event.get_season())
+	start.show_choice(event.get_season(), event.get_career())
 	_tap(start.new_career_button)
 	await _frames(1)
 	_tap(start.new_career_button)

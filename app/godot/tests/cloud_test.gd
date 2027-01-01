@@ -591,6 +591,25 @@ func _check_game() -> void:
 	_expect(_on("START") and _firebase.save == "version = 99"
 			and (_pull.get("cloud") as CloudCareer).message == CloudCareer.NEWER,
 			"a newer game's career is left as it is")
+	# A new career here, already at its first event, and one of a higher class
+	# online: the start screen names the class of the one that came.
+	var higher := TractorPullEvent.new()
+	higher.load_career("res://data/careers/tractor_path.toml")
+	var last := (higher.get_career()["choices"] as Array).size() - 1
+	higher.new_career_at(last, 1)
+	higher.start_event()
+	var class_line := "%s  ·  %s" % [Texts.t(higher.get_career()["class_name"]),
+			Texts.t(higher.get_career()["level_name"])]
+	_write_scored(higher)
+	var start: StartScreen = _pull.get("start_screen")
+	_pull.call("show_start")
+	_expect(start.eyebrow_label.text != class_line, "another class before: %s" % start.eyebrow_label.text)
+	_firebase.put(FileAccess.get_file_as_string(SAVE_PATH))
+	var found: CloudCareer = _pull.get("cloud")
+	found.set("_found", {"text": _firebase.save, "version": _firebase.stamp(), "saved_at": ""})
+	_pull.call("_take_online_career")
+	_expect(start.continue_button.visible and start.eyebrow_label.text == class_line,
+			"the class of the career that came: %s, not %s" % [start.eyebrow_label.text, class_line])
 	_pull.queue_free()
 	await process_frame
 

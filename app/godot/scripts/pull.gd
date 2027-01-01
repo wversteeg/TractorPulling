@@ -881,7 +881,7 @@ func _resume_season() -> bool:
 		return false
 	_event_ready = not info.is_empty()
 	_saved_turn = info.get("turn", "")
-	start_screen.show_choice(season)
+	start_screen.show_choice(season, event.get_career())
 	_set_screen(Screen.START)
 	return true
 

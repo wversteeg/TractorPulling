@@ -118,10 +118,7 @@ func release_buttons() -> void:
 # what went wrong setting it up, if anything; `career`
 # TractorPullEvent.get_career(), {} without one.
 func show_event(event: Dictionary, error: String, career: Dictionary = {}) -> void:
-	eyebrow_label.text = "%s  ·  %s" % [Texts.t(career["class_name"]),
-			Texts.t(career["level_name"])] \
-			if career.has("class_name") else ""
-	eyebrow_label.visible = not eyebrow_label.text.is_empty()
+	_show_class(career)
 	if event.is_empty():
 		_event.text = ""
 		_name.text = ""
@@ -141,9 +138,19 @@ func show_event(event: Dictionary, error: String, career: Dictionary = {}) -> vo
 	_error.text = error
 
 
+# The class and level of `career` (TractorPullEvent.get_career()) over the title.
+func _show_class(career: Dictionary) -> void:
+	eyebrow_label.text = "%s  ·  %s" % [Texts.t(career["class_name"]),
+			Texts.t(career["level_name"])] \
+			if career.has("class_name") else ""
+	eyebrow_label.visible = not eyebrow_label.text.is_empty()
+
+
 # A saved season to continue, or a new one: `season` is
-# TractorPullEvent.get_season() of the saved season, picked up again.
-func show_choice(season: Dictionary) -> void:
+# TractorPullEvent.get_season() of the saved season, picked up again, and
+# `career` its get_career().
+func show_choice(season: Dictionary, career: Dictionary) -> void:
+	_show_class(career)
 	_event.text = Texts.t("A season saved after event %d of %d") % [season.get("scored", 0),
 			season.get("events", 0)]
 	_name.text = "Continue it, or start a new season or career?"
