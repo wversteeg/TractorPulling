@@ -16,7 +16,7 @@ Je instellingen, je carrière, de logs van je pulls en of je het spel zonder rec
 
 Je carrière online bewaren
 
-Waar het spel het aanbiedt, kun je inloggen met Google, zodat je carrière terugkomt op een ander apparaat, als je het spel opnieuw installeert of nadat een browser zijn gegevens heeft gewist. Het is jouw keuze, en zonder inloggen speelt het spel hetzelfde. Google vertelt het spel dan wie je bent: je e-mailadres, een nummer voor je account en, omdat Google die meestuurt, je naam en foto, die het spel niet gebruikt. Nooit je wachtwoord. Op een telefoon log je in in je browser, die het antwoord van Google via de website van het spel naar het spel brengt; de website geeft het door en bewaart niets.
+Waar het spel het aanbiedt, kun je inloggen met Google, zodat je carrière terugkomt op een ander apparaat, als je het spel opnieuw installeert of nadat een browser zijn gegevens heeft gewist. Het is jouw keuze, en zonder inloggen speelt het spel hetzelfde. Google vertelt het spel dan wie je bent: je e-mailadres, een nummer voor je account en, omdat Google die meestuurt, je naam en foto, die het spel niet gebruikt. Nooit je wachtwoord. In de app of op Windows log je in in je browser, die het antwoord van Google via de website van het spel naar het spel brengt; de website geeft het door en bewaart niets.
 
 Firebase van Google bewaart voor de maker: dat account, wanneer en vanaf welk IP-adres je inlogde, en je carrière in het spel. De maker gebruikt ze alleen om je je carrière terug te geven, met jouw toestemming als grondslag, en deelt ze met niemand anders. Google verwerkt ze voor de maker en kan dat ook buiten Europa doen, met eigen waarborgen: firebase.google.com/support/privacy.
 

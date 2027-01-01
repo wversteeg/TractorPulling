@@ -598,14 +598,13 @@ for the big features; they are repeated at the end for completeness.
 - **Signing in on the web, played by CI.** The web game's check starts the
   game but signs nobody in; `cloud_test.gd` runs outside a browser, so it
   missed that Godot unpacked Google's answers a second time there (#330).
-- **Signing in on Windows, and with Google's account picker.** Windows can
-  sign in through the system's browser, with an answer to a port of the
-  game's own (as Android first did, #329; browsers warn about it) or a link
-  as Android has now. On Android Google's own account picker (Credential
-  Manager) would save the trip to the browser, for a plugin and the APKs' and
-  Play's SHA-1s in Firebase; the accounts stay the same. An iPhone app would need Sign in with Apple beside it. Only the
-  career goes online, not the settings or the pulls' logs. The button has
-  no Google logo, which Google's branding rules ask for.
+- **Signing in with Google's account picker, and on Linux.** The Linux game
+  cannot sign in (its links need a `.desktop` file). On Android Google's own
+  account picker (Credential Manager) would save the trip to the browser, for
+  a plugin and the APKs' and Play's SHA-1s in Firebase; the accounts stay the
+  same. An iPhone app would need Sign in with Apple beside it. Only the career
+  goes online, not the settings or the pulls' logs. The button has no Google
+  logo, which Google's branding rules ask for.
 - **The pedals' feel.** The clutch slider moves the pedal, not the clutch's
   engagement; its slipping range is marked, but nothing on screen shows
   how much it is slipping now (the HUD shows the pedal). The brakes act at
@@ -613,7 +612,8 @@ for the big features; they are repeated at the end for completeness.
 - **Tilt steering.** Its range (35° either way) and response curve are
   fixed, with no sensitivity setting; the centre is taken at Pull only,
   not mid-pull; and
-  the sensor's readings are not filtered beyond the core's steering rate.
+  the gravity sensor's readings are not filtered beyond Android's own
+  filter and the core's steering rate.
   Which way Android reports the roll is taken from its sensor convention
   and checked with a simulated sensor only: a real phone may steer the
   wrong way round, to fix with one sign. The gamepad's stick is not read

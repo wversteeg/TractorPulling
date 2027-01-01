@@ -191,8 +191,12 @@ func _check_class_gone() -> void:
 	var save := FileAccess.get_file_as_string(SAVE_PATH)
 	_expect(save.contains("class = \"Sport 2.5 t\"") and save.contains("sport_2500_promo.toml"),
 			"a save in the first class")
+	# Too little to buy with: the save may hold this test's money for the
+	# parts, if the rivals were done (on a fast machine) after it came.
+	var money := RegEx.create_from_string("(?m)^money_eur = \\d+$")
+	_expect(money.search(save) != null, "the save has the money")
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	file.store_string(save.replace("Sport 2.5 t", "Standard 3.5 t")
+	file.store_string(money.sub(save, "money_eur = 500").replace("Sport 2.5 t", "Standard 3.5 t")
 			.replace("sport_2500_promo.toml", "standard_3500.toml"))
 	file.close()
 	_pull.queue_free()

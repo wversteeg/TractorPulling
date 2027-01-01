@@ -680,7 +680,8 @@ so small corrections stay small, and the first 3.4° or so steer nothing
 lock at about 25°, and rolling on to 35° adds the steering brake. However
 you hold the phone when you tap Pull is straight ahead, so it works
 sitting or lying down. Lying flat, the
-steering holds. A device without a motion sensor keeps the slider. Godot
+steering holds. Without a gravity sensor the accelerometer
+does; a device with neither keeps the slider. Godot
 reads the phone's sensors only when the project asks for them
 (`input_devices/sensors/enable_gravity` and `enable_accelerometer` in
 `project.godot`, off by default since Godot 4.3).
@@ -799,6 +800,11 @@ answers to the web game's address, whose page passes the answer on to
 link that `tools/godot/app_link` puts in every Android build's manifest. So the app's sign-in needs
 the web game online with that page, and no Android app or SHA-1 in Firebase.
 Do not limit the API key to websites in Google Cloud: the app uses it too.
+
+On Windows it goes the same way; the game puts its link in the player's own
+part of the registry while it waits for the answer, and takes it out after
+(at its next launch, if it was closed while waiting).
+Only an exported game can sign in, not one played from Godot's editor.
 
 #### Google Play
 
