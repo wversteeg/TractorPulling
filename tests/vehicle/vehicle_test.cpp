@@ -879,6 +879,25 @@ TEST(VehicleReversing, TheChainPullsATractorWithTheDriveOutBack) {
     EXPECT_EQ(speed_after(pulling, 20000.0), 0.0) << "the sled's drag";
 }
 
+// In gear with the clutch in, a standing tractor is held only as hard as its
+// rear tires grip: pulled back harder, it slides.
+TEST(VehicleReversing, InGearItHoldsNoHarderThanItsTiresGrip) {
+    const auto speed_after = [](double drawbar_n) {
+        const Model model = reference_model();
+        State state = initial_state(model);
+        state.engine.omega_rad_s = 0.0;
+        state.engine.running = false;
+        state.driveline.gear = 4;
+        for (int i = 0; i < 300; ++i) {
+            step(state, model, {.clutch_pedal = 0.0, .gear = 4, .pull_on = false}, kGround,
+                 {.pull_n = drawbar_n}, kDt_s);
+        }
+        return state.chassis.velocity_m_s;
+    };
+    EXPECT_EQ(speed_after(5000.0), 0.0) << "the tires grip";
+    EXPECT_LT(speed_after(60000.0), -0.5) << "past their grip they slide";
+}
+
 // Rolling back on the chain and then letting the clutch in hard stalls the
 // engine and stops the tractor; it is then standing, not rolling back, so
 // once the engine is started again it drives forwards.
@@ -895,7 +914,7 @@ TEST(VehicleReversing, AfterRollingBackItDrivesForwardsAgain) {
     run({.throttle = 1.0, .clutch_pedal = 0.0, .gear = 4, .pull_on = false}, 0.0, 4.0);
     EXPECT_EQ(state.chassis.velocity_m_s, 0.0);
     EXPECT_GE(state.driveline.output_omega_rad_s, 0.0) << "standing, not rolling back";
-    EXPECT_EQ(travel_direction(state, false, 0.0), 1.0);
+    EXPECT_EQ(travel_direction(state, false, 0.0, 0.0), 1.0);
     // The driver starts it again, the clutch pressed, then slips it in.
     run({.clutch_pedal = 1.0, .gear = 4, .pull_on = false}, 0.0, 0.1);
     state.engine = engine::initial_state(model.params().engine);

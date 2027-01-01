@@ -570,7 +570,8 @@ double pickup_hook_ahead_m(const Params& params) noexcept {
            kHookPastFrontWeights_m;
 }
 
-double travel_direction(const State& state, bool drive_out, double pull_back_n) noexcept {
+double travel_direction(const State& state, bool drive_out, double pull_back_n,
+                        double grip_n) noexcept {
     const int gear = state.driveline.gear;
     const bool standing =
         state.chassis.velocity_m_s == 0.0 && state.driveline.output_omega_rad_s == 0.0;
@@ -589,11 +590,14 @@ double travel_direction(const State& state, bool drive_out, double pull_back_n) 
     // the body rolls back it rolls on, until a clutch let in or the
     // resistances stop it; once the body stands, a clutch let in holds the
     // wheels to it, so a train still turning back a little does not keep
-    // it rolling back.
+    // it rolling back. In gear its wheels are held, but only as hard as the
+    // tires grip: pulled harder, they slide. Without that limit the held
+    // tractor would rear up against a stretched chain, stretching it ever
+    // further.
     const bool free = gear == driveline::kNeutral || drive_out;
     const bool rolling_back =
         state.chassis.velocity_m_s < 0.0 || (free && state.driveline.output_omega_rad_s < 0.0);
-    return rolling_back || (free && standing && pull_back_n > 0.0) ? -1.0 : 1.0;
+    return rolling_back || (standing && pull_back_n > (free ? 0.0 : grip_n)) ? -1.0 : 1.0;
 }
 
 Output step(State& state, const Model& model, const Input& input, const Ground& ground,
@@ -633,9 +637,16 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     // After the gear change: a tractor put into reverse travels backwards.
     out.axle_loads = chassis::axle_loads(params.chassis, state.chassis, ground.relief);
     const double slope_n = chassis::slope_force_n(params.chassis, out.axle_loads, ground.relief);
-    const double direction = travel_direction(state, clutch_capacity_nm == 0.0,
-                                              (input.pull_on ? 0.0 : drawbar.pull_n) + slope_n);
     const double load_per_tire_n = out.axle_loads.rear_n / params.rear_tire_count;
+    // Both sides carry the same load, each on its own ground.
+    const tire::Footing left_footing =
+        tire::footing(tire_params, load_per_tire_n, ground.rear_left);
+    const tire::Footing right_footing =
+        tire::footing(tire_params, load_per_tire_n, ground.rear_right);
+    const double grip_n =
+        tires_per_side * load_per_tire_n * (left_footing.full_bite + right_footing.full_bite);
+    const double direction = travel_direction(
+        state, clutch_capacity_nm == 0.0, (input.pull_on ? 0.0 : drawbar.pull_n) + slope_n, grip_n);
 
     // Each side's traction at its own speeds: the differential splits the
     // wheels' speeds, and a turning tractor moves its outer side faster
@@ -643,11 +654,6 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
     const double axle_rad_s = state.driveline.output_omega_rad_s;
     const double ground_m_s = state.chassis.velocity_m_s;
     const double turning_m_s = state.chassis.yaw_rate_rad_s * params.chassis.rear_track_m / kSides;
-    // Both sides carry the same load, each on its own ground.
-    const tire::Footing left_footing =
-        tire::footing(tire_params, load_per_tire_n, ground.rear_left);
-    const tire::Footing right_footing =
-        tire::footing(tire_params, load_per_tire_n, ground.rear_right);
     const Side left = rear_side(tire_params, left_footing, axle_rad_s - state.differential_rad_s,
                                 ground_m_s - turning_m_s, load_per_tire_n, ground.rear_left);
     const Side right = rear_side(tire_params, right_footing, axle_rad_s + state.differential_rad_s,

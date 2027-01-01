@@ -438,6 +438,43 @@ TEST(Turn, AJoltIntoTheHeldChainDoesNotThrowTheTractorBack) {
     EXPECT_GT(fastest_back_m_s, -0.06) << "eased back, not thrown";
 }
 
+// Unhooking, the clutch let in lurches the tractor into the held sled's
+// chain and stalls it there, in gear. The stretched chain drags it back
+// until the tires hold it: the chain only ever eases, and the nose stays
+// down. Held however hard the chain pulled, the tractor reared up against
+// it until the state was no number any more.
+TEST(Turn, AStalledTractorInGearSlidesBackOnAStretchedChain) {
+    const pull::Model model = reference_model();
+    State state = from_the_parking(model, kParking);
+    state.stage = Stage::kReleasing;
+    state.run.result = run::Result{.ending = run::Ending::kStopped, .distance_m = 40.0};
+    pull::State& pull = state.run.pull;
+    pull.hooked = true;
+    ASSERT_EQ(pull.sled_mode, pull::SledMode::kHeld);
+    pull.tractor.engine.omega_rad_s = 0.0;
+    pull.tractor.engine.running = false;
+    pull.tractor.driveline.gear = 4;
+    constexpr double kStretch_m = 0.07;
+    place_span(model, pull, model.sled().chain.length_m + kStretch_m);
+
+    const vehicle::Input clutch_in{.clutch_pedal = 0.0, .gear = 4};
+    const double stretched_n =
+        step(state, model, kRules, kParking, clutch_in, kDt_s).chain.tension_n;
+    double highest_n = 0.0;
+    double highest_pitch_rad = 0.0;
+    double last_n = stretched_n;
+    for (int i = 0; i < 5000; ++i) {
+        last_n = step(state, model, kRules, kParking, clutch_in, kDt_s).chain.tension_n;
+        highest_n = std::max(highest_n, last_n);
+        highest_pitch_rad = std::max(highest_pitch_rad, pull.tractor.chassis.pitch_rad);
+    }
+    ASSERT_TRUE(std::isfinite(pull.tractor.chassis.position_m));
+    EXPECT_LE(highest_n, 1.05 * stretched_n) << "the chain's pull does not feed itself";
+    EXPECT_LT(last_n, 0.5 * stretched_n) << "eased";
+    constexpr double kNoseDown_rad = 0.2;
+    EXPECT_LT(highest_pitch_rad, kNoseDown_rad);
+}
+
 // A pull that ends with the sled still rolling (here a full pull on a
 // short track) leaves it on the chain until it has stopped; then it is
 // held, standing still for good, its speeds all 0. The pull's rules hold
