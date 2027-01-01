@@ -13,8 +13,10 @@
 #
 # The angle is read from gravity in the screen's plane, so it does not
 # matter which in-plane axes the platform reports it in. `gravity` gives
-# it, Input.get_gravity() by default (m/s², zero without a sensor); a test
-# hands in its own.
+# it, Input.get_gravity() by default (m/s², zero without a sensor). Android
+# makes it up from other sensors, and a phone may not report it: then
+# `accelerometer` does, which in a hand held nearly still is gravity too. A
+# test hands in its own.
 class_name TiltSteering
 extends RefCounted
 
@@ -28,6 +30,7 @@ const RESPONSE_POWER := 1.5
 const MIN_IN_PLANE_SHARE := 0.3
 
 var gravity: Callable = Input.get_gravity
+var accelerometer: Callable = Input.get_accelerometer
 var _centre_rad := 0.0
 # Whether _centre_rad holds a reading: not while the phone lay flat.
 var _centred := false
@@ -35,10 +38,9 @@ var _steering := 0.0
 
 
 # Whether the device has a motion sensor to steer with. Android reads zero
-# until the sensor's first event, so the game asks again each time it
-# shows the settings or starts a pull rather than once.
+# until a sensor's first event, so the game keeps asking rather than once.
 func available() -> bool:
-	return gravity.call() != Vector3.ZERO
+	return _down() != Vector3.ZERO
 
 
 # The phone's angle now is straight ahead; lying flat, the first angle it
@@ -69,11 +71,22 @@ static func shape(tilt_deg: float) -> float:
 	return signf(tilt_deg) * pow(share, RESPONSE_POWER)
 
 
+# What both sensors read, for a problem's report (in English).
+func describe() -> String:
+	return "Gravity %s, accelerometer %s" % [gravity.call(), accelerometer.call()] # not a text
+
+
+# Gravity as the phone reports it [m/s²], zero without a sensor.
+func _down() -> Vector3:
+	var g: Vector3 = gravity.call()
+	return g if g != Vector3.ZERO else accelerometer.call()
+
+
 # The phone's roll about the screen's normal [rad], or null lying flat.
 # Rolled by θ with its left side down, gravity in the screen's plane turns
 # the other way: its x grows as sin θ.
 func _roll() -> Variant:
-	var g: Vector3 = gravity.call()
+	var g := _down()
 	var in_plane := Vector2(g.x, g.y)
 	if g == Vector3.ZERO or in_plane.length() < MIN_IN_PLANE_SHARE * g.length():
 		return null

@@ -74,6 +74,8 @@ var has_reverse := false
 var pro := false
 # Steering by tilting the phone (when it has the sensor), not the slider.
 var tilt := false
+# Tilting as the settings have it, also while no sensor reports (`tilt` off).
+var _tilt_wanted := false
 var tilt_steering := TiltSteering.new()
 
 var steering_slider := TouchSlider.new()
@@ -194,9 +196,18 @@ func set_layout(is_pro: bool) -> void:
 
 # Steering by tilting (`by_tilt`, if the phone can) or by the slider.
 func set_steering(by_tilt: bool) -> void:
+	_tilt_wanted = by_tilt
 	tilt = by_tilt and tilt_steering.available()
 	steering_slider.visible = not tilt
 	steering_slider.release()
+
+
+# A sensor that reports only after the pull began takes over from the
+# slider, unless a thumb holds it: the phone's angle then is straight ahead.
+func look_for_tilt() -> void:
+	if _tilt_wanted and not tilt and not steering_slider.is_held() and tilt_steering.available():
+		set_steering(true)
+		tilt_steering.centre()
 
 
 # Marks where the clutch slips on its slider, from the pedal (0 released,

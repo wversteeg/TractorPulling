@@ -971,12 +971,24 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	var start: StartScreen = _pull.get("start_screen")
 	var setup: SetupScreen = _pull.get("setup_screen")
 	var settings: SettingsScreen = _pull.get("settings_screen")
-	controls.tilt_steering.gravity = func() -> Vector3: return _gravity
 	_gravity = _tilted(20.0)
 	await _exit_practice(controls)
+	# No sensor reports yet as the settings open; then only the accelerometer.
+	var read := [Vector3.ZERO, Vector3.ZERO]
+	controls.tilt_steering.gravity = func() -> Vector3: return read[0]
+	controls.tilt_steering.accelerometer = func() -> Vector3: return read[1]
 	_tap(start.settings_button)
 	await _frames(2)
 	_tap(settings.tilt_button)
+	await _frames(2)
+	var hint: Label = settings.get("_hint")
+	_expect(hint.text.contains("no motion sensor"), "no sensor, and it says so: %s" % hint.text)
+	read[1] = _tilted(20.0)
+	await _frames(2)
+	_expect(hint.text.begins_with("Hold the phone"), "the accelerometer will do: %s" % hint.text)
+	_expect(controls.tilt_steering.describe().begins_with("Gravity (0.0, 0.0, 0.0), accelerometer ("),
+			"both readings for a report: %s" % controls.tilt_steering.describe())
+	read[1] = Vector3.ZERO
 	_expect(settings.tilt_button.selected and GameSettings.read(SETTINGS_PATH).tilt,
 			"tilt picked and kept")
 	_tap(settings.back_button)
@@ -984,6 +996,18 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	_tap(start.practice_button)
 	await _frames(2)
 	await _tap_pull(setup)
+	_expect(not controls.tilt and controls.steering_slider.visible, "no sensor: the slider")
+	# It reports once the pull is under way: it takes over, straight ahead.
+	read[1] = _tilted(-15.0)
+	await _frames(2)
+	_expect(controls.tilt and absf(controls.steering()) < 1e-6,
+			"a late sensor takes over, straight ahead: %s" % controls.steering())
+	read[1] = _tilted(-5.0)
+	_expect(absf(controls.steering() - TiltSteering.shape(10.0)) < 1e-6,
+			"steering by the accelerometer: %s" % controls.steering())
+	# From here on with the gravity sensor.
+	controls.tilt_steering.gravity = func() -> Vector3: return _gravity
+	controls.tilt_steering.centre()
 	_expect(controls.tilt and not controls.steering_slider.visible, "tilt: no steering slider")
 	_expect(absf(controls.steering()) < 1e-6, "held as at Pull: straight ahead")
 	for i in 6:

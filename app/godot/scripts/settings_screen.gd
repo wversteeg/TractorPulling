@@ -431,6 +431,14 @@ func _next_start() -> void:
 	_show()
 
 
+# Whether the device can steer by tilting, as its sensor may report only
+# after the screen was opened.
+func set_tilt_available(available: bool) -> void:
+	if available != _tilt_available:
+		_tilt_available = available
+		_show()
+
+
 func _pick(pro: bool, tilt: bool, guidance: bool) -> void:
 	_pro = pro
 	_tilt = tilt

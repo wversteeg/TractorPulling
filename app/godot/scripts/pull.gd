@@ -1409,6 +1409,8 @@ func _process(delta: float) -> void:
 		_save_event_turn()
 		if screen == Screen.EVENT:
 			_show_event()
+		elif screen == Screen.SETTINGS:
+			settings_screen.set_tilt_available(controls.tilt_steering.available())
 	_show(delta)
 	_show_guide(delta)
 	if venue_view.life() != null:
@@ -2101,6 +2103,7 @@ func _read_controls() -> void:
 	# The easy layout's run ignores the clutch and the brakes: its assist
 	# works them. Off the pull (once the sled stands after it) the brake
 	# pedals are latched together.
+	controls.look_for_tilt()
 	controls.latch_brakes(not run.get_snapshot().get("pull_rules", true))
 	run.set_controls(controls.throttle(), controls.clutch(), controls.gear, controls.steering(),
 			controls.brake_left(), controls.brake_right())
@@ -2472,6 +2475,7 @@ func _report(file: String, path: String, note: String = "") -> ProblemReport.Out
 		"%s controls, %s steering" % ["pro" if pro else "easy", "tilt" if tilt else "slider"], # not a text
 		"%s graphics, %d frames a second at most, language %s" % [Graphics.NAMES[Graphics.level], # not a text
 				Graphics.frame_rate, TranslationServer.get_locale()],
+		controls.tilt_steering.describe(),
 	])
 	if not note.is_empty():
 		details.append(note)
