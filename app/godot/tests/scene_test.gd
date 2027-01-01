@@ -260,6 +260,7 @@ func _check() -> void:
 	_expect(camera.global_position.distance_to(tractor.global_position) < 50.0,
 			"the camera follows the tractor")
 	_check_cameras(cameras as CameraRig, tractor as TractorView)
+	_check_recovers()
 	_check_pulling_look(dimensions)
 	_check_class_looks(dimensions)
 	_check_flagman()
@@ -3318,6 +3319,39 @@ func _check_web_loops() -> void:
 		sound._process(1.0 / 60.0)
 	_expect(not sound.load_loop.playing and not sound.idle_loop.playing, "silent: the loops stop")
 	sound.queue_free()
+
+
+# A pull whose numbers went wrong (NaN) spoils that pull only: the next one
+# sets the cameras and the tractor's wheels up afresh.
+func _check_recovers() -> void:
+	var run: TractorPullRun = _pull.get("run")
+	var view := TractorView.new()
+	root.add_child(view)
+	view.build(run.get_dimensions())
+	var broken := run.get_snapshot()
+	for key: String in ["rear_left_omega_rad_s", "rear_right_omega_rad_s", "tractor_speed_m_s", "fuel",
+			"boost"]:
+		broken[key] = NAN
+	view.show_snapshot(broken, 0.1)
+	view.build(run.get_dimensions())
+	view.show_snapshot(run.get_snapshot(), 0.1)
+	var tires := view.find_children("Tire", "", true, false)
+	_expect(tires.size() == 4, "four tires: %d" % tires.size())
+	for tire: Node3D in tires:
+		_expect(tire.global_transform.is_finite(), "a tire drawn again on the next pull")
+	_expect(is_finite(view.get("_eased_flow")), "the smoke flows again on the next pull")
+	view.queue_free()
+
+	var rig := CameraRig.new()
+	root.add_child(rig)
+	rig.follow(Vector3(NAN, 0.0, NAN), 0.1, true, NAN)
+	rig.follow(Vector3.ZERO, 0.0, false, 0.0)
+	rig.follow(Vector3.ZERO, 0.1, true, 0.0)
+	var cameras: Array[Camera3D] = rig.get("_cameras").duplicate()
+	cameras.append(rig.get("_hitch_camera"))
+	for i in cameras.size():
+		_expect(cameras[i].global_transform.is_finite(), "camera %d sees the next pull" % i)
+	rig.queue_free()
 
 
 # The close camera stands just behind the tractor, which fills about two

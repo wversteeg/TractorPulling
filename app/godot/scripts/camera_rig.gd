@@ -229,6 +229,8 @@ func reset_framing() -> void:
 # TrackSpace); `smooth` false to jump there.
 func follow(target: Vector3, delta: float, smooth: bool = true, heading_rad: float = 0.0) -> void:
 	var weight := 1.0 - exp(-FOLLOW_RATE_PER_S * delta) if smooth else 1.0
+	if not smooth:
+		_jump(heading_rad)
 	_heading_rad = lerp_angle(_heading_rad, heading_rad,
 			1.0 - exp(-HEADING_TURN_RATE_PER_S * delta) if smooth else 1.0)
 	_time_s += delta
@@ -261,6 +263,17 @@ func follow(target: Vector3, delta: float, smooth: bool = true, heading_rad: flo
 		var looking_at := target + ahead * CLOSE_LOOK_AHEAD_M + Vector3.UP * CLOSE_LOOK_UP_M \
 				if i == View.CLOSE else target
 		camera.look_at(looking_at + shake, Vector3.UP)
+
+
+# Forgets where the cameras were and how they looked, before a jump. Easing
+# all the way from there is not enough: from a place that is no number (a
+# pull gone wrong) it never gets anywhere, and look_at() keeps the old scale.
+func _jump(heading_rad: float) -> void:
+	_heading_rad = heading_rad
+	_cab_turn = 0.0
+	_hitch_camera.global_transform = Transform3D.IDENTITY
+	for camera in _cameras:
+		camera.global_transform = Transform3D.IDENTITY
 
 
 # The cab camera turned `_cab_turn` of the way to looking back.
