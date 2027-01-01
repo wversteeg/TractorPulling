@@ -680,7 +680,8 @@ so small corrections stay small, and the first 3.4° or so steer nothing
 lock at about 25°, and rolling on to 35° adds the steering brake. However
 you hold the phone when you tap Pull is straight ahead, so it works
 sitting or lying down. Lying flat, the
-steering holds. A device without a motion sensor keeps the slider. Godot
+steering holds. Without a gravity sensor the accelerometer
+does; a device with neither keeps the slider. Godot
 reads the phone's sensors only when the project asks for them
 (`input_devices/sensors/enable_gravity` and `enable_accelerometer` in
 `project.godot`, off by default since Godot 4.3).

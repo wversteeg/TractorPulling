@@ -379,6 +379,7 @@ package "GDScript (app/godot/scripts)" {
     +steering() : float
     +set_layout(pro)
     +set_steering(by_tilt)
+    +look_for_tilt(moving)
     +set_clutch_range(full_grip_pedal, bite_pedal)
     +set_gear(gear)
     +show_gear(gear_in)
@@ -591,6 +592,7 @@ package "GDScript (app/godot/scripts)" {
     +fps_on_button, fps_off_button : TouchButton
     +frame_rate_buttons : Array[TouchButton]
     +show_settings(pro, tilt, tilt_available, guidance, rungs, sound,\n  debug, graphics, fps, guide, language, frame_rate)
+    +set_tilt_available(available)
     +language_button : TouchButton
     +report_button : TouchButton
     +show_money(money_eur), show_words(words)
@@ -767,10 +769,12 @@ package "GDScript (app/godot/scripts)" {
     chosen(online) <<signal>>
   }
   class TiltSteering {
-    +gravity : Callable
+    +gravity, accelerometer : Callable
     +available() : bool
     +centre()
     +steering() : float
+    +update(delta)
+    +describe() : String
     +{static} shape(tilt_deg) : float
   }
   class GearButton
