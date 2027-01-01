@@ -643,6 +643,9 @@ Output step(State& state, const Model& model, const Input& input, const Ground& 
         tire::footing(tire_params, load_per_tire_n, ground.rear_left);
     const tire::Footing right_footing =
         tire::footing(tire_params, load_per_tire_n, ground.rear_right);
+    // The tires' most, before their response to the slip speed: a standing
+    // tire holds by its bite in the soil. Sliding, a puller tire grips less
+    // (tire::TractionCurve), so the tractor lets go and then slides easier.
     const double grip_n =
         tires_per_side * load_per_tire_n * (left_footing.full_bite + right_footing.full_bite);
     const double direction = travel_direction(

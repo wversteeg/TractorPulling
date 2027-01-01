@@ -217,7 +217,10 @@ func set_reversing(reversing: bool) -> void:
 func reset_framing() -> void:
 	_hitch_wanted = false
 	_hitch_dismissed = false
+	_hitch_apart_m = 0.0
+	_hitch_heading_rad = 0.0
 	_tow_wanted = false
+	_tow_at = Vector3.INF
 	_reversing = false
 	_cab_turn = 0.0
 	_turn_cab()
@@ -270,8 +273,8 @@ func follow(target: Vector3, delta: float, smooth: bool = true, heading_rad: flo
 # pull gone wrong) it never gets anywhere, and look_at() keeps the old scale.
 func _jump(heading_rad: float) -> void:
 	_heading_rad = heading_rad
-	_cab_turn = 0.0
 	_hitch_camera.global_transform = Transform3D.IDENTITY
+	_tow_camera.global_transform = Transform3D.IDENTITY
 	for camera in _cameras:
 		camera.global_transform = Transform3D.IDENTITY
 
