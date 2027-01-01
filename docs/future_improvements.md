@@ -612,8 +612,8 @@ for the big features; they are repeated at the end for completeness.
 - **Tilt steering.** Its range (35° either way) and response curve are
   fixed, with no sensitivity setting; the centre is taken at Pull only,
   not mid-pull; and
-  the sensor's readings are not filtered beyond the core's steering rate,
-  also not the accelerometer's, which feels the phone's own vibrations.
+  the gravity sensor's readings are not filtered beyond Android's own
+  filter and the core's steering rate.
   Which way Android reports the roll is taken from its sensor convention
   and checked with a simulated sensor only: a real phone may steer the
   wrong way round, to fix with one sign. The gamepad's stick is not read

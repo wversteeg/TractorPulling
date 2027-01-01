@@ -1002,9 +1002,27 @@ func _play_tilt(controls: DriveControls, run: TractorPullRun) -> void:
 	await _frames(2)
 	_expect(controls.tilt and absf(controls.steering()) < 1e-6,
 			"a late sensor takes over, straight ahead: %s" % controls.steering())
+	# A haptic pulse of a frame hardly steers; a turn of the phone does.
+	read[1] = _tilted(75.0)
+	await _frames(1)
+	read[1] = _tilted(-15.0)
+	_expect(absf(controls.steering()) < TiltSteering.shape(20.0),
+			"a pulse is smoothed: %s" % controls.steering())
+	await _frames(60)
 	read[1] = _tilted(-5.0)
-	_expect(absf(controls.steering() - TiltSteering.shape(10.0)) < 1e-6,
+	await _frames(60)
+	_expect(absf(controls.steering() - TiltSteering.shape(10.0)) < 1e-3,
 			"steering by the accelerometer: %s" % controls.steering())
+	# Once the tractor has moved, a late sensor leaves the slider there.
+	var late := DriveControls.new()
+	late.tilt_steering.accelerometer = func() -> Vector3: return read[1]
+	late.tilt_steering.gravity = func() -> Vector3: return Vector3.ZERO
+	late.set_steering(true)
+	late.look_for_tilt(true)
+	late.tilt_steering.update(0.0)
+	late.look_for_tilt(false)
+	_expect(not late.tilt and late.steering_slider.visible, "moved off: the slider stays")
+	late.free()
 	# From here on with the gravity sensor.
 	controls.tilt_steering.gravity = func() -> Vector3: return _gravity
 	controls.tilt_steering.centre()

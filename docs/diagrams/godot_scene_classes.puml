@@ -379,7 +379,7 @@ package "GDScript (app/godot/scripts)" {
     +steering() : float
     +set_layout(pro)
     +set_steering(by_tilt)
-    +look_for_tilt()
+    +look_for_tilt(moving)
     +set_clutch_range(full_grip_pedal, bite_pedal)
     +set_gear(gear)
     +show_gear(gear_in)
@@ -773,6 +773,7 @@ package "GDScript (app/godot/scripts)" {
     +available() : bool
     +centre()
     +steering() : float
+    +update(delta)
     +describe() : String
     +{static} shape(tilt_deg) : float
   }

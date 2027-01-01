@@ -1387,6 +1387,7 @@ func _set_screen(next: Screen) -> void:
 
 
 func _process(delta: float) -> void:
+	controls.tilt_steering.update(delta)
 	if screen == Screen.PULLING and not _stands_still():
 		_time_s += delta
 		_read_controls()
@@ -2103,7 +2104,7 @@ func _read_controls() -> void:
 	# The easy layout's run ignores the clutch and the brakes: its assist
 	# works them. Off the pull (once the sled stands after it) the brake
 	# pedals are latched together.
-	controls.look_for_tilt()
+	controls.look_for_tilt(absf(float(run.get_snapshot()["tractor_speed_m_s"])) >= Hud.STOPPED_M_S)
 	controls.latch_brakes(not run.get_snapshot().get("pull_rules", true))
 	run.set_controls(controls.throttle(), controls.clutch(), controls.gear, controls.steering(),
 			controls.brake_left(), controls.brake_right())

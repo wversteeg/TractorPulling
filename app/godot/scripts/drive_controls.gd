@@ -74,7 +74,7 @@ var has_reverse := false
 var pro := false
 # Steering by tilting the phone (when it has the sensor), not the slider.
 var tilt := false
-# Tilting as the settings have it, also while no sensor reports (`tilt` off).
+# Tilting is to take over from the slider once a sensor reports.
 var _tilt_wanted := false
 var tilt_steering := TiltSteering.new()
 
@@ -204,7 +204,11 @@ func set_steering(by_tilt: bool) -> void:
 
 # A sensor that reports only after the pull began takes over from the
 # slider, unless a thumb holds it: the phone's angle then is straight ahead.
-func look_for_tilt() -> void:
+# Not once the tractor has moved (`moving`): the slider is never taken away
+# from who steers with it.
+func look_for_tilt(moving: bool) -> void:
+	if moving:
+		_tilt_wanted = false
 	if _tilt_wanted and not tilt and not steering_slider.is_held() and tilt_steering.available():
 		set_steering(true)
 		tilt_steering.centre()
