@@ -247,12 +247,13 @@ inline constexpr double kReverseCreep_m_s = 0.1;
 /// nothing) while the wheels turn backwards or it stands with the chain
 /// or a slope pulling it back (`pull_back_n` > 0); 1 otherwise. Resistances (rolling, the brakes at
 /// rest) act against it, and hold the tractor at rest without turning it
-/// round. In gear with the clutch in, a standing tractor never rolls back:
-/// the engine holds it. step() passes the chain's pull outside the pull
+/// round. In gear with the clutch in, the engine holds a standing tractor
+/// until it is pulled back harder than its rear tires grip (`grip_n`, both
+/// sides together): then it slides back, -1. step() passes the chain's pull outside the pull
 /// only: in it the drawbar is the sled's drag, which holds the tractor but
 /// never pulls it back.
-[[nodiscard]] double travel_direction(const State& state, bool drive_out,
-                                      double pull_back_n) noexcept;
+[[nodiscard]] double travel_direction(const State& state, bool drive_out, double pull_back_n,
+                                      double grip_n) noexcept;
 
 /// The ground under the tractor's tires this step: each rear side's own (a
 /// weak spot under one side's wheels only) and the front pair's. The track

@@ -867,8 +867,14 @@ func join_parts(d: Dictionary) -> void:
 
 
 # How it stands at rest on its tires, as the weights and their pressure
-# have them squashed.
+# have them squashed, its wheels not turned: nothing is left of the last
+# pull, whatever became of it.
 func _stand_at_rest(d: Dictionary) -> void:
+	_rear_left_angle = 0.0
+	_rear_right_angle = 0.0
+	_front_angle = 0.0
+	_front_rad_s = 0.0
+	_eased_flow = 0.0
 	_rear_rest_deflection_m = float(d.get("rear_tire_rest_deflection_m", 0.0))
 	_front_rest_deflection_m = float(d.get("front_tire_rest_deflection_m", 0.0))
 	_rest_axle_height_m = float(d.get("rear_axle_rest_height_m", _axle_height_m))
