@@ -507,7 +507,10 @@ only the sign-in differs. In a browser (`GoogleSignIn`) the page itself goes to
 Google and back. On Android (`AppSignIn`) the phone's browser does, and brings
 the answer: by the web game's address, the one Google knows, to a page
 (`web/signed_in.html`) whose button opens the game by a link of its own
-(`tools/godot/app_link` puts that in the manifest).
+(`tools/godot/app_link` puts that in the manifest). On Windows
+(`WindowsSignIn`) it goes the same way, by a link that is in the player's
+registry while the game waits; Windows starts the program anew for it, whose
+first scene there (`LinkLauncher`) leaves the link for the game and ends.
 
 ![The career kept online](diagrams/svg/godot_cloud_sequence.svg)
 

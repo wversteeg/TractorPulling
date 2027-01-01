@@ -22,6 +22,7 @@ var open_page := func(page: String) -> Error: return OS.shell_open(page)
 var opened_by := _opened_by
 
 var _path := DEFAULT_PATH
+var _state_mark := APP_STATE
 # As GoogleSignIn keeps it; {} nothing.
 var _asked := {}
 
@@ -31,7 +32,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 
 
 func ask(client_id: String, deletes: String = "") -> bool:
-	var state := APP_STATE % random_text()
+	var state := _state_mark % random_text()
 	_asked = {"state": state, "nonce": random_text(), "deletes": deletes,
 			"at_s": Time.get_unix_time_from_system()}
 	var file := FileAccess.open(_path, FileAccess.WRITE)

@@ -100,12 +100,16 @@ var _timer := Timer.new()
 
 
 # As project.godot has it: without a Firebase project there, or outside a
-# browser and Android (for now), there is no signing in.
+# browser, Android and Windows (for now), there is no signing in. Nor where
+# Godot's editor plays the game: a link would open the editor.
 static func for_this_build() -> CloudCareer:
 	var cloud := CloudCareer.new()
 	if OS.has_feature("android"):  # not a text
 		cloud.sign_in_page = AppSignIn.new()
-	if OS.has_feature("web") or OS.has_feature("android"):  # not a text
+	var on_windows := OS.has_feature("windows") and OS.has_feature("template")  # not a text
+	if on_windows:
+		cloud.sign_in_page = WindowsSignIn.new()
+	if OS.has_feature("web") or OS.has_feature("android") or on_windows:  # not a text
 		cloud.set_up(String(ProjectSettings.get_setting(API_KEY_SETTING, "")),
 				String(ProjectSettings.get_setting(PROJECT_SETTING, "")),
 				String(ProjectSettings.get_setting(CLIENT_SETTING, "")), DEFAULT_PATH)

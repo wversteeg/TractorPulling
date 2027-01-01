@@ -744,6 +744,20 @@ package "GDScript (app/godot/scripts)" {
     +open_page : Callable
     +opened_by : Callable
   }
+  class WindowsSignIn {
+    on Windows: the same, by a link in the registry
+    while the game waits
+    +change_registry : Callable
+    +come_forward : Callable
+    +{static} registered(program) : String
+    +{static} game_waits() : bool
+  }
+  class LinkLauncher {
+    Windows' first scene: leaves a link for the game
+    that waits, or goes on to the game
+    +{static} link_in(arguments) : String
+    +leave(link) : bool
+  }
   class AccountScreen {
     +show_account(cloud)
   }
@@ -1087,6 +1101,9 @@ MenuPanel <|-- CareerChoiceScreen
 AccountScreen ..> CloudCareer : shows
 CloudCareer *-- GoogleSignIn
 GoogleSignIn <|-- AppSignIn
+AppSignIn <|-- WindowsSignIn
+LinkLauncher ..> WindowsSignIn : the link, in a file
+LinkLauncher ..> Pull : starts
 CloudCareer ..> BrowserCopy : keep()
 Pull ..> BrowserCopy : put back at the start,\nthe season kept at each save
 GameSettings ..> BrowserCopy : keep()
