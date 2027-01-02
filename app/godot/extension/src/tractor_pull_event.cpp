@@ -153,7 +153,8 @@ godot::PackedVector2Array dyno_curve(const engine::Params& engine) {
 godot::Dictionary dyno(const engine::Params& engine) {
     godot::Dictionary out;
     out["points"] = dyno_curve(engine);
-    out["hp"] = units::w_to_metric_hp(engine::max_net_power_w(engine));
+    // The drawn curve's own peak, so the number and the line agree.
+    out["hp"] = units::w_to_metric_hp(engine::max_settled_net_power_w(engine));
     return out;
 }
 
@@ -1477,7 +1478,8 @@ godot::Dictionary TractorPullEvent::get_garage() const {
         advice["owned"] = garage::owns(*career_, a->choice, a->alternative);
     }
     out["advice"] = advice;
-    out["power_hp"] = units::w_to_metric_hp(engine::max_net_power_w(player_tractor().engine));
+    out["power_hp"] =
+        units::w_to_metric_hp(engine::max_settled_net_power_w(player_tractor().engine));
     out["engine"] = engine_health();
     return out;
 }

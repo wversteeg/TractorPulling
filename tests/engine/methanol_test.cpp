@@ -132,6 +132,22 @@ TEST(Methanol, TheBestMixtureIsBetweenRichAndLean) {
     }
 }
 
+// The power shown for a dyno curve is that curve's own peak: a leaner mixture
+// that lifts the whole curve raises it, where the full-load curve's peak
+// knows nothing of the mixture.
+TEST(Methanol, ThePeakPowerFollowsTheMixture) {
+    const Params rich = methanol_engine();
+    const Params leaner = methanol_engine(0.25);
+    for (const double share : {0.7, 0.8, 0.9, 1.0}) {
+        const double omega_rad_s = share * rich.rated_omega_rad_s;
+        EXPECT_GT(settled_net_torque_nm(leaner, omega_rad_s),
+                  settled_net_torque_nm(rich, omega_rad_s))
+            << share;
+    }
+    EXPECT_GT(max_settled_net_power_w(leaner), 1.03 * max_settled_net_power_w(rich));
+    EXPECT_DOUBLE_EQ(max_net_power_w(leaner), max_net_power_w(rich));
+}
+
 // The less boost, the less heat to take off: a mixture that burns better
 // then costs nothing in the air's density.
 TEST(Methanol, LittleBoostWantsItLean) {

@@ -680,7 +680,7 @@ double settled_boost(const Params& params, double fuel, double omega_rad_s) noex
         .total;
 }
 
-// Samples for max_net_power_w(): under 0.5 rpm apart over a typical range.
+// Samples for peak_power_w(): under 0.5 rpm apart over a typical range.
 constexpr int kPowerSamples = 4096;
 
 }  // namespace
@@ -742,14 +742,32 @@ double settled_net_torque_nm(const Params& params, double omega_rad_s) noexcept 
            (params.viscous_friction_nm_s_rad * omega_rad_s);
 }
 
-double max_net_power_w(const Params& params) noexcept {
+namespace {
+
+// The highest power `net_torque_nm(omega_rad_s)` gives between idle and high
+// idle, none below 0.
+template <class NetTorque>
+double peak_power_w(const Params& params, NetTorque net_torque_nm) noexcept {
     const double span_rad_s = params.high_idle_omega_rad_s - params.idle_omega_rad_s;
     double best_w = 0.0;
     for (int i = 0; i <= kPowerSamples; ++i) {
         const double omega_rad_s = params.idle_omega_rad_s + span_rad_s * i / kPowerSamples;
-        best_w = std::max(best_w, full_throttle_net_torque_nm(params, omega_rad_s) * omega_rad_s);
+        best_w = std::max(best_w, net_torque_nm(omega_rad_s) * omega_rad_s);
     }
     return best_w;
+}
+
+}  // namespace
+
+double max_net_power_w(const Params& params) noexcept {
+    return peak_power_w(params, [&](double omega_rad_s) {
+        return full_throttle_net_torque_nm(params, omega_rad_s);
+    });
+}
+
+double max_settled_net_power_w(const Params& params) noexcept {
+    return peak_power_w(
+        params, [&](double omega_rad_s) { return settled_net_torque_nm(params, omega_rad_s); });
 }
 
 double full_fuel_omega_rad_s(const Params& params, double throttle) noexcept {
