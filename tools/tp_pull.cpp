@@ -141,6 +141,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "gear_counts.hpp"
 #include "parse_number.hpp"
 
 namespace {
@@ -964,19 +965,12 @@ void report_round(int number, const tp::data::SeasonRound& round,
                 ? 1
                 : 0;
     }
-    std::array<int, 8> gears{};
-    for (int i = 0; i < pullers; ++i) {
-        ++gears[static_cast<std::size_t>(played.gears[static_cast<std::size_t>(i)])];
-    }
     std::cout << "\nEvent " << number << ": " << round.name << "\n  " << full_pulls
               << " full pull(s), " << changes << " sled change(s); line " << event.main_line_m()
-              << " m; gears";
-    for (std::size_t g = 1; g < gears.size(); ++g) {
-        if (gears[g] > 0) {
-            std::cout << ' ' << gears[g] << "x" << g;
-        }
-    }
-    std::cout << '\n';
+              << " m; gears "
+              << tp::tools::gear_counts(
+                     std::span{played.gears}.first(static_cast<std::size_t>(pullers)))
+              << '\n';
     const std::span<const tp::event::Standing> standings = event.standings();
     const std::array<int, tp::event::kMaxPullers> scored =
         tp::season::event_points(points, standings);
