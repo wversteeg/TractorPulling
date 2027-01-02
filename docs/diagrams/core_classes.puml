@@ -189,6 +189,7 @@ skinparam classAttributeIconSize 0
       +output_power_w(const Output&, omega_rad_s) : double
       +full_throttle_net_torque_nm(const Params&, omega_rad_s) : double
       +settled_net_torque_nm(const Params&, omega_rad_s) : double (the dyno, boost settled)
+      +max_settled_net_power_w(const Params&) : double (that dyno's peak)
       +full_fuel_omega_rad_s(const Params&, throttle) : double
       +predict(const State&, const Params&, throttle, dt_s) : Prediction
       +shaft_prediction(const Prediction&) : ShaftPrediction

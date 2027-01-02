@@ -448,6 +448,23 @@ TEST(Engine, FullThrottleNetTorqueIsTheDynoCurve) {
     EXPECT_LT(full_throttle_net_torque_nm(params, params.high_idle_omega_rad_s), 0.0);
 }
 
+// The settled dyno's peak is its curve's highest power, and a wastegate's cap
+// lowers both.
+TEST(EngineBoost, TheSettledPeakIsThePeakOfItsCurve) {
+    const Params open = turbo_engine();
+    Params capped = open;
+    capped.boost_cap_pa = 0.6 * open.full_boost_pressure_pa;
+    for (const Params& p : {open, capped}) {
+        double curve_w = 0.0;
+        for (int rpm = 800; rpm <= 2400; ++rpm) {
+            const double rad_s = rpm_to_rad_s(rpm);
+            curve_w = std::max(curve_w, settled_net_torque_nm(p, rad_s) * rad_s);
+        }
+        EXPECT_NEAR(max_settled_net_power_w(p), curve_w, 1e-3 * curve_w);
+    }
+    EXPECT_LT(max_settled_net_power_w(capped), max_settled_net_power_w(open));
+}
+
 // Power scales with torque when there is no friction.
 TEST(Engine, MaxNetPowerScalesWithTorque) {
     Params params = reference_params();

@@ -554,6 +554,12 @@ struct ChargeAirAt {
 /// For the garage's charts, not for the simulation step.
 [[nodiscard]] double settled_net_torque_nm(const Params& params, double omega_rad_s) noexcept;
 
+/// The peak of settled_net_torque_nm()'s curve [W]: the power the engine
+/// makes as it is set, its mixture, water, wastegate and cooling counted,
+/// which max_net_power_w() (the full-load curve's own conditions) leaves
+/// out. For the garage's charts, not for the simulation step.
+[[nodiscard]] double max_settled_net_power_w(const Params& params) noexcept;
+
 /// The speed below which the governor gives full fuel at `throttle`
 /// (clamped to [0, 1], as in predict()): its target less the droop.
 /// Under more load the engine lugs down its torque curve [rad/s].
