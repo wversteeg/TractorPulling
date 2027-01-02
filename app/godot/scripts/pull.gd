@@ -360,9 +360,10 @@ var _settings_from_pull := false
 var _hooked_on := false
 # The event's turn when it was last looked at for saving.
 var _saved_turn := ""
-# This game cannot read the save on the device (a newer game wrote it, or its
-# file is damaged): _write_save() sets it aside, never writes over it.
-var _save_unreadable := false
+# Why this game cannot read the save on the device ("newer" or "damaged",
+# TractorPullEvent.check_save()), "" if it can or there is none: _write_save()
+# sets that save aside, never writes over it.
+var _save_trouble := ""
 
 
 func _ready() -> void:
@@ -634,7 +635,7 @@ func _ready() -> void:
 			start_screen.show_event({}, error)
 			_set_screen(Screen.START)
 		elif not _resume_season():
-			if _save_unreadable:
+			if not _save_trouble.is_empty():
 				_meet_online_career()
 			else:
 				# A season over (or none yet): the next one, where the player
@@ -646,14 +647,14 @@ func _ready() -> void:
 		# A career under way from before the guide: the lessons for what it
 		# buys. Not without a save, or a career that cannot be read: a new
 		# player's guide is still to begin.
-		if error.is_empty() and guide.unknown and not guide.on and not _save_unreadable \
+		if error.is_empty() and guide.unknown and not guide.on and _save_trouble.is_empty() \
 				and not save_path.is_empty() and FileAccess.file_exists(save_path):
 			guide.begin_lessons()
 		if error.is_empty():
-			if _save_unreadable:
-				cloud.launched("", "", true, true)
-			else:
+			if _save_trouble.is_empty():
 				cloud.launched(save_before, _kept_save(), _career_is_new())
+			else:
+				cloud.launched("", "", true, true)
 
 
 # The account: signing in and out from its screen, and the online career
@@ -718,7 +719,7 @@ func _career_is_new() -> bool:
 # The save cannot be read, and the player has not picked yet what to play on
 # with.
 func _awaits_career() -> bool:
-	return _save_unreadable and event.get_garage().is_empty()
+	return not _save_trouble.is_empty() and event.get_garage().is_empty()
 
 
 # The career found online; null if there is none, or this build cannot read
@@ -743,7 +744,7 @@ func _online_career() -> TractorPullEvent:
 func _meet_online_career() -> bool:
 	var online := _online_career()
 	if _awaits_career():
-		career_choice_screen.show_unreadable(TractorPullEvent.check_save(_kept_save()) == "newer",
+		career_choice_screen.show_unreadable(_save_trouble == "newer",
 				"" if online == null else CareerChoiceScreen.describe(online))
 		_set_screen(Screen.CAREER_CHOICE)
 		return true
@@ -899,13 +900,14 @@ static func _count_data_files(directory: String) -> int:
 # The season saved at `save_path`, picked up again and offered on the start
 # screen; false if there is none (or it is over, or nothing is pulled in it
 # yet: nothing to lose then), its career then carrying into a new season; or
-# if it cannot be read (_save_unreadable). The event under way goes on where
-# it was.
+# if it cannot be read (_save_trouble). The event under way goes on where it
+# was.
 func _resume_season() -> bool:
 	if save_path.is_empty() or not FileAccess.file_exists(save_path):
 		return false
 	var text := _kept_save()
-	_save_unreadable = TractorPullEvent.check_save(text) != "readable"
+	var readable := TractorPullEvent.check_save(text)
+	_save_trouble = "" if readable == "readable" else readable
 	var error := event.resume_career(text)
 	if not error.is_empty():
 		push_warning("cannot continue the saved season: " + error)
@@ -960,29 +962,30 @@ func _write_save(text: String) -> bool:
 		push_warning("cannot save the season: it is not written whole")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(written))
 		return false
-	if _save_unreadable and not _set_save_aside():
+	# A save that cannot be read is kept beside the new one, by the time.
+	var aside := ""
+	if not _save_trouble.is_empty() and FileAccess.file_exists(save_path):
+		aside = "%s_unread_%s.%s" % [save_path.get_basename(),
+				Time.get_datetime_string_from_system().replace(":", "-"), save_path.get_extension()]
+		if not _rename(save_path, aside):
+			return false
+	if not _rename(written, save_path):
+		# Back in its place: without a save the next launch begins anew.
+		if not aside.is_empty():
+			_rename(aside, save_path)
 		return false
-	var error := DirAccess.rename_absolute(ProjectSettings.globalize_path(written),
-			ProjectSettings.globalize_path(save_path))
-	if error != OK:
-		push_warning("cannot save the season: %s" % error_string(error))
-		return false
+	_save_trouble = ""
 	BrowserCopy.keep(save_path)
 	return true
 
 
-# The save that cannot be read, kept beside the new one under the time's name;
-# false if it stays where it is.
-func _set_save_aside() -> bool:
-	var aside := "%s_unread_%s.%s" % [save_path.get_basename(),
-			Time.get_datetime_string_from_system().replace(":", "-"), save_path.get_extension()]
-	var error := DirAccess.rename_absolute(ProjectSettings.globalize_path(save_path),
-			ProjectSettings.globalize_path(aside))
+func _rename(from: String, to: String) -> bool:
+	var error := DirAccess.rename_absolute(ProjectSettings.globalize_path(from),
+			ProjectSettings.globalize_path(to))
 	if error != OK:
-		push_warning("cannot set the unreadable save aside: %s" % error_string(error))
-		return false
-	_save_unreadable = false
-	return true
+		push_warning("cannot save the season: %s to %s: %s" % [from.get_file(), to.get_file(),
+				error_string(error)])
+	return error == OK
 
 
 # The start screen, with the season's next event started behind it; first
