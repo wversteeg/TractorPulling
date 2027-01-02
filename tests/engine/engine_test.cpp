@@ -456,7 +456,8 @@ TEST(EngineBoost, TheSettledPeakIsThePeakOfItsCurve) {
     capped.boost_cap_pa = 0.6 * open.full_boost_pressure_pa;
     for (const Params& p : {open, capped}) {
         double curve_w = 0.0;
-        for (double rad_s = p.idle_omega_rad_s; rad_s <= p.high_idle_omega_rad_s; rad_s += 0.1) {
+        for (int rpm = 800; rpm <= 2400; ++rpm) {
+            const double rad_s = rpm_to_rad_s(rpm);
             curve_w = std::max(curve_w, settled_net_torque_nm(p, rad_s) * rad_s);
         }
         EXPECT_NEAR(max_settled_net_power_w(p), curve_w, 1e-3 * curve_w);
