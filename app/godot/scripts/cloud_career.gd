@@ -174,11 +174,14 @@ func _process(_delta: float) -> void:
 # At the launch: the account kept, or the one Google's page just answered
 # with. `before` is the save as the launch found it and `after` as it is
 # now: the launch itself may begin a new season, which is nothing the player
-# did.
-func launched(before: String, after: String, is_new: bool) -> void:
+# did. With `unreadable` the game cannot read that save: the online career is
+# then one this device has not seen, whatever it sent last, so it is found.
+func launched(before: String, after: String, is_new: bool, unreadable: bool = false) -> void:
 	if not available():
 		return
 	_read()
+	if unreadable and signed_in():
+		_synced("", "")
 	if not before.is_empty() and before.sha256_text() == _synced_hash:
 		_same_hash = after.sha256_text()
 	_own = after

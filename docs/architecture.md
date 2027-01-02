@@ -502,7 +502,8 @@ the device for a launch without internet.
 `CloudCareer` keeps the save, as the game writes it, in Firestore for who signs
 in with Google; the device's own save stays the one the game plays from.
 Every write names the version it replaces, so a career played on elsewhere is
-found, never written over. No SDK: plain HTTPS, the same on every platform;
+found, never written over; so is the one this device sent last when its own
+save cannot be read. No SDK: plain HTTPS, the same on every platform;
 only the sign-in differs. In a browser (`GoogleSignIn`) the page itself goes to
 Google and back. On Android (`AppSignIn`) the phone's browser does, and brings
 the answer: by the web game's address, the one Google knows, to a page

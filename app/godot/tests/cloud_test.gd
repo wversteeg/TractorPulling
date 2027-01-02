@@ -131,6 +131,7 @@ func _play() -> void:
 		await _check_trouble()
 		await _check_deleting()
 		await _check_game()
+		await _check_unreadable_save()
 	_remove([SAVE_PATH, ACCOUNT_PATH, SETTINGS_PATH])
 	print("cloud test: %d failure(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -702,6 +703,146 @@ func _check_game() -> void:
 			"the class of the career that came: %s, not %s" % [start.eyebrow_label.text, class_line])
 	_pull.queue_free()
 	await process_frame
+
+
+# A save on the device the game cannot read, a newer game's or a damaged one:
+# it stays as it is, here and online, until the player picks, and is set
+# aside then.
+func _check_unreadable_save() -> void:
+	for newer: bool in [false, true]:
+		var what := "newer" if newer else "damaged"
+		# Without an account.
+		_remove([ACCOUNT_PATH, SAVE_PATH, SETTINGS_PATH])
+		_firebase = FakeFirebase.new()
+		await _start_game()
+		(_pull.get("dealer_screen") as DealerScreen).action_button.tapped.emit()
+		var unreadable := _make_unreadable(newer)
+		await _start_game()
+		await _start_game()
+		var choice: CareerChoiceScreen = _pull.get("career_choice_screen")
+		_expect(_on("CAREER_CHOICE") and FileAccess.get_file_as_string(SAVE_PATH) == unreadable
+				and _aside().is_empty(), "%s: launched twice, left as it is" % what)
+		_expect((choice.get("_device") as Label).text == (CareerChoiceScreen.NEWER if newer
+				else CareerChoiceScreen.DAMAGED) and not choice.online_button.visible,
+				"%s: it says why" % what)
+		_pull.call("show_start")
+		_expect(_on("CAREER_CHOICE"), "%s: no way past it" % what)
+		choice.device_button.tapped.emit()
+		_expect(_on("CAREER_CHOICE") and FileAccess.get_file_as_string(SAVE_PATH) == unreadable,
+				"%s: a new career asks first" % what)
+		choice.device_button.tapped.emit()
+		_expect(_on("DEALER") and _reads(FileAccess.get_file_as_string(SAVE_PATH))
+				and _aside() == [unreadable], "%s: a new career, the old file set aside" % what)
+		await _start_game()
+		_expect(_on("DEALER"), "%s: and the next launch goes on with it" % what)
+
+		# Signed in, the career online as this device last sent it.
+		_remove([ACCOUNT_PATH, SAVE_PATH])
+		_page.answers = {"token": "google"}
+		await _start_game()
+		(_pull.get("account_screen") as AccountScreen).back_button.tapped.emit()
+		(_pull.get("dealer_screen") as DealerScreen).action_button.tapped.emit()
+		(_pull.get("event") as TractorPullEvent).add_money(1000)
+		_pull.call("_save_season")
+		(_pull.get("cloud") as CloudCareer).try_now()
+		await _settle(_pull.get("cloud"))
+		var rich := _money()
+		var online := _firebase.save
+		_expect(_reads(online), "%s: online" % what)
+		unreadable = _make_unreadable(newer)
+		await _start_game()
+		choice = _pull.get("career_choice_screen")
+		_expect(_on("CAREER_CHOICE") and choice.online_button.visible
+				and not choice.device_button.visible and _firebase.save == online
+				and FileAccess.get_file_as_string(SAVE_PATH) == unreadable,
+				"%s: the online career is offered, neither written over" % what)
+		choice.online_button.tapped.emit()
+		choice.online_button.tapped.emit()
+		_expect(_on("START") and _money() == rich and _aside() == [unreadable],
+				"%s: played on with the online one" % what)
+		(_pull.get("cloud") as CloudCareer).try_now()
+		await _settle(_pull.get("cloud"))
+		_expect(FileAccess.get_file_as_string(SAVE_PATH) == _firebase.save,
+				"%s: the same on both sides" % what)
+		_aside()
+
+		# No internet at the launch: a new career gives way once there is.
+		_make_unreadable(newer)
+		_firebase.online = false
+		online = _firebase.save
+		await _start_game()
+		choice = _pull.get("career_choice_screen")
+		_expect(_on("CAREER_CHOICE") and choice.device_button.visible, "%s: no internet" % what)
+		choice.device_button.tapped.emit()
+		choice.device_button.tapped.emit()
+		_expect(_on("DEALER"), "%s: a new career without internet" % what)
+		_firebase.online = true
+		await _start_game()
+		_expect(_on("START") and _money() == rich and _firebase.save == online,
+				"%s: the online career is back" % what)
+		_aside()
+
+	# A newer game's on both sides: a new career here leaves the online one.
+	var newest := _make_unreadable(true)
+	_firebase.put(newest)
+	await _start_game()
+	var picking: CareerChoiceScreen = _pull.get("career_choice_screen")
+	_expect(_on("CAREER_CHOICE") and not picking.online_button.visible, "newer on both sides")
+	picking.device_button.tapped.emit()
+	picking.device_button.tapped.emit()
+	(_pull.get("cloud") as CloudCareer).try_now()
+	await _settle(_pull.get("cloud"))
+	_expect(_on("DEALER") and _firebase.save == newest, "a new career, the newer one still online")
+	_aside()
+
+	# A career whose season the data has changed under is no newer game's.
+	_remove([ACCOUNT_PATH, SAVE_PATH])
+	var season := "season = \"res://data/seasons/"
+	var moved := _online_save(5000).replace(season, season + "once_")
+	_firebase.put(moved)
+	_page.answers = {"token": "google"}
+	await _start_game()
+	_expect(_on("START") and _money() == 5000, "the career goes on in a new season: %s, %d"
+			% [_pull.get("screen"), _money()])
+	_pull.queue_free()
+	await process_frame
+
+
+# A career with a tractor and `money_eur`, as its save.
+func _online_save(money_eur: int) -> String:
+	var career := TractorPullEvent.new()
+	career.load_career("res://data/careers/tractor_path.toml")
+	career.new_career(SEED)
+	career.buy_tractor(0, 0)
+	career.add_money(money_eur - int(career.get_garage()["money_eur"]))
+	return career.get_save()
+
+
+func _reads(save: String) -> bool:
+	return TractorPullEvent.check_save(save) == "readable"
+
+
+# The save on the device, made a `newer` game's or cut short; returns it.
+func _make_unreadable(newer: bool) -> String:
+	var save := FileAccess.get_file_as_string(SAVE_PATH)
+	save = RegEx.create_from_string("(?m)^version = \\d+$").sub(save, "version = 99") if newer \
+			else save.substr(0, int(save.length() / 2.0))
+	_expect(TractorPullEvent.check_save(save) == ("newer" if newer else "damaged"),
+			"made unreadable: %s" % TractorPullEvent.check_save(save))
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	file.store_string(save)
+	file.close()
+	return save
+
+
+# The saves set aside since it was last asked; it removes them.
+func _aside() -> Array:
+	var saves := []
+	for name in DirAccess.get_files_at("user://"):
+		if name.begins_with(SAVE_PATH.get_file().get_basename() + "_unread_"):
+			saves.append(FileAccess.get_file_as_string("user://" + name))
+			_remove(["user://" + name])
+	return saves
 
 
 # The save of `event` with its first event pulled, on the device.

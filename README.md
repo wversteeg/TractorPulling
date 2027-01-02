@@ -565,6 +565,9 @@ decisions: continued, it goes on where you left it, the rivals' pulls as they
 were (`field::LiveEvent::restore`: the draws come from the season's seed,
 the distances from the save, so nothing is simulated again). A pull you did
 not finish is yours to pull again.
+A save the game cannot read (from a newer version, or damaged) is never
+written over: a screen says so and offers the online career or a new one,
+and the file is set aside as `season_unread_<time>.toml`.
 In a browser the game keeps a second copy of these files in localStorage
 (`BrowserCopy`), as Safari sometimes cannot open the database Godot keeps
 them in.

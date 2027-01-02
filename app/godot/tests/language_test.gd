@@ -193,6 +193,10 @@ func _check_menus() -> void:
 	await _look("career_choice_sure")
 	choice.show_failed()
 	await _look("career_choice_failed")
+	for newer: bool in [false, true]:
+		for online: String in ["", described]:
+			choice.show_unreadable(newer, online)
+			await _look("career_unreadable_%d_%d" % [int(newer), int(not online.is_empty())])
 	(_pull.get("dealer_screen") as DealerScreen).can_sign_in = true
 	# The shop as it stands with Google Play, with each message it can give.
 	var shop: ShopScreen = _pull.get("shop_screen")
