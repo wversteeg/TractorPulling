@@ -173,14 +173,7 @@ void LiveEvent::start_next() noexcept {
         return;
     }
     const auto who = static_cast<std::size_t>(next->puller);
-    if (next->puller == player_ && gears_again(next->kind, geared_for_.at(who), event_.sled())) {
-        // The player picks their own gear; their guess is drawn and goes
-        // unused, so that the rivals' draws stay play_event's.
-        (void)guess_gear(field_.pullers[who], field_.pullers[who].driver.gear,
-                         variation_.lowest_gear, variation_.highest_gear, guesses_);
-        geared_for_.at(who) = event_.sled();
-    }
-    if (next->puller != player_ && gears_again(next->kind, geared_for_.at(who), event_.sled())) {
+    if (gears_again(next->kind, geared_for_.at(who), event_.sled())) {
         // As play_event: a gear trial on this sled, a pull at a time.
         if (!regearing_) {
             regearing_ = true;
@@ -391,7 +384,6 @@ void LiveEvent::finish_regear(const GearTrial& day) noexcept {
                                  variation_.highest_gear, guesses_);
     field_.pullers[at].driver.gear = guess;
     field_.pullers[at].driver.throttle = day.throttle;
-    gears_[at] = guess;
     geared_for_.at(at) = event_.sled();
     regearing_ = false;
     trial_gear_ = variation_.lowest_gear;
@@ -424,6 +416,20 @@ void LiveEvent::finish_pull(const run::Result& result) noexcept {
     settle();
 }
 
+void LiveEvent::take_player_draws(event::PullKind kind, const sled::Params& sled) noexcept {
+    const auto who = static_cast<std::size_t>(player_);
+    const Puller& me = field_.pullers.at(who);
+    if (gears_again(kind, geared_for_.at(who), sled)) {
+        // The player picks their own gear: the guess goes unused.
+        static_cast<void>(guess_gear(me, me.driver.gear, variation_.lowest_gear,
+                                     variation_.highest_gear, guesses_));
+        geared_for_.at(who) = sled;
+    }
+    static_cast<void>(on_this_pull(me, sled, pull_to_pull_, pulls_));
+    // The one player_breakdown() showed.
+    static_cast<void>(breakdown_for(me.tractor.engine, wear_.at(who), breakages_));
+}
+
 event::Outcome LiveEvent::record_player(const run::Result& result, int gear) noexcept {
     const std::optional<event::Pull> pull = pending_pull();
     if (!pull.has_value()) {
@@ -433,14 +439,7 @@ event::Outcome LiveEvent::record_player(const run::Result& result, int gear) noe
     if (entry == nullptr) {
         return {};
     }
-    // The draw a scripted puller would take, so the rivals' draws stay
-    // play_event's whoever the player is.
-    static_cast<void>(on_this_pull(field_.pullers[static_cast<std::size_t>(player_)], event_.sled(),
-                                   pull_to_pull_, pulls_));
-    // The breakage's draw player_breakdown() showed, taken now.
-    static_cast<void>(
-        breakdown_for(field_.pullers[static_cast<std::size_t>(player_)].tractor.engine,
-                      wear_.at(static_cast<std::size_t>(player_)), breakages_));
+    take_player_draws(pull->kind, event_.sled());
     entry->pull = *pull;
     entry->reached_m = result.distance_m;
     entry->disqualified = result.ending == run::Ending::kOutOfBounds;
@@ -499,6 +498,8 @@ bool LiveEvent::withdraw_player(bool hooked_on, const std::optional<run::Result>
         return false;
     }
     const std::optional<event::Pull> pull = pending_pull();
+    // The pull's own: withdrawing may set the sled for the next round.
+    const sled::Params sled = event_.sled();
     if (!event_.withdraw(player_, hooked_on)) {
         return false;
     }
@@ -508,12 +509,8 @@ bool LiveEvent::withdraw_player(bool hooked_on, const std::optional<run::Result>
         entry->withdrew = true;
         entry->hooked_on = hooked_on;
         if (pull && so_far) {
-            // The draws a recorded pull takes (record_player), so the
-            // rivals' draws stay play_event's; and the pull's wear.
-            const Puller& me = field_.pullers[static_cast<std::size_t>(player_)];
-            static_cast<void>(on_this_pull(me, event_.sled(), pull_to_pull_, pulls_));
-            static_cast<void>(breakdown_for(
-                me.tractor.engine, wear_.at(static_cast<std::size_t>(player_)), breakages_));
+            // As a recorded pull: its draws and its wear.
+            take_player_draws(pull->kind, sled);
             wear_engine(player_, *so_far, *entry);
             entry->left_mid_pull = true;
         }

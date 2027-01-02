@@ -186,7 +186,8 @@ public:
     [[nodiscard]] int puller_count() const noexcept { return field_.count; }
     /// Whether `puller` is a guest at this event, not in the competition.
     [[nodiscard]] bool guest(int puller) const noexcept { return event_.guest(puller); }
-    /// The gear each puller chose for the day (the player's is the field's
+    /// The gear each puller chose for the day, before any pull-off on a
+    /// heavier sled (log() has each pull's; the player's is the field's
     /// guess for them, unused).
     [[nodiscard]] int gear(int puller) const noexcept;
     /// The gear the player's tractor (as it was when the event was created)
@@ -233,8 +234,7 @@ private:
     bool start_job(const Puller& puller, const sled::Params& sled, const run::Rules& rules,
                    std::optional<run::Breakdown> breakdown = std::nullopt) noexcept;
     /// Starts the next piece of the rivals' work: a gear trial or a pull
-    /// in `job_`, or what needs no steps (the player's gear guess, a
-    /// rival's decision).
+    /// in `job_`, or what needs no steps (a rival's decision).
     void start_next() noexcept;
     /// Steps `job` for at most `max_steps`; the steps run.
     static std::int64_t step_job(Job& job, std::int64_t max_steps) noexcept;
@@ -260,6 +260,11 @@ private:
     /// restore(): the next line of the log as `saved` has it, by whoever's
     /// turn it is; false if it does not fit.
     bool restore_line(const LogEntry& saved) noexcept;
+    /// Takes the draws a scripted puller would for the player's pull of
+    /// `kind` on `sled` (the gear guessed again for a pull-off's sled, the
+    /// day's differences, the breakage), so that the rivals' draws stay
+    /// play_event()'s whoever the player is.
+    void take_player_draws(event::PullKind kind, const sled::Params& sled) noexcept;
     /// Wears `puller`'s engine by a pull's `stress` into `entry`.
     void wear_engine(int puller, const run::Result& result, LogEntry& entry) noexcept;
 
