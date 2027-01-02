@@ -34,7 +34,7 @@ loop until turn() is kFinished
     Game -> Game : the pit board: the lane as the crew saw it;\nthe player sets the start
     Game -> Game : the player's run on that sled from there, frame by frame
     Game -> Live : record_player(result, gear)
-    Live -> Event : record (the player's on_this_pull draw is taken)
+    Live -> Event : record (the player's draws are taken: a gear guessed again\nfor a heavier pull-off sled, on_this_pull, the breakage)
   else turn() == kPlayerDecision
     Game -> Live : suggested_keep()
     Game -> Live : decide_player(keep)

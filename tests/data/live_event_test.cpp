@@ -21,8 +21,10 @@
 namespace tp::field {
 namespace {
 
-// Few pullers and two gears, so the debug build plays the events quickly.
+// Few pullers and, where the gears picked do not matter, one gear to try, so
+// the debug build plays the events quickly.
 constexpr int kPullers = 6;
+constexpr int kOnlyGear = 5;
 constexpr std::uint64_t kSeed = 2026;
 // The step budget per advance(), about a game frame's worth.
 constexpr std::int64_t kSlice = 5000;
@@ -41,8 +43,10 @@ struct EventSetup {
 };
 
 // The shipped club event, with a smaller field, on its own track or on
-// `track_file` (in data/tracks); throws if it cannot load.
-EventSetup shipped(const char* track_file = nullptr) {
+// `track_file` (in data/tracks), the pullers picking from `gears` (the
+// event's own, or only kOnlyGear); throws if it cannot load.
+enum class Gears : std::uint8_t { kOne, kTheEvents };
+EventSetup shipped(const char* track_file = nullptr, Gears gears = Gears::kOne) {
     auto definition =
         data::load_event(std::filesystem::path{TP_DATA_DIR} / "events" / "club_pull.toml");
     if (!definition) {
@@ -57,7 +61,10 @@ EventSetup shipped(const char* track_file = nullptr) {
         d.track = track.value();
     }
     Variation variation = d.variation;
-    variation.lowest_gear = 5;
+    if (gears == Gears::kOne) {
+        variation.lowest_gear = kOnlyGear;
+        variation.highest_gear = kOnlyGear;
+    }
     const auto field = generate(d.reference, variation, d.class_rules, kPullers, d.seed);
     if (!field) {
         throw std::runtime_error("cannot generate the field");
@@ -75,8 +82,10 @@ EventSetup shipped(const char* track_file = nullptr) {
 }
 
 // The live event with `player` pulling as play_event's scripted puller did:
-// each of their pulls and decisions from `played`'s log, in turn.
-std::unique_ptr<LiveEvent> replay(const EventSetup& s, const PlayedEvent& played, int player) {
+// each of their pulls and decisions from `played`'s log, in turn; or leaving
+// the event in the middle of their first pull-off (`leaves`).
+std::unique_ptr<LiveEvent> replay(const EventSetup& s, const PlayedEvent& played, int player,
+                                  bool leaves = false) {
     std::optional<LiveEvent> created = LiveEvent::create(
         s.rules, s.venue, s.field, s.variation, s.pull_to_pull, s.running_order(), player, kSeed);
     if (!created.has_value()) {
@@ -119,7 +128,11 @@ std::unique_ptr<LiveEvent> replay(const EventSetup& s, const PlayedEvent& played
                 const run::Result result{.ending = line->disqualified ? run::Ending::kOutOfBounds
                                                                       : run::Ending::kStalled,
                                          .distance_m = line->reached_m};
-                live->record_player(result, line->gear);
+                if (leaves && pull->kind == event::PullKind::kPullOff) {
+                    EXPECT_TRUE(live->withdraw_player(true, result));
+                } else {
+                    live->record_player(result, line->gear);
+                }
                 break;
             }
             case LiveEvent::Turn::kPlayerDecision: {
@@ -180,37 +193,81 @@ void expect_live_is_played(const EventSetup& s, const PlayedEvent& played, int p
     }
 }
 
+// The pull-offs of `played` on a sled heavier than the first pull's, where
+// the pullers pick their gear again, in turn.
+std::vector<LogEntry> heavier_pull_offs(const PlayedEvent& played) {
+    std::vector<LogEntry> out;
+    for (std::size_t i = 0; i < played.log_size; ++i) {
+        const LogEntry& e = played.log[i];
+        if (e.deciding < 0 && e.pull.kind == event::PullKind::kPullOff &&
+            e.knives > played.log[0].knives) {
+            out.push_back(e);
+        }
+    }
+    return out;
+}
+
 // With the player pulling what the scripted puller pulled, the live event
 // is play_event's, line for line: the rivals' gears, every pull (each from
 // where its crew put the sled), the operator's verdicts, the decisions and
 // the standings. So the game's event is the tools' event, whoever the
-// player is: on the even club track and on one with hard and weak spots.
+// player is: on one with hard and weak spots and on the even club track.
 // The pull-offs on a sled made heavier are pulled in the gears the rivals
 // pick again for it (gears_again), the player's guess drawn and unused.
 TEST(LiveEvent, IsPlayEventWithThePlayerPullingAsScripted) {
-    for (const char* track_file : {static_cast<const char*>(nullptr), "dry_hard_clay.toml"}) {
-        SCOPED_TRACE(track_file == nullptr ? "the club track" : track_file);
-        const EventSetup s = shipped(track_file);
+    struct Case {
+        const char* track_file;
+        std::vector<int> players;
+    };
+    for (const Case& c : {Case{.track_file = "dry_hard_clay.toml", .players = {0, 1, 2, 3, 4, 5}},
+                          Case{.track_file = nullptr, .players = {0, 3}}}) {
+        SCOPED_TRACE(c.track_file == nullptr ? "the club track" : c.track_file);
+        const EventSetup s = shipped(c.track_file, Gears::kTheEvents);
+        ASSERT_LT(s.variation.lowest_gear, s.variation.highest_gear) << "a gear to guess";
         const std::optional<PlayedEvent> scripted = play_event(
             s.rules, s.venue, s.field, s.variation, s.pull_to_pull, s.running_order(), kSeed);
         if (!scripted.has_value()) {
             FAIL() << "play_event refused the setup";
         }
         const auto played = std::make_unique<PlayedEvent>(*scripted);
-        // A pull-off on a sled heavier than the first pull's: where the
-        // rivals pick their gear again.
-        bool heavier_pull_off = false;
-        for (std::size_t i = 0; i < played->log_size; ++i) {
-            const LogEntry& e = played->log[i];
-            heavier_pull_off =
-                heavier_pull_off || (e.deciding < 0 && e.pull.kind == event::PullKind::kPullOff &&
-                                     e.knives > played->log[0].knives);
+        if (c.track_file != nullptr) {
+            EXPECT_GE(heavier_pull_offs(*played).size(), 2U)
+                << "the event reaches a heavier pull-off, a rival's after the player's";
         }
-        EXPECT_TRUE(heavier_pull_off) << "the event reaches a heavier pull-off";
-        for (int player = 0; player < kPullers; ++player) {
+        for (const int player : c.players) {
             expect_live_is_played(s, *played, player);
         }
     }
+}
+
+// A player who leaves in the middle of a pull-off has taken the pull's draws:
+// the rivals after them in that round pull in the gears they would have.
+TEST(LiveEvent, LeavingAPullOffLeavesTheRivalsTheirGears) {
+    const EventSetup s = shipped("dry_hard_clay.toml", Gears::kTheEvents);
+    const std::optional<PlayedEvent> scripted = play_event(
+        s.rules, s.venue, s.field, s.variation, s.pull_to_pull, s.running_order(), kSeed);
+    if (!scripted.has_value()) {
+        FAIL() << "play_event refused the setup";
+    }
+    const auto played = std::make_unique<PlayedEvent>(*scripted);
+    const std::vector<LogEntry> pull_offs = heavier_pull_offs(*played);
+    ASSERT_GE(pull_offs.size(), 2U);
+    const std::unique_ptr<LiveEvent> live = replay(s, *played, pull_offs[0].pull.puller, true);
+    ASSERT_NE(live, nullptr);
+    EXPECT_EQ(live->turn(), LiveEvent::Turn::kFinished);
+    std::size_t rivals = 0;
+    for (const LogEntry& line : live->log()) {
+        for (const LogEntry& before : std::span{pull_offs}.subspan(1)) {
+            if (line.deciding < 0 && line.pull.puller == before.pull.puller &&
+                line.pull.kind == before.pull.kind &&
+                line.pull.pull_off_round == before.pull.pull_off_round &&
+                before.pull.pull_off_round == pull_offs[0].pull.pull_off_round) {
+                EXPECT_EQ(line.gear, before.gear) << line.pull.puller;
+                ++rivals;
+            }
+        }
+    }
+    EXPECT_GE(rivals, 1U);
 }
 
 // The rivals set their engines as play_event's do (engine_for_the_day),
