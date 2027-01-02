@@ -493,6 +493,19 @@ TEST(SeasonSave, KeepsTheEngineSettings) {
     EXPECT_EQ(older.value().tuning.hitch_height_m, 0.47);
 }
 
+// The game tells a save it is too old for from one that is damaged.
+TEST(SeasonSave, KnowsANewerGamesSave) {
+    const std::string newer = "version = " + std::to_string(kSeasonSaveVersion + 1);
+    EXPECT_TRUE(is_newer_season_save(newer));
+    std::string with_the_rest = kHead;
+    with_the_rest.replace(0, 11, newer);
+    EXPECT_TRUE(is_newer_season_save(with_the_rest));
+    EXPECT_FALSE(is_newer_season_save(write_season_save(example())));
+    EXPECT_FALSE(is_newer_season_save(""));
+    EXPECT_FALSE(is_newer_season_save("version = \"12\""));
+    EXPECT_FALSE(is_newer_season_save(newer + "\n[career"));
+}
+
 TEST(SeasonSave, RefusesNonsense) {
     EXPECT_EQ(error_of(kHead), "");
     std::string other_version = kHead;

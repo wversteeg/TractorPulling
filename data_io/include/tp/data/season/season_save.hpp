@@ -174,4 +174,8 @@ struct SeasonSave {
 [[nodiscard]] Result<SeasonSave> parse_season_save(std::string_view toml_text,
                                                    std::string_view source_name);
 
+/// Whether TOML text is a save of a later version than kSeasonSaveVersion:
+/// parse_season_save() refuses it, but the newer game that wrote it reads it.
+[[nodiscard]] bool is_newer_season_save(std::string_view toml_text);
+
 }  // namespace tp::data

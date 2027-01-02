@@ -815,4 +815,13 @@ Result<SeasonSave> parse_season_save(std::string_view toml_text, std::string_vie
     return detail::parse_with<SeasonSave>(toml_text, source_name, read_save);
 }
 
+bool is_newer_season_save(std::string_view toml_text) {
+    const toml::parse_result parsed = toml::parse(toml_text);
+    if (!parsed) {
+        return false;
+    }
+    const std::optional<std::int64_t> version = parsed.table()["version"].value<std::int64_t>();
+    return version && *version > kSeasonSaveVersion;
+}
+
 }  // namespace tp::data

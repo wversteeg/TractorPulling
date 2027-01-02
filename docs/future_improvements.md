@@ -580,9 +580,16 @@ for the big features; they are repeated at the end for completeness.
 - **The game's season.** An event under way is saved between pulls, not in
   one: closing the game in the middle of a pull lets the player pull it
   again, which the Exit menu does not. A practice pull is never kept. One season is saved at a time;
-  a save of another version or season, or one the shipped data no longer
-  fits, gives way to a new season with only a warning on the console (a
-  line on the start screen would be kinder). The
+  a save of another season, or one the shipped data no longer
+  fits, gives way to a new season of the same career with only a warning on
+  the console (a line on the start screen would be kinder), and so does a
+  save that cannot be written (a full storage): the player is not told the
+  game is not kept. A save set aside as unreadable (U-77) stays on the
+  device with no way in the game to bring it back; in a browser it is in the
+  database only, without a second copy (U-74). Signed in without internet,
+  the screen does not say that an online career may still come. The settings, the guide,
+  the account, the purchases and the ads' state are written in place, not
+  beside the old file as the save is. The
   player pulls the class's reference tractor as the garage has it, with no
   other tractor to choose; before a pull they tune the weights and the tire
   pressure only. An event's pull

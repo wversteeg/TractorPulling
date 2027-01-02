@@ -3175,6 +3175,18 @@ msgstr "Log nog een keer in en je online carrière en account worden gewist."
 msgid "Which career do you play on with?"
 msgstr "Met welke carrière speel je verder?"
 
+msgid "Your career cannot be read"
+msgstr "Je carrière is niet te lezen"
+
+msgid "It is from a newer version of the game. Update the game to play on with it; in a browser, close every tab of the game and open it again."
+msgstr "Hij komt uit een nieuwere versie van het spel. Werk het spel bij om ermee verder te spelen; in een browser: sluit alle tabbladen van het spel en open het opnieuw."
+
+msgid "Its file on this device is damaged."
+msgstr "Het bestand op dit apparaat is beschadigd."
+
+msgid "Its file stays on this device, whatever you play on with."
+msgstr "Het bestand blijft op dit apparaat staan, waarmee je ook verder speelt."
+
 msgid "The one here"
 msgstr "Die van hier"
 

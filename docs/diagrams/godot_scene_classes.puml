@@ -725,7 +725,7 @@ package "GDScript (app/godot/scripts)" {
     +sign_in(), sign_out(), delete_account()
     +waiting() : bool
     +give_up_sign_in()
-    +launched(before, after, is_new)
+    +launched(before, after, is_new, unreadable)
     +saved(text, is_new)
     +found() : Dictionary
     +may_take_found() : bool
@@ -765,6 +765,7 @@ package "GDScript (app/godot/scripts)" {
   }
   class CareerChoiceScreen {
     +show_choice(device, online)
+    +show_unreadable(newer, online)
     +{static} describe(event) : String
     chosen(online) <<signal>>
   }

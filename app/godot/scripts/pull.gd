@@ -58,9 +58,10 @@ enum Screen { START, SETTINGS, HAPTICS, GARAGE, EVENT, SETUP, PULLING, RESULT, E
 # The screens the game can be ended from (quit_button).
 const QUIT_SCREENS: Array[Screen] = [Screen.START, Screen.EVENT, Screen.EVENT_END, Screen.SEASON]
 # Where an online career found may take the screen: elsewhere it waits for
-# the start screen.
+# the start screen. Among them the choice itself: it may be up already, for a
+# save that cannot be read.
 const CAREER_FOUND_SCREENS: Array[Screen] = [Screen.START, Screen.DEALER, Screen.CAREER,
-		Screen.ACCOUNT]
+		Screen.ACCOUNT, Screen.CAREER_CHOICE]
 # The menus drawn over the backdrop (MenuBackdrop), not over the venue;
 # the 3D world is not drawn behind it.
 # A whole turn's stages up to and through the pull: no result yet.
@@ -359,6 +360,10 @@ var _settings_from_pull := false
 var _hooked_on := false
 # The event's turn when it was last looked at for saving.
 var _saved_turn := ""
+# Why this game cannot read the save on the device ("newer" or "damaged",
+# TractorPullEvent.check_save()), "" if it can or there is none: _write_save()
+# sets that save aside, never writes over it.
+var _save_trouble := ""
 
 
 func _ready() -> void:
@@ -630,20 +635,26 @@ func _ready() -> void:
 			start_screen.show_event({}, error)
 			_set_screen(Screen.START)
 		elif not _resume_season():
-			# A season over (or none yet): the next one, where the player
-			# picks if more than one class or level is open. Never played
-			# before: with the guide.
-			if not save_path.is_empty() and not FileAccess.file_exists(save_path):
-				guide.begin()
-			_choose_season(-1, false)
+			if not _save_trouble.is_empty():
+				_meet_online_career()
+			else:
+				# A season over (or none yet): the next one, where the player
+				# picks if more than one class or level is open. Never played
+				# before: with the guide.
+				if not save_path.is_empty() and not FileAccess.file_exists(save_path):
+					guide.begin()
+				_choose_season(-1, false)
 		# A career under way from before the guide: the lessons for what it
 		# buys. Not without a save, or a career that cannot be read: a new
 		# player's guide is still to begin.
-		if error.is_empty() and guide.unknown and not guide.on \
+		if error.is_empty() and guide.unknown and not guide.on and _save_trouble.is_empty() \
 				and not save_path.is_empty() and FileAccess.file_exists(save_path):
 			guide.begin_lessons()
 		if error.is_empty():
-			cloud.launched(save_before, _kept_save(), _career_is_new())
+			if _save_trouble.is_empty():
+				cloud.launched(save_before, _kept_save(), _career_is_new())
+			else:
+				cloud.launched("", "", true, true)
 
 
 # The account: signing in and out from its screen, and the online career
@@ -667,6 +678,8 @@ func _connect_cloud() -> void:
 		if online:
 			if not _take_online_career():
 				career_choice_screen.show_failed()
+		elif _awaits_career():
+			_new_season(true)
 		else:
 			cloud.keep_own()
 			show_start())
@@ -703,18 +716,39 @@ func _career_is_new() -> bool:
 			and not event.get_event().get("under_way", false)
 
 
-# Another career is online: played on with at once if the one here has
-# nothing that one lacks, else the player picks. False if there is none, or
-# this build cannot read it.
-func _meet_online_career() -> bool:
+# The save cannot be read, and the player has not picked yet what to play on
+# with.
+func _awaits_career() -> bool:
+	return not _save_trouble.is_empty() and event.get_garage().is_empty()
+
+
+# The career found online; null if there is none, or this build cannot read
+# it. A season the data has changed under still has its career.
+func _online_career() -> TractorPullEvent:
 	if cloud.state != CloudCareer.State.FOUND:
-		return false
+		return null
+	var text: String = cloud.found()["text"]
+	if TractorPullEvent.check_save(text) != "readable":
+		cloud.refuse_found()
+		return null
 	var online := TractorPullEvent.new()
 	online.load_career(career_path)
-	online.resume_career(cloud.found()["text"])
-	# A season the data has changed under still has its career.
-	if online.get_garage().is_empty():
-		cloud.refuse_found()
+	online.resume_career(text)
+	return online
+
+
+# Another career is online: played on with at once if the one here has
+# nothing that one lacks, else the player picks. False if there is none, or
+# this build cannot read it. Where the save here cannot be read the player
+# always picks, without an online one too: it stays as it is until then.
+func _meet_online_career() -> bool:
+	var online := _online_career()
+	if _awaits_career():
+		career_choice_screen.show_unreadable(_save_trouble == "newer",
+				"" if online == null else CareerChoiceScreen.describe(online))
+		_set_screen(Screen.CAREER_CHOICE)
+		return true
+	if online == null:
 		return false
 	if cloud.may_take_found():
 		# Where it cannot be kept, on with the one here: asked again next time.
@@ -864,13 +898,17 @@ static func _count_data_files(directory: String) -> int:
 
 
 # The season saved at `save_path`, picked up again and offered on the start
-# screen; false if there is none (or it cannot be read, or it is over, or
-# nothing is pulled in it yet: nothing to lose then). Its career carries
-# into a new season either way. The event under way goes on where it was.
+# screen; false if there is none (or it is over, or nothing is pulled in it
+# yet: nothing to lose then), its career then carrying into a new season; or
+# if it cannot be read (_save_trouble). The event under way goes on where it
+# was.
 func _resume_season() -> bool:
 	if save_path.is_empty() or not FileAccess.file_exists(save_path):
 		return false
-	var error := event.resume_career(FileAccess.get_file_as_string(save_path))
+	var text := _kept_save()
+	var readable := TractorPullEvent.check_save(text)
+	_save_trouble = "" if readable == "readable" else readable
+	var error := event.resume_career(text)
 	if not error.is_empty():
 		push_warning("cannot continue the saved season: " + error)
 		return false
@@ -903,11 +941,12 @@ func _save_season() -> void:
 	if save_path.is_empty() or autoplay:
 		return
 	var text := event.get_save()
-	if _write_save(text):
+	# Without a season there is nothing to keep, and the save stays.
+	if not text.is_empty() and _write_save(text):
 		cloud.saved(text, _career_is_new())
 
 
-# Whether `text` is the save on the device now.
+# Whether `text` is the save on the device now; if not, the old one still is.
 func _write_save(text: String) -> bool:
 	# Written beside the save, then renamed over it: an app killed mid-write
 	# (Android does that to apps in the background) leaves the old save whole.
@@ -918,13 +957,35 @@ func _write_save(text: String) -> bool:
 		return false
 	file.store_string(text)
 	file.close()
-	var error := DirAccess.rename_absolute(ProjectSettings.globalize_path(written),
-			ProjectSettings.globalize_path(save_path))
-	if error != OK:
-		push_warning("cannot save the season: %s" % error_string(error))
+	# A full storage cuts the file short, and only reading it back tells.
+	if FileAccess.get_file_as_string(written) != text:
+		push_warning("cannot save the season: it is not written whole")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(written))
 		return false
+	# A save that cannot be read is kept beside the new one, by the time.
+	var aside := ""
+	if not _save_trouble.is_empty() and FileAccess.file_exists(save_path):
+		aside = "%s_unread_%s.%s" % [save_path.get_basename(),
+				Time.get_datetime_string_from_system().replace(":", "-"), save_path.get_extension()]
+		if not _rename(save_path, aside):
+			return false
+	if not _rename(written, save_path):
+		# Back in its place: without a save the next launch begins anew.
+		if not aside.is_empty():
+			_rename(aside, save_path)
+		return false
+	_save_trouble = ""
 	BrowserCopy.keep(save_path)
 	return true
+
+
+func _rename(from: String, to: String) -> bool:
+	var error := DirAccess.rename_absolute(ProjectSettings.globalize_path(from),
+			ProjectSettings.globalize_path(to))
+	if error != OK:
+		push_warning("cannot save the season: %s to %s: %s" % [from.get_file(), to.get_file(),
+				error_string(error)])
+	return error == OK
 
 
 # The start screen, with the season's next event started behind it; first

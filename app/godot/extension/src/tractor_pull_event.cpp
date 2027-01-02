@@ -426,6 +426,14 @@ godot::String TractorPullEvent::resume_career(const godot::String& save) {
     return resume_season(to_godot(class_season()), save);
 }
 
+godot::String TractorPullEvent::check_save(const godot::String& save) {
+    const std::string text = to_std(save);
+    if (data::parse_season_save(text, "the saved season")) {
+        return "readable";
+    }
+    return data::is_newer_season_save(text) ? "newer" : "damaged";
+}
+
 godot::String TractorPullEvent::move_up(std::int64_t seed) {
     if (!career_definition_) {
         return "no career";
@@ -1850,6 +1858,8 @@ void TractorPullEvent::_bind_methods() {
     ClassDB::bind_method(D_METHOD("start_career", "season_path", "seed"),
                          &TractorPullEvent::start_career);
     ClassDB::bind_method(D_METHOD("get_save"), &TractorPullEvent::get_save);
+    ClassDB::bind_static_method("TractorPullEvent", D_METHOD("check_save", "save"),
+                                &TractorPullEvent::check_save);
     ClassDB::bind_method(D_METHOD("resume_season", "season_path", "save"),
                          &TractorPullEvent::resume_season);
     ClassDB::bind_method(D_METHOD("get_season"), &TractorPullEvent::get_season);

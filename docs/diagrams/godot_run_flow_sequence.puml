@@ -12,7 +12,12 @@ opt in a browser
 end
 Pull -> Pull : GameSettings.read(): the layout, the steering
 Pull -> Event : load_career(career): the classes, each with its season
-alt a season saved after an event (user://season.toml)
+Pull -> Event : check_save(save)
+alt a save this game cannot read: a newer game's, or damaged
+  Pull -> Screens : the career choice: the online career (if there is one),\nor a new career
+  Player -> Screens : either, on a second tap
+  Pull -> Pull : the file set aside, the career picked saved
+else a season saved after an event (user://season.toml)
   Pull -> Event : resume_career(save)\n(the saved class's season, drawn again for its seed,\nits events scored; the career: money, upgrades, class)
   Pull -> Screens : start screen: continue, a new season or a new career?
   alt New season

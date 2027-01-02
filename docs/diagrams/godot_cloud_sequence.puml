@@ -28,6 +28,9 @@ else on Windows (WindowsSignIn)
   Cloud -> Page : poll(), or answer(): only to what was asked;\nthe link out of the registry, the game to the front
 end
 Cloud -> Google : accounts:signInWithIdp: an account for the token
+opt the save here cannot be read
+  Pull -> Cloud : launched(..., unreadable): the version this device\nlast saw is forgotten, so the online career is another
+end
 Cloud -> Google : GET careers/<user>
 alt none online
   Cloud -> Google : commit, if there is still none
@@ -38,6 +41,10 @@ else another
   alt nothing here the online one lacks: may_take_found()
     Pull -> Cloud : take_found()
     Pull -> Pull : play on with it
+  else the save here cannot be read
+    Player -> Screens : the online one
+    Pull -> Pull : the unreadable file set aside
+    Pull -> Cloud : take_found()
   else
     Player -> Screens : the one here, or the online one
     Pull -> Cloud : keep_own() or take_found()
