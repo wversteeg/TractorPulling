@@ -64,6 +64,7 @@ package "tp::godot_binding" {
     +new_career_at(rung, seed) : String
     +new_season(seed) : String
     +resume_career(save) : String
+    +{static} check_save(save) : String, "readable",\n "newer" or "damaged"
     +move_up(seed) : String
     +choose_season(rung, seed) : String, any open rung;\n each class its own tractor, one wallet
     +start_season(season_path, seed) : String

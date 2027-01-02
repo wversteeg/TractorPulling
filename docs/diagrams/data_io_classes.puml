@@ -159,9 +159,10 @@ package "tp::data" {
     upgrades and choices by name: saves, moving up a class
   }
   class "season_save" as SeasonSaveFns <<free functions>> {
-    +kSeasonSaveVersion = 10 (1 read too: no career;\n2: the first rung; 3: the classes' first levels;\n4: no choices, the hitch in its top hole;\n5: no other class's tractor; 6: no dealers;\n7: fresh engines; 8: no engine settings;\n9: no lasting wear)
+    +kSeasonSaveVersion = 11 (1 read too: no career;\n2: the first rung; 3: the classes' first levels;\n4: no choices, the hitch in its top hole;\n5: no other class's tractor; 6: no dealers;\n7: fresh engines; 8: no engine settings;\n9: no lasting wear; 10: past its sponsor)
     +write_season_save(const SeasonSave&) : string
     +parse_season_save(text, source) : Result<SeasonSave>
+    +is_newer_season_save(text) : bool
     --
     TOML; per event only the puller, place and
     disqualification (what the championship scores)

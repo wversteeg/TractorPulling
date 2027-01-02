@@ -80,6 +80,10 @@ public:
     /// level (by name; a class the career no longer has is its first rung, a
     /// level its class's first) and its season.
     godot::String resume_career(const godot::String& save);
+    /// Whether this game reads a save (get_save()): "readable", "newer" (a
+    /// later version of the game wrote it) or "damaged". A readable one may
+    /// still not fit the season as the data has it now: its career does.
+    [[nodiscard]] static godot::String check_save(const godot::String& save);
     /// Moves the player up to the rung their titles have opened (career::
     /// move_up) and starts its season, drawn for `seed`; money and upgrades
     /// carry over, by the upgrades' names. Only between seasons: with the
